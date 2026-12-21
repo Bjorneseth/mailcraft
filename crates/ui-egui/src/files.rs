@@ -121,7 +121,7 @@ fn export_name(app: &MailApp, id: &str, params: &Value) -> Option<String> {
         // A file of a message-file window's message (#3112).
         "ui.saveWindowAttachment" => {
             let (_, message, index) = crate::windows::file_attachment(app, params).ok()?;
-            mailcraft_engine::cmd::mail::attached::saved_name(message.attachments.get(index)?)
+            crate::windows::held_save_name(&message, index)?
         }
         _ => return None,
     })
@@ -735,7 +735,7 @@ pub(crate) fn from_system(app: &mut MailApp, what: &str) {
             app.ui.backstage = false;
             // (No frame may have been drawn since a message was sent: its window is no longer one.)
             crate::windows::let_go_of_gone(app);
-            let opened = crate::opened_message::read(&path).and_then(|o| app.windows.add_file(o.message, o.bytes));
+            let opened = crate::opened_message::read(&path).and_then(|o| app.windows.add_file(o.message, o.bytes, 0));
             if let Err(e) = opened {
                 app.status(e);
             }
