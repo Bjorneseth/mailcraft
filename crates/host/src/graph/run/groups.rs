@@ -83,7 +83,9 @@ impl GroupsAsk {
         let writes = request.changes.as_mut().and_then(|upload| {
             let (groups, rest): (Vec<EventOp>, Vec<EventOp>) = std::mem::take(&mut upload.ops).into_iter().partition(|op| of_group(&op.calendar));
             upload.ops = rest;
-            let base = EventsUpload { account: upload.account, email: upload.email.clone(), zone: upload.zone.clone(), ops: groups, rename: None };
+            // (The reminders dismissed or snoozed stay with the rest: no group's event has one of the owner's, #2860.)
+            let base =
+                EventsUpload { account: upload.account, email: upload.email.clone(), zone: upload.zone.clone(), ops: groups, ..Default::default() };
             (!base.ops.is_empty()).then_some(base)
         });
         let now = mailcraft_time::now();
@@ -343,7 +345,7 @@ fn write_groups(out: &mut GraphResult, ask: &GroupsAsk, access: &str, write: Opt
             continue;
         }
         log::info!("calendar: {} changes go to a group's calendar", ops.len());
-        let upload = EventsUpload { account: writes.account, email: writes.email.clone(), zone: writes.zone.clone(), ops, rename: None };
+        let upload = EventsUpload { account: writes.account, email: writes.email.clone(), zone: writes.zone.clone(), ops, ..Default::default() };
         let options = graph::EventOptions { zone: ask.zone.clone(), group: opened.group.clone(), ..Default::default() };
         let came = graph::push_events(access, &upload, &options);
         uploaded_of(out, writes).outcomes.extend(came.outcomes);

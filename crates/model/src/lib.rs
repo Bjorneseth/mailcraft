@@ -53,6 +53,7 @@ pub mod protected;
 pub mod provider;
 pub mod public_keys;
 pub mod remote;
+pub mod remote_reminders;
 pub mod remote_rules;
 pub mod remote_tasks;
 pub mod report;

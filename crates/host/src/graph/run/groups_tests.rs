@@ -538,6 +538,27 @@ fn a_job_with_changes_to_its_own_calendar_and_a_groups_sends_each_where_it_belon
     assert_eq!(asked_at(&server, "me/events"), 1);
 }
 
+/// A reminder dismissed here (#2860) stays with the job's own changes when a group's are taken off
+/// them, also when nothing else of the owner's own calendar goes up.
+#[test]
+fn a_dismissal_beside_a_groups_change_goes_to_the_owners_own_event() {
+    let server = stand_in();
+    let _route = server.route();
+    let id = server.state().add_group(TEAM, "Team", true);
+    let main = server.state().main_calendar();
+    let own = server.state().add_event(&main, "Dentist", mailcraft_time::now() + 3_600);
+    let mut ask = with_changes(GraphRequest { calendar: None, ..request(vec![opened(TEAM, &id)], false, Vec::new()) }, vec![new_event("Rota")]);
+    let dismissal =
+        mailcraft_model::remote_reminders::ReminderAction { account: 4, remote: own.clone(), at: mailcraft_time::now(), ..Default::default() };
+    ask.changes.as_mut().unwrap().reminders.push(dismissal);
+    let result = graph_in_with(ask, "UTC", &|_, _| granted(), &|_, _, _| granted());
+    let uploaded = result.uploaded.as_ref().expect("both were answered");
+    assert_eq!(uploaded.reminders.iter().map(|o| o.result).collect::<Vec<_>>(), [EventResult::Done], "{:?}", uploaded.reminders);
+    assert_eq!(results(&result), [EventResult::Done]);
+    assert_eq!(server.state().reminders, [format!("dismiss:{own}")]);
+    assert_eq!(asked_at(&server, &format!("groups/{id}/events")), 1);
+}
+
 #[test]
 fn a_change_to_a_groups_calendar_waits_when_membership_couldnt_be_asked() {
     let server = stand_in();
