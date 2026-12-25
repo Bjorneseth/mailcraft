@@ -26478,6 +26478,11 @@ msgid "this message is in the Snoozed folder already"
 msgstr ""
 
 #. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
+msgid "this message isn't downloaded yet: open it once you're online, then answer its invitation"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/compose.rs
 msgid "this message isn't downloaded yet: open it once you're online, then reply to it or forward it"
 msgstr ""
