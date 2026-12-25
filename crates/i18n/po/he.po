@@ -21556,6 +21556,11 @@ msgstr "שרת לוח השנה של {account} החזיר שגיאות, ולכן 
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+msgid "The calendar server of {account} gives only part of a calendar at a time: some of its events are missing here."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/dav_job.rs
 #, fuzzy
 msgid "The calendar server of {account} has a certificate that isn't trusted, so nothing was sent to it."
 msgstr "לשרת לוח השנה של {account} יש תעודה שאינה מהימנה, ולכן דבר לא נשלח אליו."
@@ -21791,6 +21796,11 @@ msgstr "תיקיית אנשי הקשר \"{name}\" ניתנת לקריאה בלב
 #, fuzzy
 msgid "The contacts server of {account} answered with errors, so some contacts may be out of date. MailCraft will try again later."
 msgstr "שרת אנשי הקשר של {account} החזיר שגיאות, ולכן ייתכן שחלק מאנשי הקשר אינם מעודכנים. MailCraft ינסה שוב מאוחר יותר."
+
+#. interface
+#: crates/ui-egui/src/dav_contacts_job.rs
+msgid "The contacts server of {account} gives only part of an address book at a time: some contacts are missing here."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
@@ -23069,6 +23079,11 @@ msgstr "השרת לא קיבל את השינוי עבור {name}{why}: המצב 
 #, fuzzy
 msgid "The server doesn't let this rule be changed"
 msgstr "השרת אינו מאפשר לשנות כלל זה"
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+msgid "The server gives only part of a calendar or an address book at a time: some of it is missing here."
+msgstr ""
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs

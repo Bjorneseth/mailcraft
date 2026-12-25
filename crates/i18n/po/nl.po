@@ -20963,6 +20963,11 @@ msgstr "De agendaserver van {account} antwoordde met fouten, dus sommige afsprak
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+msgid "The calendar server of {account} gives only part of a calendar at a time: some of its events are missing here."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/dav_job.rs
 #, fuzzy
 msgid "The calendar server of {account} has a certificate that isn't trusted, so nothing was sent to it."
 msgstr "De agendaserver van {account} heeft een certificaat dat niet wordt vertrouwd, dus er is niets naartoe gestuurd."
@@ -21198,6 +21203,11 @@ msgstr "De contactenmap \"{name}\" is alleen-lezen: dit contact kan hier niet wo
 #, fuzzy
 msgid "The contacts server of {account} answered with errors, so some contacts may be out of date. MailCraft will try again later."
 msgstr "De contactenserver van {account} antwoordde met fouten, dus sommige contactpersonen zijn mogelijk niet actueel. MailCraft probeert het later opnieuw."
+
+#. interface
+#: crates/ui-egui/src/dav_contacts_job.rs
+msgid "The contacts server of {account} gives only part of an address book at a time: some contacts are missing here."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
@@ -22474,6 +22484,11 @@ msgstr "De server heeft de wijziging aan {name}{why} niet geaccepteerd: het cont
 #, fuzzy
 msgid "The server doesn't let this rule be changed"
 msgstr "De server staat niet toe dat deze regel wordt gewijzigd"
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+msgid "The server gives only part of a calendar or an address book at a time: some of it is missing here."
+msgstr ""
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs

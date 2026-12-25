@@ -310,6 +310,96 @@ fn more_than_twenty_thousand_resources_are_capped_and_prove_nothing() {
     assert!(!work.complete && work.members.is_none(), "a listing cut short says nothing of what is gone");
     assert!(work.sync_token.is_empty(), "nothing is kept to go on from");
 }
+/// A calendar of `count` events, a week apart, on a server that names five at a time.
+fn a_large_calendar(quirks: Quirks, count: usize) -> StandIn {
+    let s = server();
+    for i in 0..count {
+        let start = mailcraft_time::DateTime::from_timestamp(NOW + i as i64 * 7 * 86_400, 0);
+        let start = format!("{:04}{:02}{:02}T090000Z", start.date.year, start.date.month, start.date.day);
+        s.put_directly("work", &format!("e{i:03}.ics"), &event(&format!("e{i:03}"), &start)).unwrap();
+        s.put_directly("people", &format!("p{i:03}.vcf"), &format!("BEGIN:VCARD\r\nVERSION:4.0\r\nUID:p{i}\r\nFN:P {i}\r\nEND:VCARD\r\n")).unwrap();
+    }
+    s.set_quirks(Quirks { listing_size: Some(5), page_size: Some(5), ..quirks });
+    s
+}
+
+fn asking(href: String) -> DavAskCollection {
+    DavAskCollection { href, ..Default::default() }
+}
+
+/// Everything of `read` that isn't gone, as it is known at the next run.
+fn known_of(read: &DavRead) -> Vec<(&str, &str)> {
+    read.changes.iter().filter(|c| !c.gone).map(|c| (c.href.as_str(), c.etag.as_str())).collect()
+}
+
+/// A listing the server cuts short (507): the rest comes by a first `sync-collection`, page by page,
+/// which is proof of what is gone, and the next run goes on from its token.
+#[test]
+fn a_listing_cut_short_is_had_whole_by_its_changes() {
+    let s = a_large_calendar(Quirks::default(), 23);
+    let mut first = asking(s.collection_url("work"));
+    let gone = format!("{}long-gone.ics", first.href);
+    first.known = vec![DavKnown { href: gone.clone(), etag: "\"1\"".into() }];
+    let out = read(&s, &ask(&s, false, vec![first]));
+    let work = &out.collections[0];
+    assert_eq!(names(work).len(), 23);
+    assert!(work.complete && out.problem == DavProblem::None);
+    let members = work.members.as_ref().unwrap();
+    assert!(members.len() == 23 && !members.contains(&gone));
+    assert_eq!(Some(&work.sync_token), s.token("work").as_ref());
+    // A new event and a deletion: by the token.
+    s.put_directly("work", "new.ics", &event("new", "20261020T090000Z")).unwrap();
+    s.remove_directly("work", "e003.ics");
+    let out = read(&s, &ask(&s, false, vec![next(work, &known_of(work))]));
+    assert_eq!(names(&out.collections[0]), ["new.ics"]);
+    assert_eq!(out.collections[0].changes.iter().filter(|c| c.gone).count(), 1);
+}
+
+/// So does an address book's.
+#[test]
+fn an_address_book_cut_short_is_had_whole_by_its_changes() {
+    let s = a_large_calendar(Quirks::default(), 23);
+    let out = read(&s, &DavAsk { contacts: true, ..ask(&s, false, vec![asking(s.collection_url("people"))]) });
+    assert_eq!(names(&out.collections[0]).len(), 23);
+    assert!(out.collections[0].complete && out.problem == DavProblem::None);
+}
+
+/// Without `sync-collection`, a calendar comes by stretches of time: all of it, though that is no
+/// proof that what isn't named is gone, which is asked for by name.
+#[test]
+fn a_calendar_cut_short_without_sync_collection_comes_by_stretches_of_time() {
+    let s = a_large_calendar(Quirks { no_sync_collection: true, ..Quirks::default() }, 40);
+    let mut first = asking(s.collection_url("work"));
+    let gone = format!("{}long-gone.ics", first.href);
+    first.known = vec![DavKnown { href: gone.clone(), etag: "\"1\"".into() }];
+    let out = read(&s, &ask(&s, false, vec![first]));
+    let work = &out.collections[0];
+    assert_eq!(names(work).len(), 40);
+    assert!(work.complete && work.members.is_none() && !work.ctag.is_empty() && out.problem == DavProblem::None);
+    assert_eq!(work.changes.iter().filter(|c| c.gone).map(|c| c.href.as_str()).collect::<Vec<_>>(), [gone]);
+    // Unchanged until the server says otherwise.
+    let out = read(&s, &ask(&s, false, vec![next(work, &known_of(work))]));
+    assert_eq!(out.collections[0].state, DavReadState::Unchanged);
+}
+
+/// What can't be had whole is said, keeps nothing to go on from, and takes nothing away: an address
+/// book without `sync-collection`, and more events on one day than the server names.
+#[test]
+fn what_stays_cut_short_is_said_and_takes_nothing_away() {
+    let s = a_large_calendar(Quirks { no_sync_collection: true, ..Quirks::default() }, 9);
+    for i in 0..9 {
+        s.put_directly("shared", &format!("s{i}.ics"), &event(&format!("s{i}"), "20261020T090000Z")).unwrap();
+    }
+    for (contacts, collection) in [(true, "people"), (false, "shared")] {
+        let out = read(&s, &DavAsk { contacts, ..ask(&s, false, vec![asking(s.collection_url(collection))]) });
+        let read = &out.collections[0];
+        assert_eq!(out.problem, DavProblem::CutShort, "{collection}");
+        assert_eq!(names(read).len(), 5, "what came is taken in");
+        assert!(!read.complete && read.members.is_none() && read.sync_token.is_empty() && read.ctag.is_empty());
+        assert!(s.seen().len() < 100, "within bounds");
+    }
+}
+
 /// A server whose answers are written by the test.
 struct Scripted {
     answer: Box<dyn Fn(&HttpRequest) -> HttpResponse>,
