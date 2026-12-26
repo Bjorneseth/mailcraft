@@ -188,6 +188,47 @@ fn many_large_or_many_part_attached_messages_are_marked_and_none_is_read() {
     assert!(e.to_string().contains("larger than 64 MB"), "{e}");
 }
 
+/// #3139, benandez on #3078: an attached message with more parts than the reader takes is refused by
+/// `mail.get` with `index`, never listed in part. Save All saves what was read and says that others
+/// may be missing; one file named by its number, and the attached message whole, are saved as ever.
+#[test]
+fn an_attached_message_cut_short_is_refused_never_listed_in_part() {
+    let mut mb = Mailbox::with_local_account("Ada", "ada@example.org");
+    let inbox = mb.inbox().unwrap();
+    let whole = of_parts(1, 1_200);
+    // Nothing but parts nested past the limit: none of its files is reached.
+    let mut deep = b"Subject: Deep\r\n".to_vec();
+    for i in 0..40 {
+        deep.extend_from_slice(format!("Content-Type: multipart/mixed; boundary=\"d{i}\"\r\n\r\n--d{i}\r\n").as_bytes());
+    }
+    deep.extend_from_slice(b"Content-Type: text/plain; name=\"a.txt\"\r\nContent-Disposition: attachment\r\n\r\nx\r\n");
+    let attachments = vec![
+        Attachment::new("Many.eml", "message/rfc822", whole.clone()),
+        Attachment::new("Few.eml", "message/rfc822", of_parts(2, 3)),
+        Attachment::new("Deep.eml", "message/rfc822", deep),
+    ];
+    let id = mb.add_message(Message { folder: inbox, subject: "Fw: many".into(), attachments, ..Default::default() }).unwrap();
+    let mut s = Session::new(mb);
+    for index in [0, 2] {
+        let e = s.run("mail.get", &json!({"id": id, "index": index})).unwrap_err().to_string();
+        assert!(e.contains("more parts than MailCraft reads"), "{index}: {e}");
+        assert!(s.attached_files(id, index).unwrap().cut);
+    }
+    assert_eq!(listed(&mut s, id, json!(1))["attachments"].as_array().unwrap().len(), 3, "one read whole is listed");
+    assert!(!s.attached_files(id, 1).unwrap().cut);
+    // The message they are attached to was read whole, and says nothing of the kind.
+    assert!(s.run("mail.get", &json!({"id": id})).unwrap().get("partsCut").is_none());
+    let all = s.run("mail.saveAllAttachments", &json!({"id": id, "index": 0})).unwrap();
+    assert_eq!((all["partsCut"].as_bool(), all["saved"].as_u64().is_some_and(|n| n > 900 && n < 1_200)), (Some(true), true));
+    let few = s.run("mail.saveAllAttachments", &json!({"id": id, "index": 1})).unwrap();
+    assert_eq!((few.get("partsCut"), few["saved"].as_u64()), (None, Some(3)));
+    let none = s.run("mail.saveAllAttachments", &json!({"id": id, "index": 2})).unwrap_err().to_string();
+    assert!(none.contains("may be missing") && !none.contains("no files"), "{none}");
+    let one = s.run("mail.saveAttachment", &json!({"id": id, "index": 0, "inner": 5})).unwrap();
+    assert_eq!((one["name"].as_str(), data(&one)), (Some("part-5.txt"), b"Part 5.".to_vec()));
+    assert_eq!(data(&s.run("mail.saveAttachment", &json!({"id": id, "index": 0})).unwrap()), whole);
+}
+
 #[test]
 fn a_file_inside_is_saved_by_its_number_under_a_safe_name() {
     let (mut s, id) = session();

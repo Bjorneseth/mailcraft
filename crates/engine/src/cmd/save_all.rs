@@ -24,7 +24,7 @@ const MAX_DATA: usize = 64 << 20;
 /// Most numbered names tried for one file before giving up on it.
 const MAX_TRIES: u32 = 1000;
 /// What is said of a message past the reader's limits (#3139), as the window says it.
-const CUT: &str = "The message has more parts than MailCraft reads: some files may be missing.";
+pub(super) const CUT: &str = "The message has more parts than MailCraft reads: some files may be missing.";
 
 /// Reads the bytes of the file with a number, as [`Session::read_attachment`] does.
 type Read<'a> = dyn FnMut(usize) -> Result<Arc<Vec<u8>>, CmdError> + 'a;
@@ -38,9 +38,10 @@ pub(super) fn save_all(s: &mut Session, v: &Value) -> CmdResult {
         let index = p::u64(v, "index")
             .and_then(|n| usize::try_from(n).ok())
             .ok_or_else(|| bad("`index` is the number of an attached message, as `mail.get` lists it"))?;
-        let files = super::attached::files_to_save(s, id, index)?;
+        let (files, cut) = super::attached::files_to_save(s, id, index)?;
         if files.is_empty() {
-            return Err(fail("the attached message has no files to save"));
+            // (None listed of one cut short is not none, #3139.)
+            return Err(if cut { fail(CUT) } else { fail("the attached message has no files to save") });
         }
         let listed: Vec<(usize, String)> = files.iter().map(|(inner, name, _)| (*inner, name.clone())).collect();
         let mut read = |inner: usize| {
@@ -50,7 +51,7 @@ pub(super) fn save_all(s: &mut Session, v: &Value) -> CmdResult {
                 .map(|(_, _, bytes)| bytes.clone())
                 .ok_or_else(|| failed!("the attached message has no file {inner}", inner))
         };
-        return save(v, &listed, "inner", false, &mut read);
+        return save(v, &listed, "inner", cut, &mut read);
     }
     let listed: Vec<(usize, String)> = m.listed_attachments().map(|(i, a)| (i, crate::opening::save_name(&a.name))).collect();
     let cut = m.parts_cut;

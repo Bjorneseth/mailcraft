@@ -16,7 +16,7 @@ use std::sync::Arc;
 use mailcraft_model::{Attachment, Id, Message};
 use serde_json::{Value, json};
 
-use crate::cmd::bad;
+use crate::cmd::{bad, fail};
 use crate::{CmdError, CmdResult, Part, Session, p};
 
 /// Most bytes of an attached message read to reach its files: as many as a message file the
@@ -31,6 +31,21 @@ pub struct AttachedFile {
     pub name: String,
     pub mime: String,
     pub size: usize,
+}
+
+/// The files inside an attached message, and whether it had more parts than the reader takes of one
+/// message (`cut`, #3139): then these are the files that were read, and others may be missing.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AttachedFiles {
+    pub files: Vec<AttachedFile>,
+    pub cut: bool,
+}
+
+impl std::ops::Deref for AttachedFiles {
+    type Target = Vec<AttachedFile>;
+    fn deref(&self) -> &Self::Target {
+        &self.files
+    }
 }
 
 /// Whether `a` is an attached message (`message/rfc822`, whatever its letter case or parameters).
@@ -87,9 +102,10 @@ impl Session {
         Ok(mailcraft_mime_model::parse(&bytes))
     }
 
-    /// The files the message attached at `index` of message `id` lists.
-    pub fn attached_files(&self, id: Id, index: usize) -> Result<Vec<AttachedFile>, CmdError> {
-        self.attached_message(id, index).map(|m| listing(&m))
+    /// The files the message attached at `index` of message `id` lists, and whether others may be
+    /// missing from them.
+    pub fn attached_files(&self, id: Id, index: usize) -> Result<AttachedFiles, CmdError> {
+        self.attached_message(id, index).map(|m| AttachedFiles { files: listing(&m), cut: m.parts_cut })
     }
 
     /// File `inner` of the message attached at `index` of message `id`: its name as that
@@ -106,9 +122,13 @@ impl Session {
 /// place rather than listed. Read only when asked: a read of the message marks an attached
 /// message and never opens it, so a message with many costs no more to read than one with none
 /// (benandez on #3078). Refused for an attachment that isn't an attached message, one larger than
-/// [`MAX_ATTACHED_MESSAGE`] and one whose bytes aren't here, never listed as empty.
+/// [`MAX_ATTACHED_MESSAGE`] and one whose bytes aren't here, never listed as empty; and for one
+/// with more parts than the reader takes (#3139), never listed in part.
 pub(crate) fn listing_json(s: &Session, id: Id, index: usize) -> CmdResult {
     let inner = s.attached_message(id, index)?;
+    if inner.parts_cut {
+        return Err(fail(super::save_all::CUT));
+    }
     let listed: std::collections::BTreeSet<usize> = inner.listed_attachments().map(|(i, _)| i).collect();
     let files: Vec<Value> = inner
         .attachments
@@ -119,9 +139,14 @@ pub(crate) fn listing_json(s: &Session, id: Id, index: usize) -> CmdResult {
     Ok(json!({"id": id, "index": index, "attachments": files}))
 }
 
+/// A file Save All saves: its number, its name made safe, and its bytes.
+type FileToSave = (usize, String, Arc<Vec<u8>>);
+
 /// The files Save All saves from the message attached at `index` of message `id`: each with its
-/// number there, its name made safe, and its bytes.
-pub(crate) fn files_to_save(s: &Session, id: Id, index: usize) -> Result<Vec<(usize, String, Arc<Vec<u8>>)>, CmdError> {
+/// number there, its name made safe, and its bytes. With them, whether that message had more parts
+/// than the reader takes (#3139), so that others may be missing.
+pub(crate) fn files_to_save(s: &Session, id: Id, index: usize) -> Result<(Vec<FileToSave>, bool), CmdError> {
     let m = s.attached_message(id, index)?;
-    Ok(m.listed_attachments().map(|(i, a)| (i, crate::opening::save_name(&a.name), a.data.clone())).collect())
+    let files = m.listed_attachments().map(|(i, a)| (i, crate::opening::save_name(&a.name), a.data.clone())).collect();
+    Ok((files, m.parts_cut))
 }

@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 use egui::Ui;
 use mailcraft_engine::CmdError;
-use mailcraft_engine::cmd::mail::attached::{AttachedFile, is_attached_message};
+use mailcraft_engine::cmd::mail::attached::{AttachedFile, AttachedFiles, is_attached_message};
 use mailcraft_model::{ContentRef, Id};
 use serde_json::json;
 
@@ -42,7 +42,7 @@ pub(crate) type Read = (u64, Id, usize, Bytes);
 /// The listing last read, the mailbox version it was read at, and the files (or why they couldn't
 /// be read). One that was read stands while its bytes do; one that couldn't be is tried again
 /// once the mailbox changes (its bytes may have come since).
-pub(crate) type Listing = Option<(Read, u64, Result<Vec<AttachedFile>, CmdError>)>;
+pub(crate) type Listing = Option<(Read, u64, Result<AttachedFiles, CmdError>)>;
 
 /// Whether attachment `index` of message `id` is an attached message.
 pub(crate) fn is_attached(app: &MailApp, id: Id, index: usize) -> bool {
@@ -61,7 +61,7 @@ fn read_from(app: &MailApp, id: Id, index: usize) -> Option<Read> {
 
 /// The files inside attachment `index` of message `id`, read once for its bytes (or why they
 /// can't be, said in the interface's language where it is shown).
-pub(crate) fn listing(app: &mut MailApp, id: Id, index: usize) -> Result<Vec<AttachedFile>, CmdError> {
+pub(crate) fn listing(app: &mut MailApp, id: Id, index: usize) -> Result<AttachedFiles, CmdError> {
     let from = read_from(app, id, index);
     let rev = app.session.rev();
     if let Some((at, read_at, files)) = &app.attached_files
@@ -102,7 +102,7 @@ pub(crate) fn menu(ui: &mut Ui, app: &mut MailApp, id: Id, index: usize) {
         ui.menu_button(tl!("Files in This Message"), |ui| {
             // (A menu doesn't scroll by itself: the last of many files would be off the screen.)
             egui::ScrollArea::vertical().max_height(MENU_HEIGHT).show(ui, |ui| {
-                for f in files.iter().flatten() {
+                for f in files.iter().flat_map(|f| f.iter()) {
                     let entry = ui.menu_button(shown(f), |ui| {
                         let params = json!({"id": id, "index": index, "inner": f.inner});
                         crate::widgets::mi(ui, app, "Open", "mail.openAttachment", params.clone());
@@ -116,11 +116,22 @@ pub(crate) fn menu(ui: &mut Ui, app: &mut MailApp, id: Id, index: usize) {
                     entry.response.on_hover_text(mailcraft_engine::opening::save_name(&f.name));
                 }
             });
+            // Files past what the reader takes of a message aren't in the list (#3139).
+            if files.as_ref().is_ok_and(|f| f.cut) {
+                ui.separator();
+                ui.add(
+                    egui::Label::new(egui::RichText::new(tl!("The message has more parts than MailCraft reads: some files may be missing.")).weak())
+                        .wrap(),
+                );
+            }
         });
     });
     match &files {
         Err(why) => {
             inner.response.on_disabled_hover_text(why.in_lang(crate::i18n::current()));
+        }
+        Ok(list) if list.is_empty() && list.cut => {
+            inner.response.on_disabled_hover_text(tl!("The message has more parts than MailCraft reads: some files may be missing."));
         }
         Ok(list) if list.is_empty() => {
             inner.response.on_disabled_hover_text(tl!("The attached message has no files"));

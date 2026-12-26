@@ -173,6 +173,30 @@ fn many_files_inside_an_attached_message_scroll() {
     assert_eq!(opened(&picked), vec![("plan59.txt".to_string(), b"59".to_vec())]);
 }
 
+/// #3139: an attached message with more parts than MailCraft reads says under its files that some may
+/// be missing; one read whole doesn't.
+#[test]
+fn files_missing_from_an_attached_message_are_said_in_its_menu() {
+    const SAID: &str = "some files may be missing";
+    for (parts, cut) in [(2, false), (1_100, true)] {
+        let (mut h, _) = window();
+        let mut eml = String::from("Subject: The plans\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"b\"\r\n\r\n");
+        for n in 0..parts {
+            eml.push_str(&format!("--b\r\nContent-Type: text/plain\r\nContent-Disposition: attachment; filename=\"plan{n:04}.txt\"\r\n\r\n{n}\r\n"));
+        }
+        eml.push_str("--b--\r\n");
+        h.state_mut().session.mailbox.message_mut(A).unwrap().attachments =
+            vec![Attachment::new("The plans.eml", "message/rfc822", eml.into_bytes())];
+        h.run_steps(5);
+        let at = arrow(&h, A, 0).center();
+        click(&mut h, at, PointerButton::Primary, 1);
+        choose_starting(&mut h, "Files in This Message");
+        h.run_steps(5);
+        let note = h.query_all_by_label_contains(SAID).next().map(|n| n.rect());
+        assert_eq!(note.is_some_and(|r| h.ctx.content_rect().contains_rect(r)), cut, "{parts} parts: {note:?}");
+    }
+}
+
 #[test]
 fn a_click_on_the_arrow_opens_the_menu_and_a_second_closes_it() {
     let (mut h, _) = window();
