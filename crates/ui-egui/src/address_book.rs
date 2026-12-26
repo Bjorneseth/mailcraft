@@ -760,7 +760,8 @@ fn open_contact(app: &mut MailApp, id: Id) {
 
 /// A contact on this computer made of `person`, on the owner's say-so; one that has the address
 /// already is not made twice. The address list stays in view, and the card says the contact is
-/// there, with Open Contact.
+/// there, with Open Contact. Where the owner is to choose its folder, the New Contact form asks,
+/// filled in with the same.
 fn add_to_contacts(app: &mut MailApp, person: &DirectoryPerson) {
     if known_contact(app, person).is_some() {
         app.status(tl!("Already in your contacts"));
@@ -785,6 +786,11 @@ fn add_to_contacts(app: &mut MailApp, person: &DirectoryPerson) {
         "department": person.department, "title": person.title, "phones": phones, "keys": keys,
         "keepAddressList": true,
     });
+    if mailcraft_engine::cmd::contacts_remote::has_to_choose_contact_folder(&app.session) {
+        let form = crate::dialogs::open_dialog(app, "contact", &params);
+        app.set_dialog(form);
+        return;
+    }
     match app.run("people.new", params) {
         Ok(_) => app.status(tl!("Added to Contacts")),
         Err(e) => app.status(tl!(&e)),

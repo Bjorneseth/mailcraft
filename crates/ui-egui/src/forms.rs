@@ -3587,6 +3587,7 @@ mod contact {
 
     use egui::Ui;
     use mailcraft_engine::Session;
+    use mailcraft_engine::cmd::contacts_remote::{default_contact_folder, default_folder_of, has_to_choose_contact_folder, home};
     use mailcraft_model::{ContactKey, Id, Labeled, PostalAddress};
     use mailcraft_time::Date;
     use serde_json::{Map, Value, json};
@@ -3628,56 +3629,52 @@ mod contact {
 
     /// Where a new contact goes, `picked` or by itself: the folder (0: On this computer; `None`:
     /// the account's main folder, made when the contact is) and its account (0: none).
-    pub(super) fn destination(s: &Session, picked: Option<Id>) -> (Option<Id>, Id) {
-        use mailcraft_engine::cmd::contacts_remote::{default_contact_folder, home};
+    pub(super) fn destination(s: &Session, picked: Option<Result<Id, Id>>) -> (Option<Id>, Id) {
         let account_of = |f: Id| home(&s.mailbox, f).map_or(0, |f| f.account);
-        match picked.map(Ok).unwrap_or_else(|| default_contact_folder(s)) {
+        match picked.unwrap_or_else(|| default_contact_folder(s)) {
             Ok(f) => (Some(f), account_of(f)),
             Err(account) => (None, account),
         }
     }
 
     /// The contacts folder a new contact goes in: those of each account it can go in, then On
-    /// this computer. Unpicked, it shows where `people.new` puts it by itself.
-    fn folder_combo(ui: &mut Ui, app: &MailApp, folder: &mut Option<Id>) {
+    /// this computer. Unpicked, it shows where `people.new` puts it by itself, or asks for one
+    /// where the owner is to choose it.
+    fn folder_combo(ui: &mut Ui, app: &MailApp, folder: &mut Option<Result<Id, Id>>) {
         let mailbox = &app.session.mailbox;
-        let name = |f: Id| crate::people_view::folder_name(mailbox, f);
         let writable = |f: &Id| mailbox.contact_folder(*f).is_some_and(|f| f.writable);
-        let (current, account) = destination(&app.session, *folder);
-        // The main folder of the account a new contact goes to by itself, before it is made:
-        // offered as such (`None`), so it can be chosen again after another one was.
-        let unmade = match destination(&app.session, None) {
-            (None, account) => Some(account),
-            _ => None,
+        let asked = folder.is_none() && has_to_choose_contact_folder(&app.session);
+        let current = folder.unwrap_or_else(|| default_contact_folder(&app.session));
+        let accounts = mailcraft_engine::cmd::people::contact_accounts(mailbox);
+        // A main folder not made yet is offered as such: that of the account a new contact goes to
+        // by itself, so it can be chosen again after another one was, and every account's where
+        // the owner is to choose.
+        let unmade: Vec<Id> = if has_to_choose_contact_folder(&app.session) {
+            accounts.iter().filter_map(|a| default_folder_of(mailbox, *a)?.err()).collect()
+        } else {
+            default_contact_folder(&app.session).err().into_iter().collect()
         };
-        let label = |f: Option<Id>, account: Id| match f {
-            Some(f) => name(f),
-            None => {
+        let label = |f: Result<Id, Id>| match f {
+            Ok(f) => crate::people_view::folder_name(mailbox, f),
+            Err(account) => {
                 crate::i18n::fmt(tl!("{folder} ({owner})"), &[("folder", tl!("Contacts")), ("owner", &crate::widgets::place_name(mailbox, account))])
             }
         };
-        let choices: Vec<Option<Id>> = unmade
-            .map(|_| None)
+        let choices: Vec<Result<Id, Id>> = unmade
             .into_iter()
+            .map(Err)
             .chain(
-                mailcraft_engine::cmd::people::contact_accounts(mailbox)
-                    .into_iter()
-                    .flat_map(|account| crate::address_book::contact_folders(mailbox, account))
-                    .filter(writable)
-                    .chain([0])
-                    .map(Some),
+                accounts.into_iter().flat_map(|account| crate::address_book::contact_folders(mailbox, account)).filter(writable).chain([0]).map(Ok),
             )
             .collect();
-        egui::ComboBox::from_id_salt("contact_folder").width(ui.available_width()).selected_text(label(current, account)).truncate().show_ui(
-            ui,
-            |ui| {
-                for f in choices {
-                    if ui.selectable_label(current == f, label(f, unmade.unwrap_or(0))).clicked() {
-                        *folder = f;
-                    }
+        let selected = if asked { tl!("Choose a folder").to_string() } else { label(current) };
+        egui::ComboBox::from_id_salt("contact_folder").width(ui.available_width()).selected_text(selected).truncate().show_ui(ui, |ui| {
+            for f in choices {
+                if ui.selectable_label(!asked && current == f, label(f)).clicked() {
+                    *folder = Some(f);
                 }
-            },
-        );
+            }
+        });
     }
 
     /// The rows of e-mail addresses or phone numbers, with a button that adds one more.
@@ -3725,9 +3722,13 @@ mod contact {
     pub struct ContactForm {
         /// The contact being edited; `None` for a new one.
         id: Option<Id>,
-        /// The contacts folder a new contact goes in, picked (0: On this computer); `None`: where
-        /// `people.new` puts it by itself, which the picker shows (#1917).
-        folder: Option<Id>,
+        /// The contacts folder a new contact goes in, picked (0: On this computer), or as
+        /// `Err(account)` that account's main folder, still to be made; `None`: where `people.new`
+        /// puts it by itself, which the picker shows (#1917).
+        folder: Option<Result<Id, Id>>,
+        /// Whether an address list People shows stays in view once the contact is made
+        /// (`people.new`'s `keepAddressList`): the form was opened by Add to Contacts on its card.
+        keep_address_list: bool,
         first: String,
         last: String,
         display: String,
@@ -3779,7 +3780,7 @@ mod contact {
         }
 
         /// A new contact, prefilled from `p` (`first`, `last`, `email`, and the other one-line
-        /// fields of `people.new`).
+        /// fields of `people.new`, its `phones`, `keys` and `keepAddressList`).
         pub fn new(p: &Value) -> ContactForm {
             let mut f = ContactForm {
                 emails: vec![Labeled::new("work", "")],
@@ -3799,6 +3800,19 @@ mod contact {
             if let Some(ph) = f.phones.first_mut() {
                 ph.value = text("phone");
             }
+            let labeled = |ph: &Value| {
+                let part = |k: &str| ph.get(k).and_then(Value::as_str);
+                Some(Labeled::new(part("label").unwrap_or_default(), part("value")?))
+            };
+            let phones: Vec<Labeled> = p.get("phones").and_then(Value::as_array).into_iter().flatten().take(100).filter_map(labeled).collect();
+            if !phones.is_empty() {
+                f.phones = phones;
+            }
+            // (A list with a key the card can't take adds none, as `people.new` refuses it.)
+            for key in p.get("keys").and_then(|keys| mailcraft_engine::cmd::keys::card_keys_param(&[], keys).ok()).unwrap_or_default() {
+                let _ = f.add_key(key);
+            }
+            f.keep_address_list = p.get("keepAddressList").and_then(Value::as_bool).unwrap_or(false);
             f.opened = f.fields();
             f
         }
@@ -3899,8 +3913,13 @@ mod contact {
                     ("people.edit", Value::Object(m))
                 }
                 None => {
-                    if let Some(folder) = self.folder {
-                        m.insert("folder".into(), json!(folder));
+                    match self.folder {
+                        Some(Ok(folder)) => m.insert("folder".into(), json!(folder)),
+                        Some(Err(account)) => m.insert("account".into(), json!(account)),
+                        None => None,
+                    };
+                    if self.keep_address_list {
+                        m.insert("keepAddressList".into(), json!(true));
                     }
                     ("people.new", Value::Object(m))
                 }
@@ -3908,11 +3927,17 @@ mod contact {
         }
 
         /// Whether OK can run: a new contact has a name, a company or an address, and the
-        /// birthday, if any, reads as a date.
+        /// birthday, if any, reads as a date. (Whether its folder is still to be chosen is
+        /// [`ContactForm::has_to_choose_folder`]'s to say.)
         fn ready(&self) -> bool {
             let named = [&self.first, &self.last, &self.display, &self.company].into_iter().any(|t| !t.trim().is_empty())
                 || self.emails.iter().any(|e| !e.value.trim().is_empty());
             (named || self.id.is_some()) && date_ok(&self.birthday, false)
+        }
+
+        /// Whether the owner has still to choose the folder of a new contact.
+        fn has_to_choose_folder(&self, s: &Session) -> bool {
+            self.id.is_none() && self.folder.is_none() && has_to_choose_contact_folder(s)
         }
 
         /// Lay out the form. Returns `true` when the dialog should close.
@@ -4009,7 +4034,7 @@ mod contact {
                 });
             });
             error(ui, &self.error);
-            let ready = self.ready();
+            let ready = self.ready() && !self.has_to_choose_folder(&app.session);
             let clicked = footer(ui, tl!("Save"), ready, self.id.is_some());
             if clicked.cancel {
                 return true;
@@ -4032,7 +4057,12 @@ mod contact {
                 self.key_pick = Some(crate::security::ask_card_key(app));
             }
             match run.map(|(command, params)| app.execute(command, params)) {
-                Some(Ok(_)) => true,
+                Some(Ok(_)) => {
+                    if self.keep_address_list {
+                        app.status(tl!("Added to Contacts"));
+                    }
+                    true
+                }
                 Some(Err(e)) => {
                     self.error = e;
                     false

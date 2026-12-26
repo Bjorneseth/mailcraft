@@ -307,41 +307,59 @@ pub(crate) fn after_undo(mailbox: &mut Mailbox, now: &Mailbox, touched: &crate::
 /// The folder a new contact goes into when the command doesn't say (C8), without making
 /// anything: the folder the list shows alone, when a contact can go there; else with one account
 /// that keeps contacts, its main folder; with more, the account the list shows (On this computer
-/// when it shows that), else the folder last used, while its account still keeps contacts, else
-/// that of the first account down the folder pane that has one to write to. `Err(account)` is
-/// that account's main folder, not made yet.
+/// when it shows that), else the folder last used, else that of the first account down the folder
+/// pane that has one to write to. `Err(account)` is that account's main folder, not made yet.
+/// While the owner is to choose it ([`has_to_choose_contact_folder`]), On this computer.
 pub fn default_contact_folder(s: &Session) -> Result<Id, Id> {
     let usable = |f: Id| f == 0 || home(&s.mailbox, f).is_some_and(|f| f.writable);
     if let Some(folder) = super::people::shown_folder(s).filter(|f| usable(*f)) {
         return Ok(folder);
     }
     let accounts = super::people::contact_accounts(&s.mailbox);
-    // The account's folder to write to, or that it is still to be made; none when all it has may
-    // only be read.
-    let place = |account: Id| {
-        // A contacts server (CardDAV) has no main address book: the first by name that may be written.
-        if s.mailbox.account(account).is_some_and(mailcraft_model::Account::contacts_in_dav) {
-            let books = s.mailbox.contact_folders.iter().filter(|f| f.account == account && f.writable);
-            return books.min_by_key(|f| (f.name.to_lowercase(), f.id)).map(|f| Ok(f.id));
-        }
-        match s.mailbox.main_contact_folder(account) {
-            Some(main) => usable(main).then_some(Ok(main)),
-            None => Some(Err(account)),
-        }
-    };
+    let place = |account: Id| default_folder_of(&s.mailbox, account);
     match (accounts.as_slice(), super::people::shown_account(s)) {
         ([one], _) => place(*one).unwrap_or(Ok(0)),
         (_, AccountChoice::Account(shown)) => place(shown).unwrap_or(Ok(0)),
         ([], _) | (_, AccountChoice::Here) => Ok(0),
-        _ => match s.mailbox.contact_place.filter(|f| *f == 0 || home(&s.mailbox, *f).is_some_and(|f| f.writable && accounts.contains(&f.account))) {
+        _ if has_to_choose_contact_folder(s) => Ok(0),
+        _ => match s.mailbox.contact_place.filter(|f| usable(*f)) {
             Some(last) => Ok(last),
             None => accounts.iter().find_map(|a| place(*a)).unwrap_or(Ok(0)),
         },
     }
 }
 
+/// The folder of `account` a new contact goes into when only the account is said, or, as
+/// `Err(account)`, its main folder, still to be made; none when that folder may only be read.
+pub fn default_folder_of(mailbox: &Mailbox, account: Id) -> Option<Result<Id, Id>> {
+    // A contacts server (CardDAV) has no main address book: the first by name that may be written.
+    if mailbox.account(account).is_some_and(mailcraft_model::Account::contacts_in_dav) {
+        let books = mailbox.contact_folders.iter().filter(|f| f.account == account && f.writable);
+        return books.min_by_key(|f| (f.name.to_lowercase(), f.id)).map(|f| Ok(f.id));
+    }
+    match mailbox.main_contact_folder(account) {
+        Some(main) => home(mailbox, main).is_some_and(|f| f.writable).then_some(Ok(main)),
+        None => Some(Err(account)),
+    }
+}
+
+/// Whether a new contact's folder is the owner's to choose: it would go in the folder last used,
+/// but People no longer offers the account of that folder (an Exchange server account whose server
+/// settings can't be used any more), and it isn't sent to another account's server unasked. Not
+/// with one account that keeps contacts, or while the list shows one account or On this computer:
+/// the folder last used says nothing then. The next contact's folder is the one last used again.
+pub fn has_to_choose_contact_folder(s: &Session) -> bool {
+    let Some(last) = s.mailbox.contact_place.and_then(|f| home(&s.mailbox, f)) else { return false };
+    if super::people::keeps_contacts(&s.mailbox, last.account) || super::people::shown_account(s) != AccountChoice::All {
+        return false;
+    }
+    super::people::contact_accounts(&s.mailbox).len() > 1
+}
+
 /// The folder a new contact goes into: `"folder"` says it (0: On this computer; one that may
-/// only be read is refused), else [`default_contact_folder`], made when it isn't yet.
+/// only be read is refused), or `"account"` whose ([`default_folder_of`]), else
+/// [`default_contact_folder`]; made when it isn't yet. Refused without either while it is the
+/// owner's to choose ([`has_to_choose_contact_folder`]).
 pub(crate) fn new_contact_folder(s: &mut Session, v: &Value) -> Result<Id, CmdError> {
     if v.get("folder").is_some_and(|f| !f.is_null()) {
         let id = p::u64(v, "folder").ok_or_else(|| bad("`folder` is a contacts folder's id, or 0 for On this computer"))?;
@@ -354,7 +372,19 @@ pub(crate) fn new_contact_folder(s: &mut Session, v: &Value) -> Result<Id, CmdEr
         }
         return Ok(id);
     }
-    match default_contact_folder(s) {
+    let place = if v.get("account").is_some_and(|a| !a.is_null()) {
+        let account = p::u64(v, "account").filter(|a| super::people::keeps_contacts(&s.mailbox, *a));
+        let account = account.ok_or_else(|| bad("`account` is the id of an account whose contacts are kept on its server"))?;
+        default_folder_of(&s.mailbox, account)
+            .ok_or_else(|| fail("the contacts folder of this `account` can only be read: say another one in `folder`"))?
+    } else if has_to_choose_contact_folder(s) {
+        return Err(fail(
+            "the account of the contacts folder used last no longer keeps contacts: say in `folder` or `account` where the new contact goes",
+        ));
+    } else {
+        default_contact_folder(s)
+    };
+    match place {
         Ok(folder) => Ok(folder),
         Err(account) => s.mailbox.ensure_main_contact_folder(account).ok_or_else(|| fail("this account has too many contacts folders")),
     }

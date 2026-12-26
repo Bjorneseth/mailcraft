@@ -1488,7 +1488,7 @@ msgid "Added by a newer version of MailCraft: send and receive with it there"
 msgstr "נוסף על ידי גרסה חדשה יותר של MailCraft: יש לשלוח ולקבל דואר באמצעותה שם"
 
 #. interface
-#: crates/ui-egui/src/address_book.rs
+#: crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Added to Contacts"
 msgstr "נוסף לאנשי הקשר"

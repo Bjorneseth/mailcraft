@@ -176,6 +176,6 @@ fn a_new_contact_takes_the_account_of_the_folder_it_goes_to() {
     let main = s.mailbox.main_contact_folder(ada).unwrap();
     // One account: its main folder, by itself.
     assert_eq!(destination(&s, None), (Some(main), ada));
-    assert_eq!(destination(&s, Some(main)), (Some(main), ada));
-    assert_eq!(destination(&s, Some(0)), (Some(0), 0));
+    assert_eq!(destination(&s, Some(Ok(main))), (Some(main), ada));
+    assert_eq!(destination(&s, Some(Ok(0))), (Some(0), 0));
 }

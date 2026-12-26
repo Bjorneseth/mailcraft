@@ -8,6 +8,7 @@ use mailcraft_model::{Account, AccountChoice, AccountKind, DavServer, EwsServer,
 use serde_json::{Value, json};
 
 use super::{contact_accounts, has_contact_accounts, shown_account, sorted, sorted_of};
+use crate::cmd::contacts_remote::{default_contact_folder, has_to_choose_contact_folder};
 use crate::cmd::remote::merge_contacts;
 use crate::{Module, Session};
 
@@ -349,13 +350,15 @@ fn a_new_contact_with_nothing_to_go_by_goes_to_the_first_account_down_the_folder
 }
 
 /// The folder used last can be of an account People has stopped offering (an Exchange server account
-/// whose server settings can't be used any more): a new contact doesn't go there (#775).
+/// whose server settings can't be used any more). A new contact goes neither there nor, unasked, to
+/// another account's server: its folder is the owner's to choose, once (#775).
 #[test]
-fn a_new_contact_doesnt_go_to_the_folder_used_last_of_an_account_people_leaves_out() {
-    let (mut s, work, _, _, _) = session();
+fn where_a_new_contact_goes_is_asked_when_people_leaves_out_the_account_of_the_folder_used_last() {
+    let (mut s, work, home, _, _) = session();
     let gone = add(&mut s, "gone@example.org");
     let folder = s.mailbox.ensure_main_contact_folder(gone).unwrap();
     s.mailbox.contact_place = Some(folder);
+    assert!(!has_to_choose_contact_folder(&s));
     let made = run(&mut s, "people.new", json!({"first": "Ira"}))["id"].as_u64().unwrap();
     assert_eq!(s.mailbox.contact(made).unwrap().folder, folder, "while its account keeps contacts");
 
@@ -363,8 +366,39 @@ fn a_new_contact_doesnt_go_to_the_folder_used_last_of_an_account_people_leaves_o
     (account.kind, account.oauth, account.ews) = (AccountKind::Exchange, None, None);
     assert!(!contact_accounts(&s.mailbox).contains(&gone));
     assert!(s.mailbox.contact_folders.iter().any(|f| f.id == folder && f.writable));
-    let made = run(&mut s, "people.new", json!({"first": "Noor", "last": "After"}))["id"].as_u64().unwrap();
-    assert_eq!(s.mailbox.contact(made).unwrap().origin.account, work, "the first account down the folder pane");
+    assert!(has_to_choose_contact_folder(&s));
+    assert_eq!(default_contact_folder(&s), Ok(0), "a form that shows a place shows On this computer");
+    let (contacts, waiting) = (s.mailbox.contacts.len(), s.mailbox.contact_changes.len());
+    let refused = s.run("people.new", &json!({"first": "Noor"})).unwrap_err().to_string();
+    assert!(refused.contains("`folder`"), "{refused}");
+    assert_eq!((s.mailbox.contacts.len(), s.mailbox.contact_changes.len()), (contacts, waiting), "nothing was made or is to be sent");
+
+    // The list on one account, or on this computer, says where; with one account left, it is that one.
+    run(&mut s, "view.peopleAccount", json!({"value": home}));
+    assert_eq!((has_to_choose_contact_folder(&s), default_contact_folder(&s)), (false, Ok(s.mailbox.main_contact_folder(home).unwrap())));
+    run(&mut s, "view.peopleAccount", json!({"value": "here"}));
+    assert_eq!((has_to_choose_contact_folder(&s), default_contact_folder(&s)), (false, Ok(0)));
+    run(&mut s, "view.peopleAccount", json!({"value": "all"}));
+    let mut one = s.mailbox.clone();
+    one.accounts.retain(|a| a.id != home);
+    let one = Session::at(one, NOW, 0);
+    assert_eq!((has_to_choose_contact_folder(&one), default_contact_folder(&one)), (false, Ok(one.mailbox.main_contact_folder(work).unwrap())));
+
+    // An account whose main folder isn't made yet can be chosen too; another kind of account can't.
+    let mut bare = Session::at(s.mailbox.clone(), NOW, 0);
+    let new = add(&mut bare, "new@example.org");
+    assert!(has_to_choose_contact_folder(&bare) && bare.mailbox.main_contact_folder(new).is_none());
+    assert!(bare.run("people.new", &json!({"first": "Noor", "account": gone})).is_err());
+    let made = run(&mut bare, "people.new", json!({"first": "Noor", "account": new}))["id"].as_u64().unwrap();
+    assert_eq!(Some(bare.mailbox.contact(made).unwrap().folder), bare.mailbox.main_contact_folder(new));
+
+    // Chosen once, it is the folder used last.
+    let theirs = s.mailbox.main_contact_folder(home).unwrap();
+    run(&mut s, "people.new", json!({"first": "Noor", "folder": theirs}));
+    run(&mut s, "view.peopleAccount", json!({"value": "all"}));
+    assert!(!has_to_choose_contact_folder(&s));
+    let made = run(&mut s, "people.new", json!({"first": "Sam"}))["id"].as_u64().unwrap();
+    assert_eq!(s.mailbox.contact(made).unwrap().folder, theirs);
 }
 
 /// An account whose contacts come from a contacts server (CardDAV, #209) goes in the folder
