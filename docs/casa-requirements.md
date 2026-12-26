@@ -611,8 +611,8 @@ a warning on the pull request: whoever reviews it checks the owner's approval be
 
 | ID | Reason | Owner | Expires (YYYY-MM-DD) |
 |---|---|---|---|
-
-None are recorded.
+| CASA-4.1.1 | On Android the system fetches the signed revocation lists of Google Trust Services (`c.pki.goog`) and Let's Encrypt (`c.lencr.org`) over plain `http`. They are published no other way, and without them mail servers with those certificates are refused. Nothing of the owner's is sent, and a changed list is refused. Approved 2026-12-26 for this fetch alone (#3371), not for pictures (G2) | Martin Ball | 2027-06-30 |
+| DASA-1.1.1 | On Android the system fetches the signed revocation lists of Google Trust Services (`c.pki.goog`) and Let's Encrypt (`c.lencr.org`) over plain `http`. They are published no other way, and without them mail servers with those certificates are refused. Nothing of the owner's is sent, and a changed list is refused. Approved 2026-12-26 for this fetch alone (#3371), not for pictures (G2) | Martin Ball | 2027-06-30 |
 
 ## Found, not caused
 
