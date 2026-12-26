@@ -1,0 +1,1 @@
+- After you press Send, MailCraft says that the message goes at the next Send/Receive. It said that sending from the phone wasn't available yet, though the message was sent.
