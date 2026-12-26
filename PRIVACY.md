@@ -120,7 +120,8 @@ send ([Problem reports](#problem-reports)).
 
 ## What the program connects to, and when
 
-MailCraft connects only to these, over encrypted connections:
+MailCraft connects only to these, over encrypted connections but for what a row says goes over plain
+`http`:
 
 | What | When | What is sent |
 |---|---|---|
