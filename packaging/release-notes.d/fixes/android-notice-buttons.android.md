@@ -1,0 +1,1 @@
+- Delete and Archive on a new-mail notification take the notification away and leave your other notifications open. The buttons now start as Reply, Delete, Archive; an order you chose is kept.
