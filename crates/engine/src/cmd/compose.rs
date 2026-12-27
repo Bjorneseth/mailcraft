@@ -2724,10 +2724,10 @@ fn save_draft(s: &mut Session, _: &Value) -> CmdResult {
     m.draft = true;
     // An agent or a script started it: opening the draft later still leaves the original (#1584).
     m.agent_started = c.agent_started || old.as_ref().is_some_and(|o| o.agent_started);
-    // A draft is editable state, not the outgoing plain-text representation. Keep its pictures
-    // and positions without changing the format chosen by the owner. Send always uses build_as
-    // with the original Compose, so draft-only pictures never leak into a plain-text send.
-    if c.format == BodyFormat::Plain && c.has_pictures() {
+    // A draft is editable state, not the outgoing plain-text representation. Keep its pictures,
+    // its horizontal lines and their positions without changing the format chosen by the owner.
+    // Send always uses build_as with the original Compose, so draft-only pictures never leak into a plain-text send.
+    if c.format == BodyFormat::Plain && (c.has_pictures() || c.body.text().has_rules()) {
         let html = Compose { format: BodyFormat::Html, ..c.clone() };
         (m.body, m.attachments) = body_and_attachments(&html, &m.message_id, false);
         m.draft_plain = true;
