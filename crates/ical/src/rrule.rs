@@ -318,13 +318,18 @@ impl Picks {
         let short = rule.meets_short_months(first);
         // What [`format`] writes for a series that a short month has on its last day.
         let longest = if yearly { 29 } else { 31 };
-        if short && ((self.month_days == [-1] && day == longest) || (self.month_days == (28..=day).collect::<Vec<_>>() && self.positions == [-1])) {
+        // (The first, or the last, of one day is that day; a second there isn't.)
+        let of_one = matches!(self.positions[..], [] | [1 | -1]);
+        if short
+            && ((self.month_days == [-1] && of_one && day == longest)
+                || (self.month_days == (28..=day).collect::<Vec<_>>() && self.positions == [-1]))
+        {
             return Some(true);
         }
         let [said] = self.month_days[..] else { return None };
         // A day counted from the end of the month is the same day only in a month of one length.
         let same = said == day || (yearly && first.month != 2 && said == day - length - 1);
-        (same && matches!(self.positions[..], [] | [1 | -1])).then_some(false)
+        (same && of_one).then_some(false)
     }
 }
 

@@ -301,6 +301,11 @@ fn a_rule_that_cannot_be_kept_puts_the_event_on_no_other_day() {
         assert!(file.notes.len() == 1 && file.notes[0].contains("\"Rent\""), "{rule}: {:?}", file.notes);
         assert!(file.events[0].first_only, "{rule}");
     }
+    // A month has one last day, and no second one; February one 29th.
+    for (start, rule) in [("20270131", "FREQ=MONTHLY;BYMONTHDAY=-1;BYSETPOS=2"), ("20280229", "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1;BYSETPOS=2")] {
+        let file = read(&format!("DTSTART:{start}T090000\nRRULE:{rule}"), 0);
+        assert!(file.events[0].first_only && file.notes.len() == 1 && days(&file, 0).len() == 1, "{rule}: {:?}", days(&file, 0));
+    }
     // What only says again what the start says is kept, and nothing is said of it.
     for rule in [
         "FREQ=MONTHLY;BYMONTHDAY=5",
@@ -459,13 +464,16 @@ proptest! {
         let lines = format!("DTSTART:{}T090000\nRRULE:{}", start.iso().replace('-', ""), parts.text());
         let file = read(&lines, 0);
         let event = &file.events[0];
+        // (A rule for a day that hardly any year has goes on past that, and past what `days` looks at.)
+        let end = d(2200, 1, 1);
         let all = |event: &Event| -> Vec<Date> {
-            event.occurrences(d(2000, 1, 1), d(2500, 1, 1)).into_iter().map(|o| o.start.date).collect()
+            event.occurrences(d(2000, 1, 1), end).into_iter().map(|o| o.start.date).collect()
         };
         let partly = event.recurrence.as_ref().is_some_and(|rule| rule.partly);
         prop_assert_eq!(file.notes.is_empty(), event.recurrence.is_some() && !partly);
         prop_assert_eq!(event.first_only, event.recurrence.is_none());
         let mut want = if event.recurrence.is_some() { parts.days(start) } else { vec![start] };
+        want.retain(|day| *day < end);
         if partly {
             let here = all(event);
             prop_assert_eq!(here.first(), Some(&start), "{}", lines);
