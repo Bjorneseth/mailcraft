@@ -24816,8 +24816,8 @@ msgstr "Łącza tego spotkania nie można otworzyć."
 msgid "This message came from outside your organisation."
 msgstr "Ta wiadomość przyszła spoza Twojej organizacji."
 
-#. interface, what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs crates/ui-egui/src/reading/invitation.rs
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
 msgid "This message carries no invitation."
 msgstr "Ta wiadomość nie zawiera zaproszenia."
@@ -31959,15 +31959,16 @@ msgid "this message is in the Snoozed folder already"
 msgstr "ta wiadomość jest już w folderze Odłożone"
 
 #. what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs
-msgid "this message isn't downloaded yet: open it once you're online, then answer its invitation"
-msgstr ""
-
-#. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
 msgid "this message isn't downloaded yet: open it once you're online, then reply to it or forward it"
 msgstr "ta wiadomość nie została jeszcze pobrana: otwórz ją, gdy będziesz online, a potem odpowiedz na nią lub przekaż ją dalej"
+
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
+#, fuzzy
+msgid "this message isn't downloaded yet: open it once you're online, then try again"
+msgstr "ta wiadomość nie została jeszcze pobrana: otwórz ją, gdy będziesz online, a potem spróbuj ponownie"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

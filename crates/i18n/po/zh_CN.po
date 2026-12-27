@@ -24695,8 +24695,8 @@ msgstr "此会议的链接无法打开。"
 msgid "This message came from outside your organisation."
 msgstr "此邮件来自您组织外部。"
 
-#. interface, what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs crates/ui-egui/src/reading/invitation.rs
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
 msgid "This message carries no invitation."
 msgstr "此邮件不包含邀请。"
@@ -31814,15 +31814,16 @@ msgid "this message is in the Snoozed folder already"
 msgstr "此邮件已在“已暂缓”文件夹中"
 
 #. what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs
-msgid "this message isn't downloaded yet: open it once you're online, then answer its invitation"
-msgstr ""
-
-#. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
 msgid "this message isn't downloaded yet: open it once you're online, then reply to it or forward it"
 msgstr "此邮件尚未下载：请联网后打开，再回复或转发"
+
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
+#, fuzzy
+msgid "this message isn't downloaded yet: open it once you're online, then try again"
+msgstr "此邮件尚未下载：请联网后打开，然后重试"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

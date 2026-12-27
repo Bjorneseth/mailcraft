@@ -20544,8 +20544,8 @@ msgstr ""
 msgid "This message came from outside your organisation."
 msgstr ""
 
-#. interface, what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs crates/ui-egui/src/reading/invitation.rs
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
 msgid "This message carries no invitation."
 msgstr ""
 
@@ -26473,13 +26473,13 @@ msgid "this message is in the Snoozed folder already"
 msgstr ""
 
 #. what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs
-msgid "this message isn't downloaded yet: open it once you're online, then answer its invitation"
+#: crates/engine/src/cmd/compose.rs
+msgid "this message isn't downloaded yet: open it once you're online, then reply to it or forward it"
 msgstr ""
 
 #. what a command says
-#: crates/engine/src/cmd/compose.rs
-msgid "this message isn't downloaded yet: open it once you're online, then reply to it or forward it"
+#: crates/engine/src/cmd/calendar/invitation.rs
+msgid "this message isn't downloaded yet: open it once you're online, then try again"
 msgstr ""
 
 #. what a command says

@@ -24728,8 +24728,8 @@ msgstr "A találkozó nem nyitható meg."
 msgid "This message came from outside your organisation."
 msgstr "Ez az üzenet a szervezetén kívülről jött."
 
-#. interface, what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs crates/ui-egui/src/reading/invitation.rs
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
 msgid "This message carries no invitation."
 msgstr "Ez az üzenet nem tartalmaz meghívót."
@@ -31851,15 +31851,16 @@ msgid "this message is in the Snoozed folder already"
 msgstr "Ez az üzenet már a Snoozed mappában van."
 
 #. what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs
-msgid "this message isn't downloaded yet: open it once you're online, then answer its invitation"
-msgstr ""
-
-#. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
 msgid "this message isn't downloaded yet: open it once you're online, then reply to it or forward it"
 msgstr "ez az üzenet még nincs letöltve: nyissa meg, ha online van, majd válaszoljon rá vagy továbbítsa"
+
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
+#, fuzzy
+msgid "this message isn't downloaded yet: open it once you're online, then try again"
+msgstr "ez az üzenet még nincs letöltve: nyissa meg, ha online van, majd próbálja újra"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

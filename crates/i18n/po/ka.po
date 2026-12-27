@@ -24760,8 +24760,8 @@ msgstr "ამ შეხვედრის ბმული ისეთი ა�
 msgid "This message came from outside your organisation."
 msgstr "ეს წერილი თქვენი ორგანიზაციის გარედან მოვიდა."
 
-#. interface, what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs crates/ui-egui/src/reading/invitation.rs
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
 msgid "This message carries no invitation."
 msgstr "ეს წერილი მოწვევას არ შეიცავს."
@@ -31891,15 +31891,16 @@ msgid "this message is in the Snoozed folder already"
 msgstr "ეს წერილი უკვე გადადებულების საქაღალდეშია"
 
 #. what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs
-msgid "this message isn't downloaded yet: open it once you're online, then answer its invitation"
-msgstr ""
-
-#. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
 msgid "this message isn't downloaded yet: open it once you're online, then reply to it or forward it"
 msgstr "ეს წერილი ჯერ არ ჩამოტვირთულა. როცა ინტერნეტს დაუკავშირდებით, გახსენით და შემდეგ უპასუხეთ ან გადააგზავნეთ."
+
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
+#, fuzzy
+msgid "this message isn't downloaded yet: open it once you're online, then try again"
+msgstr "ეს წერილი ჯერ არ ჩამოტვირთულა. როცა ინტერნეტს დაუკავშირდებით, გახსენით და შემდეგ სცადეთ ხელახლა"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
