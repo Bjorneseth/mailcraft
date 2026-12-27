@@ -370,14 +370,32 @@ fn an_open_line_over_the_cap_keeps_how_many_more_there_are() {
 /// A line of more than [`super::RECIPIENTS_OPEN_BYTES`], opened, with a Bcc line under it, and
 /// all of its names as it has them folded.
 fn opened_long_line() -> (Window, String) {
-    opened_line_from("y".repeat(200))
+    opened_line_of(&long_names())
 }
 
-/// The same, its first name being `first`.
-fn opened_line_from(first: String) -> (Window, String) {
+/// Sixty people with long names.
+fn long_names() -> Vec<Address> {
+    (0..60).map(|n| Address::new("y".repeat(200), format!("p{n}@example.org"))).collect()
+}
+
+/// [`long_names`], one of them so that the line is cut in it, just before the words that end the
+/// line, and goes on after them. (No one name is long enough for that by itself, #454.)
+fn names_cut_before_the_same_words() -> Vec<Address> {
+    let cut = (30..45).flat_map(|at| (1..=180).flat_map(move |length| [150, 200].map(|first| (at, length, first))));
+    cut.map(|(at, length, first)| {
+        let mut people = long_names();
+        people[0].name = "y".repeat(first);
+        people[at].name = format!("{}…; and 10 moreZ", "y".repeat(length));
+        people
+    })
+    .find(|people| mailcraft_model::format_list_capped(people, super::SHOWN_NAMES).0.find('…') == Some(super::RECIPIENTS_OPEN_BYTES))
+    .expect("one of them is cut there")
+}
+
+/// The same line, of `people`.
+fn opened_line_of(people_on_it: &[Address]) -> (Window, String) {
     let mut m = web_message(0, "sender@example.org", "Planning", &[]);
-    m.cc = (0..60).map(|n| Address::new("y".repeat(200), format!("p{n}@example.org"))).collect();
-    m.cc[0].name = first;
+    m.cc = people_on_it.to_vec();
     m.bcc = people(1);
     let (names, _) = mailcraft_model::format_list_capped(&m.cc, super::SHOWN_NAMES);
     let (app, ids) = app_with(vec![m]);
@@ -453,16 +471,14 @@ fn a_drag_from_past_the_start_of_an_opened_line_copies_the_rest_of_its_names() {
 
 #[test]
 fn a_drag_within_how_many_more_there_are_copies_only_that() {
-    // The second one's first name is cut just before the same words, and goes on after them.
-    for first in ["y".repeat(200), format!("{}…; and 10 moreZ", "y".repeat(super::RECIPIENTS_OPEN_BYTES - 1))] {
-        drag_within_how_many_more(first);
-    }
+    drag_within_how_many_more(&long_names(), false);
+    drag_within_how_many_more(&names_cut_before_the_same_words(), true);
 }
 
-fn drag_within_how_many_more(first: String) {
+fn drag_within_how_many_more(people_on_it: &[Address], goes_on: bool) {
     use egui_kittest::kittest::Queryable as _;
-    let (mut h, whole) = opened_line_from(first.clone());
-    if first.ends_with('Z') {
+    let (mut h, whole) = opened_line_of(people_on_it);
+    if goes_on {
         assert!(whole.starts_with(&cc_shown(&h)), "the name goes on as the line ends");
     }
     h.event(egui::Event::PointerMoved(cc_line(&h).min + vec2(30.0, 30.0)));
