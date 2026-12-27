@@ -138,6 +138,17 @@ pub struct Folder {
     /// and when what was read wasn't the whole of it.
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
     pub imap_status: Option<ImapStatus>,
+    /// How many messages an IMAP server has in the folder that aren't here: a limit left them out
+    /// when it was last read, or the device let them go since ([`crate::DeviceLimits`], #2804). Not
+    /// those moved or deleted here, nor those that can't be downloaded.
+    #[serde(skip_serializing_if = "is_zero", deserialize_with = "crate::sync::lenient_or_default")]
+    pub not_here: u32,
+    /// Of those, the ones that come down once there is room for them: what was let go of doesn't.
+    #[serde(skip_serializing_if = "is_zero", deserialize_with = "crate::sync::lenient_or_default")]
+    pub older_there: u32,
+    /// The server lists the folder and wouldn't open it at the last try.
+    #[serde(skip_serializing_if = "is_false", deserialize_with = "crate::sync::lenient_or_default")]
+    pub not_opened: bool,
     /// IMAP messages that failed to download, by UID, and in how many runs (#1581); see
     /// [`crate::sync::FolderState::failing`].
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty", deserialize_with = "crate::sync::lenient_or_default")]
@@ -567,12 +578,28 @@ pub enum AccountKind {
     Unknown,
 }
 
+// (Each question names every kind, so that a new one has to say.)
 impl AccountKind {
     /// Whether the account is kept in step with a server (by IMAP, by Microsoft Graph or by JMAP).
     /// Not an account of a kind this version doesn't know: whatever server it has, this version
     /// can't use it.
     pub fn has_server(self) -> bool {
-        matches!(self, AccountKind::Imap | AccountKind::Microsoft | AccountKind::Jmap | AccountKind::Exchange | AccountKind::Zimbra)
+        match self {
+            AccountKind::Imap | AccountKind::Microsoft | AccountKind::Jmap | AccountKind::Exchange | AccountKind::Zimbra => true,
+            AccountKind::Local | AccountKind::Unknown => false,
+        }
+    }
+
+    /// Whether an account of this kind may sign in with an identity provider of the owner's own
+    /// ([`OAuthProvider::Custom`]): one with IMAP and SMTP servers alone. A mailbox file may give
+    /// such a sign-in to an account of any kind; it is nothing the account can use.
+    pub fn may_sign_in_with_own_provider(self) -> bool {
+        match self {
+            AccountKind::Imap => true,
+            AccountKind::Local | AccountKind::Microsoft | AccountKind::Jmap | AccountKind::Exchange | AccountKind::Zimbra | AccountKind::Unknown => {
+                false
+            }
+        }
     }
 
     /// Whether the account keeps its mail in full only within its mail to keep offline (#143),
@@ -580,7 +607,10 @@ impl AccountKind {
     /// (#966) and a Zimbra account, which all bring every message's headers and fetch the whole
     /// messages afterwards.
     pub fn has_offline_window(self) -> bool {
-        matches!(self, AccountKind::Microsoft | AccountKind::Exchange | AccountKind::Zimbra)
+        match self {
+            AccountKind::Microsoft | AccountKind::Exchange | AccountKind::Zimbra => true,
+            AccountKind::Local | AccountKind::Imap | AccountKind::Jmap | AccountKind::Unknown => false,
+        }
     }
 
     /// Whether the account keeps a window of its mail in full ([`AccountKind::has_offline_window`]),
@@ -588,7 +618,10 @@ impl AccountKind {
     /// by its UID: the setting and the thinning are for these. (Fetching whole in the background,
     /// "Download messages in full", is for the first only.)
     pub fn keeps_offline_window(self) -> bool {
-        self.has_offline_window() || self == AccountKind::Imap
+        match self {
+            AccountKind::Imap | AccountKind::Microsoft | AccountKind::Exchange | AccountKind::Zimbra => true,
+            AccountKind::Local | AccountKind::Jmap | AccountKind::Unknown => false,
+        }
     }
 
     /// Whether a Send/Receive sends the mail that waits in the account's Outbox (through SMTP,
@@ -596,21 +629,42 @@ impl AccountKind {
     /// account: its sending comes after its reading, and until then no mail is put in its Outbox,
     /// where it would wait for ever.
     pub fn sends_mail(self) -> bool {
-        matches!(self, AccountKind::Imap | AccountKind::Microsoft | AccountKind::Jmap | AccountKind::Exchange)
+        match self {
+            AccountKind::Imap | AccountKind::Microsoft | AccountKind::Jmap | AccountKind::Exchange => true,
+            AccountKind::Local | AccountKind::Zimbra | AccountKind::Unknown => false,
+        }
     }
 
     /// Whether the kind is kept in step only while its feature switch is on (`MAILCRAFT_ZIMBRA=1`:
     /// `Session::zimbra` in the engine). Switched off, an account of the kind opens and shows its
     /// mail, and nothing is synchronised or sent for it.
     pub fn needs_switch(self) -> bool {
-        matches!(self, AccountKind::Zimbra)
+        match self {
+            AccountKind::Zimbra => true,
+            AccountKind::Local | AccountKind::Imap | AccountKind::Microsoft | AccountKind::Jmap | AccountKind::Exchange | AccountKind::Unknown => {
+                false
+            }
+        }
     }
 
     /// Whether the account's folders and messages are known to its server by the ids the server
     /// hands out (Microsoft Graph, JMAP, Exchange Web Services, Zimbra), rather than by IMAP's
     /// paths and UIDs.
     pub fn server_ids(self) -> bool {
-        matches!(self, AccountKind::Microsoft | AccountKind::Jmap | AccountKind::Exchange | AccountKind::Zimbra)
+        match self {
+            AccountKind::Microsoft | AccountKind::Jmap | AccountKind::Exchange | AccountKind::Zimbra => true,
+            AccountKind::Local | AccountKind::Imap | AccountKind::Unknown => false,
+        }
+    }
+
+    /// Whether what is changed here of the account's mail goes up as the difference to what its
+    /// server last said of it (Microsoft Graph, JMAP, Exchange Web Services). Not yet for a Zimbra
+    /// account, whose mail is only read.
+    pub fn sends_differences(self) -> bool {
+        match self {
+            AccountKind::Microsoft | AccountKind::Jmap | AccountKind::Exchange => true,
+            AccountKind::Local | AccountKind::Imap | AccountKind::Zimbra | AccountKind::Unknown => false,
+        }
     }
 }
 
@@ -655,6 +709,10 @@ pub struct Account {
     /// server.
     #[serde(skip_serializing_if = "is_false", deserialize_with = "crate::sync::lenient_or_default")]
     pub outgoing_own_sign_in: bool,
+    /// The servers that turned the password away lately without saying it is wrong, the incoming
+    /// one's and the outgoing one's ([`crate::SignInWait`], #2804). Never the password.
+    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::sign_in_wait::read")]
+    pub sign_in_waits: Vec<crate::SignInWait>,
     /// Leave filing sent messages to the provider instead of uploading a copy with IMAP APPEND.
     #[serde(skip_serializing_if = "is_false", deserialize_with = "crate::sync::lenient_or_default")]
     pub skip_sent_append: bool,
@@ -1873,10 +1931,12 @@ pub struct Mailbox {
     /// Reminders of mail sent whose copy the server files in Sent Items ([`PendingFollowUp`], #948).
     #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::sync::lenient_list")]
     pub follow_ups_pending: Vec<PendingFollowUp>,
-    /// Messages kept here as sent ([`Message::sent_clear`]) that were deleted for good before
-    /// their server's copy was listed (#2211), by account, Message-ID and when a listing first
+    /// Messages kept here as sent ([`Message::sent_clear`]) that were deleted for good (#2211), or
+    /// moved to another account (#2952 review), before their server's copy was listed, by account, Message-ID and when a listing first
     /// looked for it (0 until then), the oldest first: that copy, when it is listed, is deleted
-    /// there too rather than brought back. At most [`MAX_SENT_COPIES_UNWANTED`], each for
+    /// there too rather than brought back; that of one moved goes as any original moved out of its
+    /// account does ([`Message::moving_out`]), once the message is whole and saved where it is now.
+    /// At most [`MAX_SENT_COPIES_UNWANTED`], each for
     /// [`SENT_COPY_UNWANTED_KEPT`] after that.
     #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::sync::lenient_list")]
     pub sent_copies_unwanted: Vec<(Id, String, crate::time::Timestamp)>,
@@ -3041,6 +3101,14 @@ impl Mailbox {
                         *p = Pending::Delete { account: *account, from: std::mem::take(from), uid: *uid, message_id, seen };
                     }
                 }
+                // A message kept as sent whose server's copy is still to be listed goes with them
+                // for good: that copy is deleted when it is, as for one deleted on its own
+                // (CodeRabbit on #2964).
+                let copies: Vec<(Id, String)> =
+                    self.messages.values().filter(|m| gone.contains(&m.folder)).filter_map(|m| self.copy_to_come(m.id)).collect();
+                for copy in copies {
+                    self.sent_copy_unwanted(copy);
+                }
                 self.folders.retain(|f| !gone.contains(&f.id));
                 self.messages.retain(|_, m| !gone.contains(&m.folder));
                 for saved in &mut self.search_favorites {
@@ -3357,10 +3425,18 @@ impl Mailbox {
             self.message_mut(id)?.rules_waiting = None;
         }
         let into_outbox = self.holds_what_is_moved_in(folder);
+        // Kept as sent by the account it leaves, its server's copy still to be listed (#2952
+        // review): that copy is deleted when it is, not brought down beside the message moved.
+        // Only when the move is done once it is here: not into an account whose server is to be
+        // given it, which may refuse it and send it back, its copy then still the one it has
+        // (CodeRabbit on #2964). There the copy comes down beside it rather than be lost.
+        let came_from = self.message(id).map(|m| m.account);
+        let copy_to_come = self.copy_to_come(id).filter(|(from, _)| *from != account && !self.puts_on_server(account));
         if self.move_between_accounts(id, folder, account, &remote, waits)? {
             let m = self.message_mut(id)?;
             hold_if_put_in_outbox(m, into_outbox);
             moved_on(m);
+            self.sent_copy_follows(id, came_from, copy_to_come);
             return Ok(());
         }
         // Moved within its account, a message whose copy of what was sent was given up on stays
@@ -3377,6 +3453,7 @@ impl Mailbox {
         }
         hold_if_put_in_outbox(m, into_outbox);
         moved_on(m);
+        self.sent_copy_follows(id, came_from, copy_to_come);
         Ok(())
     }
 
@@ -3546,15 +3623,9 @@ impl Mailbox {
         self.placed_into(from, to) || (from != to && self.account(to).is_some_and(|a| a.kind == AccountKind::Local))
     }
 
-    /// Whether the original of `id` is on a server it is being moved out of, to go from there
-    /// once `id` is safe where it is now: out of a Microsoft account ([`Message::moving_out`]),
-    /// or out of an IMAP account ([`Pending::Move`] of another account's).
-    pub fn moving_out_of_a_server(&self, id: Id) -> bool {
-        let Some(m) = self.message(id) else { return false };
-        m.moving_out.is_some() || self.waiting_move(id).and_then(|at| self.pending.get(at)).is_some_and(|p| p.account() != m.account)
-    }
-
-    /// Every message [`Mailbox::moving_out_of_a_server`] is true of, found in one pass over the
+    /// Every message whose original is on a server it is being moved out of, to go from there once
+    /// the message is safe where it is now: out of a Microsoft account ([`Message::moving_out`]), or
+    /// out of an IMAP account ([`Pending::Move`] of another account's). Found in one pass over the
     /// waiting moves (a save asks this of each, and thousands may wait).
     pub fn moving_out_of_servers(&self) -> HashSet<Id> {
         let mut first: HashMap<Id, Id> = HashMap::new();
@@ -3800,7 +3871,9 @@ impl Mailbox {
             m.lies_in(folder, to_account, uid, synced);
             return Ok(true);
         }
-        if self.is_graph(to_account)
+        // (An Exchange server account's too: a message kept as sent, whose copy was listed while it
+        // was elsewhere, CodeRabbit on #2964.)
+        if self.keeps_changes_for_server(to_account)
             && let Some(out) = m.moving_out.clone().filter(|out| out.account == to_account && !out.left)
         {
             // Where the server has it isn't known here when it wasn't said: the next run moves it
@@ -3976,7 +4049,7 @@ impl Mailbox {
             copy.left_gmail_inbox();
             crate::auth_results::forget_stamps(&mut copy);
             // (A copy is not the message sent, whose server's copy is to come.)
-            copy.sent_clear = false;
+            (copy.sent_clear, copy.sent_kept, copy.sent_kept_by, copy.sent_moved_from) = (false, false, None, None);
             hold_if_put_in_outbox(&mut copy, self.is_imap_outbox(folder));
             let new = self.add_message(copy)?;
             let marker = self.place_marker(new, &source);
@@ -4021,7 +4094,7 @@ impl Mailbox {
         copy.vanished = false;
         copy.left_gmail_inbox();
         // (A copy is not the message sent, whose server's copy is to come.)
-        copy.sent_clear = false;
+        (copy.sent_clear, copy.sent_kept, copy.sent_kept_by, copy.sent_moved_from) = (false, false, None, None);
         hold_if_put_in_outbox(&mut copy, self.is_imap_outbox(folder));
         let new = self.add_message(copy)?;
         if let Some(server) = server {
@@ -4508,8 +4581,10 @@ impl Mailbox {
         let mut unsure = false;
         // New mail its server listed before it is fetched: what couldn't be told waits for it
         // to be here whole (#566). An IMAP preview is older than the offline window (#653):
-        // file what can be told now and report a move it can't make.
-        let waits = ruling == Ruling::Arriving && listed && !self.account(account).is_some_and(|a| a.kind == AccountKind::Imap);
+        // file what can be told now and report a move it can't make. (But on a device with limits
+        // all new IMAP mail comes as its start, and is fetched whole afterwards, #2804.)
+        let only_a_preview = self.device_limits.is_none() && self.account(account).is_some_and(|a| a.kind == AccountKind::Imap);
+        let waits = ruling == Ruling::Arriving && listed && !only_a_preview;
         let mut waiting = Vec::new();
         for mut rule in order {
             let Some(m) = self.message(id) else { break };
@@ -4531,16 +4606,18 @@ impl Mailbox {
                 // One that copies mail out of its account waits whole for the message: a copy in
                 // another mailbox is made of the whole message, which isn't here yet. It copies once
                 // the message is here, as Outlook's rule on the computer copies new mail into another
-                // account's folder (#566).
+                // account's folder (#566). Nor is one made within an IMAP account of a message that is
+                // only its start here ([`Mailbox::copy_message_marked`]): that waits too (#2804).
+                let imap = self.account(account).is_some_and(|a| a.kind == AccountKind::Imap);
                 let other = |f: &Id| self.folder(*f).is_some_and(|f| f.account != account);
-                let copies_out = waits && rule.actions.iter().any(|a| matches!(a, Action::CopyTo(f) if other(f)));
+                let copies_whole = waits && rule.actions.iter().any(|a| matches!(a, Action::CopyTo(f) if imap || other(f)));
                 // One that moves it out of its account while a rule before it can't tell yet
                 // waits too: in another account, on another server, it would be past that rule's
                 // reach, which may have stopped the rest.
                 let moves_out = waits && unsure && rule.actions.iter().any(|a| matches!(a, Action::MoveTo(f) if other(f)));
-                if copies_out || moves_out {
+                if copies_whole || moves_out {
                     waiting.push(crate::RuleWaiting { rule: rule.id, delete_only: false });
-                    unsure |= copies_out;
+                    unsure |= copies_whole;
                 } else {
                     alert |= rule.alert && ruling == Ruling::Arriving;
                     // (Copied as it first arrived, or there before: years of an Inbox aren't
@@ -5545,7 +5622,11 @@ impl Mailbox {
             f(&mut Arc::make_mut(c).categories);
         }
         for e in self.events.values_mut().filter(|e| !e.categories.is_empty() && uses_calendar(e.calendar)) {
-            f(&mut Arc::make_mut(e).categories);
+            let e = Arc::make_mut(e);
+            // (Its server may have more of them, which the list as changed no longer shows, #209.)
+            let cut = (!e.origin.id.is_empty() && crate::dav_down::categories_cut(e)).then(|| e.categories.clone());
+            f(&mut e.categories);
+            e.categories_cut |= cut.is_some_and(|was| was != e.categories);
         }
         for t in self.tasks.values_mut().filter(|t| !t.categories.is_empty() && uses(t.origin.account)) {
             f(&mut Arc::make_mut(t).categories);
