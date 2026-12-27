@@ -319,7 +319,10 @@ can be avoided, no `TODO`); each file carries the SPDX lines (`cargo xtask spdx`
   again: a keyword the server didn't keep stays on this computer and isn't sent again. One that
   couldn't be looked for (the list of flags was cut short, or didn't come) isn't taken for kept:
   when a later listing lacks it, it is sent again, not taken off here. A move to another account
-  forgets what the first one's server said, and not which categories came from the sender.
+  forgets what the first one's server said, and not which categories came from the sender. No
+  category goes up before the account's owner said yes (`Account::keep_categories`, about that server
+  and sign-in name alone): the window asks once (`crates/ui-egui/src/categories_on_server.rs`), and no
+  command gives the answer. What the server has comes down all the same.
 - **Secrets stay out of our files.** A password or an OAuth refresh token lives in memory, and in
   the operating system's credential store when the owner wants it remembered (`Services::secrets`;
   Windows, macOS, and the Secret Service on Linux and FreeBSD; a store that can't be used is

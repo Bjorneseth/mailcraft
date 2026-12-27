@@ -797,6 +797,11 @@ pub struct Account {
     /// Off for a new account and in a file from before there was one: the question is asked.
     #[serde(skip_serializing_if = "is_false", deserialize_with = "crate::sync::lenient_or_default")]
     pub skip_sync_question: bool,
+    /// For an IMAP account: whether its owner lets the categories given to its mail go to the mail
+    /// server ([`Account::categories_on_server`]). `None`, as for a new account and in a file from
+    /// before there was a question: not asked yet, and none goes.
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
+    pub keep_categories: Option<crate::keywords::KeepCategories>,
     /// The account's colour (#893): a dot beside its name in the folder pane, and a stripe on
     /// its mail where the list holds mail of more than one account, so that whose mail is whose
     /// is seen at a glance. A new account is given one ([`Mailbox::unused_account_color`]);
@@ -5507,6 +5512,16 @@ impl Mailbox {
                 *c = to.clone();
             }
         });
+        // One the sender wrote into a message is still the sender's, under its new name.
+        if !same_category(from, &to) {
+            let senders = |m: &Message| !m.keywords.came_with.is_empty() && m.has_category(&to) && !m.has_category(from);
+            let theirs: Vec<Id> = self.messages.values().filter(|m| senders(m)).map(|m| m.id).collect();
+            for id in theirs {
+                if let Ok(m) = self.message_mut(id) {
+                    m.keywords.renamed(from, &to);
+                }
+            }
+        }
         for id in unchanged {
             if let Ok(m) = self.message_mut(id) {
                 let now = crate::Marks::of(m);

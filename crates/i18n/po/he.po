@@ -1218,7 +1218,7 @@ msgstr ""
 "חשבון"
 
 #. command label, interface, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Account Settings"
 msgstr "הגדרות חשבון"
@@ -3698,7 +3698,7 @@ msgid "Capitalizes after you finish typing a word. Undo restores what you typed.
 msgstr "משנה לאות רישית לאחר סיום הקלדת המילה. ביטול הפעולה משחזר את מה שהוקלד."
 
 #. interface, name
-#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/session.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Categories"
 msgstr "קטגוריות"
@@ -3738,6 +3738,12 @@ msgstr "קטגוריות מהשרת של {address}. אין הרשאה לשנות
 #, fuzzy
 msgid "Categories from {address}'s server. Read-only here until MailCraft can check whether it may change them"
 msgstr "קטגוריות מהשרת של {address}. לקריאה בלבד כאן עד ש-MailCraft יוכל לבדוק אם מותר לו לשנות אותן"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Categories you give mail of {address} can be kept on its mail server, those you gave before too. They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "קטגוריות שנתת לדואר של {address} יכולות להישמר בשרת הדואר שלו, גם אלה שנתת בעבר. הן יוצגו אז במחשבים האחרים שלך ולכל מי שפותח תיבת דואר זו."
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -10051,6 +10057,18 @@ msgstr "שמירת שניהם"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Keep Categories on the Mail Server"
+msgstr "שמירת קטגוריות בשרת הדואר"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep Categories on the Mail Server?"
+msgstr "לשמור את הקטגוריות בשרת הדואר?"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Keep Downloaded Pictures on This Computer"
 msgstr "שמירת תמונות שהורדו במחשב זה"
 
@@ -10090,6 +10108,12 @@ msgstr "שמירת לוח שנה מהאינטרנט מעודכן כאן: כתו�
 msgid "Keep account"
 msgstr "שמירת חשבון"
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Keep categories on the mail server"
+msgstr "שמירת קטגוריות בשרת הדואר"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
 #, fuzzy
@@ -10119,6 +10143,18 @@ msgstr "שמירה כאן, ללא הזמנת משתתפים"
 #, fuzzy
 msgid "Keep mail from the last"
 msgstr "שמירת דואר של"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on Server"
+msgstr "שמירה בשרת"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on This Computer"
+msgstr "השארה במחשב זה"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -13687,7 +13723,7 @@ msgid "Not Junk"
 msgstr "לא דואר זבל"
 
 #. interface
-#: crates/ui-egui/src/server_sync.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/server_sync.rs
 #, fuzzy
 msgid "Not Now"
 msgstr "לא עכשיו"
@@ -14671,6 +14707,12 @@ msgstr "רק לפי בקשתי"
 #, fuzzy
 msgid "Only while MailCraft isn't the window in front, and only for the Inboxes of your own accounts."
 msgstr "רק כאשר MailCraft אינו החלון הפעיל בחזית, ורק עבור תיבות הדואר הנכנס של החשבונות המקומיים."
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Only you can choose where categories are kept: it is never done for a script or an agent"
+msgstr "רק לך הבחירה היכן יישמרו הקטגוריות: סקריפט או סוכן לעולם אינם עושים זאת"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -23972,6 +24014,12 @@ msgstr "הם אינם תואמים לקובץ תיבת הדואר הנוכחי, 
 msgid "They share {what}."
 msgstr "הפרטים המשותפים להם: {what}."
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "הן יוצגו אז במחשבים האחרים שלך ולכל מי שפותח תיבת דואר זו."
+
 #. why a mail server couldn't be used
 #: apps/mailcraft/src/gnome_accounts.rs
 #, fuzzy
@@ -27512,7 +27560,7 @@ msgid "[Draft]"
 msgstr "[טיוטה]"
 
 #. interface
-#: crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "`account` is required"
 msgstr "`account` נדרש"
@@ -27560,7 +27608,7 @@ msgid "`notice` is installsItself or didntStart"
 msgstr "`notice` הוא installsItself או didntStart"
 
 #. interface
-#: crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "`value` is true or false"
 msgstr "`value` הוא true או false"

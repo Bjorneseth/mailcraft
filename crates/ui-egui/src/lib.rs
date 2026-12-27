@@ -93,6 +93,7 @@ pub mod backstage;
 mod calendar_clipboard_wiring_tests;
 mod calendar_sync;
 pub mod calendar_view;
+mod categories_on_server;
 pub mod category_sync;
 #[cfg(test)]
 mod category_sync_tests;
@@ -1967,6 +1968,12 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         r#"{"account"?: number, "confirmed": true} — on the account's real server: makes one appointment called "MailCraft connection check" a year from today in its main calendar, reads it back, changes its time (once as an instant, once said in this computer's time zone), reads it back each time, and deletes it; nothing else is read or changed and nobody is written to. Every step is reported with the server's status and words, in a report dialog ("calendarCheck") and in the log. It asks first; a script says "confirmed": true. Answers {"pending": "calendarCheck", "account"}"#,
     ),
     (
+        "ui.categoriesOnServer",
+        "Keep Categories on the Mail Server",
+        "File › Info › Account Settings",
+        r#"{"account": number (an IMAP account), "value": bool} — the owner's answer to whether the categories given to the account's mail are kept on its mail server; until a yes, and after a no, they stay on this computer. The owner's own click only: never a script or an agent. `account.list` says the answer (`categoriesOnServer`; null: not asked yet)"#,
+    ),
+    (
         "ui.endMicrosoftSessions",
         "Sign Out of Microsoft Everywhere",
         "The line above the status bar after a Microsoft work or school account is removed",
@@ -2513,6 +2520,10 @@ pub struct MailApp {
     /// whose question went away unanswered in this session (not put again by itself).
     pub(crate) sync_asking: std::collections::HashSet<Id>,
     pub(crate) sync_declined: std::collections::HashSet<Id>,
+    /// The IMAP accounts whose question about their categories was put in this run, and the mailbox
+    /// as it was when none was to be put ([`categories_on_server`]).
+    pub(crate) categories_put_off: std::collections::HashSet<Id>,
+    pub(crate) categories_looked: Option<(u64, u64)>,
     /// The personal Microsoft accounts whose mail waits to go over SMTP for the owner's permission
     /// (#2603, [`smtp_permission`]).
     pub(crate) smtp_send_waits: std::collections::HashSet<Id>,
@@ -2985,6 +2996,8 @@ impl MailApp {
             sync_next: false,
             sync_asking: Default::default(),
             sync_declined: Default::default(),
+            categories_put_off: Default::default(),
+            categories_looked: None,
             smtp_send_waits: Default::default(),
             shared_page_given: Default::default(),
             shared_send_refused: Default::default(),
@@ -4522,6 +4535,7 @@ impl MailApp {
                     .or_else(|| calendar_view::ui_command(self, id, p))
                     .or_else(|| meeting_dialogs::ui_command(self, id, p))
                     .or_else(|| (id == "ui.endMicrosoftSessions").then(|| self.end_microsoft_sessions()))
+                    .or_else(|| categories_on_server::ui_command(self, id, p))
                     .or_else(|| favorites_sync::ui_command(self, id, p))
                     .or_else(|| approval::ui_command(self, id, p))
                     .or_else(|| graph_switch::ui_command(self, id, p))
@@ -5961,6 +5975,7 @@ impl MailApp {
             // mailbox's accounts, goes too: its account ids may name others here (#661).
             self.sync_asking.clear();
             self.sync_declined.clear();
+            self.categories_put_off.clear();
             self.smtp_send_waits.clear();
             self.shared_page_given.clear();
             self.shared_send_refused.clear();
@@ -7515,6 +7530,8 @@ impl MailApp {
             self.categories_tick(ctx);
             // The automatic replies, read now and then so that the status bar can say they are on.
             self.auto_replies_tick(ctx);
+            // Whether an IMAP account's categories go to its server ([`categories_on_server`]).
+            self.categories_question_tick();
         }
         // Snoozed mail whose Return time has come (#949).
         self.snooze_tick();

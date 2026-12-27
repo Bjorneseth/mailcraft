@@ -13,12 +13,17 @@
 //! A server may change the letter case of a keyword: the capitals are the list of categories'.
 //! What the server last said of a message ([`ServerKeywords`]) tells a change made here from one
 //! made there, as [`crate::Message::synced`] does for its flags.
+//!
+//! No category goes to a server before the owner of the account said yes to it
+//! ([`Account::categories_on_server`]); those the server has come down all the same.
+
+use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 
-use crate::Message;
 use crate::remote::category_name;
 use crate::sync::same_category;
+use crate::{Account, AccountKind, Message, category_key};
 
 /// Longest keyword sent to a server or taken from one, in bytes.
 pub const MAX_KEYWORD: usize = 128;
@@ -49,8 +54,12 @@ pub struct ServerKeywords {
     /// they aren't sent, to any server.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub came_with: Vec<String>,
-    /// A keyword the server doesn't list may have been lost, and wasn't taken off: the message
-    /// was moved since, or the server said yes and wasn't seen to keep it.
+    /// Of `words`, those the server said yes to and wasn't seen to keep: one it doesn't list was
+    /// lost, and wasn't taken off there.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unseen: Vec<String>,
+    /// Any keyword the server doesn't list may have been lost, and wasn't taken off: the message
+    /// was moved since.
     #[serde(skip_serializing_if = "is_false")]
     pub moved: bool,
     /// Of a message just come down: it may have more than `words` says ([`is_cut`]).
@@ -63,8 +72,8 @@ impl ServerKeywords {
         self.lists().iter().all(|list| list.is_empty()) && !self.moved && !self.cut
     }
 
-    fn lists(&self) -> [&Vec<String>; 3] {
-        [&self.words, &self.kept_here, &self.came_with]
+    fn lists(&self) -> [&Vec<String>; 4] {
+        [&self.words, &self.kept_here, &self.came_with, &self.unseen]
     }
 
     /// The owner puts the category `name` on the message or takes it off: the server is asked
@@ -77,13 +86,28 @@ impl ServerKeywords {
     /// What [`ServerKeywords::ask_again`] did between `was` and `is` is undone; what the server
     /// said since stays.
     pub fn take_back(&mut self, was: &ServerKeywords, is: &ServerKeywords) {
+        let there = spelled_small(&self.words);
         for (list, was, is) in [(&mut self.kept_here, &was.kept_here, &is.kept_here), (&mut self.came_with, &was.came_with, &is.came_with)] {
-            list.retain(|word| has(was, word) || !has(is, word));
-            for word in was.iter().filter(|word| !has(is, word) && !has(&self.words, word)) {
-                if !has(list, word) {
+            let (before, after) = (spelled_small(was), spelled_small(is));
+            list.retain(|word| before.contains(&small(word)) || !after.contains(&small(word)));
+            let mut listed = spelled_small(list);
+            for word in was.iter().filter(|word| !after.contains(&small(word)) && !there.contains(&small(word))) {
+                if listed.insert(small(word)) {
                     list.push(word.clone());
                 }
             }
+        }
+    }
+
+    /// The category `from` is called `to` now: one the message came with still isn't the owner's.
+    pub fn renamed(&mut self, from: &str, to: &str) {
+        let had = self.came_with.len();
+        self.came_with.retain(|word| !means(word, from));
+        if self.came_with.len() != had
+            && let Some(word) = keyword_of(to)
+            && !has(&self.came_with, &word)
+        {
+            self.came_with.push(word);
         }
     }
 
@@ -104,6 +128,7 @@ impl ServerKeywords {
     /// are on this computer.
     pub fn took(&mut self, added: &[String], removed: &[String], kept_here: &[String]) {
         self.words.retain(|word| !has(removed, word));
+        self.unseen.retain(|word| !has(removed, word) && !has(added, word));
         for word in added {
             if !has(&self.words, word) {
                 self.words.push(word.clone());
@@ -117,6 +142,16 @@ impl ServerKeywords {
         self.tidy();
     }
 
+    /// The server said yes to `added` ([`ServerKeywords::took`]), and wasn't seen to keep them.
+    pub fn not_seen(&mut self, added: &[String]) {
+        for word in added {
+            if !has(&self.unseen, word) {
+                self.unseen.push(word.clone());
+            }
+        }
+        self.tidy();
+    }
+
     /// Whether [`ServerKeywords::tidy`] would leave it as it is.
     pub fn is_tidy(&self) -> bool {
         self.lists().iter().all(|list| list.len() <= MAX_KEPT && list.iter().all(|word| meaning(word).is_some()))
@@ -124,7 +159,7 @@ impl ServerKeywords {
 
     /// No more, and none longer, than are kept: a file or an answer can say anything.
     pub fn tidy(&mut self) {
-        for list in [&mut self.words, &mut self.kept_here, &mut self.came_with] {
+        for list in [&mut self.words, &mut self.kept_here, &mut self.came_with, &mut self.unseen] {
             list.retain(|word| meaning(word).is_some());
             list.truncate(MAX_KEPT);
         }
@@ -148,6 +183,26 @@ fn meaning(word: &str) -> Option<Meaning> {
 /// Whether `list` has the keyword `word`, whatever the letter case.
 fn has(list: &[String], word: &str) -> bool {
     list.iter().any(|w| w.eq_ignore_ascii_case(word))
+}
+
+/// `word` as [`has`] compares it. A message can have hundreds of keywords and categories: what is
+/// done with each message of a folder looks each up in a set, and never compares each with each.
+fn small(word: &str) -> String {
+    word.to_ascii_lowercase()
+}
+
+fn spelled_small(list: &[String]) -> HashSet<String> {
+    list.iter().map(|word| small(word)).collect()
+}
+
+/// The categories the keywords of `list` are, as [`same_category`] compares them.
+fn named(list: &[String]) -> HashSet<String> {
+    list.iter().filter_map(|word| category_of(word)).map(|name| category_key(&name)).collect()
+}
+
+/// The categories of `m`, as [`same_category`] compares them.
+fn carried(m: &Message) -> HashSet<String> {
+    m.categories.iter().map(|name| category_key(name)).collect()
 }
 
 /// Whether the keyword `word` is the category `name`'s.
@@ -229,36 +284,40 @@ pub fn is_cut(flags: &[String]) -> bool {
 pub fn changes(m: &Message, listed: impl Fn(&str) -> bool) -> (Vec<String>, Vec<String>) {
     let (mut add, mut remove) = (Vec::new(), Vec::new());
     let there = &m.keywords;
-    if m.categories.is_empty() && !m.forwarded && there.words.is_empty() {
-        return (add, remove);
+    if m.categories.is_empty() && there.words.is_empty() {
+        return forwarded_change(m);
     }
-    let sent = |word: &str| !has(&there.kept_here, word) && !has(&there.came_with, word);
-    for name in &m.categories {
-        if there.words.iter().any(|word| means(word, name)) {
-            continue;
-        }
+    let (names, here) = (named(&there.words), carried(m));
+    let apart: HashSet<String> = there.kept_here.iter().chain(&there.came_with).map(|word| small(word)).collect();
+    let mut sent = HashSet::new();
+    for name in m.categories.iter().filter(|name| !names.contains(&category_key(name))) {
         if let Some(word) = keyword_of(name)
-            && sent(&word)
-            && !has(&add, &word)
+            && !apart.contains(&small(&word))
+            && sent.insert(small(&word))
             && listed(name)
         {
             add.push(word);
         }
     }
-    if m.forwarded && !has(&there.words, FORWARDED) && sent(FORWARDED) {
-        add.push(FORWARDED.to_string());
-    }
     for word in &there.words {
-        let here = match meaning(word) {
-            Some(Meaning::Forwarded) => m.forwarded,
-            Some(Meaning::Category(name)) => m.has_category(&name),
-            None => true,
-        };
-        if !here && sent(word) {
+        if category_of(word).is_some_and(|name| !here.contains(&category_key(&name))) && !apart.contains(&small(word)) {
             remove.push(word.clone());
         }
     }
+    let (on, off) = forwarded_change(m);
+    add.extend(on);
+    remove.extend(off);
     (add, remove)
+}
+
+/// [`changes`], but for the categories: what goes to the server of an account whose owner hasn't
+/// said yes to those ([`Account::categories_on_server`]).
+pub fn forwarded_change(m: &Message) -> (Vec<String>, Vec<String>) {
+    let there = &m.keywords;
+    let listed = || there.words.iter().find(|word| word.eq_ignore_ascii_case(FORWARDED)).cloned();
+    let (add, remove) = if m.forwarded { (listed().is_none().then(|| FORWARDED.to_string()), None) } else { (None, listed()) };
+    let sent = |word: &String| !has(&there.kept_here, word);
+    (add.into_iter().filter(sent).collect(), remove.into_iter().filter(sent).collect())
 }
 
 /// Take in what the server says of `m`'s keywords (`words`, as [`known`] gives them; `cut`: it may
@@ -268,68 +327,73 @@ pub fn changes(m: &Message, listed: impl Fn(&str) -> bool) -> (Vec<String>, Vec<
 pub fn take_in(m: &mut Message, words: &[String], cut: bool, spelled: impl Fn(&str) -> Option<String>) -> bool {
     let mut before = std::mem::take(&mut m.keywords);
     let (kept_here, came_with) = (std::mem::take(&mut before.kept_here), std::mem::take(&mut before.came_with));
+    let (known, known_names) = (spelled_small(&before.words), named(&before.words));
     let mut there = ServerKeywords { words: words.to_vec(), kept_here, came_with, ..Default::default() };
     if cut {
         // (What isn't listed may still be there. What was known goes first, for the lists' cap.)
-        let new = words.iter().filter(|word| !has(&before.words, word)).cloned();
+        let new = words.iter().filter(|word| !known.contains(&small(word))).cloned();
         there.words = before.words.iter().cloned().chain(new).collect();
+        there.unseen.clone_from(&before.unseen);
         there.moved = before.moved;
     }
     there.tidy();
+    let (listed, listed_names, mut here) = (spelled_small(&there.words), named(&there.words), carried(m));
     let mut seen = false;
     for word in &there.words {
         match meaning(word) {
-            Some(Meaning::Forwarded) if !has(&before.words, FORWARDED) => {
+            Some(Meaning::Forwarded) if !known.contains(&small(FORWARDED)) => {
                 seen |= !m.forwarded;
                 m.forwarded = true;
             }
-            Some(Meaning::Category(name)) if !before.words.iter().any(|word| means(word, &name)) && !m.has_category(&name) => {
+            Some(Meaning::Category(name)) if !known_names.contains(&category_key(&name)) && here.insert(category_key(&name)) => {
                 m.categories.push(spelled(&name).unwrap_or(name));
                 seen = true;
             }
             _ => {}
         }
     }
-    for word in before.words.iter().filter(|word| !cut && !before.moved && !has(&there.words, word)) {
+    let unseen = spelled_small(&before.unseen);
+    let mut gone = HashSet::new();
+    let lost = |word: &str| cut || before.moved || unseen.contains(word);
+    for word in before.words.iter().filter(|word| !listed.contains(&small(word)) && !lost(&small(word))) {
         match meaning(word) {
             Some(Meaning::Forwarded) => {
                 seen |= m.forwarded;
                 m.forwarded = false;
             }
-            Some(Meaning::Category(name)) if !there.words.iter().any(|word| means(word, &name)) => {
-                let had = m.categories.len();
-                m.categories.retain(|c| !same_category(c, &name));
-                seen |= had != m.categories.len();
+            Some(Meaning::Category(name)) if !listed_names.contains(&category_key(&name)) => {
+                gone.insert(category_key(&name));
             }
             _ => {}
         }
     }
+    if !gone.is_empty() {
+        let had = m.categories.len();
+        m.categories.retain(|c| !gone.contains(&category_key(c)));
+        here.retain(|name| !gone.contains(name));
+        seen |= had != m.categories.len();
+    }
     // What is the same on both sides again isn't kept apart any more.
     for list in [&mut there.kept_here, &mut there.came_with] {
-        list.retain(|word| differs(m, word, &there.words));
+        list.retain(|word| match meaning(word) {
+            Some(Meaning::Forwarded) => m.forwarded != listed.contains(&small(word)),
+            Some(Meaning::Category(name)) => here.contains(&category_key(&name)) != listed.contains(&small(word)),
+            None => false,
+        });
     }
     m.keywords = there;
     seen
 }
 
-/// Whether the message has what `word` says and its server (`there`) doesn't, or the other way
-/// round.
-fn differs(m: &Message, word: &str, there: &[String]) -> bool {
-    let here = match meaning(word) {
-        Some(Meaning::Forwarded) => m.forwarded,
-        Some(Meaning::Category(name)) => m.has_category(&name),
-        None => return false,
-    };
-    here != has(there, word)
-}
-
-/// Whether [`take_in`] would leave `m` as it is, the server's letter case aside.
+/// Whether the server says of `m` what it said before, so that [`take_in`] has nothing to take in.
+/// (What is kept apart isn't looked at, for every message of a folder: what the owner changes
+/// leaves it by itself, [`ServerKeywords::ask_again`].)
 pub fn as_known(m: &Message, words: &[String]) -> bool {
     let there = &m.keywords;
     !there.moved
+        && there.unseen.is_empty()
         && there.words.len() == words.len()
-        && words.iter().all(|word| has(&there.words, word))
-        && there.kept_here.iter().chain(&there.came_with).all(|word| differs(m, word, words))
+        && (there.words == words || spelled_small(&there.words) == spelled_small(words))
 }
 
 /// A message just come down with the keywords `words`: it has their categories too, and what else
@@ -343,7 +407,45 @@ pub fn arrived(m: &mut Message, words: &[String], spelled: impl Fn(&str) -> Opti
 /// Whether `m` has a category its server doesn't have for it, or may not have, that it would lose
 /// were it to come down again (one of the list, not one it came with).
 pub fn only_here(m: &Message, listed: impl Fn(&str) -> bool) -> bool {
+    if m.categories.is_empty() {
+        return false;
+    }
     let there = &m.keywords;
-    let any = |list: &[String], name: &str| list.iter().any(|word| means(word, name));
-    m.categories.iter().any(|name| (there.moved || !any(&there.words, name)) && !any(&there.came_with, name) && listed(name))
+    let (names, came_with, unseen) = (named(&there.words), named(&there.came_with), named(&there.unseen));
+    m.categories.iter().any(|name| {
+        let key = category_key(name);
+        (there.moved || !names.contains(&key) || unseen.contains(&key)) && !came_with.contains(&key) && listed(name)
+    })
+}
+
+/// Take the categories the owner gave it off `m`, and leave the sender's: what is written into a copy
+/// put on the server of an account whose owner hasn't said yes to those ([`Account::categories_on_server`]).
+pub fn drop_the_owners(m: &mut Message) {
+    let came_with = named(&m.keywords.came_with);
+    m.categories.retain(|name| came_with.contains(&category_key(name)));
+}
+
+/// The owner's answer to whether the categories of an IMAP account may be kept on its mail server.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct KeepCategories {
+    /// The server and the name it knows the owner by, as they were asked about
+    /// ([`Account::sign_in_server`]): under others the answer is about nothing.
+    pub server: String,
+    pub keep: bool,
+}
+
+impl Account {
+    /// Whether the owner lets the categories of this IMAP account go to its server; `None` when
+    /// they haven't said, or it is no IMAP account.
+    pub fn categories_on_server(&self) -> Option<bool> {
+        let answer = self.keep_categories.as_ref().filter(|_| self.kind == AccountKind::Imap && self.incoming.is_some())?;
+        (answer.server == self.sign_in_server(false)).then_some(answer.keep)
+    }
+
+    /// The owner's answer. Only theirs: a front end calls this for the owner's own click, and no
+    /// command does.
+    pub fn answer_categories(&mut self, keep: bool) {
+        self.keep_categories = Some(KeepCategories { server: self.sign_in_server(false), keep });
+    }
 }

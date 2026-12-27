@@ -586,6 +586,13 @@ pub(crate) fn keep_in_step(mut out: Mailbox, touched: &Touched, now: &Mailbox, l
     // Ids are never given out twice, whatever the undo brings back.
     out.ids_after(now);
     servers_word_stays(&mut out, now);
+    // Whether an account's categories go to its server is the owner's answer to a question, and no
+    // change: an undo neither takes back a no nor brings back a yes.
+    for a in &mut out.accounts {
+        if let Some(is) = now.account(a.id) {
+            a.keep_categories.clone_from(&is.keep_categories);
+        }
+    }
     // The certificates Digital signatures brought are what was learnt, not what the owner did
     // (#30): an undo leaves them, and puts back only the keys the change imported, removed or
     // changed, never taking a revocation away or marking a key Verified.
@@ -1370,20 +1377,25 @@ fn keywords_back(out: &mut Mailbox, touched: &Touched, now: &Mailbox, g: &BTreeS
         }
         let (mut categories, mut forwarded, mut keywords) = (c.categories.clone(), c.forwarded, c.keywords.clone());
         if let Some(((before, was, unsent), (after, is, unsent_now))) = touched.marks.get(id) {
-            let has = |list: &[String], name: &String| list.iter().any(|c| same_category(c, name));
-            categories.retain(|c| has(before, c) || !has(after, c));
-            for name in before.iter().filter(|c| !has(after, c)) {
-                if !has(&categories, name) {
+            // (A sender can write hundreds into a message: each is looked up, not compared with each.)
+            let keys = |list: &[String]| list.iter().map(|c| mailcraft_model::category_key(c)).collect::<HashSet<_>>();
+            let has = |keys: &HashSet<String>, name: &String| keys.contains(&mailcraft_model::category_key(name));
+            let (had, given) = (keys(before), keys(after));
+            categories.retain(|c| has(&had, c) || !has(&given, c));
+            let mut here = keys(&categories);
+            for name in before.iter().filter(|c| !has(&given, c)) {
+                if here.insert(mailcraft_model::category_key(name)) {
                     categories.push(name.clone());
                 }
             }
             // One the change only wrote another way (`Work`, `WORK`) is written as it was.
-            for name in before.iter().filter(|name| has(after, name) && !after.contains(name)) {
-                if let Some(c) = categories.iter_mut().find(|c| after.contains(c) && same_category(c, name)) {
+            let written: HashSet<&String> = after.iter().collect();
+            for name in before.iter().filter(|name| has(&given, name) && !written.contains(name)) {
+                if let Some(c) = categories.iter_mut().find(|c| written.contains(&&**c) && same_category(c, name)) {
                     c.clone_from(name);
                 }
             }
-            before.iter().chain(after).filter(|c| !has(before, c) || !has(after, c)).for_each(|name| keywords.ask_again(name));
+            before.iter().chain(after).filter(|c| !has(&had, c) || !has(&given, c)).for_each(|name| keywords.ask_again(name));
             keywords.take_back(unsent, unsent_now);
             if was != is {
                 forwarded = *was;

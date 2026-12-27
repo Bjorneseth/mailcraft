@@ -220,6 +220,8 @@ impl MailApp {
         // What its file says the servers said is nobody's word: they are asked first (#2804).
         for a in &mut self.session.mailbox.accounts {
             a.sign_in_waits.clear();
+            // (Nor is a yes to sending the categories the owner's here.)
+            a.keep_categories = None;
         }
     }
 

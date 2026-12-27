@@ -1014,7 +1014,7 @@ msgid ""
 msgstr ""
 
 #. command label, interface, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/lib.rs
 msgid "Account Settings"
 msgstr ""
 
@@ -3074,7 +3074,7 @@ msgid "Capitalizes after you finish typing a word. Undo restores what you typed.
 msgstr ""
 
 #. interface, name
-#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/session.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
 msgid "Categories"
 msgstr ""
 
@@ -3106,6 +3106,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/category_sync.rs
 msgid "Categories from {address}'s server. Read-only here until MailCraft can check whether it may change them"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+msgid "Categories you give mail of {address} can be kept on its mail server, those you gave before too. They then show on your other computers, and to anyone else who opens this mailbox."
 msgstr ""
 
 #. what a command says
@@ -8335,6 +8340,16 @@ msgstr ""
 
 #. command label
 #: crates/ui-egui/src/lib.rs
+msgid "Keep Categories on the Mail Server"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+msgid "Keep Categories on the Mail Server?"
+msgstr ""
+
+#. command label
+#: crates/ui-egui/src/lib.rs
 msgid "Keep Downloaded Pictures on This Computer"
 msgstr ""
 
@@ -8368,6 +8383,11 @@ msgstr ""
 msgid "Keep account"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Keep categories on the mail server"
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
 msgid "Keep data"
@@ -8391,6 +8411,16 @@ msgstr ""
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
 msgid "Keep mail from the last"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+msgid "Keep on Server"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+msgid "Keep on This Computer"
 msgstr ""
 
 #. interface
@@ -11348,7 +11378,7 @@ msgid "Not Junk"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/server_sync.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/server_sync.rs
 msgid "Not Now"
 msgstr ""
 
@@ -12167,6 +12197,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/alerts.rs
 msgid "Only while MailCraft isn't the window in front, and only for the Inboxes of your own accounts."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+msgid "Only you can choose where categories are kept: it is never done for a script or an agent"
 msgstr ""
 
 #. interface
@@ -19883,6 +19918,11 @@ msgstr ""
 msgid "They share {what}."
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr ""
+
 #. why a mail server couldn't be used
 #: apps/mailcraft/src/gnome_accounts.rs
 msgid "This GNOME account is missing, disabled, or no longer exposes supported mail access. Check GNOME Online Accounts."
@@ -22816,7 +22856,7 @@ msgid "[Draft]"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
 msgid "`account` is required"
 msgstr ""
 
@@ -22856,7 +22896,7 @@ msgid "`notice` is installsItself or didntStart"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
 msgid "`value` is true or false"
 msgstr ""
 

@@ -1222,7 +1222,7 @@ msgstr ""
 "beállítások"
 
 #. command label, interface, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Account Settings"
 msgstr "Fiókbeállítások"
@@ -3698,7 +3698,7 @@ msgid "Capitalizes after you finish typing a word. Undo restores what you typed.
 msgstr "A nagybetű a szó begépelése után jelenik meg. A visszavonás visszaállítja az eredeti szöveget."
 
 #. interface, name
-#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/session.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Categories"
 msgstr "Kategóriák"
@@ -3738,6 +3738,12 @@ msgstr "Kategóriák a(z) {address} kiszolgálójáról. Nincs engedély a módo
 #, fuzzy
 msgid "Categories from {address}'s server. Read-only here until MailCraft can check whether it may change them"
 msgstr "Kategóriák a(z) {address} kiszolgálójáról. Itt csak olvashatók, amíg a MailCraft nem tudja ellenőrizni, hogy módosíthatja-e őket"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Categories you give mail of {address} can be kept on its mail server, those you gave before too. They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "A(z) {address} leveleinek adott kategóriák tárolhatók a levelezőkiszolgálón, a korábban megadottak is. Ekkor megjelennek a többi számítógépén, és mindenkinél, aki megnyitja ezt a postafiókot."
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -10032,6 +10038,18 @@ msgstr "Tartsd meg mindkettőt"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Keep Categories on the Mail Server"
+msgstr "Kategóriák tárolása a levelezőkiszolgálón"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep Categories on the Mail Server?"
+msgstr "Tárolja a kategóriákat a levelezőkiszolgálón?"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Keep Downloaded Pictures on This Computer"
 msgstr "A letöltött képek megtartása ezen a számítógépen"
 
@@ -10071,6 +10089,12 @@ msgstr "Tartson itt naprakészen egy weben lévő naptárat: a címe .ics-re vé
 msgid "Keep account"
 msgstr "Fiók megtartása"
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Keep categories on the mail server"
+msgstr "Kategóriák tárolása a levelezőkiszolgálón"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
 #, fuzzy
@@ -10100,6 +10124,18 @@ msgstr "Megtartás itt, senki sem kap meghívót"
 #, fuzzy
 msgid "Keep mail from the last"
 msgstr "Levelek megtartása az utolsó"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on Server"
+msgstr "Tárolás a kiszolgálón"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on This Computer"
+msgstr "Maradjon ezen a számítógépen"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -13664,7 +13700,7 @@ msgid "Not Junk"
 msgstr "Nem levélszemét"
 
 #. interface
-#: crates/ui-egui/src/server_sync.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/server_sync.rs
 #, fuzzy
 msgid "Not Now"
 msgstr "Most nem"
@@ -14648,6 +14684,12 @@ msgstr "Csak kérésre"
 #, fuzzy
 msgid "Only while MailCraft isn't the window in front, and only for the Inboxes of your own accounts."
 msgstr "Csak akkor, amikor a MailCraft ablaka nincs előtérben, és csak a saját fiókok Beérkezett üzenetek mappáihoz."
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Only you can choose where categories are kept: it is never done for a script or an agent"
+msgstr "Csak Ön választhatja meg, hol legyenek a kategóriák: parancsfájl vagy ügynök ezt soha nem teheti meg"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -23938,6 +23980,12 @@ msgstr "Nem illenek a jelenlegi postafiókfájlhoz, vagy egyszer nem illettek ho
 msgid "They share {what}."
 msgstr "Ezt osztják meg: {what}."
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "Ekkor megjelennek a többi számítógépén, és mindenkinél, aki megnyitja ezt a postafiókot."
+
 #. why a mail server couldn't be used
 #: apps/mailcraft/src/gnome_accounts.rs
 #, fuzzy
@@ -27470,7 +27518,7 @@ msgid "[Draft]"
 msgstr "[Piszkozat]"
 
 #. interface
-#: crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "`account` is required"
 msgstr "Az `account` megadása kötelező"
@@ -27518,7 +27566,7 @@ msgid "`notice` is installsItself or didntStart"
 msgstr "A `notice` értéke installsItself vagy didntStart lehet"
 
 #. interface
-#: crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "`value` is true or false"
 msgstr "A `value` értéke true vagy false"

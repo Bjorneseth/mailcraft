@@ -11,7 +11,7 @@ mod fake;
 
 use fake::{Fake, FakeImap, FakeMailbox, FakeMessage, ImapWorld};
 use mailcraft_engine::Session;
-use mailcraft_engine::cmd::account::{apply_sync, sync_request, unpushed};
+use mailcraft_engine::cmd::account::{answer_categories, apply_sync, sync_request, unpushed};
 use mailcraft_model::{Id, Mailbox};
 use serde_json::{Value, json};
 
@@ -47,6 +47,13 @@ impl Rig {
     }
 
     fn account(s: &mut Session, imap: &FakeImap, email: &str) -> Id {
+        let id = Rig::unasked(s, imap, email);
+        answer_categories(s, id, true).unwrap();
+        id
+    }
+
+    /// An account whose owner hasn't said whether its categories go to its server.
+    fn unasked(s: &mut Session, imap: &FakeImap, email: &str) -> Id {
         let server = json!({"host": "127.0.0.1", "port": imap.port, "security": "none"});
         let params = json!({"email": email, "username": "ada@example.org", "incoming": server, "outgoing": server});
         s.run("account.add", &params).unwrap()["id"].as_u64().unwrap()
@@ -498,4 +505,127 @@ fn what_the_server_said_is_kept_in_the_mailbox_file() {
     let kept: Mailbox = serde_json::from_value(serde_json::to_value(&r.s.mailbox).unwrap()).unwrap();
     assert_eq!(kept.message(one).unwrap().keywords.words, r.s.mailbox.message(one).unwrap().keywords.words);
     assert!(!kept.message(one).unwrap().keywords.is_empty());
+}
+
+#[test]
+fn a_category_of_the_senders_renamed_here_is_still_not_sent() {
+    let mut r = Rig::new(ANY);
+    r.run("category.set", json!({"name": "Sale", "color": "#ff0000"}));
+    r.run("category.rename", json!({"from": "Sale", "to": "Offers"}));
+    assert_eq!(r.categories("Two"), ["Offers"]);
+    r.sync();
+    assert_eq!((r.there("INBOX", 2), unpushed(&r.s, r.account)), (String::new(), 0));
+    r.run("edit.undo", json!({}));
+    r.sync();
+    assert_eq!((r.categories("Two"), r.there("INBOX", 2)), (vec!["Sale".to_string()], String::new()));
+}
+
+#[test]
+fn an_answer_that_could_not_be_checked_holds_back_that_category_alone() {
+    let mut r = Rig::new(ANY);
+    r.categorize("One", "Work", true);
+    r.sync();
+    // Home went up, and the server didn't say so.
+    r.imap.world().no_flags = true;
+    r.categorize("One", "Home", true);
+    r.sync();
+    r.imap.world().no_flags = false;
+    // Another program takes Work off: that is no doubt about Home.
+    r.set_there("INBOX", 1, "\\Seen home");
+    let two = r.id("Two");
+    r.run("mail.flag", json!({"id": two}));
+    r.sync();
+    r.sync();
+    assert_eq!((r.categories("One"), r.there("INBOX", 1)), (vec!["Home".to_string()], "\\Seen home".to_string()));
+}
+
+/// Until the owner says yes, no category's name leaves this computer: not of those given before
+/// there was a question, and not of those given since.
+#[test]
+fn no_category_goes_up_before_the_owner_says_yes() {
+    let imap = Rig::server(Some(ANY));
+    let mut s = Session::at(Mailbox::with_local_account("", ""), 1_800_000_000, 0);
+    let account = Rig::unasked(&mut s, &imap, "ada@example.org");
+    let mut r = Rig { imap, s, account, told: Vec::new() };
+    r.sync();
+    r.categorize("One", "Private", true);
+    let one = r.id("One");
+    r.s.mailbox.message_mut(one).unwrap().forwarded = true;
+    r.sync();
+    r.sync();
+    assert_eq!((r.there("INBOX", 1), r.categories("One")), ("\\Seen $forwarded".to_string(), vec!["Private".to_string()]));
+    assert_eq!((r.sent("rivate"), unpushed(&r.s, r.account)), (0, 0));
+    // One given there shows here, and taken off here stays there.
+    r.set_there("INBOX", 2, "later");
+    r.sync();
+    assert_eq!(r.categories("Two"), ["Sale", "later"]);
+    r.categorize("Two", "later", false);
+    r.sync();
+    assert_eq!((r.there("INBOX", 2), r.categories("Two")), ("later".to_string(), vec!["Sale".to_string()]));
+    // Nor after a no, whenever it was given.
+    answer_categories(&mut r.s, account, false).unwrap();
+    r.categorize("Two", "Private", true);
+    r.sync();
+    assert_eq!((r.sent("rivate"), unpushed(&r.s, r.account)), (0, 0));
+    // After a yes, all of it: those given before too.
+    answer_categories(&mut r.s, account, true).unwrap();
+    assert_eq!(unpushed(&r.s, r.account), 2);
+    r.sync();
+    assert_eq!((r.there("INBOX", 1), r.there("INBOX", 2)), ("\\Seen $forwarded private".to_string(), "private".to_string()));
+    // A no later sends no more, and takes nothing off there.
+    answer_categories(&mut r.s, account, false).unwrap();
+    r.categorize("One", "Private", false);
+    r.sync();
+    assert_eq!((r.there("INBOX", 1), r.categories("One").len()), ("\\Seen $forwarded private".to_string(), 0));
+}
+
+/// The answer is no change of the mailbox's: an undo (an agent's too) neither brings a yes back nor
+/// takes a no away; and it is about the server and the name it was asked about.
+#[test]
+fn the_answer_outlives_an_undo_and_not_another_server() {
+    let mut r = Rig::new(ANY);
+    let answer = |r: &Rig| r.s.mailbox.account(r.account).unwrap().categories_on_server();
+    r.categorize("One", "Work", true);
+    r.run("account.edit", json!({"id": r.account, "displayName": "Ada"}));
+    answer_categories(&mut r.s, r.account, false).unwrap();
+    r.run("edit.undo", json!({}));
+    assert_eq!(answer(&r), Some(false));
+    r.run("edit.undo", json!({}));
+    assert_eq!(answer(&r), Some(false));
+    answer_categories(&mut r.s, r.account, true).unwrap();
+    r.run("edit.redo", json!({}));
+    assert_eq!(answer(&r), Some(true));
+    // No command gives it: not a field of the account's, nor one of the window's here.
+    answer_categories(&mut r.s, r.account, false).unwrap();
+    r.run("account.edit", json!({"id": r.account, "categoriesOnServer": true, "keepCategories": {"keep": true}}));
+    assert!(r.s.run("ui.categoriesOnServer", &json!({"account": r.account, "value": true})).is_err());
+    assert_eq!(answer(&r), Some(false));
+    answer_categories(&mut r.s, r.account, true).unwrap();
+    r.run("account.edit", json!({"id": r.account, "username": "someone.else"}));
+    assert_eq!(answer(&r), None);
+}
+
+/// A copy put on the server of an account that hasn't said yes names only what its sender wrote.
+#[test]
+fn a_message_moved_there_takes_no_category_of_the_owners_along_before_a_yes() {
+    let mut r = Rig::new(ANY);
+    let other = Rig::server(Some(ANY));
+    other.world().mailbox("INBOX").messages.clear();
+    let account = Rig::unasked(&mut r.s, &other, "ada@example.net");
+    r.sync_of(account);
+    r.categorize("One", "Private", true);
+    r.categorize("Two", "Private", true);
+    let to = r.s.mailbox.folders.iter().find(|f| f.account == account && f.remote == "Archive").unwrap().id;
+    for subject in ["One", "Two"] {
+        let id = r.id(subject);
+        r.run("mail.move", json!({"id": id, "folder": to}));
+    }
+    for _ in 0..3 {
+        r.sync_of(account);
+    }
+    let there: Vec<String> =
+        other.world().mailbox("Archive").messages.iter().map(|m| format!("{} {}", m.flags, String::from_utf8_lossy(&m.body))).collect();
+    assert_eq!(there.len(), 2);
+    assert!(there.iter().all(|m| !m.contains("rivate")) && there.iter().any(|m| m.contains("Keywords: Sale\r\n")), "{there:?}");
+    assert!(["One", "Two"].iter().all(|s| r.categories(s).contains(&"Private".to_string())), "they stay here");
 }

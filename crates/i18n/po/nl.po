@@ -1206,7 +1206,7 @@ msgid ""
 msgstr "Accountinstellingen"
 
 #. command label, interface, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/lib.rs
 msgid "Account Settings"
 msgstr "Accountinstellingen"
 
@@ -3602,7 +3602,7 @@ msgid "Capitalizes after you finish typing a word. Undo restores what you typed.
 msgstr "De hoofdletter verschijnt zodra je het woord afmaakt. Met Ongedaan maken herstel je de getypte tekst."
 
 #. interface, name
-#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/session.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Categories"
 msgstr "Categorieën"
@@ -3642,6 +3642,12 @@ msgstr "Categorieën van de server van {address}. Geen toestemming om ze te wijz
 #, fuzzy
 msgid "Categories from {address}'s server. Read-only here until MailCraft can check whether it may change them"
 msgstr "Categorieën van de server van {address}. Hier alleen-lezen tot MailCraft kan controleren of het ze mag wijzigen"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Categories you give mail of {address} can be kept on its mail server, those you gave before too. They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "Categorieën die je aan e-mail van {address} geeft, kunnen op de mailserver worden bewaard, ook die je eerder gaf. Ze zijn dan te zien op je andere computers en voor iedereen die dit postvak opent."
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -9744,6 +9750,18 @@ msgstr "Beide behouden"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Keep Categories on the Mail Server"
+msgstr "Categorieën op de mailserver bewaren"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep Categories on the Mail Server?"
+msgstr "Categorieën op de mailserver bewaren?"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Keep Downloaded Pictures on This Computer"
 msgstr "Gedownloade afbeeldingen op deze computer bewaren"
 
@@ -9781,6 +9799,12 @@ msgstr "Houd hier een agenda van het web actueel: het adres eindigt op .ics of b
 msgid "Keep account"
 msgstr "Account behouden"
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Keep categories on the mail server"
+msgstr "Categorieën op de mailserver bewaren"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
 #, fuzzy
@@ -9810,6 +9834,18 @@ msgstr "Hier bewaren, niemand uitnodigen"
 #, fuzzy
 msgid "Keep mail from the last"
 msgstr "E-mail van de afgelopen bewaren"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on Server"
+msgstr "Op server bewaren"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on This Computer"
+msgstr "Op deze computer houden"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -13289,7 +13325,7 @@ msgid "Not Junk"
 msgstr "Geen ongewenste e-mail"
 
 #. interface
-#: crates/ui-egui/src/server_sync.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/server_sync.rs
 #, fuzzy
 msgid "Not Now"
 msgstr "Niet nu"
@@ -14267,6 +14303,12 @@ msgstr "Alleen wanneer ik erom vraag"
 #, fuzzy
 msgid "Only while MailCraft isn't the window in front, and only for the Inboxes of your own accounts."
 msgstr "Alleen wanneer MailCraft niet het voorste venster is, en alleen voor de Postvakken IN van uw eigen accounts."
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Only you can choose where categories are kept: it is never done for a script or an agent"
+msgstr "Alleen jij kunt kiezen waar categorieën worden bewaard: een script of agent doet dit nooit"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -23373,6 +23415,12 @@ msgstr "Ze passen niet bij het huidige postvakbestand, of deden dat ooit niet, e
 msgid "They share {what}."
 msgstr "Ze delen {what}."
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "Ze zijn dan te zien op je andere computers en voor iedereen die dit postvak opent."
+
 #. why a mail server couldn't be used
 #: apps/mailcraft/src/gnome_accounts.rs
 #, fuzzy
@@ -26858,7 +26906,7 @@ msgid "[Draft]"
 msgstr "[Concept]"
 
 #. interface
-#: crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "`account` is required"
 msgstr "`account` is verplicht"
@@ -26906,7 +26954,7 @@ msgid "`notice` is installsItself or didntStart"
 msgstr "`notice` is installsItself of didntStart"
 
 #. interface
-#: crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "`value` is true or false"
 msgstr "`value` is true of false"

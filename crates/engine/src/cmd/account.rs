@@ -1603,7 +1603,7 @@ fn list(s: &mut Session, _: &Value) -> CmdResult {
         .pane_order()
         .into_iter()
         .map(|a| {
-            json!({"id": a.id, "isDefault": default == Some(a.id), "name": a.name, "email": a.email, "displayName": a.display_name, "kind": a.kind, "username": a.username, "incoming": a.incoming, "outgoing": a.outgoing, "outgoingWithoutSignIn": a.outgoing_without_sign_in, "outgoingUsername": a.outgoing_username, "outgoingOwnSignIn": a.outgoing_own_sign_in, "skipSentAppend": a.skip_sent_append, "signature": a.signature, "replySignature": a.reply_signature(), "auth": if a.goa.is_some() { "goa" } else if a.oauth.is_some() { "oauth2" } else { "password" }, "oauth": a.oauth, "goa": a.goa, "downloadInFull": a.download_in_full, "keepOffline": s.mailbox.keep_offline_of(a.id), "askBeforeDeletingConversation": s.mailbox.asks_before_deleting_conversation(a.id), "askToKeepInStep": !s.mailbox.owner_of(a.id).unwrap_or(a).skip_sync_question, "desktopMailAlerts": !a.mute_desktop_mail, "gmail": a.is_gmail(), "showGmailCategories": a.shows_gmail_categories(), "alertPrimaryOnly": a.is_gmail() && a.alert_primary_only, "color": a.color.map(Rgb::hex), "timeZone": (!a.time_zone.is_empty()).then_some(&a.time_zone), "sharedOf": a.shared_of, "archiveOf": a.archive_of, "jmap": jmap_shown(a), "ews": ews_shown(a), "zimbra": zimbra_shown(a)})
+            json!({"id": a.id, "isDefault": default == Some(a.id), "name": a.name, "email": a.email, "displayName": a.display_name, "kind": a.kind, "username": a.username, "incoming": a.incoming, "outgoing": a.outgoing, "outgoingWithoutSignIn": a.outgoing_without_sign_in, "outgoingUsername": a.outgoing_username, "outgoingOwnSignIn": a.outgoing_own_sign_in, "skipSentAppend": a.skip_sent_append, "signature": a.signature, "replySignature": a.reply_signature(), "auth": if a.goa.is_some() { "goa" } else if a.oauth.is_some() { "oauth2" } else { "password" }, "oauth": a.oauth, "goa": a.goa, "downloadInFull": a.download_in_full, "keepOffline": s.mailbox.keep_offline_of(a.id), "askBeforeDeletingConversation": s.mailbox.asks_before_deleting_conversation(a.id), "askToKeepInStep": !s.mailbox.owner_of(a.id).unwrap_or(a).skip_sync_question, "categoriesOnServer": a.categories_on_server(), "desktopMailAlerts": !a.mute_desktop_mail, "gmail": a.is_gmail(), "showGmailCategories": a.shows_gmail_categories(), "alertPrimaryOnly": a.is_gmail() && a.alert_primary_only, "color": a.color.map(Rgb::hex), "timeZone": (!a.time_zone.is_empty()).then_some(&a.time_zone), "sharedOf": a.shared_of, "archiveOf": a.archive_of, "jmap": jmap_shown(a), "ews": ews_shown(a), "zimbra": zimbra_shown(a)})
         })
         .collect();
     Ok(json!({"accounts": accounts, "signatures": s.mailbox.signatures}))
@@ -1901,11 +1901,45 @@ pub(super) fn flag_changes(m: &Message, base: RemoteFlags) -> Option<[Option<boo
 
 /// The keywords to add to `m` on its IMAP server and to take away there, for the categories and
 /// the forwarded mark changed here; `None` when it has them as they are here, or the account is
-/// none of an IMAP server's.
+/// none of an IMAP server's. The categories only once the owner said yes to them
+/// ([`Account::categories_on_server`]).
 pub(super) fn keyword_changes(mb: &Mailbox, m: &Message) -> Option<(Vec<String>, Vec<String>)> {
-    let (add, remove) = keywords::changes(m, |name| mb.category_of(m.account, name).is_some());
-    let imap = || mb.account(m.account).is_some_and(|a| a.kind == AccountKind::Imap);
-    ((!add.is_empty() || !remove.is_empty()) && imap()).then_some((add, remove))
+    let account = mb.account(m.account).filter(|a| a.kind == AccountKind::Imap)?;
+    let (add, remove) = if account.categories_on_server() == Some(true) {
+        keywords::changes(m, |name| mb.category_of(m.account, name).is_some())
+    } else {
+        keywords::forwarded_change(m)
+    };
+    (!add.is_empty() || !remove.is_empty()).then_some((add, remove))
+}
+
+/// Whether a category given to, or taken off, a message of the IMAP account `account` waits for the
+/// owner's answer to whether they go to its server.
+pub(crate) fn categories_wait(mb: &Mailbox, account: &Account) -> bool {
+    let listed = |name: &str| mb.category_of(account.id, name).is_some();
+    let waits = |m: &Message| {
+        let (add, remove) = keywords::changes(m, listed);
+        add.iter().chain(&remove).any(|word| keywords::category_of(word).is_some())
+    };
+    account.kind == AccountKind::Imap
+        && account.incoming.is_some()
+        && account.categories_on_server().is_none()
+        && mb.messages.values().any(|m| m.account == account.id && m.synced.is_some() && waits(m))
+}
+
+/// The owner's own answer to whether the categories of the IMAP account `account` go to its mail
+/// server; it can be given again. Not a command, so that nothing but a front end, for the owner's
+/// own click, gives it. Not an undo step.
+pub fn answer_categories(s: &mut Session, account: Id, keep: bool) -> Result<(), CmdError> {
+    let a = s.mailbox.account_mut(account).map_err(|e| fail(e.to_string()))?;
+    if a.kind != AccountKind::Imap || a.incoming.is_none() {
+        return Err(bad("only an IMAP account's categories are kept on its mail server"));
+    }
+    if a.categories_on_server() != Some(keep) {
+        a.answer_categories(keep);
+        s.mailbox_changed();
+    }
+    Ok(())
 }
 
 /// Where a folder's messages go on the server: the folder's own path there, or, for a folder
@@ -2065,7 +2099,11 @@ fn place_ops(s: &Session, account: Id, limit: usize) -> (Vec<ImapPlace>, usize) 
             Ok(Some(whole)) => {
                 spent = spent.saturating_add(m.size());
                 let (to, create) = destination(mb, folder);
-                out.push(ImapPlace { message: whole.as_ref().clone(), to, to_folder: folder.id, create, marker: marker.clone() });
+                let mut message = whole.as_ref().clone();
+                if mb.account(account).and_then(Account::categories_on_server) != Some(true) {
+                    keywords::drop_the_owners(&mut message);
+                }
+                out.push(ImapPlace { message, to, to_folder: folder.id, create, marker: marker.clone() });
             }
             Err(e) => log::warn!("message {} waits to go to the server: {e}", m.id),
         }
@@ -3008,7 +3046,7 @@ fn keywords_pushed(mb: &mut Mailbox, account: Id, on_server: &OnServer, pushed: 
         // (One that wasn't seen to be taken off counts as there still, and is taken off again.)
         m.keywords.took(&change.added, if change.unsure { &[] } else { &change.removed }, &change.kept_here);
         if change.unsure {
-            m.keywords.there_anew();
+            m.keywords.not_seen(&change.added);
         }
         // (One that wasn't taken off there stays there, not here.)
         let stays = change.kept_here.iter().any(|word| keywords::category_of(word).is_some_and(|name| m.has_category(&name)));

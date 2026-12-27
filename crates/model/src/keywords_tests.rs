@@ -227,6 +227,29 @@ fn a_file_with_anything_in_it_is_tidied() {
     assert_eq!((k.words.len(), k.words[0].as_str(), k.kept_here.len(), k.came_with.len()), (1000, "ok", 0, 1000));
 }
 
+/// A sender's `Keywords:` header can bring 500 names, and a pile of such messages is looked at in
+/// every listing and every request: each costs what its names cost, not each name against each.
+#[test]
+fn many_names_cost_what_each_costs_and_not_each_against_each() {
+    let names: Vec<String> = (0..500).map(|n| format!("filler number {n}")).collect();
+    let mut m = Message { categories: names.clone(), ..Default::default() };
+    arrived(&mut m, &words(&["work"]), unlisted);
+    let lists: Vec<Vec<String>> = (0..2).map(|k| (0..MAX_KEYWORDS).map(|n| format!("k{k}.{n}")).collect()).collect();
+    let t = std::time::Instant::now();
+    for n in 0..200 {
+        assert!(as_known(&m, &words(&["work"])));
+        assert_eq!(changes(&m, |_| true), Default::default());
+        assert!(!only_here(&m, |_| true));
+        let mut other = m.clone();
+        // (A server that says something else each time.)
+        for k in 0..2 {
+            assert!(take_in(&mut other, &lists[(n + k) % 2], false, unlisted));
+        }
+        assert_eq!((other.categories.len(), other.keywords.came_with.len()), (500 + MAX_KEYWORDS, 500));
+    }
+    assert!(t.elapsed().as_secs() < 10, "{:?}", t.elapsed());
+}
+
 proptest! {
     /// Any name reads back as it was, and what is sent is one word that ends no list or line.
     #[test]

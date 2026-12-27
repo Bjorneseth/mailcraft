@@ -410,6 +410,8 @@ fn every_host_an_account_sends_a_secret_to_is_shown_and_fingerprinted() {
         zimbra: _,
         skip_conversation_question: _,
         skip_sync_question: _,
+        // Whether its categories go to the incoming server above: asked again (`judge_mailbox`).
+        keep_categories: _,
         color: _,
         // How the times of its mail are shown, not where anything goes (#1903).
         time_zone: _,

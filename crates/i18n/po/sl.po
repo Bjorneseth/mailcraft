@@ -1225,7 +1225,7 @@ msgstr ""
 "računa"
 
 #. command label, interface, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Account Settings"
 msgstr "Nastavitve računa"
@@ -3713,7 +3713,7 @@ msgid "Capitalizes after you finish typing a word. Undo restores what you typed.
 msgstr "Ko dokončate tipkanje besede, uporabi veliko začetnico. Razveljavitev obnovi vneseno besedilo."
 
 #. interface, name
-#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/session.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Categories"
 msgstr "Kategorije"
@@ -3753,6 +3753,12 @@ msgstr "Kategorije s strežnika {address}. Ni dovoljenja za njihovo spreminjanje
 #, fuzzy
 msgid "Categories from {address}'s server. Read-only here until MailCraft can check whether it may change them"
 msgstr "Kategorije s strežnika {address}. Tukaj samo za branje, dokler MailCraft ne preveri, ali jih sme spremeniti"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Categories you give mail of {address} can be kept on its mail server, those you gave before too. They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "Kategorije, ki jih dodelite pošti računa {address}, se lahko hranijo v njegovem poštnem strežniku, tudi tiste, dodeljene prej. Nato so vidne v vaših drugih računalnikih in vsakomur, ki odpre ta nabiralnik."
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -10098,6 +10104,18 @@ msgstr "Obdrži oba"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Keep Categories on the Mail Server"
+msgstr "Hrani kategorije v poštnem strežniku"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep Categories on the Mail Server?"
+msgstr "Želite kategorije hraniti v poštnem strežniku?"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Keep Downloaded Pictures on This Computer"
 msgstr "Obdrži prenesene slike v tem računalniku"
 
@@ -10137,6 +10155,12 @@ msgstr "Tukaj vzdržujte koledar s spleta: njegov naslov se konča z .ics ali se
 msgid "Keep account"
 msgstr "Obdrži račun"
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Keep categories on the mail server"
+msgstr "Hrani kategorije v poštnem strežniku"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
 #, fuzzy
@@ -10166,6 +10190,18 @@ msgstr "Obdrži tukaj, nikogar ne povabi"
 #, fuzzy
 msgid "Keep mail from the last"
 msgstr "Hrani pošto od zadnjih"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on Server"
+msgstr "Hrani v strežniku"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on This Computer"
+msgstr "Obdrži v tem računalniku"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -13740,7 +13776,7 @@ msgid "Not Junk"
 msgstr "Ni neželena pošta"
 
 #. interface
-#: crates/ui-egui/src/server_sync.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/server_sync.rs
 #, fuzzy
 msgid "Not Now"
 msgstr "Ne zdaj"
@@ -14726,6 +14762,12 @@ msgstr "Samo ko zahtevam"
 #, fuzzy
 msgid "Only while MailCraft isn't the window in front, and only for the Inboxes of your own accounts."
 msgstr "Samo kadar MailCraft ni okno v ospredju in samo za mape Prejeto vaših lastnih računov."
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Only you can choose where categories are kept: it is never done for a script or an agent"
+msgstr "Samo vi lahko izberete, kje se hranijo kategorije: skript ali agent tega nikoli ne stori"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -24067,6 +24109,12 @@ msgstr "Ne ustrezajo sedanji datoteki poštnega predala ali ji nekoč niso ustre
 msgid "They share {what}."
 msgstr "Skupno jim je {what}."
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "Nato so vidne v vaših drugih računalnikih in vsakomur, ki odpre ta nabiralnik."
+
 #. why a mail server couldn't be used
 #: apps/mailcraft/src/gnome_accounts.rs
 #, fuzzy
@@ -27638,7 +27686,7 @@ msgid "[Draft]"
 msgstr "[Osnutek]"
 
 #. interface
-#: crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "`account` is required"
 msgstr "`account` je obvezen"
@@ -27686,7 +27734,7 @@ msgid "`notice` is installsItself or didntStart"
 msgstr "`notice` je installsItself ali didntStart"
 
 #. interface
-#: crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "`value` is true or false"
 msgstr "`value` je true ali false"
