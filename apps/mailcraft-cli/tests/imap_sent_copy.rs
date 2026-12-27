@@ -87,6 +87,15 @@ impl Rig {
         said(&apply_sync(&mut self.s, result).unwrap())
     }
 
+    /// A run that only sends up what waits, and brings nothing down.
+    fn push(&mut self) -> Vec<String> {
+        let mut request = sync_request(&self.s, self.account).unwrap();
+        request.password = PASSWORD.into();
+        request.push_only = true;
+        let result = mailcraft_net::sync(&request);
+        said(&apply_sync(&mut self.s, result).unwrap())
+    }
+
     /// A run whose pieces are taken in until `last` is, and no further: the program was closed or
     /// stopped there, whatever the run went on to do on the server.
     fn sync_cut_after(&mut self, last: impl Fn(&SyncResult) -> bool) {
@@ -305,10 +314,13 @@ fn a_server_that_cannot_search_by_message_id_never_gets_a_second_copy() {
 
 /// ...and when so much mail was filed there since that the copy may lie below what is read of it,
 /// it isn't put there blind: that run brings the mail down, and the copy with it if it was kept.
-/// If it wasn't, the next run puts it there.
+/// If it wasn't, the next run puts it there. No run that waits so is one of its few tries: those that
+/// only send up, however many, never read that mail (#3392 review).
 #[test]
 fn a_copy_that_may_be_below_what_is_read_waits_for_the_next_run() {
-    for arrived in [true, false] {
+    // Sixty messages after it; or only three, which are all read, with more numbers used up between
+    // than are looked back.
+    for (arrived, others, gap) in [(true, 60, 0), (false, 60, 0), (true, 3, 1_500), (false, 3, 1_500)] {
         let mut rig = Rig::new();
         rig.imap.world().search_blind_to = vec!["Message-ID".into(), "X-MailCraft-Place".into()];
         let earlier = rig.send("Earlier");
@@ -327,9 +339,9 @@ fn a_copy_that_may_be_below_what_is_read_waits_for_the_next_run() {
             let mut world = rig.imap.world();
             let sent = world.mailbox("Sent");
             let last = sent.messages.iter().map(|m| m.uid).max().unwrap_or(0);
-            sent.messages.extend((1..=60).map(|n| {
+            sent.messages.extend((1..=others).map(|n| {
                 fake::FakeMessage {
-                    uid: last + n,
+                    uid: last + gap + n,
                     flags: "\\Seen".into(),
                     internal_date: " 7-Jul-2025 09:00:00 +0000".into(),
                     body: format!(
@@ -340,11 +352,21 @@ fn a_copy_that_may_be_below_what_is_read_waits_for_the_next_run() {
                 }
             }));
         }
-        assert_eq!(rig.sync(), Vec::<String>::new());
-        assert_eq!(rig.copies_there("Far down"), usize::from(arrived), "not put there blind");
+        if others == 60 {
+            for _ in 0..4 {
+                assert_eq!(rig.push(), Vec::<String>::new());
+                assert!(rig.waits(id), "arrived: {arrived}");
+            }
+            assert_eq!(rig.sync(), Vec::<String>::new());
+            assert_eq!(rig.copies_there("Far down"), usize::from(arrived), "not put there blind");
+        } else {
+            assert_eq!(rig.push(), Vec::<String>::new());
+            assert_eq!(rig.copies_there("Far down"), 1, "arrived: {arrived}");
+        }
         assert_eq!(rig.sync(), Vec::<String>::new());
         rig.settled(id, "Far down");
-        assert_eq!((rig.delivered(), rig.here("Far down"), rig.here("Other 60")), (2, 1, 1), "arrived: {arrived}");
+        let newest = rig.here(&format!("Other {others}"));
+        assert_eq!((rig.delivered(), rig.here("Far down"), newest), (2, 1, 1), "arrived: {arrived}, {others}");
     }
 }
 

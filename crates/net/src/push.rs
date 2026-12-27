@@ -931,9 +931,9 @@ impl<'a> Push<'a> {
                 let found = self.carrying(imap, uids, marker, same_id, sent_copy);
                 // More came into the mailbox than was read, and the copy may be among the rest:
                 // this run brings them down after this, and the copy with them if it is there. The
-                // next puts it there if it isn't.
+                // next puts it there if it isn't. That is no try of its few: a run that only sends up,
+                // or is called off, brings none of them down (#3392 review).
                 if sent_copy && self.more_unread && matches!(found, Ok(None)) {
-                    result.deferred.push(message.id);
                     continue;
                 }
                 match found {
@@ -1148,7 +1148,7 @@ impl<'a> Push<'a> {
     }
 
     /// Read what the newest messages of the open destination say of themselves, into
-    /// [`looked_back`](Self::looked_back), in UID order: those among its last [`LOOK_BACK`] UIDs
+    /// [`looked_back`](Self::looked_back), in UID order: those among its last [`LOOK_BACK`] UIDs (or after `last`, when that is further back)
     /// that aren't in `known` and that this run hasn't put there, the newest [`MAX_READ_BACK`] of
     /// them. A copy put there by the run before is among them, for it came last, unless a great
     /// deal of other mail was filed there since. Read once for a destination, however many copies
@@ -1183,7 +1183,8 @@ impl<'a> Push<'a> {
         }
         if selected.exists > 0 && (appended || !before) {
             let next = if selected.uid_next > 0 { selected.uid_next } else { known.iter().max().map_or(1, |last| last.saturating_add(1)) };
-            let from = next.saturating_sub(LOOK_BACK).max(1);
+            // (Further back when more numbers than that were given out since the last one known here.)
+            let from = next.saturating_sub(LOOK_BACK).max(1).min(if last > 0 { last.saturating_add(1) } else { u32::MAX });
             let listed = match imap.uid_fetch_flags(&format!("{from}:*")) {
                 Ok(listed) => listed,
                 Err(e) => {
