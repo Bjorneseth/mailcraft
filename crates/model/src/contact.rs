@@ -235,6 +235,10 @@ pub struct Contact {
     /// comes back if the server won't. 0 for none. This computer's only: never sent or shown.
     #[serde(skip_serializing_if = "is_no_folder")]
     pub moved_from: Id,
+    /// Which of its entries its server would have a place for and doesn't have yet (#3113). This
+    /// computer's only: never sent or shown.
+    #[serde(skip_serializing_if = "crate::contact_sync::Waiting::is_empty")]
+    pub waiting: crate::contact_sync::Waiting,
 }
 
 fn is_no_folder(id: &Id) -> bool {
