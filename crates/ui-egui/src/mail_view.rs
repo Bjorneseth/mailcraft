@@ -2574,6 +2574,16 @@ mod tests {
         }
         let buttons = [FlagStatus::Flagged, FlagStatus::Complete, FlagStatus::None].map(icons::row_flag);
         assert_eq!(buttons, ["flag", "complete", "flagOff"]);
+        // Told apart without their colours too: filled when it is flagged, an outline when it isn't.
+        let filled = |name: &str| {
+            let ctx = egui::Context::default();
+            ctx.begin_pass(egui::RawInput::default());
+            icons::paint(&ctx.debug_painter(), Rect::from_min_size(pos2(10.0, 10.0), vec2(20.0, 20.0)), name, Color32::GRAY, Color32::GRAY);
+            let mut drawn = ctx.end_pass();
+            drawn.textures_delta.clear();
+            drawn.shapes.iter().any(|s| matches!(s.shape, egui::Shape::Mesh(_)))
+        };
+        assert_eq!(buttons.map(filled), [true, false, false]);
     }
     /// #195: in a search of every mailbox a row names its folder, as a server's result does; in
     /// one folder, or with nothing searched, it doesn't. Two accounts' Inboxes are told apart.

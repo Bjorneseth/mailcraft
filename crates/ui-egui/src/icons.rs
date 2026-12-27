@@ -594,13 +594,10 @@ pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
             pen.fill_shape((8.0, 7.0), &[(4.5, 3.5), (16.0, 3.5), (12.5, 7.5), (16.0, 11.5), (4.5, 11.5)], red);
             pen.line(&[(4.5, 2.5), (4.5, 17.5)]);
         }
-        // (On a button for a message that isn't flagged: in the ink alone, so that the red says one
-        // is. Not fainter, or it is lost on the shade of a button under the pointer.)
-        "flagOff" => {
-            pen.fill_shape((8.0, 7.0), &[(4.5, 3.5), (16.0, 3.5), (12.5, 7.5), (16.0, 11.5), (4.5, 11.5)], c);
-            pen.line(&[(4.5, 2.5), (4.5, 17.5)]);
-        }
-        "clearFlag" => {
+        // (On a button for a message that isn't flagged, too: an outline in the ink alone, so that
+        // the red and the filled shape both say one is. Not fainter, or it is lost on the shade of
+        // a button under the pointer.)
+        "flagOff" | "clearFlag" => {
             pen.closed(&[(4.5, 3.5), (16.0, 3.5), (12.5, 7.5), (16.0, 11.5), (4.5, 11.5)], c);
             pen.line(&[(4.5, 2.5), (4.5, 17.5)]);
         }
