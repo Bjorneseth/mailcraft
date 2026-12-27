@@ -3655,13 +3655,20 @@ impl Session {
     /// A copy of message `id` with what a reply quotes in memory: its body, and the pictures its
     /// HTML shows in place (`cid:`). Its other attachments stay where they are. A text that couldn't
     /// be read before is tried again; the copy says so in its place when it still can't be
-    /// ([`crate::says_unavailable`]), for the reply not to quote.
-    pub fn loaded_for_reply(&self, id: Id) -> Result<Arc<Message>, CmdError> {
+    /// ([`crate::says_unavailable`]), for the reply not to quote. Where nothing is quoted (`quoted`
+    /// is false) nothing of it has to be readable: what can't be read is left out.
+    pub fn loaded_for_reply(&self, id: Id, quoted: bool) -> Result<Arc<Message>, CmdError> {
         let failed = self.mailbox.messages.get(&id).filter(|m| m.kept.as_deref().is_some_and(|k| k.failed));
         let m = match failed.and_then(|m| self.text_read_again(m).ok()) {
             Some(again) => Arc::new(again),
-            None => self.loaded_message_where(id, |_| false)?,
+            None => match (self.loaded_message_where(id, |_| false), self.mailbox.messages.get(&id)) {
+                (Err(_), Some(m)) if !quoted => m.clone(),
+                (loaded, _) => loaded?,
+            },
         };
+        if !quoted {
+            return Ok(m);
+        }
         let ids = shown_ids(m.body.html.as_deref().unwrap_or(""));
         if m.attachments.iter().all(|a| a.is_loaded() || !shown_in(&ids, a)) {
             return Ok(m);
@@ -3816,8 +3823,17 @@ impl Session {
     /// verdicts and Exchange's stamps behind, as a copy put on another server does: its block may
     /// be one lost (unreadable, read as none, or split again without it) with the server's hop
     /// in it, and read back as fresh mail its verdicts would stand above a sender's hop.
+    ///
+    /// One that says what stands in place of its text ([`crate::says_unavailable`]) is an error: in
+    /// a copy of a mailbox nothing else marks it.
     pub(crate) fn loaded_to_write(&self, id: Id) -> Result<Arc<Message>, CmdError> {
         let m = self.loaded_message(id)?;
+        if crate::says_unavailable(&m) {
+            return Err(failed!(
+                "the text of “{subject}” can't be read on this computer, so it can't be saved as a message",
+                subject = crate::cmd::compose::subject_of(&m)
+            ));
+        }
         if m.hops_kept {
             return Ok(m);
         }

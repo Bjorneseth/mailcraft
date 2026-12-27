@@ -258,6 +258,21 @@ fn a_message_that_cannot_be_read_whole_is_not_exported_as_what_it_says_instead()
     }
 }
 
+/// In a copy of the mailbox the words are all there is of the text: they aren't exported, nor
+/// attached, as the message either.
+#[test]
+fn a_copy_never_writes_out_what_a_message_says_in_place_of_its_text() {
+    let tmp = Temp::new("unreadable-copy-written");
+    let (mut s, a, id) = with_gone(&tmp, AccountKind::Imap, FolderKind::Sent, &[bytes_of(Gone::Text)], true, plain);
+    let mut s = copied(&tmp, &mut s);
+    let folder = s.mailbox.folder_of_kind(a, FolderKind::Sent).unwrap();
+    assert!(s.run("file.exportMessage", &json!({"id": id})).is_err());
+    let e = s.run("file.exportFolder", &json!({"id": folder})).unwrap_err().to_string();
+    assert!(e.contains("can't be read on this computer: 1. The first is “Quarter”"), "{e}");
+    let e = s.run("mail.forwardAsAttachment", &json!({"id": id})).unwrap_err().to_string();
+    assert!(e.contains("“Quarter” can't be read on this computer") && s.compose.is_none(), "{e}");
+}
+
 /// A copy of the whole mailbox is still made when a text is lost for good: it says so there, and
 /// the mailbox names the file as before. One whose file came back is whole in it.
 #[test]
@@ -346,6 +361,32 @@ fn a_copys_draft_never_goes_up_as_what_it_says_in_place_of_its_text() {
         assert_eq!((draft.pending, draft.marker.as_str()), (false, "marker"), "{kind:?}");
         assert_eq!(crate::cmd::graph_drafts::draft_changes(&s, a, 10), (Vec::new(), 0), "{kind:?}");
         assert!(s.run("mail.editDraft", &json!({"id": id})).is_err() && s.compose.is_none(), "{kind:?}");
+    }
+}
+
+/// With quoting off a reply needs nothing of the original: neither a part found missing only now nor
+/// a picture its HTML shows keeps it from being begun.
+#[test]
+fn a_reply_that_quotes_nothing_needs_no_part_of_the_original() {
+    let picture = |m: &mut Message| {
+        m.body.html = Some(format!("<p>{}</p><img src=\"cid:figures\">", long_text(902)));
+        m.attachments[0].content_id = "figures".into();
+    };
+    let html = |change: fn(&mut Message)| {
+        let mut m = letter();
+        change(&mut m);
+        m.body.html.unwrap().into_bytes()
+    };
+    let gone = [(html(|_| ()), (|_| ()) as fn(&mut Message)), (bytes_of(Gone::Text), |_| ()), (bytes_of(Gone::File), picture)];
+    for (n, (bytes, change)) in gone.into_iter().enumerate() {
+        for noticed in [true, false] {
+            let tmp = Temp::new("unreadable-reply-unquoted");
+            let (mut s, _, id) = with_gone(&tmp, AccountKind::Imap, FolderKind::Inbox, std::slice::from_ref(&bytes), noticed, change);
+            s.prefs.quote_on_reply = false;
+            s.run("mail.reply", &json!({"id": id})).unwrap_or_else(|e| panic!("{n}, noticed: {noticed}: {e}"));
+            let c = s.compose.take().unwrap();
+            assert!(c.quote.is_none() && !c.body.text().to_plain().contains("unavailable"), "{n}, noticed: {noticed}");
+        }
     }
 }
 

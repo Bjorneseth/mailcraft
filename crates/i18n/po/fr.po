@@ -30768,7 +30768,7 @@ msgid "the text of “{subject}” can't be read on this computer, so it can't b
 msgstr ""
 
 #. what a command says
-#: crates/engine/src/sync_driver/as_received.rs
+#: crates/engine/src/session.rs crates/engine/src/sync_driver/as_received.rs
 #, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be saved as a message"
 msgstr "le texte de « {subject} » ne peut pas être lu sur cet ordinateur, il ne peut donc pas être enregistré comme message"

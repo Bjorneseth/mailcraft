@@ -31366,7 +31366,7 @@ msgid "the text of “{subject}” can't be read on this computer, so it can't b
 msgstr ""
 
 #. what a command says
-#: crates/engine/src/sync_driver/as_received.rs
+#: crates/engine/src/session.rs crates/engine/src/sync_driver/as_received.rs
 #, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be saved as a message"
 msgstr "此计算机无法读取“{subject}”的正文，因此无法另存为邮件"

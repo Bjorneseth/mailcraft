@@ -394,7 +394,7 @@ fn reply_source(s: &Session, v: &Value) -> Result<Message, CmdError> {
     if s.mailbox.message(id).is_none() {
         return Err(failed!("no message with id {id}", id));
     }
-    s.loaded_for_reply(id).map(|m| Message::clone(&m))
+    s.loaded_for_reply(id, s.prefs.quote_on_reply).map(|m| Message::clone(&m))
 }
 
 /// `RE: subject`, unless it already starts that way.
@@ -1183,6 +1183,13 @@ fn eml_attachment(s: &Session, id: Id) -> Result<Attachment, CmdError> {
         }
         None => e,
     })?;
+    // (In a copy of a mailbox only the words say so.)
+    if crate::says_unavailable(&m) {
+        return Err(failed!(
+            "the text of “{subject}” can't be read on this computer, so it can't be forwarded as an attachment",
+            subject = subject_of(&m)
+        ));
+    }
     if not_downloaded(&m) {
         return Err(too_large_to_download(&m));
     }
