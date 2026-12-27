@@ -388,36 +388,44 @@ fn folders_in(
     let (drafts, sends) = (&request.drafts[..], &request.sends[..]);
     // What was changed here goes up first: the listing then shows the server after it.
     let mut made: HashMap<u64, String> = HashMap::new();
-    for change in request.changes.iter().take(MAX_FOLDER_CHANGES) {
-        // One of the server's own folders (#756) is never renamed, moved or deleted: the server
-        // would refuse it, and a shared mailbox's 403 would stop the run before the listing that
-        // marks the folder. It is refused here without asking, and put back as any refusal is.
-        if let FolderChange::Rename { id, .. } | FolderChange::Move { id, .. } | FolderChange::Delete { id, .. } = change
-            && known.own.contains(id)
-        {
-            log::info!("graph folders: a change of one of the server's own folders is refused without asking");
-            let why = "it is one of the server's own folders, which may not be renamed, moved or deleted".to_string();
-            out.changes.push(FolderChangeDone { change: change.clone(), outcome: ChangeOutcome::Refused { why } });
-            continue;
-        }
-        match make_change(graph, &known, &made, change) {
-            Ok(Some(outcome)) => {
-                if let (FolderChange::Create { folder, .. }, ChangeOutcome::Done { folder: there }) = (change, &outcome) {
-                    made.insert(*folder, there.id.clone());
-                }
-                out.changes.push(FolderChangeDone { change: change.clone(), outcome });
+    // The server's folders these changes are about: MailCraft knows them, so none is ever the one it
+    // asks to be made, whatever its name (#3382).
+    let named: HashSet<&str> = request.changes.iter().filter_map(FolderChange::server_id).collect();
+    let mut left: Vec<&FolderChange> = request.changes.iter().take(MAX_FOLDER_CHANGES).collect();
+    // Twice at most: a folder whose name another one there still had is made once the rest is done.
+    'changes: for _ in 0..2 {
+        for change in std::mem::take(&mut left) {
+            // One of the server's own folders (#756) is never renamed, moved or deleted: the server
+            // would refuse it, and a shared mailbox's 403 would stop the run before the listing that
+            // marks the folder. It is refused here without asking, and put back as any refusal is.
+            if let FolderChange::Rename { id, .. } | FolderChange::Move { id, .. } | FolderChange::Delete { id, .. } = change
+                && known.own.contains(id)
+            {
+                log::info!("graph folders: a change of one of the server's own folders is refused without asking");
+                let why = "it is one of the server's own folders, which may not be renamed, moved or deleted".to_string();
+                out.changes.push(FolderChangeDone { change: change.clone(), outcome: ChangeOutcome::Refused { why } });
+                continue;
             }
-            // Not now (its parent isn't on the server yet): the next run.
-            Ok(None) => {}
-            Err(e) => {
-                // The rest wait for the next run; the listing still says what the server has.
-                log::info!("graph folders: a change got no answer; the rest wait for the next run");
-                let token_refused = e.is_refused_sign_in();
-                stop(&mut out, &e);
-                if token_refused || matches!(e, NetError::Busy { .. } | NetError::SharedRefused(_)) {
-                    return out;
+            match make_change(graph, &known, &made, &named, change) {
+                Ok(Some(outcome)) => {
+                    if let (FolderChange::Create { folder, .. }, ChangeOutcome::Done { folder: there }) = (change, &outcome) {
+                        made.insert(*folder, there.id.clone());
+                    }
+                    out.changes.push(FolderChangeDone { change: change.clone(), outcome });
                 }
-                break;
+                // Not now (its parent isn't on the server yet, or its name is still another's): after
+                // the others, or the next run.
+                Ok(None) => left.push(change),
+                Err(e) => {
+                    // The rest wait for the next run; the listing still says what the server has.
+                    log::info!("graph folders: a change got no answer; the rest wait for the next run");
+                    let token_refused = e.is_refused_sign_in();
+                    stop(&mut out, &e);
+                    if token_refused || matches!(e, NetError::Busy { .. } | NetError::SharedRefused(_)) {
+                        return out;
+                    }
+                    break 'changes;
+                }
             }
         }
     }
@@ -961,8 +969,15 @@ fn children_of(graph: &Graph<'_>, parents: &[String], query: &str, most: usize) 
 }
 
 /// Make one change on the server. `None` when it can't be made yet (the folder it goes in isn't
-/// on the server). An error is what stops the run's changes (busy, no answer, no sign-in).
-fn make_change(graph: &Graph<'_>, known: &Known, made: &HashMap<u64, String>, change: &FolderChange) -> Result<Option<ChangeOutcome>, NetError> {
+/// on the server, or a folder in `named`, those the run's changes are about, still has its name).
+/// An error is what stops the run's changes (busy, no answer, no sign-in).
+fn make_change(
+    graph: &Graph<'_>,
+    known: &Known,
+    made: &HashMap<u64, String>,
+    named: &HashSet<&str>,
+    change: &FolderChange,
+) -> Result<Option<ChangeOutcome>, NetError> {
     // The server's id of a folder it is asked about: one it wrote, and nothing else.
     let checked = |id: &str| id_of(id).ok_or_else(|| NetError::Config("a folder change names a folder the server can't have".into()));
     match change {
@@ -985,10 +1000,13 @@ fn make_change(graph: &Graph<'_>, known: &Known, made: &HashMap<u64, String>, ch
                 200 | 201 => Ok(Some(done(known, &reply, &parent)?)),
                 // There is one of that name there: an earlier try whose answer was lost, or one
                 // made elsewhere. It is that one.
-                409 => Ok(Some(match child_named(graph, known, &parent, &name)? {
-                    Some(there) => ChangeOutcome::Done { folder: there },
-                    None => refused("the server has a folder of that name there"),
-                })),
+                // (Never one that is being renamed, moved or deleted: that is another folder, and
+                // the new one would go where it goes, #3382.)
+                409 => match child_named(graph, known, &parent, &name)? {
+                    Some(there) if named.contains(there.id.as_str()) => Ok(None),
+                    Some(there) => Ok(Some(ChangeOutcome::Done { folder: there })),
+                    None => Ok(Some(refused("the server has a folder of that name there"))),
+                },
                 404 => Ok(Some(ChangeOutcome::Gone)),
                 _ => outcome_of(graph, &reply, &body),
             }

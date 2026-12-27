@@ -308,6 +308,83 @@ fn emptying_deleted_items_puts_back_what_the_server_refuses_and_a_busy_server_wa
     assert_eq!(unpushed(&rig.s, rig.account), 0);
 }
 
+/// The folder Clients deleted for good, a new one named `name` made in the same place and Kickoff
+/// moved into it, before the server hears of any of it (#3382): the old folder's id on the server,
+/// and the new folder here.
+fn clients_made_anew(rig: &mut Rig, parent: &str, name: &str) -> (String, Id) {
+    let old = {
+        let mut state = rig.server.state();
+        let (inbox, parent) = (state.well_known("inbox"), state.well_known(parent));
+        let old = state.add_folder("Clients", Some(&parent));
+        state.mailbox.add(&old, "Plan", NOW - 3_600);
+        state.mailbox.add(&inbox, "Kickoff", NOW - 1_800);
+        old
+    };
+    rig.run();
+    let here = rig.s.mailbox.folder_by_server(rig.account, &old).unwrap();
+    let within = rig.s.mailbox.folder(here).unwrap().parent;
+    // (Into Deleted Items, and for good from there.)
+    while rig.s.mailbox.folder(here).is_some() {
+        rig.s.run("folder.delete", &json!({"id": here})).unwrap();
+    }
+    let new = rig.s.run("folder.new", &json!({"name": name, "parent": within, "account": rig.account})).unwrap()["id"].as_u64().unwrap();
+    rig.act("mail.move", "Kickoff", json!({"folder": new}));
+    (old, new)
+}
+
+#[test]
+fn a_new_folder_named_as_one_just_deleted_for_good_keeps_its_place_and_its_mail() {
+    let cases = [("inbox", "Clients"), ("inbox", "CLIENTS"), ("msgfolderroot", "Clients"), ("deleteditems", "Clients")];
+    for (n, (parent, name)) in cases.into_iter().enumerate() {
+        let mut rig = Rig::new(&format!("made-anew-{n}@example.org"));
+        let (old, new) = clients_made_anew(&mut rig, parent, name);
+        let within = rig.s.mailbox.folder(new).unwrap().parent;
+        let answers = rig.run();
+        assert_eq!(Rig::errors(&answers), Vec::<Value>::new(), "{parent}: {answers:?}");
+        // One run is enough, and it is the new folder that is there, with its mail.
+        assert_eq!(unpushed(&rig.s, rig.account), 0, "{parent}");
+        let there = rig.there("Kickoff").unwrap().folder;
+        assert_ne!(there, old, "{parent}");
+        {
+            let state = rig.server.state();
+            let folder = state.folders.iter().find(|f| f.id == there).unwrap();
+            assert_eq!((folder.name.as_str(), folder.parent.clone()), (name, state.well_known(parent)));
+        }
+        rig.run();
+        let here = rig.s.mailbox.folder(new).unwrap();
+        assert_eq!((here.parent, here.server.as_ref().map(|s| s.id.as_str())), (within, Some(there.as_str())), "{parent}");
+        assert_eq!(rig.s.mailbox.message(rig.here("Kickoff")).unwrap().folder, new, "{parent}");
+        // Emptying Deleted Items once more takes the old folder's mail, never what was filed.
+        if parent != "deleteditems" {
+            let deleted = rig.folder(FolderKind::Deleted);
+            rig.s.run("folder.empty", &json!({"id": deleted})).unwrap();
+            rig.run();
+            assert!(rig.there("Kickoff").is_some() && rig.has("Kickoff"), "{parent}: what was filed stays");
+            // (The stand-in keeps a deleted folder's messages on its books: the folder says it.)
+            assert!(rig.server.state().folders.iter().all(|f| f.id != old) && !rig.has("Plan"), "{parent}: the old folder goes");
+        }
+    }
+}
+
+#[test]
+fn an_old_folder_the_server_keeps_loses_nothing_to_a_new_one_of_its_name() {
+    let mut rig = Rig::new("kept-old@example.org");
+    let (old, new) = clients_made_anew(&mut rig, "inbox", "Clients");
+    // Mail the owner never saw is in it by now: the server is not asked to delete it.
+    rig.server.state().mailbox.add(&old, "Late", NOW - 60);
+    let errors = Rig::errors(&rig.run());
+    assert!(errors.iter().any(|e| e.as_str().is_some_and(|e| e.contains("wasn't deleted"))), "said: {errors:?}");
+    rig.run();
+    let deleted = rig.server.state().well_known("deleteditems");
+    for subject in ["Plan", "Late", "Kickoff"] {
+        let folder = rig.there(subject).unwrap_or_else(|| panic!("{subject} is gone")).folder;
+        assert!(!rig.server.state().under(&folder, &deleted), "{subject}");
+        assert!(rig.has(subject), "{subject} is shown here");
+    }
+    assert_eq!(rig.s.mailbox.message(rig.here("Kickoff")).unwrap().folder, new);
+    assert_eq!(unpushed(&rig.s, rig.account), 0);
+}
+
 #[test]
 fn a_change_here_and_one_on_the_server_end_as_s17_says() {
     let mut rig = Rig::new("both-sides@example.org");

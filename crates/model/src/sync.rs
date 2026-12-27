@@ -1532,6 +1532,14 @@ impl FolderChange {
             FolderChange::Delete { .. } => None,
         }
     }
+
+    /// The server's folder the change is about; `None` for one it is to make.
+    pub fn server_id(&self) -> Option<&str> {
+        match self {
+            FolderChange::Create { .. } => None,
+            FolderChange::Rename { id, .. } | FolderChange::Move { id, .. } | FolderChange::Delete { id, .. } => Some(id),
+        }
+    }
 }
 
 /// What a Graph run for a Microsoft account is asked to do: the folder changes made here go up,

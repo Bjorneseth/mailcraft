@@ -739,8 +739,10 @@ pub(super) fn change_done(
             Some(format!("Couldn't delete a folder on the server: {why}"))
         }
         (FolderChange::Create { folder, name, .. }, ChangeOutcome::Done { folder: there }) => {
-            // Made already (an earlier answer that is taken in twice), or one this mailbox has.
-            if !mine(mb, *folder) || mb.folder_by_server(account, &there.id).is_some() {
+            // Made already (an earlier answer that is taken in twice), or one this mailbox has; or
+            // one whose deletion waits, which would take the new one with it (#3382).
+            let going = |q: &Queued| matches!(q, Queued::DeleteFolder { account: a, id, .. } if *a == account && *id == there.id);
+            if !mine(mb, *folder) || mb.folder_by_server(account, &there.id).is_some() || mb.queued.iter().any(going) {
                 return None;
             }
             // Made where it is now: a move made here before it was made waits on nothing (#1960).
