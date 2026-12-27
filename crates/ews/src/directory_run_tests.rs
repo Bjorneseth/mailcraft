@@ -1890,15 +1890,15 @@ fn rows_past_the_raw_budget_leave_the_own_listing_incomplete() {
             // leave one place in the budget, and the last page's new rows cross it.)
             let row = |n: u32| format!(r#"<t:DistributionList><t:ItemId Id="g-{:04x}{}" ChangeKey="k"/></t:DistributionList>"#, n, "0".repeat(1_018));
             let xml = if offset == 0 {
-                find_ok_text_total(&(0..512).map(row).collect::<String>(), false, "1024")
+                find_ok_text_total(&(0..512).map(row).collect::<String>(), false, "1026")
             } else if offset == 511 {
                 // (Leading with the page before's last, as the step back asks.)
-                find_ok_text_total(&(511..1_023).map(row).collect::<String>(), false, "1024")
+                find_ok_text_total(&(511..1_023).map(row).collect::<String>(), false, "1026")
             } else {
                 find_ok_text_total(
                     &[row(1_022), row(1_023), row(1_024), r#"<t:Contact><t:ItemId Id="c-3" ChangeKey="k"/></t:Contact>"#.to_owned()].concat(),
                     true,
-                    "1024",
+                    "1026",
                 )
             };
             Ok(crate::http::HttpResponse::new(200, xml.into_bytes()))
@@ -1994,15 +1994,15 @@ fn a_raw_budget_cut_walk_still_confirms_the_left_out_contacts() {
             let offset: u32 = body.split(r#"Offset=""#).nth(1).and_then(|rest| rest.split('"').next()).and_then(|n| n.parse().ok()).unwrap_or(0);
             let row = |n: u32| format!(r#"<t:DistributionList><t:ItemId Id="g-{:04x}{}" ChangeKey="k"/></t:DistributionList>"#, n, "0".repeat(1_018));
             let xml = if offset == 0 {
-                find_ok_text_total(&(0..512).map(row).collect::<String>(), false, "1024")
+                find_ok_text_total(&(0..512).map(row).collect::<String>(), false, "1026")
             } else if offset == 511 {
-                find_ok_text_total(&(511..1_023).map(row).collect::<String>(), false, "1024")
+                find_ok_text_total(&(511..1_023).map(row).collect::<String>(), false, "1026")
             } else {
                 // (Distinct ids crossing the budget on the last page, as in the walk test above.)
                 find_ok_text_total(
                     &[row(1_022), row(1_023), row(1_024), r#"<t:Contact><t:ItemId Id="c-3" ChangeKey="k"/></t:Contact>"#.to_owned()].concat(),
                     true,
-                    "1024",
+                    "1026",
                 )
             };
             Ok(crate::http::HttpResponse::new(200, xml.into_bytes()))
