@@ -96,6 +96,8 @@ pub mod seal;
 #[path = "store_stream.rs"]
 mod stream;
 
+pub(crate) use stream::stash_messages;
+
 use index::{Coll, Fp, Key, Tail};
 
 /// Largest mailbox file read in this form (16 GB; the JSON forms stop at [`MAX_MAILBOX_JSON`]).
@@ -1632,7 +1634,8 @@ pub fn stash(path: &Path, hash: &Digest, bytes: &[u8]) -> Result<ContentRef, Str
     })
 }
 
-fn stash_in(path: &Path, dir: &Path, r: &Ref, bytes: &[u8]) -> Result<ContentRef, String> {
+/// The content folder `dir`, made when it isn't there, for [`stash`] to write into.
+fn make_blob_dir(dir: &Path) -> Result<(), String> {
     // A content folder that is a link is never written through.
     if fs::symlink_metadata(dir).is_ok_and(|m| m.file_type().is_symlink()) {
         return Err(format!("{}: the content folder is a link", dir.display()));
@@ -1643,6 +1646,11 @@ fn stash_in(path: &Path, dir: &Path, r: &Ref, bytes: &[u8]) -> Result<ContentRef
     {
         return Err(format!("{}: {e}", dir.display()));
     }
+    Ok(())
+}
+
+fn stash_in(path: &Path, dir: &Path, r: &Ref, bytes: &[u8]) -> Result<ContentRef, String> {
+    make_blob_dir(dir)?;
     // (Even for content that is there: its time is renewed, and its presence is looked at.)
     protect(path, &r.hash);
     put(dir, r, bytes).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -2831,6 +2839,12 @@ const MAX_ELEMENTS: u64 = 32 << 30;
 /// parsed values. One for the whole of a file, whatever its form and however many threads read it.
 pub(crate) fn open_budget() -> Arc<Budget> {
     Budget::new(max_json_items(), max_json_bytes())
+}
+
+/// The most bytes (as JSON) the headers of messages brought in at once may keep in memory: what the
+/// mail of a mailbox read as a stream may.
+pub(crate) fn headers_cap() -> u64 {
+    stream::kept_cap(0)
 }
 
 /// The error for a mailbox file that couldn't be read: that it would cost more memory than it may,

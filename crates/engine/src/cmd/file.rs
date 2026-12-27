@@ -23,7 +23,7 @@ pub fn specs() -> Vec<CommandSpec> {
             .pure()
             .params(r#"{"path": string} — everything in one self-contained file, which is not encrypted even when the mailbox is; a copy, unless the mailbox wasn't kept anywhere yet"#),
         CommandSpec::new("file.import", "Import", "File › Open & Export", import)
-            .params(r#"{"path": string} | {"name": string, "data": base64}, "folder"?: number — .eml, .mbox, .ics, .vcf; messages meant for an account a server keeps (Microsoft, IMAP, JMAP, Exchange) go to the local folder Imported (`local`, `account` its kind), or into its Drafts to this computer's Drafts, as drafts (`drafts`); a message already whole in the folder it lands in, or the folder it was meant for (same Message-ID, date, sender, subject and To/Cc), is left out and counted (`already`); `"opened": true` (a message file the system asked to open) puts one .eml into the local folder Imported as a received message, or finds the one already there (`opened`, `already`), whatever `folder` says"#),
+            .params(r#"{"path": string} | {"name": string, "data": base64}, "folder"?: number — .eml, .mbox, .ics, .vcf; messages meant for an account a server keeps (Microsoft, IMAP, JMAP, Exchange) go to the local folder Imported (`local`, `account` its kind), or into its Drafts to this computer's Drafts, as drafts (`drafts`); a message already whole in the folder it lands in, or the folder it was meant for (same Message-ID, date, sender, subject and To/Cc), is left out and counted (`already`). An .mbox file named by `path` may be of any size when the mailbox is kept in a file (512 MB otherwise, and for `data` and every other kind); of its messages, those over 512 MB are left out (`tooLarge`), and so are those after the first 200,000 new ones (`stoppedAfter`, `notRead`): import the file again for the rest. `"opened": true` (a message file the system asked to open) puts one .eml into the local folder Imported as a received message, or finds the one already there (`opened`, `already`), whatever `folder` says"#),
         CommandSpec::new("file.importFolderTree", "Import a Folder of Mailboxes", "File › Open & Export", import_tree).params(
             r#"{"path": string (a folder) | "entries": [{"path": "Mail/Inbox.sbd/Sent", "data": base64}], "name"?: string (the new top folder; default the folder's name), "dryRun"?: bool (only say what would come in)} — every mbox file under the folder, found by its first bytes, into subfolders of one folder On this computer; nothing already in its folder comes in again (same Message-ID, date, sender, subject and To/Cc; `duplicates`)"#,
         ),
@@ -256,12 +256,12 @@ fn single_file_bytes(mb: &mailcraft_model::Mailbox) -> u64 {
     total
 }
 
-/// A .pst import writes its content beside the mailbox file it started with, so the mailbox is
-/// not moved to another file until the import is over.
+/// An import writes its content beside the mailbox file it started with, so the mailbox is not
+/// moved to another file until the import is over.
 #[cfg(not(target_arch = "wasm32"))]
 fn refuse_while_importing(s: &Session) -> Result<(), crate::CmdError> {
-    if s.importing_pst() {
-        return Err(failed!("a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"));
+    if s.importing() {
+        return Err(failed!("a file is being imported into this mailbox: wait for it to finish, then save to another place"));
     }
     Ok(())
 }
@@ -405,8 +405,24 @@ fn same_file(a: &std::path::Path, b: &std::path::Path) -> bool {
 }
 
 fn import(s: &mut Session, v: &Value) -> CmdResult {
+    let opened = p::bool(v, "opened") == Some(true);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        if p::bool(v, "staged") == Some(true) {
+            // Read by the window, off its thread, and handed over.
+            let read = s.staged_mbox.take().ok_or_else(|| fail("nothing is waiting to be imported"))?;
+            return crate::io::import_read(s, read);
+        }
+        // An mbox file is read as a stream, whatever its size (#3366).
+        if let Some(path) = p::str(v, "path").filter(|_| !opened && v.get("data").is_none()) {
+            let name = p::str(v, "name").unwrap_or(path);
+            if crate::import_mbox::is_mbox(std::path::Path::new(path), name) {
+                return crate::import_mbox::run(s, path, name, p::id(v, "folder"));
+            }
+        }
+    }
     let (name, bytes) = source(v)?;
-    if p::bool(v, "opened") == Some(true) {
+    if opened {
         return crate::io::import_opened(s, &name, &bytes);
     }
     crate::io::import(s, &name, &bytes, p::id(v, "folder"))

@@ -3596,7 +3596,7 @@ msgid "Can't sign"
 msgstr "无法签名"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/encryption.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/gnome_accounts.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/encryption.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/gnome_accounts.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Cancel"
 msgstr "取消"
@@ -4465,7 +4465,7 @@ msgid "Clock"
 msgstr "时钟"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "关闭"
@@ -9097,7 +9097,7 @@ msgid "Import Contacts"
 msgstr "导入联系人"
 
 #. interface
-#: crates/ui-egui/src/files.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/files.rs
 #, fuzzy
 msgid "Import Mail"
 msgstr "导入邮件"
@@ -9276,12 +9276,6 @@ msgstr "已将 {what} 导入本地文件夹“Imported”：请将其移入账�
 #, fuzzy
 msgid "Imported {what} into the new folder {name}"
 msgstr "已将 {what} 导入新文件夹 {name}"
-
-#. interface
-#: crates/ui-egui/src/lib.rs
-#, fuzzy
-msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-msgstr "已导入 {what}；在 {count} 后停止：文件中的内容超过单次导入上限"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -13944,7 +13938,7 @@ msgid "Nothing in it: replaces what is open here"
 msgstr "其中没有任何内容：将替换此处打开的邮箱"
 
 #. interface
-#: crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "Nothing is added to your mail until it has all been read."
 msgstr "全部读取完成之前，不会向您的邮件中添加任何内容。"
@@ -27479,12 +27473,6 @@ msgid "`verified` is true or false"
 msgstr "`verified` 为 true 或 false"
 
 #. what a command says
-#: crates/engine/src/cmd/file.rs
-#, fuzzy
-msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-msgstr "正在将 .pst 文件导入此邮箱：请等待完成，然后保存到其他位置"
-
-#. what a command says
 #: crates/engine/src/import_pst.rs
 #, fuzzy
 msgid "a .pst file is imported into a calendar of your own on this computer only, never an account on a server or a subscribed calendar"
@@ -27610,6 +27598,12 @@ msgstr "草稿不能设置提醒：请先发送，或在邮件本身中使用“
 #, fuzzy
 msgid "a favourite can't be put before itself"
 msgstr "收藏项不能放在它自己之前"
+
+#. what a command says
+#: crates/engine/src/cmd/file.rs
+#, fuzzy
+msgid "a file is being imported into this mailbox: wait for it to finish, then save to another place"
+msgstr "正在将文件导入此邮箱：请等待完成，然后再保存到其他位置"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
@@ -28079,7 +28073,7 @@ msgid "can't be read"
 msgstr "无法读取"
 
 #. what a command says
-#: crates/engine/src/import_tree.rs
+#: crates/engine/src/import_mbox.rs crates/engine/src/import_tree.rs
 #, fuzzy
 msgid "cancelled"
 msgstr "已取消"
@@ -28686,7 +28680,7 @@ msgid "it stopped before it was done; the mailbox is whole, as it was or as it w
 msgstr "未完成就已停止；邮箱是完整的，处于更改前或更改后的状态"
 
 #. interface
-#: crates/ui-egui/src/graph_switch.rs crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/graph_switch.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "it stopped unexpectedly"
 msgstr "它意外地停止了"
@@ -29286,7 +29280,7 @@ msgid "nothing is selected in the message"
 msgstr "邮件中未选择任何内容"
 
 #. what a command says
-#: crates/engine/src/import_pst.rs crates/engine/src/import_tree.rs
+#: crates/engine/src/cmd/file.rs crates/engine/src/import_pst.rs crates/engine/src/import_tree.rs
 #, fuzzy
 msgid "nothing is waiting to be imported"
 msgstr "没有待导入的内容"
@@ -30097,6 +30091,12 @@ msgstr "浏览器无法在邮箱文件旁保留副本：请在桌面应用中切
 msgid "the browser can't read folders by path"
 msgstr "浏览器无法按路径读取文件夹"
 
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "the browser imports files of up to {mb} MB; MailCraft on a computer imports larger ones"
+msgstr "浏览器可导入不超过 {mb} MB 的文件；计算机上的 MailCraft 可导入更大的文件"
+
 #. what a command says
 #: crates/engine/src/cmd/writing_tools.rs
 #, fuzzy
@@ -30600,6 +30600,12 @@ msgstr "邮箱已在另一个 MailCraft 中打开：请在那里关闭后重试"
 #, fuzzy
 msgid "the mailbox isn't kept in a file, so content outside memory can't be read"
 msgstr "邮箱不保存在文件中，因此无法读取内存之外的内容"
+
+#. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox was moved to another file while the file was read, so nothing was imported: import it again"
+msgstr "读取文件时邮箱已移至另一个文件，因此未导入任何内容：请重新导入该文件"
 
 #. interface
 #: crates/ui-egui/src/send_later.rs
@@ -31746,6 +31752,12 @@ msgstr "无法通过 Microsoft Graph 访问此邮箱 (MailboxNotEnabledForRESTAP
 #, fuzzy
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "此邮箱已没有空间再存放一封加密邮件"
+
+#. what a command says
+#: crates/engine/src/import_mbox.rs
+#, fuzzy
+msgid "this mailbox holds as many messages as it can: nothing was imported"
+msgstr "此邮箱的邮件数量已达上限：未导入任何内容"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -33428,7 +33440,7 @@ msgid_plural "{n} mailbox files"
 msgstr[0] "{n} 个邮箱文件"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "{n} message"
 msgid_plural "{n} messages"
@@ -33503,6 +33515,13 @@ msgstr[0] "{n} 封邮件已存在，已跳过"
 msgid "{n} message is downloaded again from its server."
 msgid_plural "{n} messages are downloaded again from their server."
 msgstr[0] "正在从服务器重新下载 {n} 封邮件。"
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} message is left out: it is larger than {mb} MB."
+msgid_plural "{n} messages are left out: each is larger than {mb} MB."
+msgstr[0] "已略过 {n} 封邮件：超过 {mb} MB。"
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -33670,6 +33689,13 @@ msgstr[0] "另有 {n} 个文件夹未列出。"
 msgid "{n} more folder of such documents couldn't be removed."
 msgid_plural "{n} more folders of such documents couldn't be removed."
 msgstr[0] "还有 {n} 个包含此类文档的文件夹无法删除。"
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
+msgstr[0] "文件中还有 {n} 封邮件未导入：超过了一次导入的数量上限。请重新导入该文件以导入其余邮件。"
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs
@@ -34048,10 +34074,22 @@ msgid "{n}.{tenth} MB"
 msgstr "{n}.{tenth} MB"
 
 #. what a command says
+#: crates/engine/src/import_mbox.rs
+#, fuzzy
+msgid "{path} changed while it was read, so nothing was imported: import it again once no other program writes to it"
+msgstr "{path} 在读取时发生了更改，因此未导入任何内容：请在没有其他程序写入该文件时重新导入"
+
+#. what a command says
 #: crates/engine/src/cmd/mod.rs
 #, fuzzy
 msgid "{path} is larger than {mb} MB"
 msgstr "{path} 大于 {mb} MB"
+
+#. what a command says
+#: crates/engine/src/import_mbox.rs
+#, fuzzy
+msgid "{path} is larger than {mb} MB, the most that is imported into a mailbox that isn't saved yet: save the mailbox to a file first, then import again"
+msgstr "{path} 超过 {mb} MB，这是尚未保存的邮箱可导入的上限：请先将邮箱保存到文件，然后重新导入"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
@@ -34374,6 +34412,14 @@ msgstr "−二进制"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "已导入 {what}；在 {count} 后停止：文件中的内容超过单次导入上限"
+
+#, fuzzy
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr "正在将 .pst 文件导入此邮箱：请等待完成，然后保存到其他位置"
 
 #, fuzzy
 #~ msgid "Marked as read"

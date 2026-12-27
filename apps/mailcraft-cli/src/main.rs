@@ -572,6 +572,20 @@ fn export_command(out: &str, id: Option<u64>) -> Result<(&'static str, Value), S
     })
 }
 
+/// What of a file of mail `file.import` (its answer `r`) left out though it isn't here: said, and
+/// the exit code says so too, as a script may delete the file next (#3366).
+fn left_out(r: &Value) -> Option<String> {
+    let n = |k: &str| r.get(k).and_then(Value::as_u64).unwrap_or(0);
+    match (n("notRead"), n("tooLarge")) {
+        (0, 0) => None,
+        (0, large) => Some(format!("not all of it was imported: {large} message(s) over {} MB left out", mailcraft_engine::io::MAX_FILE >> 20)),
+        (rest, large) => Some(format!(
+            "not all of it was imported: {rest} more message(s) than one import takes (import the file again for them), {large} over {} MB left out",
+            mailcraft_engine::io::MAX_FILE >> 20
+        )),
+    }
+}
+
 fn run(args: &[String]) -> Result<(), Failure> {
     let cmd = args.first().map(String::as_str).unwrap_or("");
     let rest: Vec<String> = args.iter().skip(1).cloned().collect();
@@ -629,13 +643,26 @@ fn run(args: &[String]) -> Result<(), Failure> {
             let _held = hold(mailbox)?;
             let mut s = open_or_new(mailbox)?;
             go_to_folder(&mut s, &rest)?;
-            for file in pos.iter().skip(1) {
-                let r = s.run("file.import", &json!({"path": file})).map_err(|e| format!("{file}: {e}"))?;
-                eprintln!("{file}: {r}");
-            }
-            s.run("file.save", &json!({"path": mailbox}))?;
+            // (A large mbox writes content beside the mailbox before the save: into a mailbox file
+            // that isn't there yet and doesn't come to be, it leaves nothing behind.)
+            let new_file = !std::path::Path::new(mailbox).exists();
+            let mut import = || -> Result<Vec<String>, String> {
+                let mut left = Vec::new();
+                for file in pos.iter().skip(1) {
+                    let r = s.run("file.import", &json!({"path": file})).map_err(|e| format!("{file}: {e}"))?;
+                    eprintln!("{file}: {r}");
+                    left.extend(left_out(&r).map(|why| format!("{file}: {why}")));
+                }
+                s.run("file.save", &json!({"path": mailbox})).map_err(|e| e.to_string())?;
+                Ok(left)
+            };
+            let left = import().inspect_err(|_| {
+                if new_file {
+                    mailcraft_engine::store::remove_unwritten(std::path::Path::new(mailbox));
+                }
+            })?;
             eprintln!("wrote {mailbox}");
-            Ok(())
+            if left.is_empty() { Ok(()) } else { Err(Failure::Error(left.join("\n"))) }
         }
         "import-pst" => {
             let pos = positionals("import-pst", &rest, &[flag("--dry-run"), value("--under")])?;
@@ -734,8 +761,10 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 (None, false) => trusting(Session::new(Mailbox::with_local_account("", ""))),
             };
             let print = rest.iter().any(|a| a == "--print");
+            let mut left = Vec::new();
             for (id, params) in cmds {
                 let r = s.run(&id, &params).map_err(|e| format!("{id}: {e}"))?;
+                left.extend(left_out(&r).filter(|_| id == "file.import").map(|why| format!("{id}: {why}")));
                 if print {
                     print_json(&json!({"command": id, "result": r}))?;
                 }
@@ -744,7 +773,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 s.run("file.saveAs", &json!({"path": out}))?;
                 eprintln!("wrote {out}");
             }
-            Ok(())
+            if left.is_empty() { Ok(()) } else { Err(Failure::Error(left.join("\n"))) }
         }
         "sync" => {
             let pos = positionals("sync", &rest, &[value("--account")])?;

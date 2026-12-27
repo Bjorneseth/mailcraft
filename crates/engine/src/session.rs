@@ -1778,6 +1778,13 @@ pub struct Session {
     /// A folder tree of mbox files read and parsed by the host off the window's thread, waiting
     /// for `file.importFolderTree` with `staged` to put it in (#420). Never saved.
     pub staged_tree: Option<crate::import_tree::Parsed>,
+    /// An mbox file read off the window's thread, waiting for `file.import` with `staged` to put it
+    /// in (#3366). Never saved.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub staged_mbox: Option<crate::import_mbox::Read>,
+    /// The window's reading of an mbox file, for as long as it goes on ([`Session::importing`]).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub mbox_reading: std::sync::Weak<crate::import_mbox::Progress>,
     /// What the host has read of a .pst file off the window's thread, waiting for
     /// `file.importPst` with `staged` to put it in, a batch at a time, and then the report (#815).
     /// Never saved.
@@ -2191,6 +2198,10 @@ impl Session {
             graph_switch_backup: None,
             zimbra: false,
             staged_tree: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            staged_mbox: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            mbox_reading: std::sync::Weak::new(),
             staged_pst: None,
             pst_running: None,
             pst_tops: HashMap::new(),
@@ -5248,6 +5259,16 @@ impl Session {
     /// Whether a .pst import is putting its mail in, batch by batch (Undo waits).
     pub fn importing_pst(&self) -> bool {
         self.pst_running.is_some()
+    }
+
+    /// Whether an import is reading a file and writing its content beside the mailbox file, which
+    /// stays where and as it is meanwhile.
+    pub fn importing(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.mbox_reading.strong_count() > 0 {
+            return true;
+        }
+        self.importing_pst()
     }
 
     pub fn can_undo(&self) -> bool {

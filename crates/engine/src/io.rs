@@ -10,7 +10,8 @@ use serde_json::{Value, json};
 use crate::cmd::{bad, fail};
 use crate::{CmdError, Session};
 
-/// Largest file read (512 MB).
+/// Largest file read whole (512 MB), and the largest message of an mbox file imported by its path,
+/// which may be of any size itself ([`crate::import_mbox`]).
 pub const MAX_FILE: u64 = 512 << 20;
 
 /// Largest mailbox file read whole in the JSON forms (formats 1 and 2: one self-contained file, or
@@ -317,7 +318,7 @@ pub struct SaveReport {
     pub result: Result<(), String>,
 }
 
-/// Most messages one import takes from an mbox file; the rest are left.
+/// Most messages one import takes from an mbox file; the rest are left, and counted.
 pub const MAX_IMPORT_MESSAGES: usize = 200_000;
 
 /// Why a file named from outside wasn't read ([`read_regular_file`]).
@@ -563,95 +564,12 @@ pub fn lands_in(mb: &mailcraft_model::Mailbox, aimed: Id) -> Lands {
 pub fn import(s: &mut Session, name: &str, bytes: &[u8], folder: Option<Id>) -> Result<Value, CmdError> {
     let format = Format::detect(name, bytes).ok_or_else(|| failed!("{name}: not a message, calendar or contact file MailCraft reads", name))?;
     let folder = mail_aimed_at(&s.mailbox, s.view.folder, folder, matches!(format, Format::Eml | Format::Mbox))?;
-    let now = s.now();
     match format {
         Format::Mailbox => Err(bad(format!("{name} is a whole mailbox; open it with File › Open"))),
         Format::Eml | Format::Mbox => {
-            // At most MAX_IMPORT_MESSAGES are taken from a file; the one after them tells whether
-            // the file went on ("stopped after N").
-            let mut messages: Vec<_> = if format == Format::Eml {
-                vec![mailcraft_mime_model::parse_fetched(bytes)]
-            } else {
-                mailcraft_mime_model::mbox_messages(bytes).take(MAX_IMPORT_MESSAGES + 1).collect()
-            };
-            let stopped = messages.len() > MAX_IMPORT_MESSAGES;
-            messages.truncate(MAX_IMPORT_MESSAGES);
-            if messages.is_empty() {
-                return Err(failed!("{name} has no messages", name));
-            }
-            // Mail imported for an account that a server keeps goes to a local folder, which is
-            // shown (R3 spec S30, #1401): kept among the server's mail, it would look like the
-            // server's and never be compared with it. Moved into a Microsoft or an IMAP account
-            // from there, it is put on the server (#451).
-            let kind = s.mailbox.folder(folder).and_then(|f| s.mailbox.account(f.account)).map_or(AccountKind::Local, |a| a.kind);
-            let served = kind != AccountKind::Local;
-            let aimed = folder;
-            let folder = if served {
-                let drafts = s.mailbox.folder(folder).is_some_and(|f| f.kind == FolderKind::Drafts);
-                let local = s.mailbox.imported_folder(drafts)?;
-                s.view.folder = local;
-                s.view.module = crate::Module::Mail;
-                s.view.search.clear();
-                local
-            } else {
-                folder
-            };
-            let drafts = s.mailbox.folder(folder).is_some_and(|f| f.kind == FolderKind::Drafts);
-            // What the folder it lands in holds already, whole, and, when it was sent to Imported
-            // instead, the folder it was meant for (a folder exported and dropped back on the
-            // window): the same mail again is left out, and so is a message the file holds twice
-            // (#1401). Never what is anywhere else: a folder exported to be kept in an archive of
-            // this computer's comes in whole. One index, built once; one with no Message-ID or no
-            // date is never taken for another, and always comes in.
-            let looked_in: Vec<Id> = if aimed == folder { vec![folder] } else { vec![folder, aimed] };
-            let mut here = crate::cmd::imported_dupes::Twins::of(&s.mailbox, &looked_in);
-            let mut ids = Vec::new();
-            let mut already = 0usize;
-            for mut m in messages {
-                if here.holds(&m) {
-                    already += 1;
-                    continue;
-                }
-                here.add(&m);
-                m.id = 0;
-                m.uid = 0;
-                m.folder = folder;
-                m.left_gmail_inbox();
-                m.draft = drafts;
-                // No server of the owner's read it: its hops may all be the file's giver's (#2059).
-                m.hops_kept = false;
-                m.results_ends_kept = false;
-                m.results_asides_kept = false;
-                // Only a message opened from a file keeps that file's SHA-256 (`import_opened`).
-                m.remove_header(OPENED_FROM);
-                if m.received == 0 {
-                    m.received = if m.date != 0 { m.date } else { now };
-                }
-                ids.push(s.mailbox.add_message(m)?);
-            }
-            let format_name = if format == Format::Eml { "eml" } else { "mbox" };
-            // What came in, for the log: never a name, an address or a subject.
-            log::info!("import: {format_name}, {} imported, {already} already there, meant for a folder of {}", ids.len(), kind_name(kind));
-            if let Some(last) = ids.last() {
-                // What a search in view finds is asked of the mailbox with them in it.
-                s.list_due();
-                s.sel.messages = vec![*last];
-                // Selected, it is in the list (#485): its folder's, whole, if the list in view
-                // leaves it out, and in sight: asked for from outside the list, a collapsed group
-                // opens for it (#929).
-                s.show_selected(true);
-            }
-            Ok(json!({
-                "format": format_name,
-                "messages": ids.len(),
-                "already": already,
-                "ids": ids,
-                "folder": folder,
-                "local": served,
-                "account": kind_word(kind),
-                "drafts": drafts,
-                "stoppedAfter": stopped.then_some(ids.len()),
-            }))
+            let one = (format == Format::Eml).then(|| mailcraft_mime_model::parse_fetched(bytes));
+            let many = if one.is_some() { &[] } else { bytes };
+            put_mail(s, name, format, folder, one.into_iter().chain(mailcraft_mime_model::mbox_messages(many)), NotIn::default())
         }
         Format::Ics => {
             // (A character a fold cut in two is put back together first: RFC 5545 §3.1.)
@@ -748,4 +666,146 @@ pub fn import(s: &mut Session, name: &str, bytes: &[u8], folder: Option<Id>) -> 
             Ok(json!({"format": "vcf", "contacts": ids.len(), "ids": ids}))
         }
     }
+}
+
+/// Of a file of mail, what didn't come in.
+#[derive(Clone, Copy, Debug, Default)]
+struct NotIn {
+    /// In the folder already.
+    already: usize,
+    /// Larger than one message may be.
+    too_large: usize,
+    /// After the most one import takes.
+    not_read: usize,
+}
+
+/// The folders whose mail an import meant for `aimed` leaves out (#1401): the one it lands in, when
+/// it is there, and `aimed`.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn looked_in(mb: &Mailbox, aimed: Id) -> Vec<Id> {
+    let landed = match lands_in(mb, aimed) {
+        Lands::Folder(f) => Some(f),
+        Lands::Imported => mb.accounts.iter().find(|a| a.kind == AccountKind::Local).and_then(|local| {
+            let is_it =
+                |f: &&mailcraft_model::Folder| f.account == local.id && f.parent.is_none() && f.name.eq_ignore_ascii_case(mailcraft_model::IMPORTED);
+            mb.folders.iter().find(is_it).map(|f| f.id)
+        }),
+    };
+    landed.into_iter().filter(|f| *f != aimed).chain([aimed]).collect()
+}
+
+/// Put an mbox file read by [`crate::import_mbox::read`] into the mailbox, in one go. Nothing here
+/// reads a file: it is quick enough for the window's thread.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn import_read(s: &mut Session, read: crate::import_mbox::Read) -> Result<Value, CmdError> {
+    let crate::import_mbox::Read { name, folder, keep_at, messages, already, too_large, not_read } = read;
+    if keep_at != s.path {
+        return Err(fail("the mailbox was moved to another file while the file was read, so nothing was imported: import it again"));
+    }
+    // (Asked for again as they come in, so that a save taken before doesn't end their protection.)
+    if let Some(path) = &s.path {
+        messages.iter().for_each(|m| crate::store::protect_kept(path, m));
+    }
+    let messages = messages.into_iter().map(std::sync::Arc::unwrap_or_clone);
+    put_mail(s, &name, Format::Mbox, folder, messages, NotIn { already, too_large, not_read })
+}
+
+/// Take off `m`, read from an mbox or message file that is imported, what a file may not say of it.
+pub(crate) fn from_a_file(m: &mut mailcraft_model::Message) {
+    // No server of the owner's read it: its hops may all be the file's giver's (#2059).
+    m.hops_kept = false;
+    m.results_ends_kept = false;
+    m.results_asides_kept = false;
+    // Only a message opened from a file keeps that file's SHA-256 (`import_opened`).
+    m.remove_header(OPENED_FROM);
+}
+
+/// The messages of the file `name` into the mailbox: into `aimed` ([`mail_aimed_at`]), or, for a
+/// folder of an account a server keeps, a local one.
+fn put_mail(
+    s: &mut Session,
+    name: &str,
+    format: Format,
+    aimed: Id,
+    messages: impl Iterator<Item = mailcraft_model::Message>,
+    not_in: NotIn,
+) -> Result<Value, CmdError> {
+    let now = s.now();
+    let NotIn { mut already, too_large, mut not_read } = not_in;
+    let mut messages = messages.peekable();
+    if messages.peek().is_none() && already == 0 && too_large == 0 {
+        return Err(failed!("{name} has no messages", name));
+    }
+    // Mail imported for an account that a server keeps goes to a local folder, which is
+    // shown (R3 spec S30, #1401): kept among the server's mail, it would look like the
+    // server's and never be compared with it. Moved into a Microsoft or an IMAP account
+    // from there, it is put on the server (#451).
+    let kind = s.mailbox.folder(aimed).and_then(|f| s.mailbox.account(f.account)).map_or(AccountKind::Local, |a| a.kind);
+    let served = kind != AccountKind::Local;
+    let folder = if served {
+        let drafts = s.mailbox.folder(aimed).is_some_and(|f| f.kind == FolderKind::Drafts);
+        let local = s.mailbox.imported_folder(drafts)?;
+        s.view.folder = local;
+        s.view.module = crate::Module::Mail;
+        s.view.search.clear();
+        local
+    } else {
+        aimed
+    };
+    let drafts = s.mailbox.folder(folder).is_some_and(|f| f.kind == FolderKind::Drafts);
+    // What the folder it lands in holds already, whole, and, when it was sent to Imported
+    // instead, the folder it was meant for (a folder exported and dropped back on the
+    // window): the same mail again is left out, and so is a message the file holds twice
+    // (#1401). Never what is anywhere else: a folder exported to be kept in an archive of
+    // this computer's comes in whole. One index, built once; one with no Message-ID or no
+    // date is never taken for another, and always comes in.
+    let looked_in: Vec<Id> = if aimed == folder { vec![folder] } else { vec![folder, aimed] };
+    let mut here = crate::cmd::imported_dupes::Twins::of(&s.mailbox, &looked_in);
+    let mut ids = Vec::new();
+    for mut m in messages {
+        if here.holds(&m) {
+            already += 1;
+            continue;
+        }
+        if ids.len() >= MAX_IMPORT_MESSAGES {
+            not_read += 1;
+            continue;
+        }
+        here.add(&m);
+        m.id = 0;
+        m.uid = 0;
+        m.folder = folder;
+        m.left_gmail_inbox();
+        m.draft = drafts;
+        from_a_file(&mut m);
+        if m.received == 0 {
+            m.received = if m.date != 0 { m.date } else { now };
+        }
+        ids.push(s.mailbox.add_message(m)?);
+    }
+    let format_name = if format == Format::Eml { "eml" } else { "mbox" };
+    // What came in, for the log: never a name, an address or a subject.
+    log::info!("import: {format_name}, {} imported, {already} already there, meant for a folder of {}", ids.len(), kind_name(kind));
+    if let Some(last) = ids.last() {
+        // What a search in view finds is asked of the mailbox with them in it.
+        s.list_due();
+        s.sel.messages = vec![*last];
+        // Selected, it is in the list (#485): its folder's, whole, if the list in view
+        // leaves it out, and in sight: asked for from outside the list, a collapsed group
+        // opens for it (#929).
+        s.show_selected(true);
+    }
+    Ok(json!({
+        "format": format_name,
+        "messages": ids.len(),
+        "already": already,
+        "ids": ids,
+        "folder": folder,
+        "local": served,
+        "account": kind_word(kind),
+        "drafts": drafts,
+        "stoppedAfter": (not_read > 0).then_some(ids.len()),
+        "notRead": not_read,
+        "tooLarge": too_large,
+    }))
 }

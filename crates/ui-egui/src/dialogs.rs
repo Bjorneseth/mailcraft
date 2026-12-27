@@ -175,6 +175,9 @@ pub enum Dialog {
     AutomaticReplies(Box<crate::auto_replies::Draft>),
     /// What is in a folder of mbox files, before it is imported ([`crate::import_tree`]).
     ImportTree(Box<crate::import_tree::ImportTree>),
+    /// A large mbox file while it is read ([`crate::import_mbox`]).
+    #[cfg(not(target_arch = "wasm32"))]
+    ImportMbox(Box<crate::import_mbox::ImportMbox>),
     /// A .pst file, before and while its mail is imported ([`crate::import_pst`]).
     ImportPst(Box<crate::import_pst::ImportPst>),
     /// People › Merge Duplicates (#506, [`crate::merge_contacts`]): it only collects what to
@@ -375,6 +378,8 @@ impl Dialog {
             Dialog::FolderProperties(_) => "folderProperties",
             Dialog::AutomaticReplies(_) => "automaticReplies",
             Dialog::ImportTree(_) => "importTree",
+            #[cfg(not(target_arch = "wasm32"))]
+            Dialog::ImportMbox(_) => "importMbox",
             Dialog::ImportPst(_) => "importPst",
             Dialog::MergeContacts(_) => "mergeContacts",
             Dialog::Senders(_) => "senders",
@@ -3525,6 +3530,12 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
         Dialog::ImportTree(dialog) => {
             let mut done = false;
             let open = window(ctx, tl!("Import a Folder of Mailboxes"), crate::import_tree::WIDTH, |ui| done = dialog.show(app, ui, enter));
+            close |= !open || done;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        Dialog::ImportMbox(dialog) => {
+            let mut done = false;
+            let open = window(ctx, tl!("Import Mail"), crate::import_mbox::WIDTH, |ui| done = dialog.show(app, ui, enter));
             close |= !open || done;
         }
         Dialog::ImportPst(dialog) => {

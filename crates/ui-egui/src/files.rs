@@ -133,7 +133,13 @@ pub(crate) fn intercept(app: &mut MailApp, id: &str, params: &Value) -> Option<R
         app.services.file_dialog.as_ref()?;
         return Some(ask(app, FileDialogRequest::Open { purpose: "pst".into() }, AfterPick::Pst));
     }
-    if params.get("path").is_none() && params.get("data").is_none() {
+    #[cfg(not(target_arch = "wasm32"))]
+    if id == "file.import"
+        && let Some(started) = crate::import_mbox::start(app, params)
+    {
+        return Some(started);
+    }
+    if params.get("path").is_none() && params.get("data").is_none() && params.get("staged").is_none() {
         let purpose = match id {
             "file.open" => Some("mailbox"),
             "file.import" => Some("import"),
@@ -368,6 +374,39 @@ pub(crate) fn saved_said(command: &str, v: &Value, name: &str) -> String {
         }
         _ => crate::i18n::fmt(tl!("Saved {name}"), &[("name", name)]),
     }
+}
+
+/// The largest file imported in the browser: read whole, it is in the page's memory (4 GB at the
+/// most) several times over while it comes in.
+pub const MOST_IMPORTED_IN_A_PAGE: u64 = 256 << 20;
+
+/// Why a picked file of `size` bytes isn't read for an import in the browser, if it isn't: decided
+/// before any of it is.
+pub fn unread_import(size: u64) -> Option<crate::Unread> {
+    let mb = (MOST_IMPORTED_IN_A_PAGE >> 20).to_string();
+    let why = tl!("the browser imports files of up to {mb} MB; MailCraft on a computer imports larger ones");
+    (size > MOST_IMPORTED_IN_A_PAGE).then(|| crate::Unread::Failed(crate::i18n::fmt(why, &[("mb", &mb)])))
+}
+
+/// What of an imported file of mail didn't come in, though it isn't here (`file.import`'s answer
+/// `v`), and what to do about it.
+pub(crate) fn left_out(v: &Value) -> Option<String> {
+    let n = |k: &str| v.get(k).and_then(Value::as_u64).filter(|n| *n > 0);
+    let mut said = Vec::new();
+    if let Some(c) = n("notRead") {
+        said.push(tln!(
+            c,
+            "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest.",
+            "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
+        ));
+    }
+    if let Some(c) = n("tooLarge") {
+        said.push(crate::i18n::fmt(
+            &tln!(c, "{n} message is left out: it is larger than {mb} MB.", "{n} messages are left out: each is larger than {mb} MB."),
+            &[("mb", &(mailcraft_engine::io::MAX_FILE >> 20).to_string())],
+        ));
+    }
+    (!said.is_empty()).then(|| said.join(" "))
 }
 
 /// The most files attached from one pick: a person picks a handful, a stuck key a great many.
