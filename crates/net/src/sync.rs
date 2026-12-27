@@ -518,6 +518,7 @@ fn send_outbox(run: &mut Run, host: Host) -> Vec<Message> {
     // The copy this run puts there itself carries a marker (#2657), which the mailbox keeps the
     // copy waiting with until it hears where the server put it.
     let puts_copy = filed_there && !host.files_sent && !request.account.skip_sent_append;
+    let mut lost = crate::send::LostInARow::default();
     for (at, message) in request.outbox.iter().enumerate() {
         if run.cancelled() {
             break;
@@ -552,6 +553,7 @@ fn send_outbox(run: &mut Run, host: Host) -> Vec<Message> {
         let outcome = deliver_all(&mut smtp, &request.account, &message, &mut went, &mut receipt).map_err(|e| relay_hint(&request.account, e));
         match outcome {
             Ok(receipt) => {
+                lost.answered();
                 // The message went. A delivery receipt that the server can't give is said, and
                 // is not a failure of the send.
                 if message.delivery_receipt && !receipt {
@@ -603,6 +605,7 @@ fn send_outbox(run: &mut Run, host: Host) -> Vec<Message> {
                 // Refused for good (5xx): held in the Outbox with why, never tried again by itself,
                 // so that it is said once (#2347). A refusal to try again later (4xx) is retried.
                 if crate::send::refused_for_good(&smtp, &request.account, &e) {
+                    lost.answered();
                     run.out.refused.push((message.id, e.said().to_string()));
                     run.out.problem(said!(
                         "Couldn't send '{subject}': {why}. It is held in the Outbox.",
@@ -618,10 +621,19 @@ fn send_outbox(run: &mut Run, host: Host) -> Vec<Message> {
                 if crate::send::may_have_gone(&smtp, &e) {
                     run.out.unsure.push(message.id);
                 }
-                // The rest waits for the next run when the connection is gone.
-                if e.is_fatal() {
+                if !crate::send::connection_gone(&smtp, &e) {
+                    lost.answered();
+                    continue;
+                }
+                // The connection is gone. The messages after this one get another; when that fails
+                // too, they wait for the next run.
+                if run.cancelled() || !lost.connect_again(&smtp, &e, waiting.saturating_sub(at + 1)) {
                     return sent;
                 }
+                let again = open_smtp_configured(&smtp_account, smtp_secret, &run.limits.patience, Some(run.cancel), request.smtp_password.is_some());
+                let Ok(again) = again else { return sent };
+                smtp = again;
+                smtp.get_mut().watch(None);
             }
         }
     }

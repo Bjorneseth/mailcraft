@@ -71,3 +71,34 @@ fn only_a_message_that_was_handed_over_is_in_doubt() {
     let result = sync(&waiting(&smtp));
     assert_eq!(result.unsure, [9], "never sent again by itself");
 }
+
+/// A server that hangs up on one message every time doesn't keep the ones behind it from going:
+/// the run connects once more and goes on after it.
+#[test]
+fn a_message_the_server_hangs_up_on_does_not_hold_up_the_rest() {
+    let smtp = Fake::smtp(SmtpWorld { hang_up_on_recipient: "eve@example.org".into(), ..Default::default() });
+    let mut request = waiting(&smtp);
+    request.outbox[0].to = vec![Address::new("Eve", "eve@example.org")];
+    let result = sync(&request);
+    assert_eq!(result.sent, [10, 11], "{:?}", result.errors);
+    assert!(result.unsure.is_empty() && result.refused.is_empty());
+    assert_eq!(result.errors.len(), 1, "{:?}", result.errors);
+    assert!(result.errors[0].contains("Hello 9"), "{:?}", result.errors);
+    assert_eq!(smtp.world().connections, 2);
+    assert_eq!(smtp.world().delivered.len(), 2);
+    // One further on, after a message that went.
+    request.outbox.swap(0, 1);
+    assert_eq!(sync(&request).sent, [10, 11]);
+    assert_eq!(smtp.world().connections, 4);
+}
+
+/// One that hangs up on every message is asked once more, not once for each.
+#[test]
+fn a_server_that_hangs_up_on_everything_is_tried_twice() {
+    for turned_down in ["", "421 4.7.0 Too many messages, try again later"] {
+        let smtp = Fake::smtp(SmtpWorld { hang_up_on_mail: turned_down.is_empty(), turn_down_on_mail: turned_down.into(), ..Default::default() });
+        let result = sync(&waiting(&smtp));
+        assert!(result.sent.is_empty() && result.unsure.is_empty(), "{:?}", result.unsure);
+        assert_eq!(smtp.world().connections, 2, "{turned_down}");
+    }
+}

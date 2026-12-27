@@ -389,6 +389,12 @@ impl<S: Read + Write> Smtp<S> {
         self.handed_over && self.refusal.is_none()
     }
 
+    /// Whether the last [`send`](Self::send) was answered with a 421: the server is closing the
+    /// connection (RFC 5321 §3.8), and nothing more can be sent on it.
+    pub fn is_closing(&self) -> bool {
+        self.refusal == Some(421)
+    }
+
     /// The Message-ID the server gave the message the last [`send`](Self::send) handed it, when its
     /// reply named one: Microsoft's servers write one of their own in place of the message's
     /// (keeping the first in `X-Microsoft-Original-Message-ID`) and say it as they take it

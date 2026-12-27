@@ -260,6 +260,34 @@ pub(crate) fn may_have_gone(smtp: &Smtp<Stream<'_>>, e: &NetError) -> bool {
     !matches!(e, NetError::Config(_)) && smtp.may_have_gone()
 }
 
+/// The connections a run lost while it was sending, one after another.
+///
+/// A server may hang up, or not answer in time, at one message whenever it is offered. The run
+/// connects once more and goes on with the messages after it, or that one would keep them from
+/// ever being tried: every run starts with it. A second one lost straight after is the server's
+/// trouble, not a message's, and the rest waits for the next run.
+#[derive(Default)]
+pub(crate) struct LostInARow(u8);
+
+impl LostInARow {
+    /// The server answered about a message, and the connection is still there.
+    pub(crate) fn answered(&mut self) {
+        self.0 = 0;
+    }
+
+    /// `e`, from handing a message to `smtp`, lost the connection: whether to connect again for
+    /// the `left` messages after it. Not when the message itself may have gone.
+    pub(crate) fn connect_again(&mut self, smtp: &Smtp<Stream<'_>>, e: &NetError, left: usize) -> bool {
+        self.0 = self.0.saturating_add(1);
+        left > 0 && self.0 < 2 && !may_have_gone(smtp, e)
+    }
+}
+
+/// Whether the connection is gone after `e`: it was cut off, or the server said it is closing it.
+pub(crate) fn connection_gone(smtp: &Smtp<Stream<'_>>, e: &NetError) -> bool {
+    e.is_fatal() || (!matches!(e, NetError::Config(_)) && smtp.is_closing())
+}
+
 /// Whether a refusal asks for a sign-in in so many words: a 530, or one with a word of its own
 /// that names authentication or relaying ("554 5.7.1 Relay access denied"). Not when it asks for
 /// STARTTLS. Only the server's reply is read, from its code on: never the address put in front of
