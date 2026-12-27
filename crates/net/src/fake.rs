@@ -1140,6 +1140,32 @@ fn serve_imap(stream: TcpStream, shared: Arc<Mutex<ImapWorld>>) {
                 }
                 None => reply.extend(format!("{tag} NO [READ-ONLY] nothing is open to be changed\r\n").bytes()),
             },
+            // `FETCH <n>:* (UID FLAGS BODY.PEEK[HEADER.FIELDS (...)])`: messages by their place, each
+            // with those lines of its header.
+            "FETCH" if args.contains("BODY.PEEK[HEADER.FIELDS (") => {
+                let (set, items) = args.split_once(' ').unwrap_or((args, ""));
+                let names = items.split_once("FIELDS (").and_then(|(_, rest)| rest.split_once(')')).map_or("", |(names, _)| names);
+                let messages = open.and_then(|i| world.mailboxes.get(i)).map_or(&[][..], |m| &m.messages[..]);
+                for (seq, message) in (1..).zip(messages).filter(|(seq, _)| in_set(set, *seq)) {
+                    let head = String::from_utf8_lossy(&message.body);
+                    let (mut fields, mut asked) = (String::new(), false);
+                    for line in head.split("\r\n").take_while(|line| !line.is_empty()) {
+                        // (A line that starts with a space goes on with the field before it.)
+                        if !line.starts_with([' ', '\t']) {
+                            asked = line.split_once(':').is_some_and(|(name, _)| names.split(' ').any(|n| n.eq_ignore_ascii_case(name)));
+                        }
+                        if asked {
+                            fields.extend([line, "\r\n"]);
+                        }
+                    }
+                    fields.push_str("\r\n");
+                    let (uid, flags, length) = (message.uid, &message.flags, fields.len());
+                    reply.extend(
+                        format!("* {seq} FETCH (UID {uid} FLAGS ({flags}) BODY[HEADER.FIELDS ({names})] {{{length}}}\r\n{fields})\r\n").bytes(),
+                    );
+                }
+                reply.extend(format!("{tag} OK done\r\n").bytes());
+            }
             // `UID SEARCH UNDELETED HEADER <field> <text>`, and Gmail's `UID SEARCH UID <set>
             // UNDELETED X-GM-RAW "category:…"`: the searches asked of a server.
             "UID" if args.to_ascii_uppercase().starts_with("SEARCH ") => {

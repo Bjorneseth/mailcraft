@@ -729,6 +729,34 @@ fn a_copy_whose_answer_was_lost_with_the_connection_is_found_there_and_not_put_t
     }
 }
 
+/// #3391: a server whose search finds nothing by Message-ID, and more new mail above the copy than
+/// a few: the copy is found by reading the newest messages' Message-IDs.
+#[test]
+fn a_copy_the_servers_search_misses_is_found_below_much_newer_mail() {
+    let mut r = Rig::new("search-misses@example.org");
+    let (other, work) = r.other_account(true);
+    other.world().search_blind_to = vec!["Message-ID".into(), "X-MailCraft-Place".into()];
+    let two = r.titled("Two");
+    let theirs = r.inbox(work);
+    r.s.run("mail.move", &json!({"ids": [two], "folder": theirs})).unwrap();
+    other.world().hang_up_after = Some("APPEND".into());
+    r.sync_said(work);
+    assert_eq!(on(&other, "INBOX"), ["Two"]);
+    {
+        let mut world = other.world();
+        let inbox = world.mailbox("INBOX");
+        let last = inbox.messages.iter().map(|m| m.uid).max().unwrap_or(0);
+        inbox.messages.extend((1..=60).map(|n| message(last + n, "", &format!("Newer {n}"))));
+    }
+    for _ in 0..2 {
+        r.sync_of(work);
+        r.sync();
+    }
+    assert_eq!(on(&other, "INBOX").iter().filter(|subject| *subject == "Two").count(), 1);
+    assert_eq!((r.here("Two"), r.here("Newer 60")), (1, 1));
+    assert!(!r.gmail_keeps("Two"));
+}
+
 #[test]
 fn a_look_for_its_copy_that_the_server_cuts_off_is_said_and_the_next_run_puts_it_there_once() {
     for (n, cut) in ["HEADER Message-ID", "INTERNALDATE BODY.PEEK[HEADER]"].into_iter().enumerate() {

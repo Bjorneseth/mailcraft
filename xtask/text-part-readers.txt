@@ -83,7 +83,7 @@ crates/ui-egui/src/mail_view.rs 8  # inline tests making bodies; test messages m
 crates/ui-egui/src/platform.rs 1  # a notification's body (not a message's)
 crates/ui-egui/src/reading/select.rs 1  # a selection zone named Body (not a message body)
 crates/ui-egui/src/signatures.rs 2  # signature preview bodies, including embedded HTML-signature pictures
-crates/net/src/fake.rs 4  # the fake IMAP server's stored bytes; its messages compared and sent
+crates/net/src/fake.rs 5  # the fake IMAP server's stored bytes; its messages compared and sent
 crates/net/src/gmail/standin.rs 2  # the fake Gmail server's request body; its error reply
 crates/net/src/graph/standin/drafts.rs 5  # the fake Graph server's draft; its drafts made and quoted
 crates/ui-egui/src/compose/editor.rs 2  # a draft's or signature's rich body lent

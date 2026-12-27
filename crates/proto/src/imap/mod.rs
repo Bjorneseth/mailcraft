@@ -341,6 +341,8 @@ impl<'a> Command<'a> {
 enum Section {
     Whole,
     Header,
+    /// The header fields asked for.
+    Fields,
     /// Its first bytes, at most this many.
     Start(usize),
 }
@@ -354,6 +356,8 @@ struct Item {
     body: Option<Vec<u8>>,
     /// The header alone (`BODY[HEADER]`).
     header: Option<Vec<u8>>,
+    /// The header fields asked for (`BODY[HEADER.FIELDS (...)]`).
+    fields: Option<Vec<u8>>,
     /// The first bytes of the message (`BODY[]<0>`).
     start: Option<Vec<u8>>,
     size: Option<u64>,
@@ -389,6 +393,8 @@ impl Item {
                 // The start of a message, from its first byte (`BODY[]<0>`): what was asked for.
                 ("BODY[]<0>", Value::Str(start)) => item.start = Some(start),
                 ("BODY[HEADER]" | "RFC822.HEADER", Value::Str(header)) => item.header = Some(header),
+                // (Only ever one choice of fields is asked for, and servers write it back in their own way.)
+                (name, Value::Str(fields)) if name.starts_with("BODY[HEADER.FIELDS ") => item.fields = Some(fields),
                 _ => {}
             }
         }
@@ -749,6 +755,7 @@ fn include_body(message: &mut Fetched, item: Item, section: Section) {
     let requested = match section {
         Section::Whole => item.body,
         Section::Header => item.header,
+        Section::Fields => item.fields,
         // A server that sends the whole of a short message without the `<0>` is
         // taken at its word; more than was asked for, in either, is cut to what was
         // (the bytes have come, but are not kept).
@@ -1245,6 +1252,34 @@ impl<S: Read + Write> Imap<S> {
     /// empty line that ends it. `None` when the UID is gone.
     pub fn uid_fetch_header(&mut self, uid: u32) -> Result<Option<Fetched>, ProtoError> {
         self.fetch_one(uid, "(UID FLAGS INTERNALDATE BODY.PEEK[HEADER])", Section::Header)
+    }
+
+    /// FETCH <n>:* (UID FLAGS BODY.PEEK[HEADER.FIELDS (fields)]): the newest `count` messages of
+    /// the open mailbox (by their place in it, however far apart their UIDs are), in UID order, each
+    /// with its flags and, in [`Fetched::body`], the lines of its header that `fields` name. Fails
+    /// past `bytes` of those, all messages together.
+    pub fn fetch_newest_fields(&mut self, count: u32, fields: &[&str], bytes: usize) -> Result<Vec<Fetched>, ProtoError> {
+        if fields.is_empty() || !fields.iter().all(|f| !f.is_empty() && f.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')) {
+            return Err(ProtoError::Protocol(said!("not a set of messages")));
+        }
+        let first = self.selected.exists.saturating_sub(count).saturating_add(1);
+        let command = Command::new("FETCH").arg(&format!("{first}:*")).arg(&format!("(UID FLAGS BODY.PEEK[HEADER.FIELDS ({})])", fields.join(" ")));
+        let mut wanted = Wanted::new("1:*", &self.selected).ok_or_else(|| ProtoError::Protocol(said!("not a set of messages")))?;
+        let mut found: BTreeMap<u32, Fetched> = BTreeMap::new();
+        self.body_batch_left = Some(bytes.min(MAX_LITERAL));
+        let answered = self.run(command, &mut |values| {
+            if let Some(item) = Item::from(values)
+                && wanted.wants(item.uid)
+                && (found.contains_key(&item.uid) || wanted.room(found.len()))
+            {
+                let message = found.entry(item.uid).or_insert_with(|| Fetched { uid: item.uid, ..Default::default() });
+                include_body(message, item, Section::Fields);
+            }
+        });
+        self.body_batch_left = None;
+        answered?;
+        wanted.check()?;
+        Ok(found.into_values().collect())
     }
 
     /// UID FETCH <uid> (UID FLAGS INTERNALDATE BODY.PEEK[]<0.bytes>): the first `bytes` bytes of a

@@ -962,6 +962,7 @@ fn drive(server: &[u8]) {
         let _ = imap.uid_fetch_sizes("1:*");
         let _ = imap.uid_fetch_message(1);
         let _ = imap.uid_fetch_header(1);
+        let _ = imap.fetch_newest_fields(10, &["Message-ID"], 1_000);
         let _ = imap.uid_store(1, true, &["\\Seen"]);
         let _ = imap.uid_store_set("1:3,7", false, &["\\Flagged"]);
         let _ = imap.uid_move("1:3", "Archive");
@@ -1167,6 +1168,38 @@ A0001 OK done
 ",
     );
     assert_eq!(Imap::resume(&mut s).uid_fetch_start(3, 4).unwrap().unwrap().body, Some(b"0123".to_vec()));
+}
+
+/// #3391: of the newest messages, by their place in the mailbox and not by their UIDs, only the
+/// header lines asked for.
+#[test]
+fn the_newest_messages_give_the_header_lines_asked_for() {
+    let answer = "* 3 FETCH (UID 900 FLAGS () BODY[HEADER.FIELDS (\"MESSAGE-ID\" \"X-MARK\")] {25}\r\nMessage-ID: <b@x.org>\r\n\r\n)\r\n\
+        * 2 FETCH (BODY[HEADER.FIELDS (Message-ID X-Mark)] \"\" UID 7 FLAGS (\\Seen))\r\n\
+        * 1 FETCH (UID 4 FLAGS (\\Deleted))\r\n\
+        * 4 FETCH (UID 1000 FLAGS ())\r\nA0001 OK done\r\n";
+    let fetch = |exists: u32, count: u32, bytes: usize| {
+        let mut s = Script::new(answer);
+        let mut imap = Imap::resume(&mut s);
+        imap.selected = Selected { exists, uid_validity: 1, uid_next: 1_000 };
+        let got = imap.fetch_newest_fields(count, &["Message-ID", "X-Mark"], bytes);
+        (got, s.sent())
+    };
+    let (got, sent) = fetch(3, 2_000, 100);
+    assert_eq!(sent, "A0001 FETCH 1:* (UID FLAGS BODY.PEEK[HEADER.FIELDS (Message-ID X-Mark)])\r\n");
+    // In UID order; one that came since the mailbox was opened isn't among them.
+    let told: Vec<(u32, bool, Option<Vec<u8>>)> = got.unwrap().into_iter().map(|m| (m.uid, m.flags == ["\\Seen"], m.body)).collect();
+    assert_eq!(told, [(4, false, None), (7, true, Some(Vec::new())), (900, false, Some(b"Message-ID: <b@x.org>\r\n\r\n".to_vec()))]);
+    // However many the mailbox has, no more than was asked for.
+    assert!(fetch(100_000, 2_000, 100).1.starts_with("A0001 FETCH 98001:* "));
+    // More of them than the answer may bring.
+    assert!(matches!(fetch(3, 2_000, 10).0, Err(ProtoError::Protocol(_))));
+    // Nothing but names of header fields goes into the command.
+    for fields in [&[][..], &[""][..], &["Message-ID)] BODY[]"][..]] {
+        let mut s = Script::new("");
+        assert!(Imap::resume(&mut s).fetch_newest_fields(1, fields, 100).is_err());
+        assert_eq!(s.sent(), "");
+    }
 }
 
 #[test]

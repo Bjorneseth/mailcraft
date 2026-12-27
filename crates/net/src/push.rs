@@ -45,12 +45,11 @@ const MAX_LEVELS: usize = 32;
 /// left: up to as many as the push moves from ([`MAX_OPS`]) are opened to see which are still
 /// there, until this many moved ones have been searched for.
 const MAX_LOOKED_AT: usize = 3;
-/// How far back from the newest message of a mailbox, in UIDs, a copy is looked for when the
-/// server's search finds none ([`Push::read_newest`]).
-const LOOK_BACK: u32 = 1_000;
-/// Most messages the mailbox here doesn't know whose headers are read for that, newest first, in
-/// one mailbox and run.
-const MAX_READ_BACK: usize = 50;
+/// How many of a mailbox's newest messages are asked for their `Message-ID` and marker when the
+/// server's search finds no copy ([`Push::read_newest`]): some 150 bytes each, in one command.
+const LOOK_BACK: u32 = 2_000;
+/// Most bytes that answer may bring.
+const MAX_LOOK_BACK_BYTES: usize = 8 << 20;
 /// Longest marker a copy carries (the engine's are far shorter).
 const MAX_MARKER: usize = 200;
 
@@ -383,9 +382,6 @@ struct Push<'a> {
     /// ([`Push::read_newest`]): the destination's name as the server writes it, its `UIDVALIDITY`, and
     /// the messages.
     looked_back: Option<(String, u32, Vec<Told>)>,
-    /// More messages came into that destination since the mailbox here last heard of it than were
-    /// read: one of them may be the copy looked for.
-    more_unread: bool,
     /// The connection went while the copy of a sent message was on its way (#2657 review).
     sent_copy_broke: bool,
     /// Folders waiting for a mailbox the server didn't list, noted by [`Push::adopt`] once for
@@ -421,7 +417,6 @@ impl<'a> Push<'a> {
             arrived: Arrived::new(),
             searching: None,
             looked_back: None,
-            more_unread: false,
             sent_copy_broke: false,
             not_listed: Vec::new(),
         }
@@ -929,13 +924,6 @@ impl<'a> Push<'a> {
             let same_id = key.as_ref().filter(|(field, _)| sent_copy && *field == "Message-ID").map(|(_, id)| id.as_str());
             if let (Some((uid_validity, uids)), Some(marker)) = (&before, marker) {
                 let found = self.carrying(imap, uids, marker, same_id, sent_copy);
-                // More came into the mailbox than was read, and the copy may be among the rest:
-                // this run brings them down after this, and the copy with them if it is there. The
-                // next puts it there if it isn't. That is no try of its few: a run that only sends up,
-                // or is called off, brings none of them down (#3392 review).
-                if sent_copy && self.more_unread && matches!(found, Ok(None)) {
-                    continue;
-                }
                 match found {
                     Ok(Some((uid, flags))) => {
                         // Put there before: it is the message's copy, with the flags it has there
@@ -1129,14 +1117,13 @@ impl<'a> Push<'a> {
             Ok(found) => found,
             Err(e) => return fatal(e).map(|()| None),
         };
-        let last = folder.map_or(0, |f| f.known_uids.iter().max().copied().unwrap_or(0).max(f.uid_seen));
         let known = folder.map_or(&[][..], |f| f.known_uids.as_slice());
         let put = self.arrived.get(&destination.remote).map_or(&[][..], Vec::as_slice);
         let unknown: Vec<u32> = found.into_iter().filter(|uid| !known.contains(uid) && !put.contains(&(uid_validity, *uid))).collect();
         if !unknown.is_empty() {
             return Ok(Some((uid_validity, unknown)));
         }
-        self.read_newest(imap, destination, (known, last), appended)?;
+        self.read_newest(imap, destination, known, appended)?;
         let newest = self.looked_back.as_ref().map_or(&[][..], |(_, _, told)| told.as_slice());
         let put = self.arrived.get(&destination.remote).map_or(&[][..], Vec::as_slice);
         let sought = |told: &&Told| match *field {
@@ -1147,33 +1134,28 @@ impl<'a> Push<'a> {
         Ok(Some((uid_validity, unknown)))
     }
 
-    /// Read what the newest messages of the open destination say of themselves, into
-    /// [`looked_back`](Self::looked_back), in UID order: those among its last [`LOOK_BACK`] UIDs
-    /// (or after `last`, when that is further back) that aren't in `known` and that this run hasn't put there, the newest [`MAX_READ_BACK`] of
-    /// them. A copy put there by the run before is among them, for it came last, unless a great
-    /// deal of other mail was filed there since. Read once for a destination, however many copies
-    /// are looked for there, and read on when one was `appended` since. `last` is the last UID the
-    /// mailbox here has heard of: with more after it than are read,
-    /// [`more_unread`](Self::more_unread) says so. What the server won't say is left out. `Err`:
-    /// the connection went, and why.
-    fn read_newest(
-        &mut self,
-        imap: &mut Imap<Stream<'_>>,
-        destination: &Destination,
-        (known, last): (&[u32], u32),
-        appended: bool,
-    ) -> Result<(), NetError> {
+    /// Read what the newest [`LOOK_BACK`] messages of the open destination say of themselves, into
+    /// [`looked_back`](Self::looked_back), in UID order: those that aren't in `known`. A copy put
+    /// there by the run before is among them, unless more mail than that was filed there since.
+    /// Read once for a destination, however many copies are looked for there, and what came since
+    /// when one was `appended`. What the server won't say is left out. `Err`: the connection
+    /// went, and why.
+    fn read_newest(&mut self, imap: &mut Imap<Stream<'_>>, destination: &Destination, known: &[u32], appended: bool) -> Result<(), NetError> {
         let read = self.looked_back.take();
         let Some((_, mut selected)) = self.searching.clone().filter(|(raw, _)| *raw == destination.raw) else { return Ok(()) };
         let read = read.filter(|(raw, validity, _)| *raw == destination.raw && *validity == selected.uid_validity);
         let before = read.is_some();
-        self.more_unread &= before;
         let mut told = read.map(|(_, _, told)| told).unwrap_or_default();
+        let mut count = LOOK_BACK;
         if appended {
             // Opened again: what came since it was opened isn't taken for one of its messages.
             self.searching = None;
             match imap.select(&destination.raw, true) {
                 Ok(again) if again.uid_validity == selected.uid_validity => {
+                    if before {
+                        // (A few more, for those that left meanwhile.)
+                        count = again.exists.saturating_sub(selected.exists).saturating_add(10).min(LOOK_BACK);
+                    }
                     self.searching = Some((destination.raw.clone(), again.clone()));
                     selected = again;
                 }
@@ -1182,36 +1164,22 @@ impl<'a> Push<'a> {
             }
         }
         if selected.exists > 0 && (appended || !before) {
-            let next = if selected.uid_next > 0 { selected.uid_next } else { known.iter().max().map_or(1, |last| last.saturating_add(1)) };
-            // (Further back when more numbers than that were given out since the last one known here.)
-            let from = next.saturating_sub(LOOK_BACK).max(1).min(if last > 0 { last.saturating_add(1) } else { u32::MAX });
-            let listed = match imap.uid_fetch_flags(&format!("{from}:*")) {
+            let listed = match imap.fetch_newest_fields(count, &["Message-ID", PLACE_HEADER], MAX_LOOK_BACK_BYTES) {
                 Ok(listed) => listed,
                 Err(e) => {
                     fatal(e)?;
                     Vec::new()
                 }
             };
-            let put = self.arrived.get(&destination.remote).map_or(&[][..], Vec::as_slice);
-            let unread: Vec<u32> = listed
-                .iter()
-                .filter(|m| !has(&m.flags, "\\Deleted") && !known.contains(&m.uid) && !put.contains(&(selected.uid_validity, m.uid)))
-                .map(|m| m.uid)
-                .filter(|uid| !told.iter().any(|t| t.uid == *uid))
-                .collect();
-            self.more_unread = last > 0 && unread.iter().filter(|uid| **uid > last).count() > MAX_READ_BACK;
-            for uid in unread.into_iter().rev().take(MAX_READ_BACK) {
-                match imap.uid_fetch_header(uid) {
-                    Ok(Some(fetched)) => {
-                        let header = fetched.body.as_deref().unwrap_or_default();
-                        // One too long to be asked for is never looked for.
-                        let value = |name| mailcraft_mime::field_value(header, name).filter(|value| searchable(value));
-                        let message_id = value("Message-ID").map(|id| bare_message_id(&id).to_string());
-                        told.push(Told { uid, message_id, marker: value(PLACE_HEADER) });
-                    }
-                    Ok(None) => {}
-                    Err(e) => fatal(e)?,
+            for message in listed.iter().filter(|m| !has(&m.flags, "\\Deleted") && !known.contains(&m.uid)) {
+                if told.iter().any(|t| t.uid == message.uid) {
+                    continue;
                 }
+                let header = message.body.as_deref().unwrap_or_default();
+                // One too long to be asked for is never looked for.
+                let value = |name| mailcraft_mime::field_value(header, name).filter(|value| searchable(value));
+                let message_id = value("Message-ID").map(|id| bare_message_id(&id).to_string());
+                told.push(Told { uid: message.uid, message_id, marker: value(PLACE_HEADER) });
             }
             told.sort_unstable_by_key(|t| t.uid);
         }
