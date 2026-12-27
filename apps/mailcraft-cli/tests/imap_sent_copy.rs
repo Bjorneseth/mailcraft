@@ -273,6 +273,81 @@ fn a_connection_lost_while_the_copy_was_on_its_way_never_makes_a_second() {
     }
 }
 
+/// A server whose search says OK and finds nothing by `Message-ID`, though the mailbox holds the
+/// message, as one does whose index leaves header fields out. The copy is found by reading the
+/// newest messages' headers instead.
+#[test]
+fn a_server_that_cannot_search_by_message_id_never_gets_a_second_copy() {
+    for uidplus in [true, false] {
+        for arrived in [true, false] {
+            let mut rig = Rig::with(uidplus);
+            rig.imap.world().search_blind_to = vec!["Message-ID".into(), "X-MailCraft-Place".into()];
+            // Mail there already, known here and not.
+            let earlier = rig.send("Earlier");
+            assert_eq!(rig.sync(), Vec::<String>::new());
+            rig.settled(earlier, "Earlier");
+            let id = rig.send("Kept once");
+            if arrived {
+                rig.imap.world().hang_up_after = Some("APPEND".into());
+            } else {
+                rig.imap.world().hang_up_on = Some("APPEND".into());
+            }
+            assert!(!rig.sync().is_empty());
+            assert!(rig.waits(id), "uidplus: {uidplus}, arrived: {arrived}");
+            rig.imap.world().hang_up_on = None;
+            assert_eq!(rig.sync(), Vec::<String>::new());
+            assert_eq!(rig.copies_there("Kept once"), 1, "uidplus: {uidplus}, arrived: {arrived}");
+            rig.settled(id, "Kept once");
+            assert_eq!((rig.delivered(), rig.copies_there("Earlier")), (2, 1));
+        }
+    }
+}
+
+/// ...and when so much mail was filed there since that the copy may lie below what is read of it,
+/// it isn't put there blind: that run brings the mail down, and the copy with it if it was kept.
+/// If it wasn't, the next run puts it there.
+#[test]
+fn a_copy_that_may_be_below_what_is_read_waits_for_the_next_run() {
+    for arrived in [true, false] {
+        let mut rig = Rig::new();
+        rig.imap.world().search_blind_to = vec!["Message-ID".into(), "X-MailCraft-Place".into()];
+        let earlier = rig.send("Earlier");
+        assert_eq!(rig.sync(), Vec::<String>::new());
+        rig.settled(earlier, "Earlier");
+        let id = rig.send("Far down");
+        if arrived {
+            rig.imap.world().hang_up_after = Some("APPEND".into());
+        } else {
+            rig.imap.world().hang_up_on = Some("APPEND".into());
+        }
+        assert!(!rig.sync().is_empty());
+        rig.imap.world().hang_up_on = None;
+        {
+            // Sent from another program meanwhile.
+            let mut world = rig.imap.world();
+            let sent = world.mailbox("Sent");
+            let last = sent.messages.iter().map(|m| m.uid).max().unwrap_or(0);
+            sent.messages.extend((1..=60).map(|n| {
+                fake::FakeMessage {
+                    uid: last + n,
+                    flags: "\\Seen".into(),
+                    internal_date: " 7-Jul-2025 09:00:00 +0000".into(),
+                    body: format!(
+                        "From: ada@example.org\r\nTo: kit@example.org\r\nSubject: Other {n}\r\nMessage-ID: <other{n}@example.org>\r\n\r\nHello.\r\n"
+                    )
+                    .into_bytes(),
+                    claimed_size: None,
+                }
+            }));
+        }
+        assert_eq!(rig.sync(), Vec::<String>::new());
+        assert_eq!(rig.copies_there("Far down"), usize::from(arrived), "not put there blind");
+        assert_eq!(rig.sync(), Vec::<String>::new());
+        rig.settled(id, "Far down");
+        assert_eq!((rig.delivered(), rig.here("Far down"), rig.here("Other 60")), (2, 1, 1), "arrived: {arrived}");
+    }
+}
+
 #[test]
 fn a_run_cut_off_after_sending_leaves_the_copy_waiting_and_the_next_puts_it_there_once() {
     for appended in [false, true] {

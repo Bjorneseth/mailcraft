@@ -377,6 +377,9 @@ pub struct ImapWorld {
     /// Header fields (by name, any case) taken out of every message put in a mailbox by an
     /// APPEND, as a server that rewrites what it keeps would.
     pub strip_on_append: Vec<String>,
+    /// Header fields (by name, any case) a search doesn't look at: it finds nothing by them and
+    /// says OK, as a server that searches an index without them does.
+    pub search_blind_to: Vec<String>,
     /// Hang up half way through the download of any of these UIDs.
     pub cut_at_uids: Vec<u32>,
     /// Say nothing more, and keep the connection open, from a command whose line has this in it.
@@ -1164,6 +1167,7 @@ fn serve_imap(stream: TcpStream, shared: Arc<Mutex<ImapWorld>>) {
                         let found: String = mailbox
                             .messages
                             .iter()
+                            .filter(|_| !world.search_blind_to.iter().any(|field| field.eq_ignore_ascii_case(&said[3])))
                             .filter(|m| !m.has("\\Deleted") && header_has(&m.body, &said[3], &said[4]))
                             .map(|m| format!(" {}", m.uid))
                             .collect();
