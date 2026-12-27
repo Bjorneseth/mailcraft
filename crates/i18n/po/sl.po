@@ -24933,8 +24933,8 @@ msgstr "Povezave tega srečanja ni mogoče odpreti."
 msgid "This message came from outside your organisation."
 msgstr "To sporočilo je prišlo od zunaj vaše organizacije."
 
-#. interface, what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs crates/ui-egui/src/reading/invitation.rs
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
 msgid "This message carries no invitation."
 msgstr "To sporočilo ne vsebuje vabila."
@@ -32155,15 +32155,16 @@ msgid "this message is in the Snoozed folder already"
 msgstr "to sporočilo je že v mapi Odloženo"
 
 #. what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs
-msgid "this message isn't downloaded yet: open it once you're online, then answer its invitation"
-msgstr ""
-
-#. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
 msgid "this message isn't downloaded yet: open it once you're online, then reply to it or forward it"
 msgstr "to sporočilo še ni preneseno: odprite ga, ko ste povezani, in nato nanj odgovorite ali ga posredujte"
+
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
+#, fuzzy
+msgid "this message isn't downloaded yet: open it once you're online, then try again"
+msgstr "to sporočilo še ni preneseno: odprite ga, ko ste povezani, in nato poskusite znova"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

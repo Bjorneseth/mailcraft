@@ -24822,8 +24822,8 @@ msgstr "אי אפשר לפתוח את הקישור של פגישה זו."
 msgid "This message came from outside your organisation."
 msgstr "הודעה זו הגיעה מחוץ לארגון."
 
-#. interface, what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs crates/ui-egui/src/reading/invitation.rs
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
 msgid "This message carries no invitation."
 msgstr "הודעה זו אינה כוללת הזמנה."
@@ -32016,15 +32016,16 @@ msgid "this message is in the Snoozed folder already"
 msgstr "הודעה זו כבר נמצאת בתיקייה \"נדחה\""
 
 #. what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs
-msgid "this message isn't downloaded yet: open it once you're online, then answer its invitation"
-msgstr ""
-
-#. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
 msgid "this message isn't downloaded yet: open it once you're online, then reply to it or forward it"
 msgstr "הודעה זו טרם הורדה: יש לפתוח אותה בעת חיבור לרשת, ולאחר מכן להשיב עליה או להעביר אותה"
+
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
+#, fuzzy
+msgid "this message isn't downloaded yet: open it once you're online, then try again"
+msgstr "הודעה זו טרם הורדה: יש לפתוח אותה בעת חיבור לרשת, ולאחר מכן לנסות שוב"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

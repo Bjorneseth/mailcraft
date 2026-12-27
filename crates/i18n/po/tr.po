@@ -24825,8 +24825,8 @@ msgstr "Bu toplantının bağlantısı açılabilecek türden değil."
 msgid "This message came from outside your organisation."
 msgstr "Bu ileti kuruluşunuzun dışından geldi."
 
-#. interface, what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs crates/ui-egui/src/reading/invitation.rs
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
 msgid "This message carries no invitation."
 msgstr "Bu ileti davet içermiyor."
@@ -32015,15 +32015,16 @@ msgid "this message is in the Snoozed folder already"
 msgstr "bu ileti zaten Ertelenenler klasöründe"
 
 #. what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs
-msgid "this message isn't downloaded yet: open it once you're online, then answer its invitation"
-msgstr ""
-
-#. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
 msgid "this message isn't downloaded yet: open it once you're online, then reply to it or forward it"
 msgstr "bu ileti henüz indirilmedi: çevrimiçi olduğunuzda açın, ardından yanıtlayın ya da iletin"
+
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
+#, fuzzy
+msgid "this message isn't downloaded yet: open it once you're online, then try again"
+msgstr "bu ileti henüz indirilmedi: çevrimiçi olduğunuzda açın, ardından yeniden deneyin"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

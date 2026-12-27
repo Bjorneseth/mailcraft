@@ -24220,8 +24220,8 @@ msgstr "De koppeling van deze vergadering is er geen die kan worden geopend."
 msgid "This message came from outside your organisation."
 msgstr "Dit bericht komt van buiten uw organisatie."
 
-#. interface, what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs crates/ui-egui/src/reading/invitation.rs
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
 msgid "This message carries no invitation."
 msgstr "Dit bericht bevat geen uitnodiging."
@@ -31352,15 +31352,16 @@ msgid "this message is in the Snoozed folder already"
 msgstr "dit bericht staat al in de map Uitgesteld"
 
 #. what a command says
-#: crates/engine/src/cmd/calendar/invitation.rs
-msgid "this message isn't downloaded yet: open it once you're online, then answer its invitation"
-msgstr ""
-
-#. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
 msgid "this message isn't downloaded yet: open it once you're online, then reply to it or forward it"
 msgstr "dit bericht is nog niet gedownload: open het zodra je online bent en beantwoord of doorstuur het dan"
+
+#. what a command says
+#: crates/engine/src/cmd/calendar/invitation.rs
+#, fuzzy
+msgid "this message isn't downloaded yet: open it once you're online, then try again"
+msgstr "dit bericht is nog niet gedownload: open het zodra je online bent en probeer het dan opnieuw"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
