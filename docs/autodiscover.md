@@ -137,6 +137,9 @@ anything for it:
 - cPanel's IMAP settings: IMAP.
 - Any other, at a domain that names its IMAP server itself (the SRV records of RFC 6186, or its
   own autoconfig document): IMAP, with those servers. The domain has said where its mail is read.
+  The page offers the Exchange server too (Use Exchange instead), as the one that brings the
+  calendar and contacts; its page is the same as after the question, and nothing is sent before
+  Connect there.
 - Any other: the owner is asked whether it is an Exchange server or IMAP, with neither answer the
   default. What Mozilla's ISP database says of the domain doesn't settle it.
 

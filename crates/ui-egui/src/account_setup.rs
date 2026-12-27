@@ -527,6 +527,9 @@ pub struct AccountSetup {
     /// What the lookup found when it named no provider this program knows: kept while the
     /// Autodiscover answer is awaited, and for IMAP when the owner says it isn't Exchange.
     discovered: Option<Discovered>,
+    /// The hosts an Exchange server's Autodiscover is at, when the domain names its own IMAP
+    /// servers too and the owner wasn't asked: the IMAP page offers Exchange. Empty otherwise.
+    exchange_too: Vec<String>,
     /// Whether the servers took the password, once the host knows.
     check: Option<Receiver<Result<(), mailcraft_i18n::Text>>>,
     /// The owner is in the browser, signing in for this wizard.
@@ -711,6 +714,7 @@ impl AccountSetup {
             lookup: None,
             autodiscover: None,
             discovered: None,
+            exchange_too: Vec::new(),
             check: None,
             waiting: false,
             reconnecting_google: false,
@@ -1373,6 +1377,7 @@ impl AccountSetup {
 
     /// Connect on the first page: find out whose the address is, or ask, and move on.
     fn connect(&mut self, app: &mut MailApp) {
+        self.exchange_too.clear();
         if let Some((_, kind)) = self.imported_kind.take().filter(|(email, _)| !self.manual && email.eq_ignore_ascii_case(self.email.trim())) {
             self.pick(app, kind);
             return;
@@ -2011,8 +2016,12 @@ impl AccountSetup {
         self.autodiscover = None;
         match provider::by_autodiscover(&hosts) {
             provider::Autodiscover::Microsoft => self.microsoft_by_autodiscover(app),
-            // The domain names its IMAP server itself: nothing to ask the owner (#3231).
-            provider::Autodiscover::Exchange if self.domain_names_imap() => self.imap_from_discovered(app),
+            // The domain names its IMAP server itself: nothing to ask the owner (#3231). That page
+            // offers the Exchange server.
+            provider::Autodiscover::Exchange if self.domain_names_imap() => {
+                self.exchange_too = hosts;
+                self.imap_from_discovered(app);
+            }
             provider::Autodiscover::Exchange => self.exchange_or_imap(hosts),
             // What the domain's own records name (#1063), else the guess made from the domain.
             provider::Autodiscover::Nothing => self.imap_from_discovered(app),
@@ -2549,6 +2558,14 @@ impl AccountSetup {
                     }
                     if button(ui, tl!("Sign in with your identity provider (OAuth 2.0) instead"), false, true).clicked() {
                         change_method = Some(Action::OwnProvider);
+                    }
+                }
+                if !self.exchange_too.is_empty() && !own {
+                    let why = tl!(
+                        "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
+                    );
+                    if button(ui, tl!("Use Exchange instead"), false, true).on_hover_text(why).clicked() {
+                        change_method = Some(Action::Pick(Kind::Exchange));
                     }
                 }
             }

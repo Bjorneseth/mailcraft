@@ -25958,6 +25958,11 @@ msgstr "Aggiornamento di {account}"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+msgid "Use Exchange instead"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
 msgid "Use Google sign-in instead"
 msgstr "Usa invece l’accesso con Google"
 
@@ -27079,6 +27084,11 @@ msgstr "I tuoi certificati e le tue chiavi"
 #, fuzzy
 msgid "Your data was removed"
 msgstr "I tuoi dati sono stati rimossi"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs

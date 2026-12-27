@@ -25974,6 +25974,11 @@ msgstr "A {account} frissítése"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+msgid "Use Exchange instead"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Use Google sign-in instead"
 msgstr "A Google-bejelentkezés használata helyett"
@@ -27097,6 +27102,11 @@ msgstr "A tanúsítványod és kulcsaid"
 #, fuzzy
 msgid "Your data was removed"
 msgstr "Az adatai el lettek távolítva"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs

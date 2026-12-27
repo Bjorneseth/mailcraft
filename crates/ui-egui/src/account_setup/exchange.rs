@@ -7,7 +7,8 @@
 //! asks the DNS about the domain alone; none of those hosts is asked anything. The owner is then
 //! asked whether it is an Exchange server or IMAP (`Page::ExchangeOrImap`), for some hosters of
 //! IMAP mail publish Autodiscover too; the Exchange page says what was found and still offers IMAP.
-//! A domain that names its IMAP server itself is not asked about: it is IMAP (#3231).
+//! A domain that names its IMAP server itself is not asked about: it is IMAP (#3231), and the
+//! page with those servers offers Exchange.
 //!
 //! The owner gives an address and a password, and may open Server settings to type the server's
 //! address and the name to sign in with. **Nothing is sent until Connect.** Then the host
@@ -72,6 +73,9 @@ pub(super) struct Exchange {
     pub(super) hosts: Vec<String>,
     /// The DNS has been asked from this page (Search again), and what it said is in `hosts`.
     pub(super) looked: bool,
+    /// The page was opened from the one with the domain's own IMAP servers, which offered it:
+    /// Back returns there, and there was no question to return to.
+    from_imap: bool,
 }
 
 impl Exchange {
@@ -257,6 +261,10 @@ impl AccountSetup {
             self.error = self.not_an_address();
             return;
         }
+        if self.exchange.from_imap {
+            // Offered there again, as long as the domain names an Exchange server.
+            self.exchange_too = if self.exchange.found { std::mem::take(&mut self.exchange.hosts) } else { Vec::new() };
+        }
         self.exchange = Exchange::default();
         self.picked = false;
         // (What the domain's own records name, when the lookup found them (#1063); else the guess.)
@@ -373,7 +381,13 @@ impl AccountSetup {
     /// The owner's action on an Exchange page; `None` when the page in view isn't one.
     pub(super) fn act_exchange(&mut self, app: &mut MailApp, action: Action) -> Option<bool> {
         match (self.page, action) {
+            (Page::Password, Action::Pick(Kind::Exchange)) if !self.exchange_too.is_empty() => {
+                let hosts = std::mem::take(&mut self.exchange_too);
+                self.exchange_found(hosts);
+                self.exchange.from_imap = true;
+            }
             (Page::Exchange, Action::Go) => self.exchange_connect(app),
+            (Page::Exchange, Action::Back) if self.exchange.from_imap => self.imap_instead(app),
             (Page::Exchange, Action::Back) => {
                 self.forget_password();
                 // Opened from the question of what the found server is: back to it, while the DNS

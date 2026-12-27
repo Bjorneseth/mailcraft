@@ -313,6 +313,110 @@ fn a_search_again_still_out_is_dropped_when_the_exchange_page_is_left() {
     assert_eq!(page(&h), Some(Page::ExchangeOrImap));
 }
 
+/// What the domain's own records name: its IMAP and SMTP servers.
+fn own_imap_servers() -> Discovered {
+    use mailcraft_model::provider::{FoundServer, Via};
+    let server = |host: &str, port| Some(FoundServer { server: Server { host: host.into(), port, security: Security::Tls }, via: Via::Srv });
+    Discovered {
+        exchangers: vec![HOSTED_MX.into()],
+        incoming: server("imap.lumen.example", 993),
+        outgoing: server("smtp.lumen.example", 465),
+        ..Default::default()
+    }
+}
+
+/// What the IMAP page offers a domain that names an Exchange server too.
+const EXCHANGE_INSTEAD: &str = "Use Exchange instead";
+
+#[test]
+fn a_domain_that_names_imap_and_an_exchange_server_is_offered_exchange_on_the_imap_page() {
+    let mut a = app(false);
+    let checked = checks(&mut a, None);
+    let jobs = ews_jobs(&mut a);
+    discoveries(&mut a, Some(Ok(own_imap_servers())));
+    autodiscovers(&mut a, Some(Ok(vec![HOSTED_AUTODISCOVER])));
+    let mut h = open(a, json!({}));
+    connect(&mut h, "noor@lumen.example");
+    let on_imap = |h: &Harness<'static, MailApp>| {
+        assert_eq!(page(h), Some(Page::Password));
+        let w = wizard(h).unwrap();
+        assert_eq!((w.incoming.host.as_str(), w.outgoing.host.as_str()), ("imap.lumen.example", "smtp.lumen.example"));
+        assert!(w.password.0.is_empty() && says(h, EXCHANGE_INSTEAD));
+    };
+    // IMAP, with no question; Exchange is offered there.
+    on_imap(&h);
+    type_password(&mut h);
+    click(&mut h, EXCHANGE_INSTEAD);
+    // Its page, as for one the owner said is an Exchange server. What was typed for IMAP is gone.
+    assert_eq!(page(&h), Some(Page::Exchange));
+    assert!(says(&h, "so this looks like an Exchange server account"));
+    assert!(wizard(&h).is_some_and(|w| w.password.0.is_empty() && w.exchange.hosts == [HOSTED_AUTODISCOVER]));
+    // Back, or not an Exchange server after all: the page it was opened from, not a question.
+    for way in ["Back", "Not an Exchange server? Set it up with IMAP"] {
+        click(&mut h, way);
+        on_imap(&h);
+        click(&mut h, EXCHANGE_INSTEAD);
+        assert_eq!(page(&h), Some(Page::Exchange), "{way}");
+    }
+    // Nothing has been sent to any server; the password goes when Connect is pressed.
+    assert!(jobs.lock().unwrap().is_empty() && checked.lock().unwrap().is_empty());
+    type_password(&mut h);
+    click(&mut h, "Connect");
+    assert_eq!(page(&h), Some(Page::ExchangeChecking));
+    assert_eq!(jobs.lock().unwrap().iter().map(|(email, ..)| email.clone()).collect::<Vec<_>>(), ["noor@lumen.example"]);
+    assert!(checked.lock().unwrap().is_empty());
+}
+
+#[test]
+fn exchange_is_offered_on_the_imap_page_only_when_the_domain_names_both() {
+    use mailcraft_model::provider::Via;
+    let start = |discovered: Discovered, hosts: Vec<&str>| {
+        let mut a = app(false);
+        checks(&mut a, None);
+        discoveries(&mut a, Some(Ok(discovered)));
+        autodiscovers(&mut a, Some(Ok(hosts)));
+        let mut h = open(a, json!({}));
+        connect(&mut h, "noor@lumen.example");
+        h
+    };
+    // No Autodiscover host, or one that is cPanel's IMAP settings: the page as it was.
+    for hosts in [vec![], vec!["cpanelemaildiscovery.cpanel.net"]] {
+        let h = start(own_imap_servers(), hosts.clone());
+        assert_eq!(page(&h), Some(Page::Password), "{hosts:?}");
+        assert!(!says(&h, EXCHANGE_INSTEAD), "{hosts:?}");
+    }
+    // The owner was asked, and said IMAP.
+    let mut listed = own_imap_servers();
+    for found in [&mut listed.incoming, &mut listed.outgoing].into_iter().flatten() {
+        found.via = Via::Ispdb;
+    }
+    let mut h = start(listed, vec![HOSTED_AUTODISCOVER]);
+    assert_eq!(page(&h), Some(Page::ExchangeOrImap));
+    click(&mut h, Kind::Other.title());
+    assert_eq!(page(&h), Some(Page::Password));
+    assert!(!says(&h, EXCHANGE_INSTEAD));
+    // Another address in its place: what the first one's domain names is not said of it.
+    let mut h = start(own_imap_servers(), vec![HOSTED_AUTODISCOVER]);
+    assert!(says(&h, EXCHANGE_INSTEAD));
+    click(&mut h, "Back");
+    assert_eq!(page(&h), Some(Page::Address));
+    let services = &mut h.state_mut().services;
+    services.lookup_autodiscover = None;
+    click(&mut h, "Connect");
+    assert_eq!(page(&h), Some(Page::Password));
+    assert!(!says(&h, EXCHANGE_INSTEAD));
+    // A search from the Exchange page that finds no server any more: nothing is offered on the way back.
+    let mut h = start(own_imap_servers(), vec![HOSTED_AUTODISCOVER]);
+    click(&mut h, EXCHANGE_INSTEAD);
+    autodiscovers(h.state_mut(), Some(Ok(vec![])));
+    click(&mut h, "Server settings");
+    click(&mut h, "Search again");
+    h.run_steps(3);
+    click(&mut h, "Back");
+    assert_eq!(page(&h), Some(Page::Password));
+    assert!(!says(&h, EXCHANGE_INSTEAD));
+}
+
 #[test]
 fn a_domain_that_names_its_own_imap_servers_is_not_asked_about_exchange() {
     use mailcraft_model::provider::{FoundServer, Via};

@@ -26068,6 +26068,11 @@ msgstr "Se actualizează {account}"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+msgid "Use Exchange instead"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Use Google sign-in instead"
 msgstr "Folosiți în schimb conectarea Google"
@@ -27195,6 +27200,11 @@ msgstr "Certificatele și cheile dvs."
 #, fuzzy
 msgid "Your data was removed"
 msgstr "Datele dvs. au fost eliminate"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs
