@@ -6,7 +6,7 @@
 //!
 //! The headers are shaped as Exchange Online writes them, with invented hosts, addresses and ids.
 
-use crate::auth_results::{AUTH_AS, Failed, dkim_passed, failed_check, forget_stamps, summary, vouched};
+use crate::auth_results::{AUTH_AS, Failed, Summary, dkim_passed, failed_check, forget_stamps, summary, vouched};
 use crate::{Account, AccountKind, Address, Message, Security, Server};
 
 /// Ada's Microsoft 365 account at Lumen.
@@ -1293,4 +1293,67 @@ fn a_verdict_in_the_servers_second_header_above_its_intake_vouches() {
     let split = mail(vec![h(r, verdict), h(r, failed), h("Received", intake)]);
     assert!(!vouched(Some(&mail_de), &split), "two that don't agree");
     assert_eq!(summary(Some(&mail_de), &split).unwrap().dmarc.as_deref(), Some("fail"), "what is told of it says so too");
+}
+
+/// #3280 review: with header lines left out as the message was read (`Message::headers_cut`), which
+/// results the server wrote can't be told by where they stand, nor whether one of its lines said
+/// it failed: none of them counts as a pass, whichever way the server is known. A failure still
+/// counts, as a sender can bring the cut about by padding its own mail.
+#[test]
+fn results_of_a_message_with_header_lines_left_out_are_no_pass() {
+    let r = "Authentication-Results";
+    let cut = |m: &Message| Message { headers_cut: true, ..m.clone() };
+    let gmail = Account { incoming: Some(Server { host: "imap.gmail.com".into(), port: 993, security: Security::Tls }), ..own_server() };
+    let signature = "mx.example.org; dkim=pass header.d=bank.example";
+    let colleague = message("bo@lumen.example", internal_mail("Bo <bo@lumen.example>", Vec::new()));
+    for (what, account, m) in [
+        ("a server of its own", own_server(), bank([vec![h(r, SELF_PASS), h("Received", INTAKE)], sent(Vec::new())].concat())),
+        ("in its second header", own_server(), bank(vec![h(r, signature), h(r, SELF_PASS), h("Received", INTAKE)])),
+        ("a provider", gmail, bank(vec![h(r, "mx.google.com; dkim=pass header.d=bank.example; dmarc=pass header.from=bank.example")])),
+        ("Exchange Online", microsoft(), message("alerts@example.org", external(OWN_PASS, Vec::new()))),
+        ("a colleague on Exchange Online", microsoft(), colleague),
+    ] {
+        assert!(vouched(Some(&account), &m), "{what}: whole");
+        assert!(!vouched(Some(&account), &cut(&m)), "{what}: cut");
+        assert_eq!(summary(Some(&account), &cut(&m)), None, "{what}: no pass is told of it");
+        assert!(dkim_passed(Some(&account), &cut(&m)).is_empty(), "{what}: nor a signature's");
+    }
+    // The failure stands, in the second header too, and is told.
+    let failed = cut(&bank(vec![h(r, signature), h(r, SELF_FAIL), h("Received", INTAKE)]));
+    assert_eq!(failed_check(Some(&own_server()), &failed), Some(Failed::Dmarc));
+    assert_eq!(summary(Some(&own_server()), &failed), Some(Summary { dmarc: Some("fail".into()), ..Summary::default() }));
+    let spf = cut(&bank(vec![h(r, "mx.example.org; dkim=none; spf=fail smtp.mailfrom=bank.example"), h("Received", INTAKE)]));
+    assert_eq!(summary(Some(&own_server()), &spf), Some(Summary { spf: Some("fail".into()), ..Summary::default() }));
+}
+
+/// #3280 review: an SPF failure beside the sender's own signature that passed is how ordinary
+/// forwarded mail looks, and the signature is what makes DMARC pass: it counts the same whether
+/// the server wrote the two in one header or in two.
+#[test]
+fn an_spf_failure_in_another_header_does_not_take_a_signature_away() {
+    let r = "Authentication-Results";
+    let (dkim, spf) = ("dkim=pass header.d=bank.example", "spf=fail smtp.mailfrom=bank.example");
+    let one = bank(vec![h(r, &format!("mx.example.org; {dkim}; {spf}")), h("Received", INTAKE)]);
+    let two = bank(vec![h(r, &format!("mx.example.org; {dkim}")), h(r, &format!("mx.example.org; {spf}")), h("Received", INTAKE)]);
+    for m in [&one, &two] {
+        assert!(vouched(Some(&own_server()), m), "{:?}", m.headers);
+        assert_eq!(failed_check(Some(&own_server()), m), Some(Failed::Spf), "it is told all the same");
+    }
+}
+
+/// The server's two headers with its hop to the mailbox store above them, or between them, are
+/// both read; in mail split by a version that may have lost the server's hop, neither vouches and
+/// only the topmost's failure is read.
+#[test]
+fn two_headers_are_read_past_a_hop_to_the_store_and_only_where_the_hops_were_kept() {
+    let r = "Authentication-Results";
+    let unsigned = "mx.example.org; dkim=none";
+    let vouches = |headers: Vec<(String, String)>| vouched(Some(&own_server()), &bank(headers));
+    assert!(vouches(vec![h("Received", DELIVERY), h(r, unsigned), h(r, SELF_PASS), h("Received", INTAKE)]), "above both");
+    assert!(vouches(vec![h(r, unsigned), h("Received", DELIVERY), h(r, SELF_PASS), h("Received", INTAKE)]), "between them");
+    assert!(!vouches(vec![h("Received", DELIVERY), h(r, unsigned), h("Received", INTAKE), h(r, SELF_PASS)]), "the second below the intake");
+    let before = |second: &str| Message { hops_kept: false, ..bank(vec![h(r, unsigned), h(r, second), h("Received", INTAKE)]) };
+    assert!(vouched(Some(&own_server()), &Message { hops_kept: true, ..before(SELF_PASS) }));
+    assert!(!vouched(Some(&own_server()), &before(SELF_PASS)));
+    assert_eq!(failed_check(Some(&own_server()), &before(SELF_FAIL)), None, "the second may be the sender's");
 }

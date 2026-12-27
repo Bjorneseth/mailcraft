@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Whose `Authentication-Results` header is believed when a remembered sender's pictures are
-//! downloaded: only the topmost one, and only when the account's own server wrote it.
+//! downloaded: only one the account's own server wrote, as its place among the headers says.
 //!
 //! The hosts and addresses are invented.
 
