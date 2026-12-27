@@ -3099,14 +3099,18 @@ impl Mailbox {
                     self.folders.iter().filter(|f| gone.contains(&f.id) && !f.remote.is_empty()).map(|f| f.remote.clone()).collect();
                 // The server deletes what it has of them: each folder it has that doesn't lie there
                 // in another of them (deleting that one takes it along). Where it lies here says
-                // nothing of that while a move waits (#3343).
+                // nothing of that while a move waits (#3343). The folder itself always, and first: a
+                // move on its way may have taken it out of the one it lay in there, and the answer to
+                // that be lost.
                 if self.names_may_hold_slashes(f.account) {
-                    let theirs = || self.folders.iter().filter(|g| gone.contains(&g.id)).filter_map(|g| g.server.as_ref());
-                    let going: HashSet<&str> = theirs().map(|s| s.id.as_str()).collect();
-                    let shown = self.shown_of(f.account, &f.name, &gone);
-                    let deletes: Vec<Queued> = theirs()
-                        .filter(|server| !going.contains(server.parent.as_str()))
-                        .map(|server| Queued::DeleteFolder { account: f.account, id: server.id.clone(), shown: shown.clone() })
+                    let theirs = || self.folders.iter().filter(|g| gone.contains(&g.id)).filter_map(|g| Some((g, g.server.as_ref()?)));
+                    let going: HashSet<&str> = theirs().map(|(_, s)| s.id.as_str()).collect();
+                    let shown = self.shown_of(f.account, &gone);
+                    let itself = theirs().filter(|(g, _)| g.id == id);
+                    let others = theirs().filter(|(g, server)| g.id != id && !going.contains(server.parent.as_str()));
+                    let deletes: Vec<Queued> = itself
+                        .chain(others)
+                        .map(|(g, server)| Queued::DeleteFolder { account: f.account, id: server.id.clone(), shown: shown.clone().named(&g.name) })
                         .collect();
                     self.queued.extend(deletes);
                 }
@@ -3175,9 +3179,8 @@ impl Mailbox {
 
     /// What the owner has of the folders `gone` of `account` as they are deleted for good (AU3-H7):
     /// the server's ids of those folders and of the messages in them, and of the messages of the
-    /// account already waiting to be deleted on the server (the owner deleted those too). `name`
-    /// is the folder's, for the line that says when the server kept it.
-    fn shown_of(&self, account: Id, name: &str, gone: &[Id]) -> crate::sync::Shown {
+    /// account already waiting to be deleted on the server (the owner deleted those too).
+    fn shown_of(&self, account: Id, gone: &[Id]) -> crate::sync::Shown {
         let gone: HashSet<Id> = gone.iter().copied().collect();
         let folders = self.folders.iter().filter(|g| gone.contains(&g.id)).filter_map(|g| g.server.as_ref()).map(|s| s.id.as_str());
         let held = self.messages.values().filter(|m| gone.contains(&m.folder)).filter_map(|m| m.server.as_ref()).map(|s| s.id.as_str());
@@ -3185,7 +3188,7 @@ impl Mailbox {
             Queued::DeleteMessage { account: a, id, .. } if *a == account => Some(id.as_str()),
             _ => None,
         });
-        crate::sync::Shown::of(name, folders, held.chain(deleting))
+        crate::sync::Shown::of("", folders, held.chain(deleting))
     }
 
     // ---- messages ----

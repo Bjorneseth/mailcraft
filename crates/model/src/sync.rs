@@ -1447,10 +1447,13 @@ pub enum FolderChange {
     /// The folder `folder`, which the server calls `id`, is called `name` now.
     Rename { folder: Id, id: String, name: String },
     /// The folder `folder`, which the server calls `id`, lies in `parent` now. (Delete Folder is
-    /// one of these: into Deleted Items, as Outlook does.)
+    /// one of these: into Deleted Items, as Outlook does.) `name`: what it is called here, for
+    /// what is said of it should it be deleted for good here before the server answers.
     Move {
         folder: Id,
         id: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        name: String,
         #[serde(default, skip_serializing_if = "String::is_empty")]
         parent: String,
     },
@@ -1499,11 +1502,14 @@ impl Shown {
             out.dedup();
             out
         }
-        Shown {
-            name: name.chars().filter(|c| !c.is_control()).take(MAX_SHOWN_NAME).collect(),
-            folders: keys(folders.into_iter(), MAX_SHOWN_FOLDERS),
-            messages: keys(messages.into_iter(), MAX_SHOWN_MESSAGES),
-        }
+        let (folders, messages) = (keys(folders.into_iter(), MAX_SHOWN_FOLDERS), keys(messages.into_iter(), MAX_SHOWN_MESSAGES));
+        Shown { name: String::new(), folders, messages }.named(name)
+    }
+
+    /// The same, for the deletion of the folder called `name`: each folder asked for is said by its
+    /// own name, whatever went with it.
+    pub fn named(self, name: &str) -> Self {
+        Shown { name: name.chars().filter(|c| !c.is_control()).take(MAX_SHOWN_NAME).collect(), ..self }
     }
 
     pub fn is_empty(&self) -> bool {

@@ -324,6 +324,29 @@ fn a_folder_kept_on_a_long_folder_list_comes_back_in_the_same_run() {
     }
 }
 
+/// Another program moved a folder out of the one deleted here before the run: it comes back with the
+/// folder in it, which a list that goes on from where it was wouldn't name.
+#[test]
+fn a_folder_moved_out_of_it_comes_back_with_what_lies_in_it() {
+    for gone in [false, true] {
+        let (standin, top, sub, messages) = standin();
+        let under = standin.state().add_folder("Under it");
+        put(&mut standin.state(), &under, &sub);
+        let first = run_of(&standin, &EwsMailRequest { list_folders: true, ..request(Vec::new()) });
+        assert!(!first.hierarchy.is_empty());
+        let inbox = standin.state().folder_id("inbox").unwrap();
+        put(&mut standin.state(), &sub, &inbox);
+        if gone {
+            assert!(standin.state().delete_folder(&top));
+        }
+        let changes = vec![delete(&top, &[&top, &sub, &under], &messages)];
+        let result = run_of(&standin, &EwsMailRequest { list_folders: true, hierarchy: first.hierarchy, ..request(changes) });
+        assert!(!still_there(&standin, &top) && still_there(&standin, &under));
+        let folders = result.folders.unwrap();
+        assert!(folders.afresh && folders.changed.iter().any(|f| f.id == under), "{gone}: {folders:?}");
+    }
+}
+
 /// What happens on the server between the deletion here and the run: to the folder and to the one
 /// under it, by their ids.
 type Since = fn(&mut State, &str, &str);

@@ -103,6 +103,12 @@ impl Desk {
         self.asks().into_iter().filter_map(id).collect()
     }
 
+    /// What each deletion calls its folder, should the server keep it.
+    fn names(&self) -> Vec<(String, String)> {
+        let of = |c: FolderChange| if let FolderChange::Delete { id, shown } = c { Some((id, shown.name)) } else { None };
+        self.asks().into_iter().filter_map(of).collect()
+    }
+
     fn moves(&self) -> Vec<(String, String)> {
         let of = |c: FolderChange| if let FolderChange::Move { id, parent, .. } = c { Some((id, parent)) } else { None };
         self.asks().into_iter().filter_map(of).collect()
@@ -212,6 +218,7 @@ fn a_folder_moved_into_one_deleted_for_good_is_deleted_on_the_server_too() {
         let mut asked = desk.deletions();
         asked.sort();
         assert_eq!((asked, desk.moves()), (vec!["Clients".to_owned(), "Old".to_owned()], vec![]), "{kind:?}");
+        assert!(desk.names().iter().all(|(id, name)| id == name), "{kind:?}: {:?}", desk.names());
     }
 }
 
@@ -322,7 +329,9 @@ fn a_folder_deleted_for_good_while_its_move_is_on_its_way_is_deleted_where_it_we
                 continue;
             }
             desk.there.iter_mut().filter(|(id, _)| id == "Kept").for_each(|(_, parent)| *parent = "Work".into());
-            let done = |c: &FolderChange| FolderChangeDone { change: c.clone(), outcome: ChangeOutcome::Done { folder: listed("Kept", "Work") } };
+            // (An Exchange server's answer to a move has no name.)
+            let moved = || GraphFolder { name: String::new(), ..listed("Kept", "Work") };
+            let done = |c: &FolderChange| FolderChangeDone { change: c.clone(), outcome: ChangeOutcome::Done { folder: moved() } };
             // (An answer taken in twice asks for nothing twice.)
             for _ in 0..2 {
                 desk.run(asks.iter().map(done).collect(), &["Kept"]);
@@ -332,7 +341,33 @@ fn a_folder_deleted_for_good_while_its_move_is_on_its_way_is_deleted_where_it_we
             // What the owner had of it goes with the question, so that mail new there keeps it.
             let shown = |c: FolderChange| if let FolderChange::Delete { shown, .. } = c { Some(shown) } else { None };
             assert!(desk.asks().into_iter().filter_map(shown).all(|s| s.folders.contains(&Shown::key("Kept"))), "{kind:?}");
+            // Kept there for that, it is the one said to be.
+            let kept = |c: &FolderChange| match c {
+                FolderChange::Delete { id, .. } if id == "Kept" => {
+                    Some(FolderChangeDone { change: c.clone(), outcome: ChangeOutcome::NotShown { items: 1 } })
+                }
+                _ => None,
+            };
+            let said = desk.cut(desk.asks().iter().filter_map(kept).collect())["errors"].to_string();
+            assert!(said.contains("Kept") && !said.contains("Clients"), "{kind:?}: {said}");
         }
+    }
+}
+
+/// The folder deleted for good is asked for itself, before the one its server last had it in: a move
+/// on its way may have taken it out of that one, and the answer to it be lost.
+#[test]
+fn a_folder_deleted_for_good_is_deleted_there_though_the_answer_to_its_move_is_lost() {
+    for kind in KINDS {
+        let mut desk = Desk::new(kind, &[("Projects", ""), ("Kept", "Projects")]);
+        desk.move_to("Kept", Some("Deleted Items"));
+        desk.move_to("Projects", Some("Kept"));
+        desk.delete("Kept");
+        let both = [("Kept", "Kept"), ("Projects", "Projects")].map(|(id, name)| (id.to_owned(), name.to_owned()));
+        assert_eq!(desk.names(), both, "{kind:?}");
+        desk.there.iter_mut().filter(|(id, _)| id == "Kept").for_each(|(_, parent)| *parent = "Deleted Items".into());
+        desk.run(Vec::new(), &["Kept"]);
+        assert_eq!((desk.find("Kept"), desk.names()), (None, both.to_vec()), "{kind:?}");
     }
 }
 
