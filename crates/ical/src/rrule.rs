@@ -118,11 +118,13 @@ fn last_day(until: When, start: Option<(DateTime, bool)>, offset_at: Option<&dyn
         When::Utc(at) if all_day => return if at.seconds_of_day() == 0 { at.date } else { last },
         When::Date(_) => false,
         When::Local(at) => begins > at,
-        // (At a time the clocks skip that day, the occurrence is when they have moved on, and is
-        // that day's all the same. At one they show twice, it is the first.)
+        // (Of a time the clocks show twice that day, the first counts. One they skip may be meant by
+        // the clock of before or of after: later than both is too late.)
         When::Utc(at) => {
             let instant = instant_at(begins, offset_at);
-            instant > at.to_timestamp(0) && When::Utc(DateTime::from_timestamp(instant, 0)).local(offset_at) == begins
+            let shown = When::Utc(DateTime::from_timestamp(instant, 0)).local(offset_at);
+            let skipped = shown.to_timestamp(0).saturating_sub(begins.to_timestamp(0)).max(0);
+            instant.saturating_sub(skipped) > at.to_timestamp(0)
         }
     };
     // (The start is an occurrence all the same.)

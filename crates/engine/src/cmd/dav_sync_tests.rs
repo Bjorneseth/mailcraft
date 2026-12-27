@@ -243,6 +243,12 @@ fn a_series_that_repeats_in_a_way_that_cannot_be_kept_is_said_to() {
     again.iter_mut().for_each(|c| c.etag = "\"2\"".into());
     let said = apply(&mut s, id, None, vec![read(again, false, true, "")]);
     assert_eq!((said["updated"].as_u64(), &said["messages"]), (Some(2), &json!([])));
+    // Nor when it is read again though the server has it as it was (its ETag gone from here).
+    s.mailbox.events.values_mut().for_each(|e| std::sync::Arc::make_mut(e).origin.change_key.clear());
+    let mut again = both("Club");
+    again.iter_mut().for_each(|c| c.etag = "\"2\"".into());
+    let said = apply(&mut s, id, None, vec![read(again, false, true, "")]);
+    assert_eq!((said["updated"].as_u64(), &said["messages"]), (Some(2), &json!([])));
     // One that happened once, and begins to repeat on the server.
     // (Without a zone, which a series would keep, it is otherwise the same event.)
     let hourly = of("Call", "FREQ=HOURLY").raw.unwrap().replace("00Z\r\n", "00\r\n");

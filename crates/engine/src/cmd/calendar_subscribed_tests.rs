@@ -533,6 +533,8 @@ fn a_series_that_cannot_be_kept_is_said_once_and_an_earlier_reading_is_made_agai
     let training = id_of(&s, id, "Training");
     let right = s.mailbox.event(training).unwrap().clone();
     s.mailbox.event_mut(training).unwrap().recurrence = Some(mailcraft_model::Recurrence::every(mailcraft_model::Freq::Monthly));
+    let accounts = id_of(&s, id, "Accounts");
+    s.mailbox.event_mut(accounts).unwrap().first_only = false;
     s.mailbox.calendars.iter_mut().find(|c| c.id == id).unwrap().subscription.as_mut().unwrap().reader = 0;
     assert_eq!(asked(&mut s), "");
     let said = came(&mut s, id, &file, "\"v2\"");

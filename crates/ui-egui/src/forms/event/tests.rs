@@ -730,6 +730,13 @@ fn another_end_leaves_a_series_on_the_day_it_starts() {
         assert_eq!(span(&f).0, "2026-10-13", "{rule:?}");
         assert_eq!(f.repeat.rule(tue), Some(Recurrence { count: Some(4), start_counts: false, ..rule }));
     }
+    // Nor does another time of day, or another start, make it another rule.
+    let third = Recurrence { by_day: vec![Weekday::Tue], nth: Some(3), start_counts: true, ..Recurrence::every(Freq::Monthly) };
+    let mut repeat = Repeat::of(Some(&third), tue);
+    for now in [tue, day(2026, 10, 14)] {
+        repeat.follow(Some(tue), now);
+        assert_eq!(repeat.rule(now), Some(Recurrence { start_counts: false, ..third.clone() }));
+    }
     // Other days: from the first of those.
     let mut f = tuesday(&s);
     f.repeat = Repeat::of(Some(&Recurrence { by_day: vec![Weekday::Mon], ..Recurrence::every(Freq::Weekly) }), tue);

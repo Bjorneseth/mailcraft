@@ -1402,7 +1402,10 @@ mod event {
             {
                 self.days = vec![now.weekday()];
             }
-            self.nth = self.nth.map(|n| fit_nth(now, n));
+            // (A weekday of its own isn't counted by the start.)
+            if self.days.is_empty() {
+                self.nth = self.nth.map(|n| fit_nth(now, n));
+            }
         }
     }
 

@@ -236,6 +236,18 @@ fn a_series_ends_at_the_moment_its_rule_gives() {
     assert_eq!(berlin("20271031T010000Z"), three);
     assert_eq!(berlin("20271031T003000Z"), three);
     assert_eq!(berlin("20271031T002959Z"), three[..2]);
+    // In Nuuk the clocks go from 23:00 to midnight on March 27th, so 23:30 is 00:30 or 01:30 in UTC, by
+    // the clock of after or of before. Later than both is too late.
+    let nuuk = |until: &str| {
+        let zone = Zone::named("America/Nuuk").unwrap();
+        let text = format!(
+            "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:20270320T233000\r\nRRULE:FREQ=WEEKLY;UNTIL={until}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+        );
+        parse(&text, &|at| zone.offset_at(at)).events[0].recurrence.as_ref().and_then(|rule| rule.until).map(|day| day.iso())
+    };
+    for (until, last) in [("20270328T000000Z", "2027-03-26"), ("20270328T002959Z", "2027-03-26"), ("20270328T003000Z", "2027-03-27")] {
+        assert_eq!(nuuk(until).as_deref(), Some(last), "{until}");
+    }
     // One that ends before its first time of day is over is on the day it starts.
     assert_eq!(on("20270104T080000", 0), four[..1]);
 }

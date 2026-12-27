@@ -1958,8 +1958,7 @@ fn take_read(
                         all = false;
                         partly = true;
                     } else if let Ok(slot) = s.mailbox.event_mut(id) {
-                        // (One without its ETag is read again: by a newer reader, say.)
-                        if slot.origin.change_key.is_empty() || !super::repeats::known(slot, &event) {
+                        if !super::repeats::known(slot, &event) {
                             took.short.add(&event);
                         }
                         *slot = event;

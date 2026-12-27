@@ -344,8 +344,7 @@ fn replace(s: &mut Session, id: Id, text: &str, etag: &str, last_modified: &str,
         s.mailbox.events.values().filter(|e| e.calendar != id && s.mailbox.calendar(e.calendar).is_some_and(Calendar::is_subscribed)).count();
     let room = MAX_EVENTS.min(MAX_EVENTS_TOTAL.saturating_sub(others));
     capped |= file.events.len() > room;
-    // (Not said again of an event that is as it was, unless this reader hasn't read it before.)
-    let reader = s.mailbox.calendar(id).and_then(|c| c.subscription.as_ref()).map_or(0, |sub| sub.reader);
+    // (Not said again of an event that is as it was.)
     let mut short = super::repeats::Short::default();
     let mut keyed: Vec<(String, Event)> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
@@ -372,7 +371,7 @@ fn replace(s: &mut Session, id: Id, text: &str, etag: &str, last_modified: &str,
     let (mut added, mut updated) = (0usize, 0usize);
     for (key, mut event) in keyed.iter().cloned() {
         let old = have.remove(&key);
-        if reader < mailcraft_ical::READER || !old.and_then(|old| s.mailbox.event(old)).is_some_and(|old| super::repeats::known(old, &event)) {
+        if !old.and_then(|old| s.mailbox.event(old)).is_some_and(|old| super::repeats::known(old, &event)) {
             short.add(&event);
         }
         match old {
