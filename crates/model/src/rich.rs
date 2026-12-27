@@ -705,8 +705,10 @@ impl PastedTable {
         // (At the start of a cell with nothing kept around it, the look of what it replaces.)
         let mut look = before.or(after).or_else(|| old.get(start)).map(|(_, style)| (*style).clone()).unwrap_or_default();
         // (After a superscript or a subscript, or before one at the start, it is on the line: as
-        // [`RichText::typing_style_at`] has it.)
-        if look.raised.is_some() && !(before.is_some() && after.is_some_and(|(_, style)| style.raised.is_some())) {
+        // [`RichText::typing_style_at`] has it. Not in place of the end of one.)
+        let raised = |c: Option<&(char, &Style)>| c.is_some_and(|(_, style)| style.raised.is_some());
+        let replaced = old.get(start..kept_from).and_then(<[_]>::first);
+        if look.raised.is_some() && !(before.is_some() && (raised(after) || raised(replaced))) {
             let line = old.get(..start).unwrap_or_default().iter().rev().take_while(|(c, _)| *c != '\n');
             look = match line.map(|(_, style)| *style).find(|style| style.raised.is_none()) {
                 Some(style) => style.clone(),

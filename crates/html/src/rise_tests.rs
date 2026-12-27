@@ -45,6 +45,16 @@ fn a_style_raises_and_lowers_text() {
     assert_eq!(rise("x<span style='vertical-align:super;vertical-align:baseline'>y</span>"), 0);
     // A style sheet that puts a `<sup>` on the baseline to move it by `top` (as many do) leaves it raised.
     assert_eq!(rise("<style>sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline;top:-.5em}</style>x<sup>y</sup>"), 33);
+    // Its own `style` puts it on the line, unless that moves it too (a sheet made into styles).
+    for (name, raised) in [("sup", 33), ("sub", -20)] {
+        assert_eq!(rise(&format!("x<{name} style='vertical-align:baseline'>y</{name}>")), 0, "{name}");
+        assert_eq!(rise(&format!("x<{name} style='position:relative;vertical-align:baseline;top:-.5em'>y</{name}>")), raised, "{name}");
+        assert_eq!(
+            rise(&format!("x<{name} style='vertical-align:baseline;vertical-align:{name}{}'>y</{name}>", if name == "sup" { "er" } else { "" })),
+            raised,
+            "{name}"
+        );
+    }
 }
 
 #[test]

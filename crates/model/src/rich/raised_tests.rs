@@ -65,6 +65,8 @@ fn typing_after_a_subscript_in_a_cell_goes_on_in_the_line() {
     assert_eq!(typed(&[("H", &line), ("2", &low)], "H2O"), [of("H", &line), of("2", &low), of("O", &line)]);
     // Inside it, it is still the subscript that is written.
     assert_eq!(typed(&[("C", &line), ("12", &low)], "C102"), [of("C", &line), of("102", &low)]);
+    // In place of its end too.
+    assert_eq!(typed(&[("C", &line), ("12", &low)], "C13"), [of("C", &line), of("13", &low)]);
     // Before it at the start of the cell, and with nothing on the line.
     let plain = Style::default();
     assert_eq!(typed(&[("2", &low)], "x2"), [of("x", &plain), of("2", &low)]);

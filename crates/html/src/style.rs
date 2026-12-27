@@ -247,6 +247,10 @@ pub(crate) struct Css {
     pub valign: Option<VAlign>,
     /// What the same property says of text in a line: how far it is raised or lowered.
     pub rise: Option<Rise>,
+    /// It says that text stays on the line (`vertical-align: baseline`).
+    pub on_line: bool,
+    /// It moves the element up or down from there (`top`, `bottom`), which isn't followed.
+    pub moved: bool,
     /// `display: inline-block`.
     pub inline_block: bool,
     /// `display: table`: a box as wide as what is in it on anything but a `<table>`, whose display
@@ -515,8 +519,11 @@ impl Css {
                 "line-height" => css.line_height = line_height(value).or(css.line_height),
                 "vertical-align" => {
                     css.valign = valign(value).or(css.valign);
-                    css.rise = Rise::of(value).unwrap_or(css.rise);
+                    if let Some(rise) = Rise::of(value) {
+                        (css.rise, css.on_line) = (rise, rise.is_none());
+                    }
                 }
+                "top" | "bottom" => css.moved = !matches!(value.trim(), "auto" | "0" | "0px"),
                 "border-spacing" => css.spacing = tokens(value).next().and_then(spacing).or(css.spacing),
                 "mso-list" => {
                     css.mso_list = if value.starts_with("ignore") {

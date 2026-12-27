@@ -3619,8 +3619,11 @@ impl Builder {
             "small" => self.open_inline("small", true, tag, Delta { size: Some(Size::Scale(0.85)), ..Delta::default() }),
             "big" => self.open_inline("big", true, tag, Delta { size: Some(Size::Scale(1.2)), ..Delta::default() }),
             "sub" => {
-                let rise = if tag.name == "sup" { Rise::SUPER } else { Rise::SUB };
-                self.open_inline("sub", true, tag, Delta { size: Some(Size::Scale(RAISED_SCALE)), rise: Some(rise), ..Delta::default() });
+                // (Its own `style` can put it on the line. A style sheet that does nearly always moves it by
+                // `top` instead, and so does a `style` made from such a sheet: those leave it raised.)
+                let on_line = tag.attr("style").map(|s| Css::parse(&s)).is_some_and(|own| own.on_line && !own.moved);
+                let rise = (!on_line).then_some(if tag.name == "sup" { Rise::SUPER } else { Rise::SUB });
+                self.open_inline("sub", true, tag, Delta { size: Some(Size::Scale(RAISED_SCALE)), rise, ..Delta::default() });
             }
             "mark" => self.open_inline("mark", true, tag, Delta { background: Some(Rgb(0xff, 0xff, 0x00)), ..Delta::default() }),
             "font" => {
