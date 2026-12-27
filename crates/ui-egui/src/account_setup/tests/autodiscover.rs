@@ -367,6 +367,50 @@ fn a_domain_that_names_imap_and_an_exchange_server_is_offered_exchange_on_the_im
     assert!(checked.lock().unwrap().is_empty());
 }
 
+/// #3232 review: the user name the IMAP server goes by is not Exchange's, and what the owner
+/// changed on the IMAP page is still there on the way back, unless the address is another.
+#[test]
+fn the_imap_page_keeps_its_own_user_name_and_what_was_changed_on_it() {
+    let mut a = app(false);
+    checks(&mut a, None);
+    let jobs = ews_jobs(&mut a);
+    // (A user name is taken from the document the domain publishes, not from its records.)
+    let mut named = Discovered { username: "%EMAILLOCALPART%".into(), ..own_imap_servers() };
+    for found in [&mut named.incoming, &mut named.outgoing].into_iter().flatten() {
+        found.via = mailcraft_model::provider::Via::Autoconfig;
+    }
+    discoveries(&mut a, Some(Ok(named)));
+    autodiscovers(&mut a, Some(Ok(vec![HOSTED_AUTODISCOVER])));
+    let mut h = open(a, json!({}));
+    connect(&mut h, "noor@lumen.example");
+    assert_eq!((page(&h), wizard(&h).unwrap().username.as_str()), (Some(Page::Password), "noor"));
+    let change = |h: &mut Harness<'static, MailApp>, f: &dyn Fn(&mut AccountSetup)| {
+        let Some(Dialog::Form(Form::Account(w))) = h.state_mut().dialog.as_mut() else { panic!("no wizard") };
+        f(w);
+        h.run_steps(2);
+    };
+    change(&mut h, &|w| {
+        w.username = "n.haddad".into();
+        (w.incoming.host, w.incoming.port) = ("mail.lumen.example".into(), "1993".into());
+    });
+    for way in ["Back", "Not an Exchange server? Set it up with IMAP"] {
+        click(&mut h, EXCHANGE_INSTEAD);
+        assert_eq!((page(&h), wizard(&h).unwrap().username.as_str()), (Some(Page::Exchange), ""), "{way}: the address is the name");
+        click(&mut h, way);
+        let w = wizard(&h).unwrap();
+        let kept = (w.username.as_str(), w.incoming.host.as_str(), w.incoming.port.as_str(), w.outgoing.host.as_str());
+        assert_eq!(kept, ("n.haddad", "mail.lumen.example", "1993", "smtp.lumen.example"), "{way}");
+    }
+    click(&mut h, EXCHANGE_INSTEAD);
+    change(&mut h, &|w| w.email = "ada@lumen.example".into());
+    click(&mut h, "Back");
+    assert_eq!((page(&h), wizard(&h).unwrap().incoming.host.as_str()), (Some(Page::Password), "imap.lumen.example"));
+    click(&mut h, EXCHANGE_INSTEAD);
+    type_password(&mut h);
+    click(&mut h, "Connect");
+    assert_eq!(jobs.lock().unwrap().iter().map(|job| job.0.clone()).collect::<Vec<_>>(), ["ada@lumen.example"]);
+}
+
 #[test]
 fn the_other_ways_to_sign_in_stand_side_by_side() {
     let mut a = app(false);
