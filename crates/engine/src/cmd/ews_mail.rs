@@ -600,7 +600,9 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
             (FolderChange::Delete { .. }, ChangeOutcome::Refused { .. } | ChangeOutcome::OwnFolder { .. } | ChangeOutcome::NotShown { .. })
         )
     };
-    if result.changes.iter().any(refused_delete)
+    // (Or the run says so itself: a folder moved out of a deleted one is to be listed with what lies
+    // in it.)
+    if (result.reread_folders || result.changes.iter().any(refused_delete))
         && let Some(server) = s.mailbox.account_mut(account).ok().and_then(|a| a.ews.as_mut())
     {
         server.hierarchy.clear();

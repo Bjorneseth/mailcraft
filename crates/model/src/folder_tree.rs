@@ -72,7 +72,8 @@ impl Mailbox {
 
     /// For a file: a deletion waits only for a folder that isn't here. One of a folder that came
     /// back, or of one that held a folder that did (#3362), is called off: the server would delete
-    /// what the owner sees. Its folder list is read afresh, for the server may have the folder
+    /// what the owner sees. (One moved out of it that a listing brought back since goes with it no
+    /// longer: it isn't among those of the deletion any more.) Its folder list is read afresh, for the server may have the folder
     /// still. How many were called off.
     pub(super) fn repair_folder_deletions(&mut self) -> usize {
         let here: HashSet<(Id, u64)> = self.folders.iter().filter_map(|f| f.server.as_ref().map(|s| (f.account, Shown::key(&s.id)))).collect();

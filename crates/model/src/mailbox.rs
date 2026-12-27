@@ -3099,17 +3099,21 @@ impl Mailbox {
                     self.folders.iter().filter(|f| gone.contains(&f.id) && !f.remote.is_empty()).map(|f| f.remote.clone()).collect();
                 // The server deletes what it has of them: each folder it has that doesn't lie there
                 // in another of them (deleting that one takes it along). Where it lies here says
-                // nothing of that while a move waits (#3343). The folder itself always, and first: a
-                // move on its way may have taken it out of the one it lay in there, and the answer to
-                // that be lost.
+                // nothing of that while a move waits (#3343). One whose move waits always, and before
+                // the one it lay in there: that move may be on its way, and the answer to it be lost.
                 if self.names_may_hold_slashes(f.account) {
                     let theirs = || self.folders.iter().filter(|g| gone.contains(&g.id)).filter_map(|g| Some((g, g.server.as_ref()?)));
                     let going: HashSet<&str> = theirs().map(|(_, s)| s.id.as_str()).collect();
                     let shown = self.shown_of(f.account, &gone);
-                    let itself = theirs().filter(|(g, _)| g.id == id);
-                    let others = theirs().filter(|(g, server)| g.id != id && !going.contains(server.parent.as_str()));
-                    let deletes: Vec<Queued> = itself
-                        .chain(others)
+                    let lies_in = |g: &Folder| g.parent.and_then(|p| self.folder(p)).and_then(|p| p.server.as_ref()).map(|s| s.id.as_str());
+                    let mut roots: Vec<_> = theirs()
+                        .filter(|(g, server)| !going.contains(server.parent.as_str()) || lies_in(g) != Some(server.parent.as_str()))
+                        .collect();
+                    let above: HashMap<&str, &str> = theirs().map(|(_, s)| (s.id.as_str(), s.parent.as_str())).collect();
+                    let depth = |id: &str| std::iter::successors(above.get(id), |p| above.get(**p)).take(MAX_DEPTH + 1).count();
+                    roots.sort_by_cached_key(|(_, server)| std::cmp::Reverse(depth(&server.id)));
+                    let deletes: Vec<Queued> = roots
+                        .into_iter()
                         .map(|(g, server)| Queued::DeleteFolder { account: f.account, id: server.id.clone(), shown: shown.clone().named(&g.name) })
                         .collect();
                     self.queued.extend(deletes);

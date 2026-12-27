@@ -378,6 +378,7 @@ fn a_folder_whose_move_ended_in_one_being_deleted_is_not_asked_for_on_its_own() 
         let mut desk = Desk::new(kind, &[("Old", "Deleted Items"), ("Clients", "Old"), ("Work", "Old"), ("Kept", "Clients")]);
         desk.move_to("Kept", Some("Work"));
         let asks = desk.asks();
+        desk.move_to("Kept", Some("Clients"));
         desk.delete("Old");
         let done = |c: &FolderChange| FolderChangeDone { change: c.clone(), outcome: ChangeOutcome::Done { folder: listed("Kept", "Work") } };
         desk.cut(asks.iter().map(done).collect());
@@ -477,4 +478,61 @@ fn a_folder_list_read_past_folders_it_couldnt_read_is_read_afresh_again_later() 
         desk.s.clock.now = Some(start + 3 * mailcraft_time::DAY);
         assert_eq!(from(&desk), "H2", "read whole: done");
     }
+}
+
+/// The same for one that went with the folder: its move out was asked, and it lies here since in a
+/// folder the server doesn't have, in the one deleted. What lies deepest there is asked for first.
+#[test]
+fn a_folder_whose_move_waits_is_asked_for_itself_when_the_one_it_is_in_is_deleted() {
+    for kind in KINDS {
+        let mut desk = Desk::new(kind, &[("Projects", "Deleted Items"), ("Kept", "Projects"), ("Work", "")]);
+        desk.move_to("Kept", Some("Work"));
+        let projects = desk.id("Projects");
+        let new = desk.s.mailbox.add_folder(desk.account, Some(projects), "New").unwrap();
+        let kept = desk.id("Kept");
+        desk.s.run("folder.move", &json!({"id": kept, "parent": new})).unwrap();
+        desk.delete("Projects");
+        assert_eq!(desk.deletions(), ["Kept", "Projects"], "{kind:?}");
+    }
+}
+
+/// Another program moved Kept out of Clients while the deletion of Clients waits: Kept comes back.
+/// Clients is still to go, after the mailbox is opened again too, and no longer with Kept, should
+/// that be moved back into it: the owner sees it now.
+#[test]
+fn a_folder_moved_out_of_one_being_deleted_comes_back_and_the_deletion_waits_on() {
+    for kind in KINDS {
+        let mut desk = Desk::new(kind, &[("Clients", "Deleted Items"), ("Kept", "Clients"), ("Work", "")]);
+        desk.delete("Clients");
+        desk.there.iter_mut().filter(|(id, _)| id == "Kept").for_each(|(_, parent)| *parent = "Work".into());
+        desk.run(Vec::new(), &["Kept"]);
+        let from = |desk: &Desk| (kind != Kind::Microsoft).then(|| ews_mail_request(&desk.s, desk.account, false).unwrap().hierarchy);
+        // (What lies in Kept there may not be named by a list that goes on: it is read afresh, once.)
+        assert!(from(&desk).is_none_or(|h| h.is_empty()), "{kind:?}");
+        // (An online archive's folders aren't kept in the file.)
+        if kind != Kind::Archive {
+            desk.s.mailbox = serde_json::from_value(serde_json::to_value(&desk.s.mailbox).unwrap()).unwrap();
+            desk.s.mailbox.repair();
+        }
+        assert_eq!((desk.path("Kept"), desk.find("Clients")), ("Work/Kept".into(), None), "{kind:?}");
+        let [FolderChange::Delete { id, shown }] = &desk.asks()[..] else { panic!("{kind:?}: {:?}", desk.asks()) };
+        assert_eq!((id.as_str(), &shown.folders), ("Clients", &vec![Shown::key("Clients")]), "{kind:?}");
+        desk.run(Vec::new(), &["Kept"]);
+        assert!(from(&desk).is_none_or(|h| h == "H"), "{kind:?}");
+    }
+}
+
+/// A run that stopped before it read the folder list afresh, as what it asked of the folders needs.
+#[test]
+fn a_folder_list_to_be_read_afresh_is_when_the_run_stopped_first() {
+    let mut desk = Desk::new(Kind::Exchange, &[("Clients", "")]);
+    let (account, email) = (desk.account, ME.to_owned());
+    let result = EwsMailResult { account, email, url: URL.into(), reread_folders: true, stopped: true, ..Default::default() };
+    apply_ews_mail(&mut desk.s, result).unwrap();
+    // (An Inbox pass between them lists no folders, and forgets nothing.)
+    assert!(!ews_mail_request(&desk.s, account, true).unwrap().list_folders);
+    desk.cut(Vec::new());
+    assert_eq!(ews_mail_request(&desk.s, account, false).unwrap().hierarchy, "");
+    desk.run(Vec::new(), &[]);
+    assert_eq!(ews_mail_request(&desk.s, account, false).unwrap().hierarchy, "H", "once");
 }

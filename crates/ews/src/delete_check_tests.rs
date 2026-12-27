@@ -117,6 +117,7 @@ fn a_folder_as_it_was_shown_is_deleted() {
     let (standin, top, sub, messages) = standin();
     let result = run_with(&standin, vec![delete(&top, &[&top, &sub], &messages)]);
     assert!(matches!(result.changes[0].outcome, ChangeOutcome::Done { .. }), "{:?}", result.changes);
+    assert!(!result.reread_folders, "nothing is left of it to list");
     assert_eq!(standin.state().deletes, ["SoftDelete"]);
     assert!(!still_there(&standin, &top));
 }
@@ -328,7 +329,7 @@ fn a_folder_kept_on_a_long_folder_list_comes_back_in_the_same_run() {
 /// folder in it, which a list that goes on from where it was wouldn't name.
 #[test]
 fn a_folder_moved_out_of_it_comes_back_with_what_lies_in_it() {
-    for gone in [false, true] {
+    for (gone, push_only) in [(false, false), (false, true), (true, false), (true, true)] {
         let (standin, top, sub, messages) = standin();
         let under = standin.state().add_folder("Under it");
         put(&mut standin.state(), &under, &sub);
@@ -340,6 +341,11 @@ fn a_folder_moved_out_of_it_comes_back_with_what_lies_in_it() {
             assert!(standin.state().delete_folder(&top));
         }
         let changes = vec![delete(&top, &[&top, &sub, &under], &messages)];
+        if push_only {
+            // (It reads nothing: the answer says that the next is to.)
+            assert!(run_of(&standin, &EwsMailRequest { push_only, ..request(changes) }).reread_folders, "{gone}");
+            continue;
+        }
         let result = run_of(&standin, &EwsMailRequest { list_folders: true, hierarchy: first.hierarchy, ..request(changes) });
         assert!(!still_there(&standin, &top) && still_there(&standin, &under));
         let folders = result.folders.unwrap();

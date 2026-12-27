@@ -734,6 +734,11 @@ pub struct EwsMailResult {
     /// with `folders`, and empty when this piece read none.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub hierarchy: String,
+    /// What was asked of the folders needs the folder list read from its start: a list that goes on
+    /// from where it was wouldn't name all of what the server has. The run reads it so itself; when
+    /// it stops before that, the next one that lists the folders does.
+    #[serde(skip_serializing_if = "is_false")]
+    pub reread_folders: bool,
     /// The pages of messages read, in the order they came: each is taken in by itself.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub pages: Vec<EwsMessagePage>,
@@ -979,6 +984,7 @@ impl EwsMailResult {
         if !piece.hierarchy.is_empty() {
             self.hierarchy = piece.hierarchy;
         }
+        self.reread_folders |= piece.reread_folders;
         self.pages.extend(piece.pages);
         self.blocked.extend(piece.blocked);
         self.threads.extend(piece.threads);

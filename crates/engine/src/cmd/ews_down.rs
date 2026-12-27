@@ -350,6 +350,8 @@ pub(crate) fn take_folders(mb: &mut Mailbox, account: Id, deltas: &EwsFolderDelt
     let listing = FolderListing { folders, complete: true };
     let removed = super::jmap_down::keep_what_is_only_here(mb, account, &listing);
     super::graph_mail::take_listing(mb, account, &listing, taken);
+    // (A list that goes on may not name what lies in a folder that came back: read afresh, once.)
+    let lost = lost || (taken.came_back && !deltas.afresh);
     let joined = join_archive(mb, account, deltas);
     taken.updated += usize::from(joined.is_some());
     FoldersTaken { removed, lost, kept, joined }

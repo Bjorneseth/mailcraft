@@ -428,6 +428,8 @@ pub(super) struct Taken {
     /// The server ids of folders whose deletion the server refused as its own (#1069): marked so
     /// once the listing has brought them back.
     pub(super) own: Vec<String>,
+    /// A folder came back that was to go with one whose deletion waits ([`keep_what_came_back`]).
+    pub(super) came_back: bool,
 }
 
 /// Mark the folders of `account` whose server ids are in `own` as the server's own (#1069).
@@ -1052,6 +1054,30 @@ pub(super) fn take_listing(mb: &mut Mailbox, account: Id, listing: &FolderListin
         mb.remove_folders(&gone);
         taken.removed += super::graph_switch::sweep_unlisted(mb, account);
     }
+    taken.came_back |= keep_what_came_back(mb, account);
+}
+
+/// A folder that is here again, moved out of one whose deletion waits by another program, no longer
+/// goes with that one: the owner sees it, so should it be moved back in, the server keeps both. The
+/// deletion waits on, after the mailbox is opened again too ([`Mailbox::repair`] calls off one that
+/// was to take a folder that is here). Whether there was one.
+fn keep_what_came_back(mb: &mut Mailbox, account: Id) -> bool {
+    if !mb.queued.iter().any(|q| matches!(q, Queued::DeleteFolder { account: a, .. } if *a == account)) {
+        return false;
+    }
+    let here: HashSet<u64> =
+        mb.folders.iter().filter(|f| f.account == account).filter_map(|f| f.server.as_ref()).map(|s| Shown::key(&s.id)).collect();
+    let mut back = false;
+    for queued in &mut mb.queued {
+        if let Queued::DeleteFolder { account: a, shown, .. } = queued
+            && *a == account
+        {
+            let all = shown.folders.len();
+            shown.folders.retain(|key| !here.contains(key));
+            back |= shown.folders.len() != all;
+        }
+    }
+    back
 }
 
 /// The Outbox here is the queue mail is sent from; it follows no folder of the server (AU2-V2).
