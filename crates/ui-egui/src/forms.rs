@@ -1321,15 +1321,19 @@ mod event {
         /// The fields for an event's rule; the series starts on `start`.
         pub fn of(rule: Option<&Recurrence>, start: Date) -> Repeat {
             let Some(r) = rule else { return Repeat::default() };
+            // (A series from a calendar document may start on a day that isn't its rule's.)
+            let own = r.nth.is_some() && !r.by_day.is_empty() && !r.names(start);
             Repeat {
                 freq: Some(r.freq),
                 interval: r.interval.clamp(1, 999),
                 days: match r.freq {
                     Freq::Weekly if r.by_day.is_empty() => vec![start.weekday()],
                     Freq::Daily | Freq::Weekly => r.by_day.clone(),
+                    Freq::Monthly | Freq::Yearly if own => r.by_day.clone(),
                     Freq::Monthly | Freq::Yearly => Vec::new(),
                 },
                 nth: match r.freq {
+                    Freq::Monthly | Freq::Yearly if own => r.nth,
                     Freq::Monthly | Freq::Yearly => r.nth.filter(|n| *n != 0).map(|n| fit_nth(start, n)),
                     Freq::Daily | Freq::Weekly => None,
                 },
@@ -1353,7 +1357,8 @@ mod event {
                 Freq::Daily => self.days.clone(),
                 Freq::Weekly if self.days.is_empty() => vec![start.weekday()],
                 Freq::Weekly => self.days.clone(),
-                Freq::Monthly | Freq::Yearly if self.nth.is_some() => vec![start.weekday()],
+                Freq::Monthly | Freq::Yearly if self.nth.is_some() && self.days.is_empty() => vec![start.weekday()],
+                Freq::Monthly | Freq::Yearly if self.nth.is_some() => self.days.clone(),
                 Freq::Monthly | Freq::Yearly => Vec::new(),
             };
             by_day.sort();
@@ -1363,6 +1368,8 @@ mod event {
                 interval: self.interval.clamp(1, 999),
                 by_day,
                 nth: match freq {
+                    // (A weekday of its own isn't counted by the start.)
+                    Freq::Monthly | Freq::Yearly if !self.days.is_empty() => self.nth,
                     Freq::Monthly | Freq::Yearly => self.nth.map(|n| fit_nth(start, n)),
                     Freq::Daily | Freq::Weekly => None,
                 },
@@ -1765,11 +1772,30 @@ mod event {
             }
         }
 
+        /// Whether the series is on the days it was on when the dialog opened: only when it ends,
+        /// or its time of day, is another.
+        fn same_days(&self) -> bool {
+            let days = |d: &RecurrenceDialog| {
+                let r = &d.repeat;
+                (d.start.clone(), r.freq, r.interval, r.days.clone(), r.nth, d.day, d.weekday, d.month)
+            };
+            self.had_rule && self.opened.as_deref().is_some_and(|opened| days(opened) == days(self))
+        }
+
+        /// The day the series starts on: [`first_day`](Self::first_day) from the range's start, or
+        /// that start itself while its days are as they were (a series from a calendar document may
+        /// start on a day that isn't its rule's).
+        fn begins(&self) -> Option<Date> {
+            let from = Date::parse_iso(&self.start)?;
+            if self.same_days() { Some(from) } else { self.first_day(from) }
+        }
+
         /// The rule as the form keeps it.
         fn as_repeat(&self) -> Repeat {
             let freq = self.freq();
             let mut days = match freq {
                 Freq::Daily | Freq::Weekly => self.repeat.days.clone(),
+                Freq::Monthly | Freq::Yearly if self.same_days() => self.repeat.days.clone(),
                 Freq::Monthly | Freq::Yearly => Vec::new(),
             };
             days.sort();
@@ -1810,7 +1836,7 @@ mod event {
                 Some(tl_later!("The range needs a day to start on"))
             } else if self.repeat.ends == Ends::Until && !date_ok(&self.repeat.until, true) {
                 Some(tl_later!("The range needs a day to end by"))
-            } else if from.and_then(|from| self.first_day(from)).is_none() {
+            } else if self.begins().is_none() {
                 Some(tl_later!("No day fits this pattern"))
             } else {
                 None
@@ -1917,7 +1943,7 @@ mod event {
                     // The rule in words, and the day the series starts on when that is not
                     // the day the range does.
                     let from = Date::parse_iso(&self.start);
-                    if let Some((from, first)) = from.and_then(|from| Some((from, self.first_day(from)?)))
+                    if let Some((from, first)) = from.and_then(|from| Some((from, self.begins()?)))
                         && let Some(rule) = self.as_repeat().rule(first)
                     {
                         let words = rule.describe(first);
@@ -2883,7 +2909,7 @@ mod event {
             if !dialog.touched() && dialog.had_rule {
                 return;
             }
-            let Some(first) = Date::parse_iso(&dialog.start).and_then(|from| dialog.first_day(from)) else { return };
+            let Some(first) = dialog.begins() else { return };
             if !self.all_day {
                 if let Some((h, m)) = parse_clock(&dialog.start_time) {
                     self.start_time = time_short(h, m, twelve);
@@ -2893,7 +2919,9 @@ mod event {
             self.start_date = first.iso();
             self.start_moved(twelve);
             self.repeat = dialog.as_repeat();
-            self.repeat.nth = self.repeat.nth.map(|n| fit_nth(first, n));
+            if self.repeat.days.is_empty() {
+                self.repeat.nth = self.repeat.nth.map(|n| fit_nth(first, n));
+            }
         }
 
         /// The rule in a line: how it repeats, from when, and at what time of day.

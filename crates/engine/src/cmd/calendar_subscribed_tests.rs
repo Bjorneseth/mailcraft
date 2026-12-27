@@ -520,6 +520,14 @@ fn a_series_that_cannot_be_kept_is_said_once_and_an_earlier_reading_is_made_agai
     assert_eq!(came(&mut s, id, &file.replace("SUMMARY:Final", "SUMMARY:Cup final"), "\"v2\"")["messages"], json!([]));
     let asked = |s: &mut Session| s.run("sync.subscriptionRequest", &json!({"all": true})).unwrap()["requests"][0]["etag"].clone();
     assert_eq!(asked(&mut s), "\"v2\"");
+    // One that happened once begins to repeat, and one is no longer kept whole.
+    // (Without a zone, which a series would keep, it is otherwise the same event.)
+    let file = file.replace("20261120T180000Z", "20261120T180000");
+    let hourly = file.replace("UID:c\r\n", "UID:c\r\nRRULE:FREQ=HOURLY\r\n");
+    let said = json!(["Final: shown on the first day only. How it repeats can't be kept."]);
+    assert_eq!(came(&mut s, id, &file, "\"v2\"")["messages"], json!([]));
+    assert_eq!(came(&mut s, id, &hourly, "\"v2\"")["messages"], said);
+    assert_eq!(came(&mut s, id, &hourly, "\"v2\"")["messages"], json!([]));
 
     // As it was read before.
     let training = id_of(&s, id, "Training");

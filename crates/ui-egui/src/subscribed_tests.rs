@@ -246,6 +246,9 @@ fn an_event_that_is_not_on_all_its_days_is_told_of_once() {
     app.run("file.import", json!({"path": path.to_string_lossy()})).unwrap();
     let _ = std::fs::remove_file(&path);
     assert_eq!(said(&app), format!("Imported 1 event. {line}"));
+    // Each line is a sentence of its own.
+    let v = json!({"events": 2, "messages": ["One.", "Two."]});
+    assert_eq!(crate::feedback("file.import", &v).as_deref(), Some("Imported 2 events. One. Two."));
 }
 
 #[test]

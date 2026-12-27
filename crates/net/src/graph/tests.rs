@@ -1967,7 +1967,11 @@ fn how_a_series_repeats_is_read_and_written() {
     }
     // Nor months without the 31st that are passed over: Graph has the series on their last day.
     assert!(recurrence_body(&rule(Freq::Monthly), day(10, 31), "", 0).is_some());
-    assert_eq!(recurrence_body(&Recurrence { skip_short_months: true, ..rule(Freq::Monthly) }, day(10, 31), "", 0), None);
+    let skips = Recurrence { skip_short_months: true, ..rule(Freq::Monthly) };
+    assert_eq!(recurrence_body(&skips, day(10, 31), "", 0), None);
+    // Also when that is the 1st, or the 28th, as Graph is told it.
+    assert_eq!(recurrence_body(&skips, day(10, 31), "", 1), None);
+    assert_eq!(recurrence_body(&skips, day(10, 29), "", -1), None);
     // And what the mailbox has no way of saying is not read as something near it.
     let read = |pattern: Value, range: Value| rule_of(&json!({"pattern": pattern, "range": range}));
     let no_end = || json!({"type": "noEnd", "startDate": "2026-10-12"});

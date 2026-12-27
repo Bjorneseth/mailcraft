@@ -243,6 +243,56 @@ fn a_series_that_repeats_in_a_way_that_cannot_be_kept_is_said_to() {
     again.iter_mut().for_each(|c| c.etag = "\"2\"".into());
     let said = apply(&mut s, id, None, vec![read(again, false, true, "")]);
     assert_eq!((said["updated"].as_u64(), &said["messages"]), (Some(2), &json!([])));
+    // One that happened once, and begins to repeat on the server.
+    // (Without a zone, which a series would keep, it is otherwise the same event.)
+    let hourly = of("Call", "FREQ=HOURLY").raw.unwrap().replace("00Z\r\n", "00\r\n");
+    let once = hourly.replace("RRULE:FREQ=HOURLY\r\n", "");
+    let said = apply(&mut s, id, None, vec![read(vec![change("Call.ics", "\"1\"", &once)], false, true, "")]);
+    assert_eq!(said["messages"], json!([]));
+    let said = apply(&mut s, id, None, vec![read(vec![change("Call.ics", "\"2\"", &hourly)], false, true, "")]);
+    assert_eq!(said["messages"], json!(["Call: shown on the first day only. How it repeats can't be kept."]));
+}
+
+/// A changed title that waits for a series an earlier version read as being on other days goes up all
+/// the same: the server changed nothing. When the server has another title by then, it is as on any
+/// other event: the change is given up, and said.
+#[test]
+fn a_change_that_waits_outlasts_another_reading_of_the_same_rule() {
+    use mailcraft_model::Event;
+    use mailcraft_model::remote::{EventChange, EventChangeKind};
+    for theirs in ["Miete", "Miete (neu)"] {
+        let (mut s, id, e, dir) = theirs_kept("waits-reader");
+        let rent = |title: &str| event("a", 22, title).replace("20261122", "20261031").replace("END:VEVENT", "RRULE:FREQ=MONTHLY\r\nEND:VEVENT");
+        apply(&mut s, id, None, vec![read(vec![change("a.ics", "\"8\"", &rent("Miete"))], false, true, "t2")]);
+        let read_now = s.mailbox.event(e).unwrap().clone();
+        assert!(read_now.recurrence.as_ref().unwrap().skip_short_months);
+        // As an earlier version had it, and the change made with it.
+        let mut before = read_now.clone();
+        before.recurrence = Some(mailcraft_model::Recurrence::every(mailcraft_model::Freq::Monthly));
+        *s.mailbox.event_mut(e).unwrap() = Event { title: "Meins".into(), ..before.clone() };
+        s.mailbox.event_changes.push(EventChange {
+            account: id,
+            kind: EventChangeKind::Update,
+            event: e,
+            remote: before.origin.id.clone(),
+            base: Some(Box::new(before)),
+            ..Default::default()
+        });
+        s.mailbox.account_mut(id).unwrap().dav.as_mut().unwrap().reader = 0;
+        apply(&mut s, id, None, vec![read(vec![], false, true, "t3")]);
+        let etag = if theirs == "Miete" { "\"8\"" } else { "\"9\"" };
+        let said = apply(&mut s, id, None, vec![read(vec![change("a.ics", etag, &rent(theirs))], true, true, "t4")]);
+        let (up, here) = (updates(&mut s, id), s.mailbox.event(e).unwrap().clone());
+        assert_eq!(here.recurrence, read_now.recurrence);
+        if theirs == "Miete" {
+            assert_eq!((said["kept"].clone(), here.title.as_str()), (json!([]), "Meins"));
+            assert!(up.len() == 1 && up[0].etag == etag && up[0].body.contains("SUMMARY:Meins"), "{up:?}");
+            assert!(up[0].body.contains("RRULE:FREQ=MONTHLY\r\n"), "{up:?}");
+        } else {
+            assert_eq!((said["kept"].clone(), here.title.as_str(), up.len()), (json!(["Miete"]), theirs, 0));
+        }
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }
 
 /// A series that an earlier version read as being on other days is put right though nothing changed

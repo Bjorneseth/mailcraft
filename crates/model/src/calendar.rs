@@ -843,6 +843,10 @@ pub struct Event {
     /// Days of a recurring series that don't happen.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub exceptions: Vec<Date>,
+    /// It came from a calendar document as a series whose rule can't be kept: this is its first day
+    /// alone. (One that is here on some of its days has a rule that says so: [`Recurrence::partly`].)
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub first_only: bool,
     /// Remind this many minutes before the start.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reminder_minutes: Option<u32>,

@@ -40,10 +40,9 @@ impl Titles {
 }
 
 impl Short {
-    /// Counts `event` in when it isn't here on all its days. `unrepeated`: it came without the rule
-    /// it has ([`mailcraft_ical::IcsFile::unrepeated`]).
-    pub(crate) fn add(&mut self, event: &Event, unrepeated: bool) {
-        if unrepeated {
+    /// Counts `event` in when it isn't here on all its days.
+    pub(crate) fn add(&mut self, event: &Event) {
+        if event.first_only {
             self.first.add(&event.title);
         } else if event.recurrence.as_ref().is_some_and(|rule| rule.partly) {
             self.some.add(&event.title);

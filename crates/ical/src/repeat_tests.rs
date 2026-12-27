@@ -157,6 +157,59 @@ fn a_series_made_here_is_written_from_the_first_day_it_has() {
     assert_eq!(days(&IcsFile { events: vec![event], ..Default::default() }, 60), on);
 }
 
+/// When its first day can't be written as the start (the clocks skip its time that day), or would be
+/// another day where the calendar is shown, the start stays, and is left out.
+#[test]
+fn a_series_whose_first_day_is_an_odd_one_is_written_with_the_same_occurrences() {
+    let berlin = Zone::named("Europe/Berlin").unwrap();
+    let written = |event: &Event, here: Zone| {
+        let text = write_in(&[event], &[], &WriteOptions::default(), Some(here));
+        let clock = |instant: Timestamp| here.offset_at(instant);
+        let back = parse(&text, &clock);
+        let at = |event: &Event| -> Vec<Timestamp> {
+            let all = event.occurrences_in(d(2027, 1, 1), d(2027, 12, 31), &clock);
+            all.into_iter().map(|o| here.instant(o.start)).collect()
+        };
+        assert_eq!(at(&back.events[0]), at(event), "{text}");
+        at(event).into_iter().map(|instant| berlin.wall(instant).iso()).collect::<Vec<_>>()
+    };
+    let start = |day: Date, hour: u8| DateTime::new(day, hour, 30, 0).unwrap();
+    // Sundays from Friday, March 26th 2027: at 02:30 on the 28th the clocks have moved on.
+    let sundays = Recurrence { by_day: vec![Weekday::Sun], count: Some(3), ..Recurrence::every(Freq::Weekly) };
+    for zone in ["", "Europe/Berlin"] {
+        let begins = start(d(2027, 3, 26), 2);
+        let event = Event {
+            uid: "own@example.org".into(),
+            start: begins,
+            end: begins.add_minutes(60),
+            start_zone: zone.into(),
+            recurrence: Some(sundays.clone()),
+            ..Default::default()
+        };
+        assert_eq!(written(&event, berlin), ["2027-03-28T03:30:00", "2027-04-04T02:30:00", "2027-04-11T02:30:00"], "{zone}");
+    }
+    // Mondays at 01:30 in Berlin, but for April 5th, in a calendar shown in UTC: the first is
+    // on Sunday there, by summer time.
+    let begins = start(d(2027, 3, 26), 0);
+    let mondays = Recurrence { by_day: vec![Weekday::Mon], count: Some(4), ..Recurrence::every(Freq::Weekly) };
+    let event = Event {
+        uid: "own@example.org".into(),
+        start: begins,
+        end: begins.add_minutes(60),
+        start_zone: "Europe/Berlin".into(),
+        recurrence: Some(mondays),
+        exceptions: vec![d(2027, 4, 5)],
+        ..Default::default()
+    };
+    assert_eq!(written(&event, Zone::UTC), ["2027-03-29T01:30:00", "2027-04-12T01:30:00", "2027-04-19T01:30:00"]);
+}
+
+#[test]
+fn spaces_in_a_rule_are_passed_over() {
+    let file = read("DTSTART:20270104T090000\nRRULE:FREQ = WEEKLY;BYDAY=MO;COUNT = 3", 0);
+    assert_eq!(days(&file, 0), ["2027-01-04", "2027-01-11", "2027-01-18"]);
+}
+
 #[test]
 fn a_series_ends_at_the_moment_its_rule_gives() {
     let four = ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07"];
@@ -177,6 +230,12 @@ fn a_series_ends_at_the_moment_its_rule_gives() {
     for offset in [-300, 0, 60] {
         assert_eq!(read_days("DTSTART;VALUE=DATE:20270104\nRRULE:FREQ=DAILY;UNTIL=20270107T000000Z", offset), four, "{offset}");
     }
+    // 02:30 comes twice on October 31st in Berlin, first at 00:30 UTC: that is the occurrence.
+    let berlin = |until: &str| read_days(&format!("DTSTART;TZID=Europe/Berlin:20271029T023000\nRRULE:FREQ=DAILY;UNTIL={until}"), 0);
+    let three = ["2027-10-29", "2027-10-30", "2027-10-31"];
+    assert_eq!(berlin("20271031T010000Z"), three);
+    assert_eq!(berlin("20271031T003000Z"), three);
+    assert_eq!(berlin("20271031T002959Z"), three[..2]);
     // One that ends before its first time of day is over is on the day it starts.
     assert_eq!(on("20270104T080000", 0), four[..1]);
 }
@@ -228,7 +287,7 @@ fn a_rule_that_cannot_be_kept_puts_the_event_on_no_other_day() {
         let file = read(&format!("DTSTART:20270105T090000\nRRULE:{rule}"), 0);
         assert_eq!(days(&file, 0), ["2027-01-05"], "{rule}");
         assert!(file.notes.len() == 1 && file.notes[0].contains("\"Rent\""), "{rule}: {:?}", file.notes);
-        assert_eq!(file.unrepeated, [0], "{rule}");
+        assert!(file.events[0].first_only, "{rule}");
     }
     // What only says again what the start says is kept, and nothing is said of it.
     for rule in [
@@ -240,7 +299,7 @@ fn a_rule_that_cannot_be_kept_puts_the_event_on_no_other_day() {
         "FREQ=WEEKLY;BYDAY=TU;BYSETPOS=1;BYHOUR=9;BYMINUTE=0;BYSECOND=0",
     ] {
         let file = read(&format!("DTSTART:20270105T090000\nRRULE:{rule}"), 0);
-        assert!(file.events[0].recurrence.is_some() && file.notes.is_empty() && file.unrepeated.is_empty(), "{rule}: {:?}", file.notes);
+        assert!(file.events[0].recurrence.is_some() && file.notes.is_empty() && !file.events[0].first_only, "{rule}: {:?}", file.notes);
     }
 }
 
@@ -250,7 +309,7 @@ fn a_rule_that_cannot_be_kept_puts_the_event_on_no_other_day() {
 fn a_rule_that_can_be_kept_in_part_has_the_days_that_are_surely_its_own() {
     let part = |start: &str, rule: &str| {
         let file = read(&format!("DTSTART:{start}T090000\nRRULE:{rule}"), 0);
-        assert!(file.events[0].recurrence.as_ref().is_some_and(|rule| rule.partly) && file.unrepeated.is_empty(), "{rule}");
+        assert!(file.events[0].recurrence.as_ref().is_some_and(|rule| rule.partly) && !file.events[0].first_only, "{rule}");
         assert_eq!(file.notes, ["\"Rent\" repeats in a way that can't be kept: it is only on some of its days."], "{rule}");
         let mut on = days(&file, 0);
         on.truncate(4);
@@ -280,7 +339,7 @@ fn a_rule_that_can_be_kept_in_part_has_the_days_that_are_surely_its_own() {
     assert_eq!(part("20270105", "FREQ=YEARLY;BYMONTH=1,7;COUNT=3"), ["2027-01-05", "2028-01-05"]);
     // Too many to count: the first day alone.
     let file = read("DTSTART:20270101T090000\nRRULE:FREQ=MONTHLY;BYMONTHDAY=1,15;COUNT=5000", 0);
-    assert_eq!((days(&file, 0), file.unrepeated), (vec!["2027-01-01".to_string()], vec![0]));
+    assert_eq!((days(&file, 0), file.events[0].first_only), (vec!["2027-01-01".to_string()], true));
 }
 
 /// The parts of a rule, as the property below puts them together.
@@ -393,7 +452,7 @@ proptest! {
         };
         let partly = event.recurrence.as_ref().is_some_and(|rule| rule.partly);
         prop_assert_eq!(file.notes.is_empty(), event.recurrence.is_some() && !partly);
-        prop_assert_eq!(file.unrepeated.is_empty(), event.recurrence.is_some());
+        prop_assert_eq!(event.first_only, event.recurrence.is_none());
         let mut want = if event.recurrence.is_some() { parts.days(start) } else { vec![start] };
         if partly {
             let here = all(event);

@@ -347,10 +347,9 @@ fn replace(s: &mut Session, id: Id, text: &str, etag: &str, last_modified: &str,
     // (Not said again of an event that is as it was, unless this reader hasn't read it before.)
     let reader = s.mailbox.calendar(id).and_then(|c| c.subscription.as_ref()).map_or(0, |sub| sub.reader);
     let mut short = super::repeats::Short::default();
-    let unrepeated: HashSet<usize> = file.unrepeated.into_iter().collect();
-    let mut keyed: Vec<(String, Event, bool)> = Vec::new();
+    let mut keyed: Vec<(String, Event)> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
-    for (at, event) in file.events.into_iter().take(room).enumerate() {
+    for event in file.events.into_iter().take(room) {
         // (Tidied first: the key must be made of what is kept, as the key of a kept event is.)
         let event = tidy(event, id);
         let key = key_of(&event);
@@ -358,7 +357,7 @@ fn replace(s: &mut Session, id: Id, text: &str, etag: &str, last_modified: &str,
         if !seen.insert(key.clone()) {
             continue;
         }
-        keyed.push((key, event, unrepeated.contains(&at)));
+        keyed.push((key, event));
     }
     if capped {
         log::warn!("a subscribed calendar holds more events than are kept ({room} at most): the rest are left out");
@@ -371,10 +370,10 @@ fn replace(s: &mut Session, id: Id, text: &str, etag: &str, last_modified: &str,
         }
     }
     let (mut added, mut updated) = (0usize, 0usize);
-    for (key, mut event, first_only) in keyed.iter().cloned() {
+    for (key, mut event) in keyed.iter().cloned() {
         let old = have.remove(&key);
         if reader < mailcraft_ical::READER || !old.and_then(|old| s.mailbox.event(old)).is_some_and(|old| super::repeats::known(old, &event)) {
-            short.add(&event, first_only);
+            short.add(&event);
         }
         match old {
             Some(old) => {

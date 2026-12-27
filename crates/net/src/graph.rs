@@ -2073,6 +2073,10 @@ fn rule_of(recurrence: &Value) -> Option<(Recurrence, Date)> {
 /// as it is told than on `first`: the rule's days are then those days. `None` for a rule Graph
 /// has no way of saying.
 fn recurrence_body(rule: &Recurrence, first: Date, zone: &str, shift: i64) -> Option<Value> {
+    // (By its own days: the 31st may be the 1st as Graph is told it.)
+    if !rule.as_outlook_counts(first) {
+        return None;
+    }
     let moved;
     let (rule, first) = if shift == 1 || shift == -1 {
         moved = rule.moved(first, shift);
@@ -2080,9 +2084,6 @@ fn recurrence_body(rule: &Recurrence, first: Date, zone: &str, shift: i64) -> Op
     } else {
         (rule, first)
     };
-    if !rule.as_outlook_counts(first) {
-        return None;
-    }
     let interval = rule.interval.clamp(1, 999);
     let name = |day: Weekday| DAYS.iter().find(|(_, known)| *known == day).map_or("monday", |(name, _)| *name);
     let own_day = [first.weekday()];

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Recurrence rules (RFC 5545 §3.3.10), as far as the model holds them.
 
+use mailcraft_model::zoned::instant_at;
 use mailcraft_model::{Freq, Recurrence};
 use mailcraft_time::{Date, DateTime, Timestamp, Weekday};
 
@@ -100,6 +101,11 @@ pub(crate) fn parse_with(rule: &str, start: Option<(DateTime, bool)>, offset_at:
     Some(out)
 }
 
+/// Whether `rule` says how often: a value without a `FREQ` is no rule.
+pub(crate) fn is_rule(rule: &str) -> bool {
+    rule.split(';').any(|part| part.split_once('=').is_some_and(|(key, _)| key.trim().eq_ignore_ascii_case("FREQ")))
+}
+
 /// The day a series ends on: that of its `UNTIL`, or the day before when the occurrence of that day
 /// comes after the time `UNTIL` gives. An `UNTIL` that is only a day includes it whole.
 fn last_day(until: When, start: Option<(DateTime, bool)>, offset_at: Option<&dyn Fn(Timestamp) -> i32>) -> Date {
@@ -113,9 +119,9 @@ fn last_day(until: When, start: Option<(DateTime, bool)>, offset_at: Option<&dyn
         When::Date(_) => false,
         When::Local(at) => begins > at,
         // (At a time the clocks skip that day, the occurrence is when they have moved on, and is
-        // that day's all the same.)
+        // that day's all the same. At one they show twice, it is the first.)
         When::Utc(at) => {
-            let instant = When::Local(begins).timestamp(offset_at);
+            let instant = instant_at(begins, offset_at);
             instant > at.to_timestamp(0) && When::Utc(DateTime::from_timestamp(instant, 0)).local(offset_at) == begins
         }
     };

@@ -664,10 +664,7 @@ pub fn import(s: &mut Session, name: &str, bytes: &[u8], folder: Option<Id>) -> 
             }
             let notes = file.notes;
             let mut short = crate::cmd::repeats::Short::default();
-            let unrepeated: std::collections::HashSet<usize> = file.unrepeated.into_iter().collect();
-            for (at, event) in file.events.iter().enumerate() {
-                short.add(event, unrepeated.contains(&at));
-            }
+            file.events.iter().for_each(|event| short.add(event));
             let (mut events, mut tasks, mut updated) = (Vec::new(), Vec::new(), 0);
             // Match local unsubscribed events by (UID, normalized organizer), matching `same_organizer`.
             let organizer_key = |event: &mailcraft_model::Event| event.organizer.as_ref().map_or("", |who| who.email.trim()).to_ascii_lowercase();

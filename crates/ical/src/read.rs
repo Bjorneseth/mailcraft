@@ -52,7 +52,7 @@ type OffsetAt<'a> = &'a dyn Fn(Timestamp) -> i32;
 /// organizer. A component that lacks its
 /// `END` is still read; an event without a `DTSTART` is skipped. An event whose `RRULE` the model
 /// can't hold comes with the part of it that it can ([`mailcraft_model::Recurrence::partly`]), else
-/// without a rule, on the day it starts ([`IcsFile::unrepeated`]).
+/// without a rule, on the day it starts ([`Event::first_only`]).
 ///
 /// Work is bounded: at most 20 000 events and to-dos are read, 500 attendees and 5 000 excluded
 /// days per event, 64 time zones, and what a line holds beyond 1 MiB is dropped.
@@ -235,11 +235,7 @@ impl Reader<'_> {
         match item {
             Item::Event(event) => {
                 let mut notes = Vec::new();
-                let mut unrepeated = false;
-                if let Some((event, changed)) = event.finish(self.offset_at, &mut notes, &mut unrepeated) {
-                    if unrepeated {
-                        self.file.unrepeated.push(self.file.events.len());
-                    }
+                if let Some((event, changed)) = event.finish(self.offset_at, &mut notes) {
                     if let Some((series, at)) = changed {
                         self.changed.push((self.file.events.len(), series, at));
                     }
@@ -562,7 +558,7 @@ impl EventBuilder {
             }
             "RRULE" => {
                 // The first rule that is one counts.
-                if self.rule.is_none() && line.value.to_ascii_uppercase().contains("FREQ=") {
+                if self.rule.is_none() && rrule::is_rule(&line.value) {
                     self.rule = Some(prefix(line.value.trim(), 4096).to_string());
                 }
             }
@@ -625,7 +621,7 @@ impl EventBuilder {
 
     /// The event, and for a changed instance the uid of its series and the day it replaces. `None`
     /// without a start.
-    fn finish(self, offset_at: OffsetAt, notes: &mut Vec<String>, unrepeated: &mut bool) -> Option<(Event, Option<(String, Stamp)>)> {
+    fn finish(self, offset_at: OffsetAt, notes: &mut Vec<String>) -> Option<(Event, Option<(String, Stamp)>)> {
         let first = self.start?;
         notes.extend(self.notes);
         let is_instant = |at: &Stamp| matches!(at.when, When::Utc(_));
@@ -730,7 +726,7 @@ impl EventBuilder {
             let first = there.map_or(event.start, |zone| zone.wall(event.instants(offset_at).0));
             event.recurrence = self.rule.as_deref().and_then(|rule| rrule::parse_with(rule, Some((first, all_day)), Some(&in_zone)));
             // (On the day it starts, which is surely one of its days, and on none that may not be.)
-            *unrepeated = event.recurrence.is_none();
+            event.first_only = event.recurrence.is_none();
             let days = match &event.recurrence {
                 None => Some("on the day it starts"),
                 Some(rule) if rule.partly => Some("on some of its days"),
