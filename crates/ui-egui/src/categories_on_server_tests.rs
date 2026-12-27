@@ -97,6 +97,26 @@ fn not_now_is_no_answer_and_the_next_start_asks_again() {
     assert!(asked(&w));
 }
 
+/// The account's server, or the name it signs in with, changes while the question is open: the yes
+/// was to the other one, and the owner is asked about this one.
+#[test]
+fn an_answer_about_another_server_is_none() {
+    let changes = [json!({"incoming": {"host": "other.example", "port": 993, "security": "tls"}}), json!({"username": "someone.else"})];
+    for mut change in changes {
+        let (mut w, account) = window();
+        assert!(asked(&w));
+        change["id"] = json!(account);
+        w.state_mut().execute("account.edit", change.clone()).unwrap();
+        w.run_steps(4);
+        click(&mut w, YES);
+        assert_eq!((answer(&w, account), going(&w, account).len()), (None, 0), "{change}");
+        w.run_steps(4);
+        assert!(asked(&w), "{change}");
+        click(&mut w, YES);
+        assert_eq!(answer(&w, account), Some(true), "{change}");
+    }
+}
+
 #[test]
 fn no_question_without_a_category_that_waits_for_it() {
     let (mut mb, account) = mailbox();

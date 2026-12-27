@@ -608,6 +608,20 @@ fn a_rename_into_another_categorys_case_outside_a_to_z_is_refused() {
     assert!(mb.rename_category(a, "büro", "BÜRO").is_ok());
 }
 
+/// A category a message's sender wrote is still the sender's when the owner changes its letters
+/// alone, in any script (#3355).
+#[test]
+fn a_senders_category_in_other_letters_is_still_the_senders() {
+    let mut mb = Mailbox::with_local_account("", "");
+    let a = mb.add_account(Account { email: "a@example.org".into(), kind: AccountKind::Imap, ..Default::default() });
+    mb.categories = vec![tagged("Café", RED)];
+    let id = message_of(&mut mb, a, &["Café"]);
+    crate::keywords::arrived(mb.message_mut(id).unwrap(), &[], |_| None);
+    mb.rename_category(a, "Café", "CAFÉ").unwrap();
+    let m = mb.message(id).unwrap();
+    assert_eq!((m.categories.clone(), crate::keywords::changes(m, |_| true)), (vec!["CAFÉ".to_string()], Default::default()));
+}
+
 /// An IMAP account's rule puts Red on its mail and moves it into a folder of Microsoft account A,
 /// whose own list has Archive, which A's rule deletes. A rename of Red to Archive on the shared
 /// list would have the rule put A's own Archive on the mail it moves there: refused, as for a rule

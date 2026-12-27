@@ -7,7 +7,8 @@
 //! The answer is the owner's own click alone, as for the mailbox's encryption
 //! ([`crate::mailbox_encryption`]): `ui.categoriesOnServer` is refused for the control channel, a
 //! script and an agent, input the control channel injected answers nothing, and no command of the
-//! engine gives the answer. A question that goes away unanswered is put again at the next start.
+//! engine gives the answer. A question that goes away unanswered is put again at the next start, and
+//! one whose account got another server or sign-in name while it was open is put again at once.
 
 use mailcraft_engine::cmd::account::answer_categories;
 use mailcraft_model::Id;
@@ -62,20 +63,27 @@ impl MailApp {
     fn ask_categories(&mut self, account: Id) -> bool {
         let Some(a) = self.session.mailbox.account(account) else { return false };
         let ask = question(&mailcraft_names::shown(&a.email, 254));
+        let params = json!({"account": account, "server": a.sign_in_server(false)});
         self.categories_put_off.insert(account);
-        self.set_dialog(Some(Dialog::Confirm { command: COMMAND.to_string(), params: json!({"account": account}), ask: Box::new(ask) }));
+        self.set_dialog(Some(Dialog::Confirm { command: COMMAND.to_string(), params, ask: Box::new(ask) }));
         true
+    }
+
+    /// The question for `account` is still to be answered.
+    fn ask_categories_again(&mut self, account: Id) {
+        self.categories_put_off.remove(&account);
+        self.categories_looked = None;
     }
 
     /// The owner's answer for `account`, from the question or Account Settings. Nobody else's.
     pub(crate) fn answer_categories(&mut self, account: Id, keep: bool) -> Result<(), String> {
         if !by_owner(self) {
-            // (The owner is still to be asked.)
-            self.categories_put_off.remove(&account);
-            self.categories_looked = None;
+            self.ask_categories_again(account);
             return Err(tl!("Only you can choose where categories are kept: it is never done for a script or an agent").to_string());
         }
-        answer_categories(&mut self.session, account, keep).map_err(|e| e.to_string())
+        answer_categories(&mut self.session, account, keep).map_err(|e| e.to_string())?;
+        self.note_categories_answers();
+        Ok(())
     }
 
     /// For a stand-in host (the screenshot example): the question for the first account, as an IMAP
@@ -104,6 +112,12 @@ pub(crate) fn ui_command(app: &mut MailApp, id: &str, p: &Value) -> Option<Resul
     }
     let Some(account) = p.get("account").and_then(Value::as_u64) else { return Some(Err(tl!("`account` is required").to_string())) };
     let Some(keep) = p.get("value").and_then(Value::as_bool) else { return Some(Err(tl!("`value` is true or false").to_string())) };
+    // The answer is about the server the question was about, and no other.
+    let server = app.session.mailbox.account(account).map(|a| a.sign_in_server(false));
+    if by_owner(app) && server.as_deref() != p.get("server").and_then(Value::as_str) {
+        app.ask_categories_again(account);
+        return Some(Ok(json!({"pending": COMMAND})));
+    }
     Some(app.answer_categories(account, keep).map(|()| json!({"account": account, "value": keep})))
 }
 

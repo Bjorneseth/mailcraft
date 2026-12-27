@@ -204,6 +204,42 @@ fn categories_a_message_came_with_are_not_sent() {
     assert_eq!(changes(&m, |_| true), Default::default());
 }
 
+/// A category its sender wrote that no keyword can hold (`Junk`, or a long name) is the sender's all
+/// the same: it stays in a copy put on a server, and isn't sent once it has a name that can be.
+#[test]
+fn a_senders_category_without_a_keyword_is_still_the_senders() {
+    let long = "\u{65e5}".repeat(40);
+    for name in ["Junk", "Forwarded", long.as_str()] {
+        assert_eq!(keyword_of(name), None);
+        let mut m = message(&[name], &[]);
+        arrived(&mut m, &[], unlisted);
+        m.keywords.tidy();
+        m.categories.push("Private".into());
+        let mut copy = m.clone();
+        drop_the_owners(&mut copy);
+        assert_eq!(copy.categories, words(&[name]));
+        m.categories[0] = "Offers".into();
+        m.keywords.renamed(name, "Offers");
+        assert_eq!(changes(&m, |_| true).0, words(&["Private"]), "{name}");
+        // And from one that can be to one that can't, and back.
+        m.keywords.renamed("Offers", name);
+        m.keywords.renamed(name, "Sale");
+        m.categories[0] = "Sale".into();
+        assert_eq!(changes(&m, |_| true).0, words(&["Private"]), "{name}");
+        // The owner gives it that category: it goes.
+        m.keywords.ask_again("sale");
+        assert_eq!(changes(&m, |_| true).0, words(&["Sale", "Private"]), "{name}");
+    }
+    // However its header has it: longer than a list would, or with a tab in it.
+    for name in ["a".repeat(125), "a\tb".into(), "\u{65e5}".repeat(4000)] {
+        let mut m = message(&[&name], &[]);
+        arrived(&mut m, &[], unlisted);
+        assert_eq!(changes(&m, |_| true), Default::default());
+        drop_the_owners(&mut m);
+        assert_eq!(m.categories, [name]);
+    }
+}
+
 #[test]
 fn flags_that_say_nothing_are_left_out() {
     let flags = words(&["\\Seen", "$MDNSent", "Work", "WORK", "$Forwarded", "NonJunk", "a&20b"]);

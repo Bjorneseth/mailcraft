@@ -1972,7 +1972,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.categoriesOnServer",
         "Keep Categories on the Mail Server",
         "File › Info › Account Settings",
-        r#"{"account": number (an IMAP account), "value": bool} — the owner's answer to whether the categories given to the account's mail are kept on its mail server; until a yes, and after a no, they stay on this computer. The owner's own click only: never a script or an agent. `account.list` says the answer (`categoriesOnServer`; null: not asked yet)"#,
+        r#"{"account": number (an IMAP account), "server": string (the one the question was about: its host, port and sign-in name), "value": bool} — the owner's answer to whether the categories given to the account's mail are kept on its mail server; until a yes, and after a no, they stay on this computer. The owner's own click only: never a script or an agent. `account.list` says the answer (`categoriesOnServer`; null: not asked yet)"#,
     ),
     (
         "ui.endMicrosoftSessions",
