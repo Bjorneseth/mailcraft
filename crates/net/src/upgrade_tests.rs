@@ -124,10 +124,12 @@ fn plain_only(answer: String) -> (SocketAddr, mpsc::Receiver<bool>) {
             let mut start = [0u8; 2048];
             let n = tcp.read(&mut start).unwrap_or(0);
             let handshake = !start[..n].starts_with(b"GET ");
+            // (Noted before the answer goes: with it, the fetch is over and the notes are read.)
+            let read_by_nobody = tx.send(handshake).is_err();
             if !handshake {
                 let _ = tcp.write_all(answer.as_bytes());
             }
-            if tx.send(handshake).is_err() {
+            if read_by_nobody {
                 return;
             }
         }
