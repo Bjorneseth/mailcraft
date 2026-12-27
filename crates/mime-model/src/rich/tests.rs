@@ -981,3 +981,34 @@ fn a_line_between_two_items_leaves_the_numbers_going() {
     let spaced = from_html_with_pictures("<ol><li>One<br><br><hr><br>Two</li></ol>", &mut |_| None);
     assert_eq!(spaced.to_plain(), "1. One\n\n----------\n\nTwo");
 }
+
+#[test]
+fn word_paragraphs_in_one_item_stay_items_of_their_own() {
+    let word = |n: u32, t: &str| format!("<p style='mso-list:l0 level1 lfo1;margin:0'><span style='mso-list:Ignore'>{n}.</span>{t}</p>");
+    let read = |inner: &str| {
+        let t = from_html(&format!("<ol><li>{inner}</li></ol>"));
+        assert_eq!(from_html(&to_html(&t)), t, "{inner}");
+        t.to_plain()
+    };
+    let (one, two) = (word(1, "One"), word(2, "Two"));
+    assert_eq!(read(&format!("{one}{two}")), "1. One\n2. Two");
+    assert_eq!(read(&format!("{one}<hr>{two}")), "1. One\n----------\n2. Two");
+    // With the room paragraphs have, they are apart as they are without the `<li>`, line or none.
+    let roomy = |t: &str| t.replace(";margin:0", "");
+    assert_eq!(read(&roomy(&format!("{one}{two}"))), from_html(&roomy(&format!("{one}{two}"))).to_plain());
+    let ruled = read(&roomy(&format!("{one}<hr>{two}")));
+    assert!(ruled.starts_with("1. One\n") && ruled.contains("----------") && ruled.ends_with("\n2. Two"), "{ruled}");
+    // A line before both is the first one's, and takes its number once.
+    assert_eq!(read(&format!("<hr>{one}{two}")), "1. ----------\nOne\n2. Two");
+    assert_eq!(read(&format!("<div style='background:#ffc'><hr></div>{one}<hr>{two}")), "1. ----------\nOne\n----------\n2. Two");
+}
+
+#[test]
+fn an_indented_line_keeps_its_indent() {
+    let t = from_html("<p>a</p><div style='margin-left:48px'><hr></div><p>b</p>");
+    let levels = |t: &RichText| t.paragraphs().iter().filter(|p| p.runs.iter().any(|r| r.rule)).map(|p| p.level).collect::<Vec<_>>();
+    assert_eq!(levels(&t), [1]);
+    assert_eq!(from_html(&to_html(&t)), t);
+    // One at the margin, or between the items of a list, has none.
+    assert_eq!(levels(&from_html("<p>a</p><hr><ol><li>One</li><hr><li>Two</li></ol>")), [0, 0]);
+}

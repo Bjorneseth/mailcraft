@@ -864,15 +864,16 @@ impl Reader {
         self.blocks_in(blocks, &mut None);
     }
 
-    /// `open`: the list item read last, and which paragraph it is.
-    fn blocks_in(&mut self, blocks: &[Block], open: &mut Option<(u32, usize)>) {
+    /// `open`: the list item read last, which paragraph it is, and whether a line brought its
+    /// marker, which the text it stands before still has to come with.
+    fn blocks_in(&mut self, blocks: &[Block], open: &mut Option<(u32, usize, bool)>) {
         for b in blocks {
             if self.out.len() >= mailcraft_model::rich::MAX_PARAGRAPHS {
                 self.short = true;
                 return;
             }
             // Whether the last paragraph is the item this block is in.
-            let here = b.item != 0 && open.is_some_and(|(item, at)| item == b.item && at.saturating_add(1) == self.out.len());
+            let here = b.item != 0 && open.is_some_and(|(item, at, _)| item == b.item && at.saturating_add(1) == self.out.len());
             match &b.kind {
                 BlockKind::Table(table) => {
                     self.gap(b.space);
@@ -892,7 +893,7 @@ impl Reader {
                     // A line inside a list item is that item's: a paragraph of its own would end the
                     // list, and its numbers would start again.
                     // (One after a list inside the item stands at the end of that list.)
-                    let inner = leads.is_none() && open.is_some_and(|(item, _)| b.item != 0 && item > b.item);
+                    let inner = leads.is_none() && open.is_some_and(|(item, ..)| b.item != 0 && item > b.item);
                     if let Some(item) = self.out.last_mut().filter(|p| here || (inner && p.list != ListKind::None)) {
                         // The blank lines before it: a line of text is ended by a break of its own.
                         if b.space > 0 {
@@ -903,9 +904,9 @@ impl Reader {
                         item.runs.push(Run::rule());
                     } else {
                         self.gap_before(leads.map(|(marker, depth)| (marker, *depth)), b.space);
-                        let (list, level) = leads.map_or((ListKind::None, 0), |(marker, depth)| list_of(marker, *depth));
+                        let (list, level) = leads.map_or((ListKind::None, level_of_inset(b.inset[0])), |(marker, depth)| list_of(marker, *depth));
                         if leads.is_some() {
-                            *open = Some((b.item, self.out.len()));
+                            *open = Some((b.item, self.out.len(), true));
                         }
                         self.out.push(Paragraph { level: level.min(MAX_LEVEL), ..Paragraph::new(vec![Run::rule()], list) });
                     }
@@ -927,9 +928,12 @@ impl Reader {
                         mailcraft_html::Align::Right => Align::Right,
                     };
                     // The text after a line in an item goes on in it, a blank line before it too. So
-                    // does text with the item's marker, when a line in a box brought that before it.
+                    // does text with the item's marker, when a line brought that before it: once, as
+                    // further text with a marker (Word's paragraphs in one `<li>`) is an item of its own.
                     let after_line = self.out.last().and_then(|p| p.runs.last()).is_some_and(|r| r.rule);
-                    let goes_on = here && (after_line || list != ListKind::None);
+                    let marked = list != ListKind::None;
+                    let led = here && open.is_some_and(|(.., led)| led);
+                    let goes_on = here && if marked { led } else { after_line };
                     if !goes_on {
                         self.gap_before(if let BlockKind::ListItem { marker, depth } = kind { Some((marker, *depth)) } else { None }, b.space);
                     }
@@ -949,7 +953,7 @@ impl Reader {
                         }
                     }
                     if list != ListKind::None {
-                        *open = Some((b.item, self.out.len().saturating_sub(1)));
+                        *open = Some((b.item, self.out.len().saturating_sub(1), led && !marked));
                     }
                 }
             }

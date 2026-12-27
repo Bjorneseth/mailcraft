@@ -984,8 +984,7 @@ enum Kind {
         /// A paragraph gap follows the list (it has a bottom margin).
         margin: bool,
     },
-    /// With the depth of its list.
-    /// A list item: its depth, and which one it is ([`Block::item`]).
+    /// A list item: the depth of its list, and which one it is ([`Block::item`]).
     Item(u8, u32),
     /// `margin`: a paragraph gap follows it.
     Quote {
