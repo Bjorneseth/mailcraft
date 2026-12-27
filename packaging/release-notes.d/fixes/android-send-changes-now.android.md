@@ -1,0 +1,1 @@
+- What you do on the phone, in the app or with a button on a notification, goes to your mail server within seconds when there is a network. It could wait for the next check, 15 minutes or more.

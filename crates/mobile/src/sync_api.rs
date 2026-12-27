@@ -141,6 +141,13 @@ impl Core {
         out
     }
 
+    /// Whether something done here (a message deleted, moved, marked or written) still waits to go
+    /// to its server. The app asks before the system may stop it, and has a run made when so.
+    pub async fn changes_waiting(&self) -> Result<bool, CoreError> {
+        let sync = self.sync.clone();
+        self.call(move |session| Ok(sync.changes_waiting(session))).await
+    }
+
     /// Where Send/Receive stands: whether a round is under way, what the last said went wrong,
     /// the accounts that have to be signed in again, and those that aren't sent and received here.
     pub async fn sync_status(&self) -> Result<SyncStatus, CoreError> {

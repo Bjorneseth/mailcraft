@@ -181,6 +181,9 @@ fn sync_now_brings_mail_in_and_the_app_learns_through_events() {
     let budget = block_on(core.call(|s| Ok(s.mailbox.messages.values().find(|m| m.subject == "Budget review").map(|m| (m.id, m.folder))))).unwrap();
     let about = told[0].message.expect("one message told of names it");
     assert_eq!(Some((about.id, about.folder)), budget);
+    // The stored sign-in was what the runs began with (read before the button's change goes up
+    // in a run of its own).
+    assert_eq!(*seen.lock().unwrap(), ["stored-refresh", "stored-refresh"]);
     // Its button acts while the message is where it was found, and never a second time.
     assert!(matches!(block_on(core.notice_command(about.id, about.folder, "mail.deletePermanently".into())), Err(CoreError::BadRequest { .. })));
     assert!(!block_on(core.notice_command(about.id, about.folder.wrapping_add(1), "mail.delete".into())).unwrap());
@@ -191,8 +194,7 @@ fn sync_now_brings_mail_in_and_the_app_learns_through_events() {
     assert!(block_on(core.call(move |s| Ok(s.mailbox.message(about.id).is_some()))).unwrap(), "a second Delete deletes nothing for good");
     assert!(!block_on(core.notice_command(u64::MAX, about.folder, "mail.delete".into())).unwrap());
     assert!(second.iter().any(|e| matches!(e, Event::SyncFinished { new_mail: 1, finished: true })));
-    // The stored sign-in was what the runs began with, and no secret went anywhere else.
-    assert_eq!(*seen.lock().unwrap(), ["stored-refresh", "stored-refresh"]);
+    // No secret went anywhere else.
     assert!(platform.shown.lock().unwrap().is_empty(), "the core raises events; the app shows the notification");
     assert!(!format!("{second:?}").contains("stored-refresh"));
     let status = block_on(core.sync_status()).unwrap();
@@ -278,6 +280,52 @@ fn background_sync_runs_one_round_and_says_what_it_brought() {
     let second = block_on(core.background_sync(10_000)).unwrap();
     assert_eq!((second.ran, second.finished, second.new_mail), (true, true, 1), "{second:?}");
     assert!(second.errors.is_empty());
+}
+
+#[test]
+fn what_the_owner_does_goes_to_the_server_within_seconds_nobody_asking() {
+    let (runner, seen) = stand_in();
+    let (core, _, _) = signed_in(runner);
+    block_on(core.background_sync(10_000)).unwrap();
+    assert!(!block_on(core.changes_waiting()).unwrap());
+    let runs = seen.lock().unwrap().len();
+    block_on(core.call(|s| {
+        let id = s.mailbox.messages.keys().copied().next().unwrap();
+        // (The stand-in lists the Inbox alone: a deletion would have nowhere to go.)
+        s.run("mail.flag", &json!({ "ids": [id] })).map(|_| ()).map_err(Into::into)
+    }))
+    .unwrap();
+    // Far sooner than the idle wake (30 seconds): no pull, no round of the clock's.
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while seen.lock().unwrap().len() == runs {
+        assert!(Instant::now() < deadline, "the change never went");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[test]
+fn a_change_waits_to_go_unless_working_offline_or_held() {
+    let (runner, _) = stand_in();
+    let (core, platform, id) = signed_in(runner);
+    block_on(core.background_sync(10_000)).unwrap();
+    // No network: the change stays here, and is said to wait.
+    *platform.net.lock().unwrap() = NetworkKind::Offline;
+    block_on(core.call(|s| {
+        let id = s.mailbox.messages.keys().copied().next().unwrap();
+        // (The stand-in lists the Inbox alone: a deletion would have nowhere to go.)
+        s.run("mail.flag", &json!({ "ids": [id] })).map(|_| ()).map_err(Into::into)
+    }))
+    .unwrap();
+    assert!(block_on(core.changes_waiting()).unwrap());
+    block_on(core.hold_background_sync(id, true)).unwrap();
+    assert!(!block_on(core.changes_waiting()).unwrap(), "a held account has no run made for it");
+    block_on(core.hold_background_sync(id, false)).unwrap();
+    block_on(core.call(|s| {
+        s.prefs.offline = true;
+        Ok(())
+    }))
+    .unwrap();
+    assert!(!block_on(core.changes_waiting()).unwrap(), "Work Offline");
 }
 
 #[test]
