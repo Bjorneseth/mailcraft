@@ -669,3 +669,31 @@ fn a_large_duplicate_past_the_input_cutoff_does_not_hide_a_tiny_picture() {
     assert_eq!(c.pictures[0].width, Some(1));
     assert_eq!(after, before);
 }
+
+#[test]
+fn plain_text_sends_keep_pictures_from_other_clients_as_files() {
+    let html = format!("<p>See the chart<img src=\"cid:{OUTLOOK_CID}\" alt=\"Chart\"></p>");
+    let picture = png(40, 7);
+    for (kind, command, reopen) in
+        [(FolderKind::Drafts, "mail.editDraft", false), (FolderKind::Sent, "mail.resend", false), (FolderKind::Drafts, "mail.editDraft", true)]
+    {
+        let mut s = session();
+        let id = written_elsewhere(&mut s, kind, &html, vec![inline(OUTLOOK_CID, "image001.png", picture.clone())]);
+        run(&mut s, command, json!({"id": id}));
+        run(&mut s, "compose.formatPlain", json!({}));
+        if reopen {
+            let draft = saved(&mut s);
+            run(&mut s, "compose.close", json!({}));
+            run(&mut s, "mail.editDraft", json!({"id": draft.id}));
+        }
+        let id = run(&mut s, "compose.send", json!({}))["id"].as_u64().unwrap();
+        let sent = s.mailbox.message(id).unwrap();
+        let wire = mailcraft_mime_model::write(sent, &mailcraft_mime_model::WriteOptions::default());
+        let back = mailcraft_mime_model::parse(&wire);
+        assert!(back.body.html.is_none(), "{command}, reopen={reopen}");
+        assert_eq!(parts_of(&back), vec![picture.clone()], "{command}, reopen={reopen}");
+        assert_eq!(back.attachments[0].name, "image001.png");
+        assert!(!back.attachments[0].inline);
+        assert_eq!(back.body.text.trim_end(), "See the chart");
+    }
+}
