@@ -99,6 +99,8 @@ struct State {
     next_etag: u64,
     violations: Vec<String>,
     seen: Vec<Seen>,
+    /// The Digest counts taken, each with its nonce and client nonce.
+    counts: Vec<[String; 3]>,
     writes: usize,
 }
 
@@ -144,6 +146,7 @@ impl StandIn {
             next_etag: 1,
             violations: Vec::new(),
             seen: Vec::new(),
+            counts: Vec::new(),
             writes: 0,
         };
         Ok(Self { origin: parsed, trusted, state: Mutex::new(state) })
@@ -321,7 +324,7 @@ fn nonce(s: &State, uses: usize) -> String {
 
 /// Whether the `Authorization` of `request` is a Digest one made with the password for this very
 /// request, and with a nonce count that wasn't used before.
-fn digest(s: &State, uses: usize, request: &HttpRequest) -> Signed {
+fn digest(s: &mut State, uses: usize, request: &HttpRequest) -> Signed {
     use crate::login::{challenges, md5};
     let sent = challenges(request.field("authorization").unwrap_or(""));
     let get = |name: &str| sent.first().and_then(|c| c.params.iter().find(|(have, _)| have == name)).map_or("", |(_, value)| value.as_str());
@@ -329,15 +332,16 @@ fn digest(s: &State, uses: usize, request: &HttpRequest) -> Signed {
     let who = md5(&format!("{}:dav:{}", s.user, s.password));
     let what = md5(&format!("{}:{target}", request.method().as_str()));
     let right = md5(&format!("{who}:{}:{}:{}:auth:{what}", get("nonce"), get("nc"), get("cnonce")));
-    let count = s.seen.iter().filter(|seen| seen.authorized).count().checked_rem(uses).unwrap_or(0).saturating_add(1);
+    let count = ["nonce", "cnonce", "nc"].map(|name| get(name).to_owned());
     if get("response") != right || get("uri") != target || get("username") != s.user || get("realm") != "dav" || get("opaque") != "o" {
         Signed::No
     } else if get("nonce") != nonce(s, uses) {
         Signed::TooOld
-    } else if get("nc") == format!("{count:08x}") {
-        Signed::In
-    } else {
+    } else if s.counts.contains(&count) {
         Signed::No
+    } else {
+        s.counts.push(count);
+        Signed::In
     }
 }
 
@@ -351,7 +355,7 @@ impl StandIn {
         let path = if on_origin { self.origin.path(&url).unwrap_or_default() } else { String::new() };
         let sent = request.field("authorization");
         let expected = Secret::basic(&s.user, &s.password).unwrap_or_else(|_| Secret::new(""));
-        let signed = s.quirks.digest.map(|uses| digest(&s, uses, request));
+        let signed = s.quirks.digest.map(|uses| digest(&mut s, uses, request));
         let authorized = signed.map_or(sent == Some(expected.expose()), |signed| signed == Signed::In);
         s.seen.push(Seen { method: request.method().as_str().into(), path: path.clone(), authorized, credential: sent.is_some() });
         if !on_origin {

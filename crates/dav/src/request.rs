@@ -185,6 +185,11 @@ impl Endpoint {
         let auth = self.auth.as_ref()?.renewed(response)?;
         Some(Self { origin: self.origin.clone(), auth: Some(auth) })
     }
+    /// Whether `response`, a 401 to a request it signed in, says nothing against the password
+    /// ([`Auth::too_old`]).
+    pub fn too_old(&self, response: &HttpResponse) -> bool {
+        self.auth.as_ref().is_some_and(|auth| auth.too_old(response))
+    }
     /// An endpoint that sends no credential: a probe, or anything on an origin a server named.
     pub fn anonymous(origin: Origin) -> Self {
         Self { origin, auth: None }

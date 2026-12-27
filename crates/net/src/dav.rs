@@ -14,8 +14,8 @@
 //!   the password the owner's settings hold for *that origin* (the caller's closure is asked for it
 //!   by origin, and only when a challenge came); a 401 to the credential is "wrong password" and
 //!   stops the run (no other host is tried: lockouts), but one that says that Digest's nonce is too
-//!   old is answered with the new one, once for a request. After a challenge the same origin gets the
-//!   credential up front for the rest of the run. An origin that is not one of the account's homes
+//!   old is answered with the new one, once for a request, and is the server's error after that.
+//!   After a challenge the same origin gets the credential up front for the rest of the run. An origin that is not one of the account's homes
 //!   is never asked, so never given anything.
 //! - **TLS, and the pinned certificate.** An `https://` address (a plain `http://` one only to this
 //!   machine, for tests), with the one certificate the owner trusted when there is one
@@ -759,6 +759,11 @@ impl Run<'_> {
                         renewed = true;
                         continue;
                     }
+                    // (It has nothing against the password, so that isn't said to be wrong: the window
+                    // would forget it.)
+                    if sent_credential && self.sites.get(site).and_then(|held| held.authed.as_ref()).is_some_and(|authed| authed.too_old(&response)) {
+                        return Err(Fail::Stop(DavProblem::ServerErrors));
+                    }
                     if sent_credential {
                         self.refused.extend(self.sites.get(site).map(|held| held.key.clone()).filter(|key| !self.refused.contains(key)));
                         return Err(Fail::Stop(DavProblem::WrongPassword));
@@ -775,7 +780,8 @@ impl Run<'_> {
                     let Some(held) = self.sites.get(site) else { return Err(Fail::Skip) };
                     let next = response.header("location").and_then(|location| held.origin.resolve(&target, location).ok());
                     match next {
-                        Some(next) if redirects <= MAX_REDIRECTS => target = next,
+                        // (Another request, for which the nonce may be too old again.)
+                        Some(next) if redirects <= MAX_REDIRECTS => (target, renewed) = (next, false),
                         // Another origin, an address that is none, or too many: nothing goes there.
                         _ => return Err(self.sent_elsewhere(&request)),
                     }

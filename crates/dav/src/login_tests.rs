@@ -82,6 +82,7 @@ fn basic_is_taken_when_it_is_offered_and_an_unknown_digest_is_not_answered() {
         "Digest realm=\"x\", qop=\"auth\"",
         "Digest nonce=\"n\", qop=\"auth\"",
         "Digest realm=\"x\", nonce=\"n\", opaque=\"a\tb\", qop=\"auth\"",
+        "Digest realm=\"B\u{fffd}ro\", nonce=\"n\", qop=\"auth\"",
         "Negotiate realm=\"x\", nonce=\"n\", qop=\"auth\"",
         "Digest",
         "",
@@ -117,6 +118,8 @@ fn a_nonce_that_is_too_old_is_replaced_and_a_refused_password_is_not_sent_again(
         "realm=\"Another\", nonce=\"new\", stale=true",
     ] {
         assert!(again(refused).is_none(), "{refused}");
+        let response = asks(&[&format!("Digest qop=\"auth\", {refused}")]);
+        assert_eq!(auth.too_old(&response), refused.ends_with("stale=true"), "{refused}");
     }
     let basic: Auth = Secret::basic("ada", "pw").unwrap().into();
     assert!(basic.renewed(&asks(&["Digest realm=\"x\", nonce=\"n\", qop=\"auth\", stale=true"])).is_none());

@@ -1656,13 +1656,13 @@ fn a_server_that_offers_digest_alone_is_signed_in_to_under_the_same_rules() {
     let mut disc = Discovery::new(USER, wrong, true, false).unwrap().typed(Kind::Calendar, "https://dav.example.net/dav/").unwrap();
     assert_eq!(disc.run(&world, no_srv, never_asked), Outcome::Failed(Failure::SignInRefused));
     assert_eq!(world.credentialed().len(), 1);
-    // A server that finds every nonce too old ends the search too.
+    // A server that finds every nonce too old ends the search too, with nothing against the password.
     let asked = std::cell::Cell::new(0);
     let world = World::new(&[]).with(move |_| {
         asked.set(asked.get() + 1);
         let scheme = format!("Digest realm=\"x\", qop=\"auth\", nonce=\"{}\", stale=true", asked.get());
         Some(Ok(HttpResponse::new(401, Vec::new()).with_field("WWW-Authenticate", &scheme).with_field("DAV", DAV_HEADER)))
     });
-    assert_eq!(run_typed(Kind::Calendar, &world), Outcome::Failed(Failure::SignInRefused));
+    assert_eq!(run_typed(Kind::Calendar, &world), Outcome::Failed(Failure::ServerRefused));
     assert_eq!(world.credentialed().len(), 2);
 }

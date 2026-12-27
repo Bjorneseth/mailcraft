@@ -106,12 +106,18 @@ impl Auth {
 
     /// What signs in after this 401 to a request that was signed in with `self`: the server took
     /// the password but not its own old nonce any more (`stale=true`), and gave a new one. None
-    /// when the password was refused.
+    /// when the password was refused, or the nonce is no other one.
     pub fn renewed(&self, response: &HttpResponse) -> Option<Auth> {
         let Way::Digest(old) = &self.0 else { return None };
         let asked = Asked::of(response)?;
         (asked.stale && asked.realm == old.asked.realm && asked.nonce != old.asked.nonce)
             .then(|| Auth(Way::Digest(Arc::new(Digest { asked, login: old.login.clone(), count: AtomicU32::new(0) }))))
+    }
+
+    /// Whether this 401 to a request signed in with `self` says that the nonce was too old, and so
+    /// nothing against the password.
+    pub fn too_old(&self, response: &HttpResponse) -> bool {
+        matches!(self.0, Way::Digest(_)) && Asked::of(response).is_some_and(|asked| asked.stale)
     }
 }
 
@@ -179,7 +185,8 @@ impl Asked {
             named: algorithm.is_some(),
             stale: get("stale").is_some_and(|s| s.eq_ignore_ascii_case("true")),
         };
-        let fits = |v: &str| v.len() <= MAX_VALUE && !v.chars().any(char::is_control);
+        // (U+FFFD: it was no UTF-8, and what is made with it would look like a wrong password.)
+        let fits = |v: &str| v.len() <= MAX_VALUE && !v.chars().any(|c| c.is_control() || c == char::REPLACEMENT_CHARACTER);
         (known && auth && !asked.nonce.is_empty() && fits(&asked.realm) && fits(&asked.nonce) && asked.opaque.as_deref().is_none_or(fits))
             .then_some(asked)
     }

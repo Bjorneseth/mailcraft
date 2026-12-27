@@ -309,7 +309,7 @@ pub enum Failure {
     /// The search was sent to a host given as a number (`192.168.1.1`, `[fd00::1]`), which a
     /// server's word is never taken for; only an address the owner typed may be one.
     PrivateAddress,
-    /// The server or the organisation refused (403).
+    /// The server or the organisation refused (403), or the server took no nonce of its own.
     ServerRefused,
     /// The server answered without the current user's principal.
     NoPrincipal,
@@ -873,6 +873,13 @@ impl Discovery {
         true
     }
 
+    /// What a 401 to a request with the password means: a server that finds the new nonce too old
+    /// as well has nothing against the password.
+    fn refusal(&self, ask: &Ask, response: &HttpResponse) -> Failure {
+        let stale = self.auth_of(&ask.origin).is_some_and(|auth| auth.too_old(response));
+        if stale { Failure::ServerRefused } else { Failure::SignInRefused }
+    }
+
     /// Asks the server at `url` the question of `stage`: without the password unless its origin
     /// has answered a challenge and been allowed. `options` asks for the `DAV` header instead.
     ///
@@ -972,16 +979,16 @@ impl Discovery {
             // a DAV multistatus, or the search is over. No redirect is followed with it, no other
             // place is asked, and nothing is sent to it again.
             // (In the listing phase, that too is the home's alone.)
-            Ok(response) if ask.authed && response.status() == 401 && self.in_listing(&ask) => self.home_failed(&ask, Failure::SignInRefused),
+            Ok(response) if ask.authed && response.status() == 401 && self.in_listing(&ask) => self.home_failed(&ask, self.refusal(&ask, &response)),
             Ok(response) if unproven => match response.status() {
                 207 => self.answered(&ask, &response),
-                401 => self.finish(Outcome::Failed(Failure::SignInRefused)),
+                401 => self.finish(Outcome::Failed(self.refusal(&ask, &response))),
                 403 => self.unproven_failed(&ask, Failure::ServerRefused),
                 _ => self.unproven_failed(&ask, Failure::Unreadable),
             },
             Ok(response) => match response.status() {
                 // (In the listing phase it is that home's refusal: the others are still asked.)
-                401 if ask.authed => self.finish(Outcome::Failed(Failure::SignInRefused)),
+                401 if ask.authed => self.finish(Outcome::Failed(self.refusal(&ask, &response))),
                 401 => self.challenged(ask, &response),
                 301 | 302 | 303 | 307 | 308 => self.redirected(&ask, &response),
                 207 => self.answered(&ask, &response),
