@@ -578,8 +578,9 @@ fn export_folder(s: &mut Session, v: &Value) -> CmdResult {
         match s.loaded_to_write(m.id) {
             Ok(m) => whole.push(m),
             // (Its text or a file can't be read here: it isn't in full on this computer either.)
-            Err(e) => {
-                log::warn!("export: message {} can't be read whole: {e}", m.id);
+            // The log has its number alone: why may name its subject.
+            Err(_) => {
+                log::warn!("export: message {} can't be read whole", m.id);
                 unread.push(m.id);
             }
         }

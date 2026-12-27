@@ -3716,7 +3716,12 @@ impl Session {
         if let Ok(whole) = if goes { self.loaded_to_send(id) } else { self.loaded_message(id) } {
             return Ok(whole);
         }
-        let copy = self.with_original(id, self.loaded_message_where(id, |_| true)?, false)?;
+        // (Nothing may have looked for its text before: this is then the first to miss it.)
+        let copy = match self.loaded_message_where(id, |_| true) {
+            Err(_) if m.body_is_kept() => self.loaded_in_part(id, m)?,
+            read => read?,
+        };
+        let copy = self.with_original(id, copy, false)?;
         if !goes {
             return Ok(copy);
         }
@@ -3731,6 +3736,28 @@ impl Session {
         } else if let Some(draft) = copy.server_draft.as_mut() {
             draft.pending = false;
         }
+        Ok(Arc::new(copy))
+    }
+
+    /// Message `m` with what can be read of its body, for a copy: a text that can't says so in its
+    /// place, HTML that can't is left out. Its attachments are all in it, or it is an error.
+    fn loaded_in_part(&self, id: Id, m: &Message) -> Result<Arc<Message>, CmdError> {
+        let mut copy = Message::clone(m);
+        if let Some(kept) = copy.kept.take() {
+            if kept.text.is_some() && copy.body.text.is_empty() {
+                copy.body.text = self.content(id, Part::Text).map_or_else(|_| crate::store_placeholder().to_string(), |text| text_of(&text));
+            }
+            if kept.html.is_some() && copy.body.html.is_none() {
+                copy.body.html = self.content(id, Part::Html).ok().map(|html| text_of(&html));
+            }
+            if kept.hidden.is_some()
+                && copy.hidden_text.is_empty()
+                && let Ok(hidden) = self.content(id, Part::Hidden)
+            {
+                copy.hidden_text = text_of(&hidden);
+            }
+        }
+        loaded_into(&mut copy, |part| self.content(id, part), &|_| true)?;
         Ok(Arc::new(copy))
     }
 

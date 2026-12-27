@@ -291,6 +291,28 @@ fn a_copy_of_the_mailbox_has_the_text_once_its_file_is_back() {
     assert_eq!(s.loaded_mailbox().unwrap().message(id).unwrap().body.text, letter().body.text);
 }
 
+/// ...also when nothing had looked for the text yet, and the copy is the first to miss it: what of
+/// the message can be read is in it.
+#[test]
+fn a_copy_of_the_mailbox_is_made_when_it_is_the_first_to_miss_a_text() {
+    for gone in [Gone::Text, Gone::Html] {
+        for folder in [FolderKind::Inbox, FolderKind::Outbox] {
+            let tmp = Temp::new("unreadable-copy-first");
+            let (mut s, _, id) = with_gone(&tmp, AccountKind::Imap, folder, &[bytes_of(gone)], false, |_| ());
+            assert!(!s.mailbox.message(id).unwrap().kept.as_ref().unwrap().failed, "not noticed yet");
+            let copy = copied(&tmp, &mut s);
+            let m = copy.mailbox.message(id).unwrap();
+            let (text, html) = match gone {
+                Gone::Text => (UNAVAILABLE.to_string(), letter().body.html),
+                _ => (letter().body.text, None),
+            };
+            assert!(m.body.text == text && m.body.html == html, "{folder:?}");
+            assert_eq!(m.attachments[0].data, letter().attachments[0].data);
+            assert_eq!(!m.held.is_empty(), folder == FolderKind::Outbox, "{folder:?}");
+        }
+    }
+}
+
 /// File › Save As of `s`, opened again: what the copy's file keeps of the messages.
 fn copied(tmp: &Temp, s: &mut Session) -> Session {
     let copy = tmp.0.join("copy.mailcraft");
