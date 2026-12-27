@@ -196,6 +196,8 @@ mod open_conversation_tests;
 mod opened_file_tests;
 #[cfg(test)]
 mod outgoing_own_sign_in_tests;
+#[cfg(test)]
+mod parts_cut_tests;
 mod pasted_pictures;
 #[cfg(test)]
 mod pasted_pictures_tests;
@@ -236,6 +238,8 @@ pub mod rules;
 mod rules_archive_tests;
 #[cfg(test)]
 mod rules_budget_tests;
+#[cfg(test)]
+mod rules_categories_tests;
 #[cfg(test)]
 mod rules_edit_agent_tests;
 #[cfg(test)]
@@ -291,6 +295,9 @@ mod todo_tests;
 mod undeliverable;
 #[cfg(test)]
 mod undeliverable_tests;
+mod unmarked_drafts;
+#[cfg(test)]
+mod unmarked_drafts_tests;
 pub mod unsubscribe;
 #[cfg(test)]
 mod unsubscribe_tests;
@@ -816,6 +823,11 @@ pub fn message_json(s: &Session, m: &Message) -> Value {
                 .map(|(i, a)| json!({"index": i, "name": a.name, "mime": a.mime, "size": a.size(), "inline": !listed.contains(&i)}))
                 .collect(),
         );
+        // Parts past what the reader takes of one message (1,000 parts, 20 levels) weren't read:
+        // `attachments` and `body` are what was, not the whole message (#3139).
+        if m.parts_cut {
+            o.insert("partsCut".into(), json!(true));
+        }
         o.insert("conversation".into(), json!(s.mailbox.conversation(m.id)));
     }
     v
