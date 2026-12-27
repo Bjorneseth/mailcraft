@@ -379,6 +379,9 @@ pub struct ImapWorld {
     pub drops: Vec<String>,
     /// Say that a message is there, asked for its flags, and nothing of them.
     pub no_flags: bool,
+    /// Answer this many more commands of signed-in sessions; then say NO `[LIMIT]` to one, and
+    /// close every session at its next command, as a server that counts a user's commands does.
+    pub commands_left: Option<usize>,
     /// Hang up instead of answering a command whose line has this in it.
     pub hang_up_on: Option<String>,
     /// Once, keep a message put in a mailbox by an APPEND whose line has this in it, and hang up
@@ -801,6 +804,17 @@ fn serve_imap(stream: TcpStream, shared: Arc<Mutex<ImapWorld>>) {
                 return;
             }
             continue;
+        }
+        if signed_in && let Some(left) = world.commands_left {
+            if left == 0 {
+                return;
+            }
+            world.commands_left = Some(left - 1);
+            if left == 1 {
+                drop(world);
+                let _ = reader.get_mut().write_all(format!("{tag} NO [LIMIT] Too many requests, retry in 46 seconds\r\n").as_bytes());
+                continue;
+            }
         }
         if signed_in && world.refuse.iter().any(|text| line.contains(text.as_str())) {
             let code = if world.refuse_code.is_empty() { "SERVERBUG" } else { &world.refuse_code };

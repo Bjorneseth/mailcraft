@@ -1685,8 +1685,8 @@ fn for_now(e: &ProtoError) -> bool {
     refused_with(e, &["UNAVAILABLE", "INUSE", "OVERQUOTA", "LIMIT"])
 }
 
-/// Whether a server refused with one of the response `codes`, in any letter case (RFC 5530).
-fn refused_with(e: &ProtoError, codes: &[&str]) -> bool {
+/// Whether the server refused something with one of these response codes.
+pub(crate) fn refused_with(e: &ProtoError, codes: &[&str]) -> bool {
     let ProtoError::Rejected(why) = e else { return false };
     let why = why.to_string();
     let code = why.trim_start().strip_prefix('[').and_then(|rest| rest.split([']', ' ']).next()).unwrap_or_default();
