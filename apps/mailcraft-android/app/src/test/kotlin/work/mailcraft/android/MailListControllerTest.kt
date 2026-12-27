@@ -197,14 +197,20 @@ class MailListControllerTest {
         assertNull(c.ui.value.question)
         assertTrue(source.commands.isEmpty())
         c.triage(Triage.Delete, listOf(FakeMailSource.row(1)))
-        c.answer(asked, yes = true)
+        val again = c.ui.value.question!!
+        c.answer(again, yes = true)
         assertEquals(listOf("mail.delete" to """{"ids":[1]}"""), source.commands)
         assertEquals(false, c.ui.value.notice?.notice?.undoable)
-        // When the core can't say, nothing is deleted.
-        source.binned = null
-        c.triage(Triage.Delete, listOf(FakeMailSource.row(2)))
+        // A second tap on the button does nothing more.
+        c.answer(again, yes = true)
         assertEquals(1, source.commands.size)
-        assertEquals(ListNotice.Failed, c.ui.value.notice?.notice)
+        // More of them would go than was asked about: asked again.
+        source.binned = setOf(200uL)
+        c.triage(Triage.Delete, listOf(FakeMailSource.row(2, members = 2)))
+        source.binned = setOf(200uL, 201uL)
+        c.answer(c.ui.value.question!!, yes = true)
+        assertEquals(2, c.ui.value.question?.forGood)
+        assertEquals(1, source.commands.size)
     }
 
     @Test

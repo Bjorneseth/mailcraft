@@ -369,7 +369,7 @@ not in a release yet are marked "when the app is released".
   system grants one (BGAppRefreshTask); the app also checks when you open it, when you pull the list down and, on Android, just after
   you use a button on a notification or leave the app with a change your provider hasn't heard of (up to
   three times then, while it still waits). While the app is open, a change you make has a check of
-  that account made within seconds; over IMAP that only tells the server of the change. A check
+  that account made within seconds; over IMAP that only tells the server of the change, unless it is a message to send. A check
   sends what waits in the Outbox and asks your own provider for the headers of each
   account's Inbox (of an account over IMAP, for the headers and the first 16 KB of each new
   message in its folders, drafts included, which is the whole of a short one) and, for a Microsoft account, for its calendar: the days around today, and about

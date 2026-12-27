@@ -348,6 +348,43 @@ fn what_is_done_while_a_run_is_under_way_goes_with_one_right_after_it() {
 }
 
 #[test]
+fn what_is_done_while_a_run_only_brings_mail_goes_right_after_it() {
+    let (imap, smtp) = servers();
+    let (mut s, id) = session(&imap, &smtp);
+    let store = Store::default();
+    let c = Context { minutes: 0.0, ..ctx(&store, 10_000.0) };
+    let mut sr = SendReceive::new();
+    sr.adopt_password(&mut s, &c, id, PASSWORD.into(), None);
+    done(round(&mut sr, &mut s, &c, id));
+    assert!(sr.start_round(&mut s, &c, &[id], false));
+    assert!(matches!(sr.what_to_run(&host(), &mut s, &c), Step::Started { .. }));
+    let first = s.mailbox.messages.keys().copied().min().unwrap();
+    s.run("mail.flag", &json!({"ids": [first]})).unwrap();
+    done(until_over(&mut sr, &mut s, &c));
+    let next = Context { now_ms: 12_000.0, minutes: 0.0, ..ctx(&store, 0.0) };
+    assert!(matches!(sr.what_to_run(&host(), &mut s, &next), Step::Waiting), "not left for five minutes");
+}
+
+#[test]
+fn a_sent_copy_the_server_cant_take_now_is_not_tried_again_at_the_next_look() {
+    let (imap, smtp) = servers();
+    let (mut s, id) = session(&imap, &smtp);
+    let store = Store::default();
+    let c = Context { minutes: 0.0, ..ctx(&store, 10_000.0) };
+    let mut sr = SendReceive::new();
+    sr.adopt_password(&mut s, &c, id, PASSWORD.into(), None);
+    done(round(&mut sr, &mut s, &c, id));
+    imap.world().hang_up_on = Some("APPEND".into());
+    write(&mut s, id, "Report");
+    let _ = round(&mut sr, &mut s, &c, id);
+    assert_eq!(smtp.world().delivered.len(), 1);
+    assert!(mailcraft_engine::sync_driver::waiting_to_go(&s, id) > 0, "its copy waits");
+    // It has a few tries in all: they are not used up in seconds.
+    let next = Context { now_ms: 12_000.0, minutes: 0.0, ..ctx(&store, 0.0) };
+    assert!(matches!(sr.what_to_run(&host(), &mut s, &next), Step::Idle));
+}
+
+#[test]
 fn a_message_to_be_signed_is_held_and_never_goes_without() {
     let (imap, smtp) = servers();
     let (mut s, id) = session(&imap, &smtp);

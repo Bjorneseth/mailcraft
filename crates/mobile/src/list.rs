@@ -186,18 +186,29 @@ impl Core {
             if s.mailbox.message(id).map(|m| m.folder) != Some(folder) {
                 return Ok(false);
             }
+            // (Nobody can be asked from a notification: what a Delete would remove for good stays.)
+            if command == "mail.delete" && mailcraft_engine::agent::deletes_for_good(&s.mailbox, id) {
+                return Ok(false);
+            }
             s.run(&command, &serde_json::json!({ "ids": [id] }))?;
             Ok(true)
         })
         .await
     }
 
-    /// How many of `ids` a Delete would remove for good (they are in Deleted Items, or their account
-    /// has none): the app asks the owner before it does.
-    pub async fn deletes_for_good(&self, ids: Vec<u64>) -> Result<u32, CoreError> {
+    /// The list's Delete of `ids`. Those in Deleted Items (or whose account has none) go for good,
+    /// which the owner is asked about first: when more of them would than the `agreed` number,
+    /// nothing is done and that number is the answer. 0: deleted. The count and the command are one
+    /// step on the session's thread, so nothing moves a message in between.
+    pub async fn delete_mail(&self, ids: Vec<u64>, agreed: u32) -> Result<u32, CoreError> {
         self.call(move |s| {
             let going = ids.iter().filter(|id| mailcraft_engine::agent::deletes_for_good(&s.mailbox, **id)).count();
-            Ok(u32::try_from(going).unwrap_or(u32::MAX))
+            let going = u32::try_from(going).unwrap_or(u32::MAX);
+            if going > agreed {
+                return Ok(going);
+            }
+            s.run("mail.delete", &serde_json::json!({ "ids": ids }))?;
+            Ok(0)
         })
         .await
     }

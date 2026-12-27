@@ -1872,6 +1872,32 @@ pub fn unpushed(s: &Session, account: Id) -> usize {
     remote_ops(s, account, 0, false).1 + place_ops(s, account, 0).1
 }
 
+/// What waits to go from `account`, each change by itself: one that is not among those of an
+/// earlier look was made since, which the number of them ([`unpushed`]) doesn't tell (a message
+/// marked read and then flagged is one change waiting both times). The copies of sent messages
+/// are left out: they are a run's own, tried a few times only (#2657).
+pub fn waiting_changes(s: &Session, account: Id) -> HashSet<String> {
+    // lean: the first of each kind; past them a change waits as one the server refused does.
+    const MOST: usize = 500;
+    let mb = &s.mailbox;
+    let mut out = HashSet::new();
+    if mb.account(account).is_some_and(|a| a.kind == AccountKind::Microsoft) {
+        out.extend(super::graph_mail::folder_changes(mb, account, MOST).0.iter().map(|c| format!("{c:?}")));
+        out.extend(super::graph_up::message_changes(s, account, MOST).0.iter().map(|c| format!("{c:?}")));
+    } else {
+        out.extend(remote_ops(s, account, MOST, false).0.iter().map(|op| format!("{op:?}")));
+    }
+    out.extend(mb.queued.iter().filter_map(|q| match q {
+        Queued::PlaceMessage { account: a, message, marker, .. } if *a == account && !sent_copy(marker) => Some(format!("place {message}")),
+        _ => None,
+    }));
+    let now = s.now();
+    if let Some(outbox) = mb.folder_of_kind(account, FolderKind::Outbox) {
+        out.extend(mb.messages_in(outbox).filter(|m| m.held.is_empty() && !m.waits_until(now)).map(|m| format!("send {}", m.id)));
+    }
+    out
+}
+
 /// How many originals of messages moved out of `account` wait on its server for their message to
 /// be safe where it is now (#451). [`unpushed`] counts one only from then on, as a deletion; one
 /// that would never go (its message has left for an account that keeps no copy) isn't counted.

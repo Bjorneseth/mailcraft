@@ -30,8 +30,11 @@ internal interface MailSource {
      */
     suspend fun members(query: MailQuery, id: ULong): List<ULong>?
 
-    /** How many of [ids] a Delete would remove for good; null when the core can't say. */
-    suspend fun deletesForGood(ids: List<ULong>): Int?
+    /**
+     * Deletes [ids]: 0 when done, null when it failed. When more than [agreed] of them would go for
+     * good, nothing is done and their number is the answer: the owner is asked first.
+     */
+    suspend fun delete(ids: List<ULong>, agreed: Int): Int?
 
     suspend fun categories(): List<CategoryItem>
 
@@ -83,9 +86,9 @@ internal class CoreMailSource(
         }
     }
 
-    override suspend fun deletesForGood(ids: List<ULong>): Int? = withContext(dispatcher) {
+    override suspend fun delete(ids: List<ULong>, agreed: Int): Int? = withContext(dispatcher) {
         try {
-            core.deletesForGood(ids).toInt()
+            core.deleteMail(ids, agreed.toUInt()).toInt()
         } catch (_: CoreException) {
             null
         }

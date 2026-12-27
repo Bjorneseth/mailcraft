@@ -13,36 +13,41 @@ internal fun DeleteForGood(texts: Texts, question: DeleteQuestion, onAnswer: (Bo
     AlertDialog(
         onDismissRequest = { onAnswer(false) },
         title = { Text(texts.t("Delete Permanently")) },
-        text = { Text(deleteQuestionText(texts, question.forGood)) },
+        text = { Text(deleteQuestionText(texts, question)) },
         confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text(texts.t("Delete")) } },
         dismissButton = { TextButton(onClick = { onAnswer(false) }) { Text(texts.t("Cancel")) } },
     )
 }
 
-internal fun deleteQuestionText(texts: Texts, count: Int): String =
-    if (count == 1) {
-        texts.t("This message will be permanently deleted.") + " " +
-            texts.t("It is removed from the mail server too, and that can't be undone.")
+/** The question's words: of a set, only those that would go for good are counted. */
+internal fun deleteQuestionText(texts: Texts, question: DeleteQuestion): String {
+    val n = question.forGood.toULong()
+    val what = if (question.ids.size == 1) {
+        texts.t("This message will be permanently deleted.")
     } else {
-        val n = count.toULong()
-        texts.tn(n, "{n} message will be permanently deleted.", "{n} messages will be permanently deleted.") + " " +
-            texts.t("They are removed from the mail server too, and that can't be undone.")
+        texts.tn(n, "{n} message will be permanently deleted.", "{n} messages will be permanently deleted.")
     }
+    val too = if (question.forGood == 1) {
+        texts.t("It is removed from the mail server too, and that can't be undone.")
+    } else {
+        texts.t("They are removed from the mail server too, and that can't be undone.")
+    }
+    return "$what $too"
+}
 
-/** The owner answered [question]: on [yes], exactly the messages it counted are deleted. */
+/** The owner answered [question]: on [yes], its messages are deleted, no more of them for good than it said. */
 internal suspend fun MailListController.answer(question: DeleteQuestion, yes: Boolean) {
-    questionAnswered()
-    if (yes) triage(Triage.Delete, emptyList(), question)
+    if (putAway(question) && yes) triage(Triage.Delete, emptyList(), question)
 }
 
 /**
- * What [triage] on [rows] of the list [query] would name, and how much of it a Delete would remove
- * for good; null when the core can't say either, and then nothing is done.
+ * Makes [triage] to [ids]: 0 when done, null when not. A Delete that would remove more than [agreed]
+ * of them for good does nothing and says how many.
  */
-internal suspend fun MailSource.planned(triage: Triage, query: MailQuery, rows: List<InboxRow>): DeleteQuestion? {
-    val ids = idsOf(query, rows) ?: return null
-    val forGood = if (triage == Triage.Delete) deletesForGood(ids) else 0
-    return forGood?.let { DeleteQuestion(ids, it) }
+internal suspend fun MailSource.make(triage: Triage, ids: List<ULong>, agreed: Int): Int? = when {
+    triage == Triage.Delete -> delete(ids, agreed)
+    run(triage.command(), jsonText(triage.params(ids))) -> 0
+    else -> null
 }
 
 /** This list with no offer to undo. */

@@ -12,6 +12,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -216,13 +217,14 @@ internal class MailListController(
         // (The rows were read for this query, which a query on its way may not have yet.)
         val query = state.value.rowsOf
         val (count, mine) = commandLock.withLock {
-            val plan = answered ?: query?.let { source.planned(triage, it, rows) }
-            if (plan != null && plan.forGood > 0 && answered == null) {
-                state.update { it.copy(question = plan) }
+            val ids = answered?.ids ?: source.idsOf(query, rows)
+            val ask = ids?.let { source.make(triage, it, answered?.forGood ?: 0) }
+            val going = ask ?: 0
+            if (going > 0) {
+                state.update { it.copy(question = DeleteQuestion(ids.orEmpty(), going)) }
                 return
             }
-            val done = plan?.takeIf { source.run(triage.command(), jsonText(triage.params(it.ids))) }
-            done?.ids?.size to (if (done != null) commands.incrementAndGet() else commands.get())
+            if (ask != null) ids.size to commands.incrementAndGet() else null to commands.get()
         }
         // Undo takes back the last change: once this one is made, an earlier offer would undo it instead.
         if (count != null) state.update { it.withoutUndo() }
@@ -237,8 +239,9 @@ internal class MailListController(
         }
     }
 
-    /** Puts the question whether to delete for good away. */
-    fun questionAnswered() = state.update { it.copy(question = null) }
+    /** Puts [question] away; false when it was already (a second tap on its button). */
+    fun putAway(question: DeleteQuestion): Boolean =
+        state.getAndUpdate { if (it.question === question) it.copy(question = null) else it }.question === question
 
     /**
      * Runs [command], made outside the list (opening a message marks it read; a notification's button
@@ -313,10 +316,10 @@ internal fun MailListController.handle(event: Event, scope: CoroutineScope) {
  * The messages [rows] of the list [query] stand for: a conversation's row stands for the messages it
  * lists, which are the ones a command takes, whatever filter or search made the list. A row that
  * stands for more than the ids it carries has its whole list read first; null when that can't be had
- * (the row is gone, or the core can't say), and then nothing is done.
+ * (the row is gone, or the core can't say) or no list is shown, and then nothing is done.
  */
-internal suspend fun MailSource.idsOf(query: MailQuery, rows: List<InboxRow>): List<ULong>? =
-    rows.flatMap { row -> idsOf(query, row) ?: return null }.distinct()
+internal suspend fun MailSource.idsOf(query: MailQuery?, rows: List<InboxRow>): List<ULong>? =
+    query?.let { rows.flatMap { row -> idsOf(it, row) ?: return null }.distinct() }
 
 /**
  * The messages [row] stands for: the ids it carries, or, when it stands for more, its whole list
