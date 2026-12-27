@@ -5136,6 +5136,12 @@ msgstr "Não foi possível mover mensagens de \"{name}\" para \"{to}\""
 msgid "Couldn't move messages to \"{name}\": the folder is no longer on the server"
 msgstr "Não foi possível mover mensagens para \"{name}\": a pasta já não está no servidor"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_mail.rs
+#, fuzzy
+msgid "Couldn't move the folder \"{name}\" on the server: the folder it was moved into is still inside it there"
+msgstr "Não foi possível mover a pasta \"{name}\" no servidor: a pasta para a qual foi movida ainda está dentro dela no servidor"
+
 #. why a mail server couldn't be used
 #: crates/net/src/imap_fetch.rs crates/net/src/sync.rs
 #, fuzzy

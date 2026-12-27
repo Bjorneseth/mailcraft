@@ -4266,6 +4266,11 @@ msgstr ""
 msgid "Couldn't move messages to \"{name}\": the folder is no longer on the server"
 msgstr ""
 
+#. what a command says
+#: crates/engine/src/cmd/graph_mail.rs
+msgid "Couldn't move the folder \"{name}\" on the server: the folder it was moved into is still inside it there"
+msgstr ""
+
 #. why a mail server couldn't be used
 #: crates/net/src/imap_fetch.rs crates/net/src/sync.rs
 msgid "Couldn't open \"{name}\""

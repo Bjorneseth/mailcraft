@@ -4923,6 +4923,12 @@ msgstr "Nachrichten konnten nicht von „{name}“ nach „{to}“ verschoben we
 msgid "Couldn't move messages to \"{name}\": the folder is no longer on the server"
 msgstr "Nachrichten konnten nicht nach „{name}“ verschoben werden: Der Ordner ist nicht mehr auf dem Server"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_mail.rs
+#, fuzzy
+msgid "Couldn't move the folder \"{name}\" on the server: the folder it was moved into is still inside it there"
+msgstr "Der Ordner „{name}“ konnte auf dem Server nicht verschoben werden: Der Ordner, in den er verschoben wurde, liegt dort noch in ihm"
+
 #. why a mail server couldn't be used
 #: crates/net/src/imap_fetch.rs crates/net/src/sync.rs
 #, fuzzy

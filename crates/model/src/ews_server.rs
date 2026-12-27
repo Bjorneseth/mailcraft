@@ -40,6 +40,12 @@ pub struct EwsServer {
     /// list that goes on from where it was would never bring them.) Not a setting.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub parents: bool,
+    /// The folder list has been read whole since a folder deleted for good is deleted on the server
+    /// wherever it lies there (#3343): until it has, as for [`Self::parents`], the next run reads the
+    /// list afresh, once. (A version before could leave such a folder on the server, unseen here,
+    /// and a list that goes on from where it was would never name it.) Not a setting.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub whole_deletes: bool,
     /// A fingerprint ([`crate::sync::fingerprint`]) of the HTML and the text of the signature the
     /// server last gave and MailCraft took in (#484), 0 for none yet: the server's signature is
     /// taken in again only when its words are not these, so that what the owner changed here stays
@@ -103,6 +109,7 @@ impl std::fmt::Debug for EwsServer {
             .field("trusted", &!self.trusted.is_empty())
             .field("hierarchy", &!self.hierarchy.is_empty())
             .field("parents", &self.parents)
+            .field("whole_deletes", &self.whole_deletes)
             .field("signature_seen", &(self.signature_seen != 0))
             .field("signature_name", &!self.signature_name.is_empty())
             .field("archive_hidden", &self.archive_hidden)

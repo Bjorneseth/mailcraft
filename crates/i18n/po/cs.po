@@ -5140,6 +5140,12 @@ msgstr "Zprávy se nepodařilo přesunout ze složky „{name}“ do „{to}“"
 msgid "Couldn't move messages to \"{name}\": the folder is no longer on the server"
 msgstr "Zprávy se nepodařilo přesunout do složky „{name}“: složka už na serveru není"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_mail.rs
+#, fuzzy
+msgid "Couldn't move the folder \"{name}\" on the server: the folder it was moved into is still inside it there"
+msgstr "Složku „{name}“ se na serveru nepodařilo přesunout: složka, do které byla přesunuta, je tam stále uvnitř ní"
+
 #. why a mail server couldn't be used
 #: crates/net/src/imap_fetch.rs crates/net/src/sync.rs
 #, fuzzy

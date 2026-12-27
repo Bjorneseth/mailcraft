@@ -4782,6 +4782,12 @@ msgstr "Impossible de déplacer des messages de « {name} » vers « {to} »"
 msgid "Couldn't move messages to \"{name}\": the folder is no longer on the server"
 msgstr "Impossible de déplacer des messages vers « {name} » : le dossier n'est plus sur le serveur"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_mail.rs
+#, fuzzy
+msgid "Couldn't move the folder \"{name}\" on the server: the folder it was moved into is still inside it there"
+msgstr "Impossible de déplacer le dossier « {name} » sur le serveur : le dossier dans lequel il a été déplacé s’y trouve encore à l’intérieur"
+
 #. why a mail server couldn't be used
 #: crates/net/src/imap_fetch.rs crates/net/src/sync.rs
 #, fuzzy

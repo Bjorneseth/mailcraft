@@ -227,8 +227,9 @@ pub fn ews_mail_request(s: &Session, account: Id, light: bool) -> Result<EwsMail
         request.clear_copies = super::graph_drafts::clear_copies(mb, account, s.now());
     }
     request.list_folders = !light || !listed;
-    // (A folder list read before the folder above each was asked for is read afresh, once.)
-    request.hierarchy = if own.parents { own.hierarchy.clone() } else { String::new() };
+    // (A folder list read before the folder above each was asked for is read afresh, once; so is one
+    // that may leave out a folder deleted here and never there, #3343.)
+    request.hierarchy = if own.parents && own.whole_deletes { own.hierarchy.clone() } else { String::new() };
     // Whether the mailbox has an online archive is asked in a run that lists the folders (#1818),
     // and not while its owner has it hidden (account.archive.hide), nor when the setup found it
     // kept in Exchange Online: such an archive is never shown, so nothing is asked about it. Once
@@ -580,11 +581,7 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
     // What became of what went up, as for a Microsoft account: the folders, the messages (a
     // refusal is said once per kind and reason), the drafts, and what was sent.
     let mut errors = result.errors.clone();
-    for done in &result.changes {
-        if let Some(said) = graph_mail::change_done(&mut s.mailbox, account, &done.change, &done.outcome, s.interface_language, &mut taken) {
-            errors.push(said);
-        }
-    }
+    errors.extend(graph_mail::changes_done(&mut s.mailbox, account, &result.changes, s.interface_language, &mut taken));
     // A folder deleted here that the server refused to delete comes back only in a read of the
     // folder list afresh (#779): its state goes, and the run's folder piece, when the run gets
     // that far, sets it again. A run that stops first (a 429, called off, a read that failed)
@@ -676,6 +673,7 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
             server.hierarchy = if lost { String::new() } else { result.hierarchy.clone() };
             // A list read from its start has each folder's parent, and so has what goes on from it.
             server.parents |= !lost && deltas.afresh;
+            server.whole_deletes |= !lost && deltas.afresh;
         }
     }
     let mut index = std::mem::take(&mut s.graph_index);
