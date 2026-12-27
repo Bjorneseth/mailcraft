@@ -938,7 +938,8 @@ pub fn take_fetched_as(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, i
     // Only while it is still what it was when it was asked for (AU3-16): headers only, no change
     // of the owner's waiting to go up, not queued to be sent. An answer that comes after it was
     // fetched another way, edited or sent is dropped, so that it never undoes what was done here.
-    if !mb.message(here).is_some_and(|m| still_to_fetch(mb, m) || wants_from_source(m)) {
+    // (One marked too large meanwhile is taken: here it is, so it isn't, #3129.)
+    if !mb.message(here).is_some_and(|m| may_take(mb, m) || wants_from_source(m)) {
         return None;
     }
     // Whole, not only the bytes it came as: a draft as the server has it now, what a change made
@@ -1203,12 +1204,15 @@ pub(crate) fn wants_from_source(m: &Message) -> bool {
 /// isn't in an Outbox. Only such a message
 /// is asked for, so that one whose answer would be dropped is never asked for again and again.
 pub(crate) fn still_to_fetch(mb: &Mailbox, m: &Message) -> bool {
+    !m.never_coming() && may_take(mb, m)
+}
+
+/// Whether `m` takes what was fetched of it, asked for or not: [`still_to_fetch`], but also of one
+/// marked too large since it was asked for.
+fn may_take(mb: &Mailbox, m: &Message) -> bool {
     // (The cheap tests first: the folder is looked up by a walk over the folders, and this is asked
     // of every message of the mailbox, most of them whole: tens of milliseconds for a large one.)
-    m.unfetched
-        && !m.never_coming()
-        && !m.server_draft.as_ref().is_some_and(|d| d.pending)
-        && !mb.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Outbox)
+    m.unfetched && !m.server_draft.as_ref().is_some_and(|d| d.pending) && !mb.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Outbox)
 }
 
 /// [`still_to_fetch`] for a walk over many messages, `outboxes` being the mailbox's Outboxes,

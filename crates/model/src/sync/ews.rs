@@ -978,6 +978,7 @@ impl EwsMailResult {
             folders.unreadable_in.extend(more.unreadable_in);
             folders.unreadable_anywhere |= more.unreadable_anywhere;
             folders.named_only.extend(more.named_only);
+            folders.in_part |= more.in_part;
             folders.well_known.extend(more.well_known);
         }
         if !piece.hierarchy.is_empty() {

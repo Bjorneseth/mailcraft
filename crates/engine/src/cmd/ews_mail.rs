@@ -694,18 +694,25 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
     // lost before it is not skipped over, and a run that left a page out removes nothing.
     let mut left_out = 0usize;
     for page in &result.pages {
-        // A draft in a new version may come now, whatever the one before it did this session (#3129).
-        for there in page.messages.iter().filter(|there| there.draft == Some(true)) {
+        // Drafts passed over this session that the page has in a new version (#3129).
+        let mut renewed: Vec<(Id, String)> = Vec::new();
+        for there in page.messages.iter().filter(|there| there.draft == Some(true) && !there.server.change_key.is_empty()) {
             let passed_over = (account, there.server.id.clone());
-            let was = |m: &mailcraft_model::Message| m.server.as_ref().is_some_and(|s| s.change_key != there.server.change_key);
+            let older =
+                |m: &mailcraft_model::Message| m.server.as_ref().is_some_and(|s| !s.change_key.is_empty() && s.change_key != there.server.change_key);
             if s.graph_unfetchable.contains(&passed_over)
-                && index.find(&s.mailbox, account, &there.server.id).and_then(|id| s.mailbox.message(id)).is_some_and(was)
+                && index.find(&s.mailbox, account, &there.server.id).and_then(|id| s.mailbox.message(id)).is_some_and(older)
             {
-                s.graph_unfetchable.remove(&passed_over);
+                renewed.push(passed_over);
             }
         }
         to_save |= !ews_down::only_moves_on(&s.mailbox, account, page);
-        if !ews_down::take_page(&mut s.mailbox, &mut index, account, page, &mut down) {
+        if ews_down::take_page(&mut s.mailbox, &mut index, account, page, &mut down) {
+            // The new version may come now, whatever the one before it did.
+            for passed_over in &renewed {
+                s.graph_unfetchable.remove(passed_over);
+            }
+        } else {
             left_out = left_out.saturating_add(1);
         }
         // (The folders this run read to the end of their listing: an archive's end sweeps no other,

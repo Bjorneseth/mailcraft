@@ -246,3 +246,94 @@ fn a_draft_is_too_large_only_in_the_version_found_so() {
     assert_eq!(here(&s, "draft").not_downloaded, 0);
     assert!(queue(&s, account).contains(&"draft".to_owned()), "neither the mark nor the session keeps it out");
 }
+
+/// A draft whose size isn't known fails to come: it is passed over for the session.
+fn draft_passed_over() -> (Session, Id) {
+    let (mut s, account) = session();
+    listed_at(&mut s, "draft", 2_000);
+    apply_ews_fetch(&mut s, GraphFetchResult { failed: vec!["draft".into()], ..too_large(account, &[]) }).unwrap();
+    assert!(!queue(&s, account).contains(&"draft".to_owned()));
+    (s, account)
+}
+
+fn small_draft(key: &str) -> Vec<GraphMessage> {
+    let mut draft = listed("draft", key, true);
+    draft.server.size = 2_000;
+    vec![draft]
+}
+
+/// A listing that gives no change key says nothing of a new version.
+#[test]
+fn a_draft_listed_without_a_change_key_stays_passed_over() {
+    let (mut s, account) = draft_passed_over();
+    page(&mut s, account, "F2", "D1", "D2", small_draft(""));
+    assert!(!queue(&s, account).contains(&"draft".to_owned()));
+}
+
+/// Nor does a page that isn't taken in, for it doesn't follow the folder's state.
+#[test]
+fn a_draft_on_a_page_that_is_refused_stays_passed_over() {
+    let (mut s, account) = draft_passed_over();
+    page(&mut s, account, "F2", "D0", "D9", small_draft("K0"));
+    assert_eq!(here(&s, "draft").server.as_ref().unwrap().change_key, "K1", "the page was refused");
+    assert!(!queue(&s, account).contains(&"draft".to_owned()));
+    page(&mut s, account, "F2", "D1", "D2", small_draft("K2"));
+    assert!(queue(&s, account).contains(&"draft".to_owned()), "one that is taken in lets it come");
+}
+
+/// A host that gives the message itself, larger than is taken, says as much as one that names it:
+/// it is marked, whatever its server lists. A draft isn't, for which version came isn't said.
+#[test]
+fn a_message_that_came_larger_than_is_taken_is_marked() {
+    let (mut s, account) = session();
+    listed_at(&mut s, "big", 2_000);
+    listed_at(&mut s, "draft", 2_000);
+    for (id, lines, marked) in [("big", 1, true), ("draft", 0, false)] {
+        let fetched = vec![GraphFetched { id: id.into(), mime: vec![b'x'; (50 << 20) + 1] }];
+        let said = apply_ews_fetch(&mut s, GraphFetchResult { fetched, ..too_large(account, &[]) }).unwrap();
+        assert_eq!(said["tooLarge"].as_array().unwrap().len(), lines, "{id}");
+        assert_eq!(here(&s, id).not_downloaded > 0, marked, "{id}");
+    }
+}
+
+/// A message marked by the size its server lists, which may say too much, is taken all the same
+/// when another fetch, asked before, brings it whole.
+#[test]
+fn a_message_that_comes_after_it_was_marked_is_taken() {
+    let (mut s, account) = session();
+    apply_ews_fetch(&mut s, GraphFetchResult { failed: vec!["big".into()], ..too_large(account, &[]) }).unwrap();
+    assert!(here(&s, "big").never_coming());
+    let mime = b"From: zoe@example.org\r\nSubject: About big\r\n\r\nThe whole text.\r\n".to_vec();
+    apply_ews_fetch(&mut s, GraphFetchResult { fetched: vec![GraphFetched { id: "big".into(), mime }], ..too_large(account, &[]) }).unwrap();
+    let big = here(&s, "big");
+    assert!(!big.partly_here() && big.body.text.contains("The whole text."));
+}
+
+/// A print or a forward of several that waits for them stops at the first that doesn't come, and
+/// says that it is too large when that is why.
+#[test]
+fn a_command_on_several_messages_says_which_is_too_large() {
+    let stopped = |command: &str, first: &str, second: &str| {
+        let (mut s, account) = session();
+        for id in [first, second] {
+            listed_at(&mut s, id, 2_000);
+        }
+        let ids = [here(&s, first).id, here(&s, second).id];
+        let plan = s.fetch_first_plan(command, &json!({"ids": ids})).unwrap().unwrap();
+        let (messages, opening) = (plan.messages.clone(), s.openings());
+        s.fetch_waiting(plan);
+        let failed = vec!["small".into(), "big".into()];
+        let result = GraphFetchResult { failed, ..too_large(account, &["big"]) };
+        match s.fetch_now_answered(&messages, opening, result).next {
+            crate::sync_driver::fetch_flow::NowNext::Stopped { error, .. } => (messages[0] == here(&s, "big").id, error.to_string()),
+            other => panic!("{command}: {other:?}"),
+        }
+    };
+    for command in ["file.print", "mail.forward"] {
+        for (first, second) in [("big", "small"), ("small", "big")] {
+            let (big_first, why) = stopped(command, first, second);
+            assert_eq!(why.contains("About big") && why.contains("50.0 MB"), big_first, "{command} {first}: {why}");
+            assert_eq!(why.contains("About small"), !big_first, "{command} {first}: {why}");
+        }
+    }
+}

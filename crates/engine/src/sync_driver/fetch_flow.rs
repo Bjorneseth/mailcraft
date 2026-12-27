@@ -238,13 +238,19 @@ impl Session {
             let not_kept = came.sent.iter().find(|m| self.mailbox.message(**m).is_some_and(|m| m.unfetched)).copied();
             let at = |m: Id| judged.iter().position(|x| *x == m);
             let printing = crate::print::prints(&command);
+            // (Known by now to be too large to come: that is why, #3129.)
+            let too_large = |m: Id| self.mailbox.message(m).filter(|m| m.never_coming()).map(|m| crate::cmd::fail(ews_mail::too_large_said(self, m)));
             let stop = match (came.not_sent, not_kept) {
                 // Not taken in as a whole: that is why, whatever it said of each.
                 _ if refused.is_some() => refused.take(),
                 (Some((m, gone)), k) if k.is_none_or(|k| at(m) < at(k)) => {
-                    Some(if printing { crate::print::not_sent(self, m, gone) } else { compose::not_sent(self, m, gone) })
+                    let otherwise = || if printing { crate::print::not_sent(self, m, gone) } else { compose::not_sent(self, m, gone) };
+                    Some(too_large(m).filter(|_| !gone).unwrap_or_else(otherwise))
                 }
-                (_, Some(k)) => Some(if printing { crate::print::not_kept(self, k) } else { compose::not_kept(self, k) }),
+                (_, Some(k)) => {
+                    let otherwise = || if printing { crate::print::not_kept(self, k) } else { compose::not_kept(self, k) };
+                    Some(too_large(k).unwrap_or_else(otherwise))
+                }
                 _ if came.answered.is_empty() && self.driver.fetch.offline && printing => {
                     judged.iter().any(|m| !whole(self, m)).then(|| crate::cmd::fail(crate::print::NOT_HERE))
                 }

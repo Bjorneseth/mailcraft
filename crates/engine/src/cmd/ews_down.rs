@@ -186,6 +186,9 @@ pub(crate) fn bounded_fetch(mut result: GraphFetchResult) -> GraphFetchResult {
             return false;
         }
         if f.mime.is_empty() || f.mime.len() > MAX_MESSAGE {
+            if !f.mime.is_empty() {
+                result.too_large.push(f.id.clone());
+            }
             refused.push(f.id.clone());
             return false;
         }
