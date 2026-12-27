@@ -1332,27 +1332,45 @@ impl<S: Read + Write> Imap<S> {
     /// FETCH <n>:* (UID FLAGS BODY.PEEK[HEADER.FIELDS (fields)]): the newest `count` messages of
     /// the open mailbox (by their place in it, however far apart their UIDs are), in UID order, each
     /// with its flags and, in [`Fetched::body`], the lines of its header that `fields` name. Fails
-    /// past `bytes` of those, all messages together.
+    /// past `bytes` of those, all messages together, and past `count` messages; what the server says
+    /// of any other message isn't taken in.
     pub fn fetch_newest_fields(&mut self, count: u32, fields: &[&str], bytes: usize) -> Result<Vec<Fetched>, ProtoError> {
         if fields.is_empty() || !fields.iter().all(|f| !f.is_empty() && f.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')) {
             return Err(ProtoError::Protocol(said!("not a set of messages")));
         }
-        let first = self.selected.exists.saturating_sub(count).saturating_add(1);
+        let last = self.selected.exists;
+        let first = last.saturating_sub(count).saturating_add(1);
         let command = Command::new("FETCH").arg(&format!("{first}:*")).arg(&format!("(UID FLAGS BODY.PEEK[HEADER.FIELDS ({})])", fields.join(" ")));
         let mut wanted = Wanted::new("1:*", &self.selected).ok_or_else(|| ProtoError::Protocol(said!("not a set of messages")))?;
+        wanted.cap = wanted.cap.min(usize::try_from(count).unwrap_or(usize::MAX));
         let mut found: BTreeMap<u32, Fetched> = BTreeMap::new();
-        self.body_batch_left = Some(bytes.min(MAX_LITERAL));
+        let budget = bytes.min(MAX_LITERAL);
+        let mut kept = 0usize;
+        self.body_batch_left = Some(budget);
         let answered = self.run(command, &mut |values| {
-            if let Some(item) = Item::from(values)
+            // (`n FETCH (...)`: its place in the mailbox.)
+            let asked = values.first().and_then(Value::number).is_some_and(|place| (first..=last).contains(&place));
+            if asked
+                && kept <= budget
+                && let Some(item) = Item::from(values)
                 && wanted.wants(item.uid)
                 && (found.contains_key(&item.uid) || wanted.room(found.len()))
             {
+                // A server can quote the lines instead of sending them as a literal: every one that
+                // arrives counts, also one that replaces an earlier one.
+                kept = kept.saturating_add(item.fields.as_ref().map_or(0, Vec::len));
+                if kept > budget {
+                    return;
+                }
                 let message = found.entry(item.uid).or_insert_with(|| Fetched { uid: item.uid, ..Default::default() });
                 include_body(message, item, Section::Fields);
             }
         });
         self.body_batch_left = None;
         answered?;
+        if kept > budget {
+            return Err(ProtoError::Rejected(said!("the server sent too much in answer to one command")));
+        }
         wanted.check()?;
         Ok(found.into_values().collect())
     }

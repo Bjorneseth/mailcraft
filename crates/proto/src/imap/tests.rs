@@ -1268,6 +1268,24 @@ fn the_newest_messages_give_the_header_lines_asked_for() {
     assert!(fetch(100_000, 2_000, 100).1.starts_with("A0001 FETCH 98001:* "));
     // More of them than the answer may bring.
     assert!(matches!(fetch(3, 2_000, 10).0, Err(ProtoError::Protocol(_))));
+    // Quoted ones count as those sent as literals do, a repeated one too (#3392 review).
+    let quoted = |answer: &str, bytes: usize| {
+        let mut s = Script::new(answer);
+        let mut imap = Imap::resume(&mut s);
+        imap.selected = Selected { exists: 3, uid_validity: 1, uid_next: 10 };
+        let got = imap.fetch_newest_fields(2, &["Message-ID"], bytes);
+        got.map(|found| found.into_iter().map(|m| (m.uid, m.body.unwrap_or_default())).collect::<Vec<_>>())
+    };
+    let two = "* 3 FETCH (UID 9 BODY[HEADER.FIELDS (Message-ID)] \"abc\")\r\n\
+        * 3 FETCH (UID 9 BODY[HEADER.FIELDS (Message-ID)] \"def\")\r\nA0001 OK done\r\n";
+    assert_eq!(quoted(two, 6), Ok(vec![(9, b"def".to_vec())]));
+    assert!(matches!(quoted(two, 5), Err(ProtoError::Rejected(_))));
+    // Of three messages the newest two were asked for: another isn't taken in, wherever it says it is.
+    let more = "* 1 FETCH (UID 4 FLAGS ())\r\n* 2 FETCH (UID 5 FLAGS ())\r\n* 3 FETCH (UID 9 FLAGS ())\r\n\
+        * 4 FETCH (UID 8 FLAGS ())\r\nA0001 OK done\r\n";
+    assert_eq!(quoted(more, 6), Ok(vec![(5, Vec::new()), (9, Vec::new())]));
+    let same = "* 3 FETCH (UID 7 FLAGS ())\r\n* 3 FETCH (UID 8 FLAGS ())\r\n* 3 FETCH (UID 9 FLAGS ())\r\nA0001 OK done\r\n";
+    assert!(matches!(quoted(same, 6), Err(ProtoError::Protocol(_))));
     // Nothing but names of header fields goes into the command.
     for fields in [&[][..], &[""][..], &["Message-ID)] BODY[]"][..]] {
         let mut s = Script::new("");

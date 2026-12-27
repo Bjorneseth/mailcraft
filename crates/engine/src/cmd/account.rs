@@ -2609,6 +2609,10 @@ struct OnServer {
     /// Messages known to be in their folder's mailbox whose UID there isn't known yet
     /// ([`Message::synced`] with `uid` 0), by folder.
     expected: HashMap<Id, Vec<Id>>,
+    /// Messages moved or copied into the account that wait to be put on the server, by their folder
+    /// and the marker their copy carries: one an earlier run put there can come down before the
+    /// server says that it has it (#3392 review).
+    placing: HashMap<(Id, String), Id>,
     /// Server copies a move or deletion made here is still waiting to be pushed for: they are
     /// not new mail, whatever a download says.
     leaving: HashSet<(Id, u32)>,
@@ -2625,7 +2629,7 @@ impl OnServer {
         let by_uid = mb.messages.values().filter(|m| m.account == account && m.uid != 0).map(|m| ((m.folder, m.uid), m.id)).collect();
         let by_remote = mb.folders.iter().filter(|f| f.account == account && !f.remote.is_empty()).map(|f| (f.remote.clone(), f.id)).collect();
         let returned = mb.messages.values().filter(|m| m.account == account && m.returned > 0).map(|m| m.id).collect();
-        OnServer { by_uid, by_remote, expected: HashMap::new(), leaving: HashSet::new(), returned, had: None }
+        OnServer { by_uid, by_remote, expected: HashMap::new(), placing: HashMap::new(), leaving: HashSet::new(), returned, had: None }
     }
 
     /// Whether the account had a message by the Message-ID `id` in one of its folders: mail new
@@ -2637,7 +2641,7 @@ impl OnServer {
         !id.is_empty() && self.had.get_or_insert_with(|| message_ids(mb, account)).contains(id)
     }
 
-    /// Work out `expected` and `leaving`, once the finished changes are taken in.
+    /// Work out `expected`, `placing` and `leaving`, once the finished changes are taken in.
     fn expect(&mut self, mb: &Mailbox, account: Id) {
         for m in mb.messages.values().filter(|m| m.account == account && m.uid == 0 && m.synced.is_some()) {
             self.expected.entry(m.folder).or_default().push(m.id);
@@ -2651,6 +2655,15 @@ impl OnServer {
                 if mb.message(id).is_some_and(|m| m.account == account && m.uid == 0) && !expected.contains(&id) {
                     expected.push(id);
                 }
+            }
+        }
+        for q in &mb.queued {
+            if let Queued::PlaceMessage { account: a, message, marker, .. } = q
+                && *a == account
+                && !sent_copy(marker)
+                && let Some(m) = mb.message(*message).filter(|m| m.account == account && m.uid == 0)
+            {
+                self.placing.insert((m.folder, marker.clone()), m.id);
             }
         }
         for pending in mb.pending.iter().filter(|p| p.account() == account) {
@@ -3411,6 +3424,13 @@ fn matched(mb: &mut Mailbox, on_server: &mut OnServer, folder: Id, theirs: &Mess
         return None;
     }
     let (account, remote) = mb.folder(folder).map(|f| (f.account, f.remote.clone()))?;
+    let place = theirs.header_values(mailcraft_mime::PLACE_HEADER).find_map(|marker| on_server.placing.remove(&(folder, marker.to_string())));
+    if let Some(id) = place.filter(|id| mb.message(*id).is_some_and(|m| m.account == account && m.folder == folder && m.uid == 0)) {
+        // It waited to be put there, and is there: what changed here since goes up next.
+        mb.queued.retain(|q| !matches!(q, Queued::PlaceMessage { account: a, message, .. } if *a == account && *message == id));
+        mb.message_mut(id).ok()?.synced = Some(RemoteFlags::of(theirs, theirs.uid));
+        return came_down(mb, on_server, folder, id, theirs);
+    }
     let in_sent_items = mb.folder_of_kind(account, FolderKind::Sent) == Some(folder);
     let expected = on_server.expected.get_mut(&folder)?;
     let original = original_id(theirs);
@@ -3457,6 +3477,13 @@ fn matched(mb: &mut Mailbox, on_server: &mut OnServer, folder: Id, theirs: &Mess
         on_server.leaving.insert((folder, theirs.uid));
         return Some(id);
     }
+    came_down(mb, on_server, folder, id, theirs)
+}
+
+/// Message `id` of `folder` is `theirs`, just come down: it takes the UID and the name the server
+/// knows it by, and its flags merge with the server's.
+fn came_down(mb: &mut Mailbox, on_server: &mut OnServer, folder: Id, id: Id, theirs: &Message) -> Option<Id> {
+    let m = mb.message_mut(id).ok()?;
     m.uid = theirs.uid;
     m.placed.clear();
     m.vanished = false;

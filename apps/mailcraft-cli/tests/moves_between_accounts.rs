@@ -757,6 +757,68 @@ fn a_copy_the_servers_search_misses_is_found_below_much_newer_mail() {
     assert!(!r.gmail_keeps("Two"));
 }
 
+/// #3392 review: a server whose search finds nothing and that won't say what its newest messages
+/// are hasn't said that the copy isn't there. It waits, is said, and keeps no other from its folder.
+#[test]
+fn a_copy_that_cannot_be_looked_for_waits_and_holds_up_no_other() {
+    let mut r = Rig::new("newest-refused@example.org");
+    let (other, work) = r.other_account(true);
+    {
+        let mut world = other.world();
+        world.search_blind_to = vec!["Message-ID".into(), "X-MailCraft-Place".into()];
+        world.hang_up_after = Some("APPEND".into());
+    }
+    let (two, three) = (r.titled("Two"), r.titled("Three"));
+    let (theirs, archive) = (r.inbox(work), r.s.mailbox.folder_of_kind(work, FolderKind::Archive).unwrap());
+    r.s.run("mail.move", &json!({"ids": [two], "folder": theirs})).unwrap();
+    r.sync_said(work);
+    assert_eq!(on(&other, "INBOX"), ["Two"]);
+    r.s.run("mail.move", &json!({"ids": [three], "folder": archive})).unwrap();
+    // Marked unread here meanwhile: the copy is told so once it is known.
+    r.s.run("mail.markUnread", &json!({"ids": [two]})).unwrap();
+    other.world().refuse = vec!["HEADER.FIELDS".into()];
+    let (_, errors) = r.sync_said(work);
+    assert!(errors.len() == 1 && errors[0].starts_with("Couldn't look for \"Two\" in \"INBOX\" on the server"), "{errors:?}");
+    assert_eq!((on(&other, "INBOX"), on(&other, "Archive")), (vec!["Two".to_string()], vec!["Three".to_string()]));
+    // It came down in that run, and is known by its marker: not a second message here.
+    assert_eq!(r.here("Two"), 1);
+    other.world().refuse.clear();
+    for _ in 0..2 {
+        r.sync_of(work);
+        r.sync();
+    }
+    assert!(r.s.mailbox.message(two).is_some_and(|m| !m.read) && !other.world().mailbox("INBOX").messages[0].has("\\Seen"));
+    assert!(r.s.mailbox.pending.is_empty() && r.s.mailbox.queued.is_empty(), "{:?} {:?}", r.s.mailbox.pending, r.s.mailbox.queued);
+    assert_eq!((on(&other, "INBOX"), on(&other, "Archive")), (vec!["Two".to_string()], vec!["Three".to_string()]));
+    assert_eq!((r.here("Two"), r.here("Three")), (1, 1));
+    assert!(!r.gmail_keeps("Two") && !r.gmail_keeps("Three"));
+}
+
+/// #3392 review: the server took the copy and said so, but not where, and the look for it there
+/// breaks the connection: it is placed all the same, and known by its marker when it comes down.
+#[test]
+fn a_copy_the_server_took_is_placed_though_the_look_for_it_afterwards_fails() {
+    let mut r = Rig::new("look-after-fails@example.org");
+    let (other, work) = r.other_account(false);
+    other.world().search_blind_to = vec!["Message-ID".into(), "X-MailCraft-Place".into()];
+    let two = r.titled("Two");
+    let theirs = r.inbox(work);
+    r.s.run("mail.move", &json!({"ids": [two], "folder": theirs})).unwrap();
+    // (Nothing is in the mailbox before, so only the look after the copy reads headers.)
+    other.world().hang_up_on = Some("HEADER.FIELDS".into());
+    let (_, errors) = r.sync_said(work);
+    assert!(errors.iter().any(|e| e.starts_with("Couldn't look for \"Two\" in \"INBOX\" on the server")), "{errors:?}");
+    assert_eq!(on(&other, "INBOX"), ["Two"]);
+    assert!(r.s.mailbox.queued.is_empty(), "{:?}", r.s.mailbox.queued);
+    // It comes down as the message's, on a server that still can't be looked through.
+    for _ in 0..2 {
+        assert_eq!(r.sync_of(work)["new"], 0);
+        r.sync();
+    }
+    assert_eq!((on(&other, "INBOX"), r.here("Two")), (vec!["Two".to_string()], 1));
+    assert!(!r.gmail_keeps("Two"));
+}
+
 #[test]
 fn a_look_for_its_copy_that_the_server_cuts_off_is_said_and_the_next_run_puts_it_there_once() {
     for (n, cut) in ["HEADER Message-ID", "INTERNALDATE BODY.PEEK[HEADER]"].into_iter().enumerate() {

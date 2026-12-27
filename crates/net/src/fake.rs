@@ -308,6 +308,8 @@ impl FakeMailbox {
 pub trait MailIo: Read + Write {}
 impl<T: Read + Write> MailIo for T {}
 type StartTls = Arc<dyn Fn(Box<dyn MailIo>) -> Box<dyn MailIo> + Send + Sync>;
+/// What another program does on the server while a client's session goes on.
+type Meanwhile = Box<dyn FnOnce(&mut ImapWorld) + Send>;
 
 #[derive(Default)]
 pub struct ImapWorld {
@@ -383,6 +385,9 @@ pub struct ImapWorld {
     /// Header fields (by name, any case) a search doesn't look at: it finds nothing by them and
     /// says OK, as a server that searches an index without them does.
     pub search_blind_to: Vec<String>,
+    /// What is done on the server just before a command whose line has the text in it is
+    /// answered: each once, and in this order (the next waits until the one before was done).
+    pub meanwhile: Vec<(String, Meanwhile)>,
     /// Hang up half way through the download of any of these UIDs.
     pub cut_at_uids: Vec<u32>,
     /// Say nothing more, and keep the connection open, from a command whose line has this in it.
@@ -764,6 +769,10 @@ fn serve_imap(stream: TcpStream, shared: Arc<Mutex<ImapWorld>>) {
         let (tag, rest) = line.split_once(' ').unwrap_or((&line, ""));
         let (verb, args) = rest.split_once(' ').unwrap_or((rest, ""));
         let mut reply = Vec::new();
+        if world.meanwhile.first().is_some_and(|(text, _)| line.contains(text.as_str())) {
+            let (_, done) = world.meanwhile.remove(0);
+            done(&mut world);
+        }
         if world.hang_up_on.as_ref().is_some_and(|text| line.contains(text.as_str())) {
             return;
         }
