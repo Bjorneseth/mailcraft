@@ -605,6 +605,8 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
     if (result.reread_folders || result.changes.iter().any(refused_delete))
         && let Some(server) = s.mailbox.account_mut(account).ok().and_then(|a| a.ews.as_mut())
     {
+        // (Saved also when nothing else came of the run: the state on disk would go on from where it was.)
+        to_save |= !server.hierarchy.is_empty();
         server.hierarchy.clear();
     }
     let mut refusals = Refusals::default();

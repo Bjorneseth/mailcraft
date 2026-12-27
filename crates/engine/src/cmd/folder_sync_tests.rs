@@ -528,7 +528,9 @@ fn a_folder_list_to_be_read_afresh_is_when_the_run_stopped_first() {
     let mut desk = Desk::new(Kind::Exchange, &[("Clients", "")]);
     let (account, email) = (desk.account, ME.to_owned());
     let result = EwsMailResult { account, email, url: URL.into(), reread_folders: true, stopped: true, ..Default::default() };
+    let before = desk.s.rev();
     apply_ews_mail(&mut desk.s, result).unwrap();
+    assert_ne!(desk.s.rev(), before, "it is saved, though nothing else came of the run");
     // (An Inbox pass between them lists no folders, and forgets nothing.)
     assert!(!ews_mail_request(&desk.s, account, true).unwrap().list_folders);
     desk.cut(Vec::new());
