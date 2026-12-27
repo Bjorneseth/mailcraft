@@ -7,7 +7,7 @@
 //! `apps/mailcraft/src/ews_up_flow.rs`.)
 
 use mailcraft_model::sync::{
-    ArchiveSeen, ChangeOutcome, EwsFolderDeltas, EwsMailResult, FolderChange, FolderChangeDone, FolderListing, GraphFolder, GraphMailResult,
+    ArchiveSeen, ChangeOutcome, EwsFolderDeltas, EwsMailResult, FolderChange, FolderChangeDone, FolderListing, GraphFolder, GraphMailResult, Shown,
 };
 use mailcraft_model::{FolderKind, Id, Queued};
 use serde_json::{Value, json};
@@ -197,7 +197,7 @@ fn an_undo_after_the_server_moved_the_old_parent_leaves_no_loop() {
         let done = asks.iter().map(|c| FolderChangeDone { change: c.clone(), outcome: ChangeOutcome::Done { folder: listed("Clients", "") } });
         desk.run(done.collect(), &["Clients", "Projects"]);
         assert_eq!(desk.path("Projects"), "Clients/Projects", "{kind:?}");
-        let _ = desk.s.run("edit.undo", &json!({}));
+        desk.s.run("edit.undo", &json!({})).unwrap();
         assert_eq!((desk.path("Clients"), desk.path("Projects")), ("Clients".into(), "Clients/Projects".into()), "{kind:?}");
         assert_eq!(desk.asks(), [], "{kind:?}");
     }
@@ -275,6 +275,78 @@ fn a_folder_moved_out_of_one_being_deleted_keeps_its_move() {
                 assert_eq!(desk.moves(), [("Kept".to_owned(), String::new())], "{kind:?}, {from}");
             }
         }
+    }
+}
+
+/// The folder it was in was deleted for good while its move was asked: refused, no move waits any
+/// more, whether the run went on to the folder list or not.
+#[test]
+fn a_refused_move_out_of_a_folder_deleted_meanwhile_is_not_asked_again() {
+    for kind in KINDS {
+        for listed in [true, false] {
+            let mut desk = Desk::new(kind, &[("Clients", "Deleted Items"), ("Kept", "Clients"), ("Work", "")]);
+            desk.move_to("Kept", Some("Work"));
+            let answers = desk.asks().iter().map(refused).collect();
+            desk.delete("Clients");
+            if listed {
+                desk.run(answers, &["Clients", "Kept"])
+            } else {
+                desk.cut(answers)
+            };
+            assert_eq!((desk.path("Kept"), desk.moves()), ("Kept".into(), vec![]), "{kind:?}, {listed}");
+            assert_eq!(desk.deletions(), ["Clients"], "{kind:?}, {listed}");
+            // The server keeps Clients, for Kept is still in it: both are back where it has them.
+            let kept = desk.asks().iter().map(|c| FolderChangeDone { change: c.clone(), outcome: ChangeOutcome::NotShown { items: 1 } }).collect();
+            desk.run(kept, &["Clients", "Kept"]);
+            assert_eq!((desk.path("Kept"), desk.asks()), ("Deleted Items/Clients/Kept".into(), vec![]), "{kind:?}, {listed}");
+        }
+    }
+}
+
+/// Kept's move to Work is on its way when it is moved back and Clients, with it, deleted for good:
+/// the server then has Kept in Work, where deleting Clients doesn't reach it.
+#[test]
+fn a_folder_deleted_for_good_while_its_move_is_on_its_way_is_deleted_where_it_went() {
+    for kind in KINDS {
+        for taken in [true, false] {
+            let mut desk = Desk::new(kind, &[("Clients", "Deleted Items"), ("Kept", "Clients"), ("Work", "")]);
+            desk.move_to("Kept", Some("Work"));
+            let asks = desk.asks();
+            desk.move_to("Kept", Some("Clients"));
+            desk.delete("Clients");
+            assert_eq!(desk.deletions(), ["Clients"], "{kind:?}");
+            if !taken {
+                // (Refused, it is still in Clients, and goes with it.)
+                desk.run(asks.iter().map(refused).collect(), &[]);
+                assert_eq!((desk.find("Kept"), desk.deletions()), (None, vec!["Clients".to_owned()]), "{kind:?}");
+                continue;
+            }
+            desk.there.iter_mut().filter(|(id, _)| id == "Kept").for_each(|(_, parent)| *parent = "Work".into());
+            let done = |c: &FolderChange| FolderChangeDone { change: c.clone(), outcome: ChangeOutcome::Done { folder: listed("Kept", "Work") } };
+            // (An answer taken in twice asks for nothing twice.)
+            for _ in 0..2 {
+                desk.run(asks.iter().map(done).collect(), &["Kept"]);
+                assert_eq!(desk.find("Kept"), None, "{kind:?}");
+                assert_eq!(desk.deletions(), ["Clients", "Kept"], "{kind:?}");
+            }
+            // What the owner had of it goes with the question, so that mail new there keeps it.
+            let shown = |c: FolderChange| if let FolderChange::Delete { shown, .. } = c { Some(shown) } else { None };
+            assert!(desk.asks().into_iter().filter_map(shown).all(|s| s.folders.contains(&Shown::key("Kept"))), "{kind:?}");
+        }
+    }
+}
+
+/// Where it went is deleted for good as well: that deletion takes it along.
+#[test]
+fn a_folder_whose_move_ended_in_one_being_deleted_is_not_asked_for_on_its_own() {
+    for kind in KINDS {
+        let mut desk = Desk::new(kind, &[("Old", "Deleted Items"), ("Clients", "Old"), ("Work", "Old"), ("Kept", "Clients")]);
+        desk.move_to("Kept", Some("Work"));
+        let asks = desk.asks();
+        desk.delete("Old");
+        let done = |c: &FolderChange| FolderChangeDone { change: c.clone(), outcome: ChangeOutcome::Done { folder: listed("Kept", "Work") } };
+        desk.cut(asks.iter().map(done).collect());
+        assert_eq!(desk.deletions(), ["Old"], "{kind:?}");
     }
 }
 

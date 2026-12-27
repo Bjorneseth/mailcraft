@@ -817,6 +817,10 @@ fn change_done(
         (FolderChange::Create { name, .. }, ChangeOutcome::Refused { why } | ChangeOutcome::OwnFolder { why }) => {
             Some(format!("Couldn't make the folder \"{}\" on the server: {why}", shown(name)))
         }
+        (FolderChange::Move { id, .. }, ChangeOutcome::Done { folder: there }) if *id == there.id && mb.folder_by_server(account, id).is_none() => {
+            taken.pushed += usize::from(delete_where_it_went(mb, account, there));
+            None
+        }
         (FolderChange::Rename { folder, .. } | FolderChange::Move { folder, .. }, ChangeOutcome::Done { folder: there }) => {
             let f = mb.folder_mut(*folder).ok().filter(|f| f.account == account)?;
             let server = f.server.as_mut().filter(|server| server.id == there.id)?;
@@ -868,6 +872,14 @@ fn change_done(
                     }
                     f.set_parent(back);
                     f.forget_move();
+                    // (Its server has it in a folder that isn't here, deleted for good meanwhile, say:
+                    // it counts as at the top there too, as in a listing (#1108), or it would go up as
+                    // moved there. It is listed again where it lies when that folder comes back.)
+                    if back.is_none()
+                        && let Some(kept) = f.server.as_mut()
+                    {
+                        kept.parent.clear();
+                    }
                     format!("Couldn't move the folder \"{was}\" on the server: {why}")
                 }
             };
@@ -881,6 +893,27 @@ fn change_done(
         // `NotShown`.)
         (_, ChangeOutcome::Gone | ChangeOutcome::NotShown { .. }) => None,
     }
+}
+
+/// The server moved a folder that was deleted for good here while that move was on its way. It was
+/// to go with the folder it lay in there, which no longer holds it ([`Mailbox::delete_folder`]), so
+/// it is deleted where it lies now, unless that goes too. As for the other, only with what the
+/// owner had of it. Whether its deletion is new.
+fn delete_where_it_went(mb: &mut Mailbox, account: Id, there: &GraphFolder) -> bool {
+    let mut waiting = mb.queued.iter().rev().filter_map(|q| match q {
+        Queued::DeleteFolder { account: a, id, shown } if *a == account => Some((id, shown)),
+        _ => None,
+    });
+    if waiting.clone().any(|(id, _)| *id == there.id) {
+        return false;
+    }
+    let (folder, parent) = (Shown::key(&there.id), Shown::key(&there.parent));
+    let Some(shown) = waiting.find(|(_, shown)| shown.folders.contains(&folder)).map(|(_, shown)| shown.clone()) else { return false };
+    if shown.folders.contains(&parent) {
+        return false;
+    }
+    mb.queued.push(Queued::DeleteFolder { account, id: there.id.clone(), shown });
+    true
 }
 
 /// Drops the deletions queued of `account`'s folders whose server ids are in `own`, the server's
