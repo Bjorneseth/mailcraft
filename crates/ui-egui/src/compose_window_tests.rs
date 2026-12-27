@@ -354,6 +354,10 @@ fn ui_close_window_says_save_or_discard_for_a_message_being_written() {
     let w = window_of(&h, compose);
     script(&mut h, "ui.closeWindow", json!({"window": w, "discard": true}));
     assert_eq!((drafts(&h, "Thrown away"), h.state().windows.len()), (0, 0));
+    // Several at once are each counted, though a window goes with its message before the next closes.
+    new_window(&mut h);
+    new_window(&mut h);
+    assert_eq!(script(&mut h, "ui.closeWindow", json!({"all": true, "discard": true})), json!({"closed": 2, "open": 0}));
 }
 
 #[test]
