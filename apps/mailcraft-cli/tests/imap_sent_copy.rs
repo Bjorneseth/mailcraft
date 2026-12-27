@@ -348,6 +348,43 @@ fn a_copy_that_may_be_below_what_is_read_waits_for_the_next_run() {
     }
 }
 
+/// A mailbox with more sent mail than is kept here has older messages this computer never heard of.
+/// The copy of an ordinary send goes there with no look for one, so none of their headers is read,
+/// whether the server says where it put the copy or not.
+#[test]
+fn an_ordinary_send_reads_no_header_of_older_mail_that_is_not_kept_here() {
+    for uidplus in [true, false] {
+        let mut rig = Rig::new();
+        {
+            let mut world = rig.imap.world();
+            world.uidplus = uidplus;
+            world.search_blind_to = vec!["Message-ID".into(), "X-MailCraft-Place".into()];
+            world.mailbox("Sent").messages.extend((1..=540).map(|n| {
+                fake::FakeMessage {
+                    uid: n,
+                    flags: "\\Seen".into(),
+                    internal_date: " 7-Jul-2025 09:00:00 +0000".into(),
+                    body: format!(
+                        "From: ada@example.org\r\nTo: kit@example.org\r\nSubject: Old {n}\r\nMessage-ID: <old{n}@example.org>\r\n\r\nHello.\r\n"
+                    )
+                    .into_bytes(),
+                    claimed_size: None,
+                }
+            }));
+        }
+        assert_eq!(rig.sync(), Vec::<String>::new());
+        assert_eq!((rig.here("Old 1"), rig.here("Old 540")), (0, 1), "only the newest are kept");
+        let before = rig.imap.world().log.len();
+        let id = rig.send("New");
+        assert_eq!(rig.sync(), Vec::<String>::new());
+        rig.settled(id, "New");
+        let world = rig.imap.world();
+        let asked: Vec<&String> = world.log.iter().skip(before).collect();
+        assert!(asked.iter().any(|line| line.contains("APPEND")), "{asked:?}");
+        assert!(!asked.iter().any(|line| line.contains("BODY.PEEK[HEADER") || line.contains("SEARCH")), "{asked:?}");
+    }
+}
+
 #[test]
 fn a_run_cut_off_after_sending_leaves_the_copy_waiting_and_the_next_puts_it_there_once() {
     for appended in [false, true] {
