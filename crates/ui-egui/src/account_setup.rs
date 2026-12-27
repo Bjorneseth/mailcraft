@@ -1402,7 +1402,8 @@ impl AccountSetup {
         }
         // A domain nobody here has heard of: the servers are a guess for the owner to check,
         // unless the domain's mail exchangers say whose it is, or its Autodiscover records name
-        // a host: Microsoft 365's, or one the owner is asked about (an Exchange server or IMAP).
+        // a host: Microsoft 365's, or one the owner is asked about (an Exchange server or IMAP),
+        // unless the domain names its IMAP server itself.
         // Only the domain is asked about.
         (self.guessed, self.settings_open) = (true, true);
         let Some(domain) = address(&self.email).map(|(_, domain)| domain.to_ascii_lowercase()) else {
@@ -1974,8 +1975,9 @@ impl AccountSetup {
     }
 
     /// The exchangers first: a provider they name is the answer. Else the Autodiscover records:
-    /// Microsoft 365, or an Exchange server the owner is asked about; else the servers the
-    /// domain's own records name (#1063), or the guess.
+    /// Microsoft 365, or an Exchange server the owner is asked about, unless the domain names its
+    /// IMAP server itself (#3231); else the servers the domain's own records name (#1063), or the
+    /// guess.
     fn poll_lookup(&mut self, app: &mut MailApp) {
         if self.lookup.is_some() {
             let answer = match self.lookup.as_ref().map(Receiver::try_recv) {

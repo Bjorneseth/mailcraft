@@ -176,9 +176,10 @@ impl AccountSetup {
         self.go(Page::Exchange);
     }
 
-    /// The domain's Autodiscover records name a host that isn't Microsoft's: the owner is asked
-    /// whether it is an Exchange server or IMAP, for some hosters of IMAP mail publish
-    /// Autodiscover too. Nothing is sent to any server for it.
+    /// The domain's Autodiscover records name a host that isn't Microsoft's, and the domain
+    /// doesn't name its IMAP server itself: the owner is asked whether it is an Exchange server or
+    /// IMAP, for some hosters of IMAP mail publish Autodiscover too. Nothing is sent to any server
+    /// for it.
     pub(super) fn exchange_or_imap(&mut self, hosts: Vec<String>) {
         self.forget_password();
         self.exchange = Exchange::default();

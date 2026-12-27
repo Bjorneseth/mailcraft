@@ -342,14 +342,26 @@ fn a_domain_that_names_its_own_imap_servers_is_not_asked_about_exchange() {
     for (incoming, via, asked) in [(true, Via::Autoconfig, false), (true, Via::Ispdb, true), (false, Via::Srv, true)] {
         let mut a = app(false);
         checks(&mut a, None);
-        let named = Some(FoundServer { server: Server { host: "mail.lumen.example".into(), port: 993, security: Security::Tls }, via });
-        let mut discovered = Discovered { exchangers: vec![HOSTED_MX.into()], ..Default::default() };
-        *(if incoming { &mut discovered.incoming } else { &mut discovered.outgoing }) = named;
+        let named = |host: &str, port| Some(FoundServer { server: Server { host: host.into(), port, security: Security::Tls }, via });
+        let discovered = Discovered {
+            exchangers: vec![HOSTED_MX.into()],
+            incoming: if incoming { named("mail.lumen.example", 993) } else { None },
+            outgoing: named("send.lumen.example", 465),
+            ..Default::default()
+        };
         discoveries(&mut a, Some(Ok(discovered)));
         autodiscovers(&mut a, Some(Ok(vec![HOSTED_AUTODISCOVER])));
         let mut h = open(a, json!({}));
         connect(&mut h, "noor@lumen.example");
         assert_eq!(page(&h), Some(if asked { Page::ExchangeOrImap } else { Page::Password }), "{via:?}, incoming {incoming}");
+        if asked && incoming {
+            // IMAP it is: the servers that were found are filled in, said to be found.
+            click(&mut h, Kind::Other.title());
+            assert_eq!(page(&h), Some(Page::Password));
+            let w = wizard(&h).unwrap();
+            assert_eq!((w.found, w.guessed), (Some(via), false));
+            assert_eq!((w.incoming.host.as_str(), w.outgoing.host.as_str()), ("mail.lumen.example", "send.lumen.example"));
+        }
     }
     // Microsoft's Autodiscover is still Microsoft 365, whatever servers the records name.
     let mut a = app(false);
