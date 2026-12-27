@@ -192,6 +192,16 @@ impl Core {
         .await
     }
 
+    /// How many of `ids` a Delete would remove for good (they are in Deleted Items, or their account
+    /// has none): the app asks the owner before it does.
+    pub async fn deletes_for_good(&self, ids: Vec<u64>) -> Result<u32, CoreError> {
+        self.call(move |s| {
+            let going = ids.iter().filter(|id| mailcraft_engine::agent::deletes_for_good(&s.mailbox, **id)).count();
+            Ok(u32::try_from(going).unwrap_or(u32::MAX))
+        })
+        .await
+    }
+
     /// The categories mail of `account` can be given (0: the list shared by accounts that keep
     /// none of their own), with their colours.
     pub async fn categories(&self, account: u64) -> Result<CategoryList, CoreError> {

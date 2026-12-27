@@ -30,6 +30,9 @@ internal interface MailSource {
      */
     suspend fun members(query: MailQuery, id: ULong): List<ULong>?
 
+    /** How many of [ids] a Delete would remove for good; null when the core can't say. */
+    suspend fun deletesForGood(ids: List<ULong>): Int?
+
     suspend fun categories(): List<CategoryItem>
 
     /** Whether the device is online. */
@@ -75,6 +78,14 @@ internal class CoreMailSource(
         try {
             query.unified?.let { core.unifiedRowMembers(it.code, query.toCore(), id) }
                 ?: core.rowMembers(query.toCore(), id)
+        } catch (_: CoreException) {
+            null
+        }
+    }
+
+    override suspend fun deletesForGood(ids: List<ULong>): Int? = withContext(dispatcher) {
+        try {
+            core.deletesForGood(ids).toInt()
         } catch (_: CoreException) {
             null
         }

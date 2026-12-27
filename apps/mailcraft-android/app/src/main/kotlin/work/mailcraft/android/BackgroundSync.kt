@@ -88,7 +88,8 @@ internal fun sendRequest(sdk: Int = Build.VERSION.SDK_INT): OneTimeWorkRequest =
 /**
  * Has what the owner did taken to its server now: the system may stop the app at any moment once
  * no window is on screen. Several asks share the run that is there already, which looks again
- * before it ends ([sendVerdict]).
+ * as it ends ([sendVerdict]); what is done in the moment after that look goes with the next ask,
+ * or the periodic run.
  */
 internal fun sendChangesSoon(context: Context) {
     WorkManager.getInstance(context).enqueueUniqueWork(SEND_WORK, ExistingWorkPolicy.KEEP, sendRequest())
@@ -104,7 +105,7 @@ internal enum class SendVerdict { Over, Again, Failed }
  */
 internal fun sendVerdict(outcome: RunOutcome, waiting: Boolean, tries: Int): SendVerdict = when {
     outcome == RunOutcome.NoCore -> SendVerdict.Failed
-    outcome == RunOutcome.Done && !waiting -> SendVerdict.Over
+    outcome != RunOutcome.Retry && !waiting -> SendVerdict.Over
     tries < MOST_SEND_TRIES -> SendVerdict.Again
     else -> SendVerdict.Over
 }

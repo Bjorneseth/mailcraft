@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,17 +62,19 @@ internal class MailListActions(
     val onOpen: (InboxRow) -> Unit = {},
     /** Reply to a message (continue it, in Drafts), from the row's actions. */
     val onReply: (InboxRow) -> Unit = {},
+    /** The owner answered whether to delete for good. */
+    val onAnswer: (DeleteQuestion, Boolean) -> Unit = { _, _ -> },
 ) {
     /** These actions with a tap on a row doing [open]. */
     fun withOpen(open: (InboxRow) -> Unit) = MailListActions(
         onSearch, onEverywhere, onFilter, onConversations, onSplit, onRefresh, onRange, onTriage, onUndo,
-        onNoticeShown, open, onReply,
+        onNoticeShown, open, onReply, onAnswer,
     )
 
     /** These actions with Reply on a row doing [reply]. */
     fun withReply(reply: (InboxRow) -> Unit) = MailListActions(
         onSearch, onEverywhere, onFilter, onConversations, onSplit, onRefresh, onRange, onTriage, onUndo,
-        onNoticeShown, onOpen, reply,
+        onNoticeShown, onOpen, reply, onAnswer,
     )
 
     companion object {
@@ -105,6 +109,7 @@ internal fun MailListScreen(
     val query = ui.query
     val snackbar = remember { SnackbarHostState() }
     NoticeEffect(texts, ui.notice, snackbar, actions)
+    ui.question?.let { asked -> DeleteForGood(texts, asked) { yes -> actions.onAnswer(asked, yes) } }
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (query != null) {
@@ -267,6 +272,27 @@ private fun NoticeEffect(texts: Texts, event: NoticeEvent?, host: SnackbarHostSt
         actions.onNoticeShown(shown.seq)
     }
 }
+
+/** Asks before mail is deleted for good, in the desktop's words. */
+@Composable
+internal fun DeleteForGood(texts: Texts, question: DeleteQuestion, onAnswer: (Boolean) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { onAnswer(false) },
+        title = { Text(texts.t("Delete Permanently")) },
+        text = { Text(deleteQuestionText(texts, question.forGood)) },
+        confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text(texts.t("Delete")) } },
+        dismissButton = { TextButton(onClick = { onAnswer(false) }) { Text(texts.t("Cancel")) } },
+    )
+}
+
+internal fun deleteQuestionText(texts: Texts, count: Int): String =
+    if (count == 1) {
+        texts.t("This message will be permanently deleted.") + " " +
+            texts.t("It is removed from the mail server too, and that can't be undone.")
+    } else {
+        texts.tn(count.toULong(), "{n} message will be permanently deleted.", "{n} messages will be permanently deleted.") + " " +
+            texts.t("They are removed from the mail server too, and that can't be undone.")
+    }
 
 /** The words of a notice. */
 internal fun noticeText(texts: Texts, notice: ListNotice): String = when (notice) {

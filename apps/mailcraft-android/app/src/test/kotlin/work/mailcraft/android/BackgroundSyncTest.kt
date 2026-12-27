@@ -129,7 +129,8 @@ class BackgroundSyncTest {
         assertEquals(SendVerdict.Over, sendVerdict(RunOutcome.Done, waiting = false, tries = 1))
         // Done while it ran, refused, or left to a run under way: looked at again.
         assertEquals(SendVerdict.Again, sendVerdict(RunOutcome.Done, waiting = true, tries = 1))
-        assertEquals(SendVerdict.Again, sendVerdict(RunOutcome.Busy, waiting = false, tries = 1))
+        assertEquals(SendVerdict.Again, sendVerdict(RunOutcome.Busy, waiting = true, tries = 1))
+        assertEquals(SendVerdict.Over, sendVerdict(RunOutcome.Busy, waiting = false, tries = 1))
         assertEquals(SendVerdict.Again, sendVerdict(RunOutcome.Retry, waiting = true, tries = MOST_SEND_TRIES - 1))
         // The periodic run has what is left.
         assertEquals(SendVerdict.Over, sendVerdict(RunOutcome.Done, waiting = true, tries = MOST_SEND_TRIES))

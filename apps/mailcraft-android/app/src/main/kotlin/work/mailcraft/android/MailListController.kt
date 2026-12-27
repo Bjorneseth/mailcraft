@@ -216,9 +216,34 @@ internal class MailListController(
         // (The rows were read for this query, which a query on its way may not have yet.)
         val query = state.value.rowsOf
         val (count, mine) = commandLock.withLock {
-            val done = query?.let { source.focusedRun(triage, it, rows) }
-            done to (if (done != null) commands.incrementAndGet() else commands.get())
+            val ids = query?.let { source.idsOf(it, rows) }
+            val forGood = if (triage == Triage.Delete && ids != null) source.deletesForGood(ids) else 0
+            when {
+                ids == null || forGood == null -> null to commands.get()
+                forGood > 0 -> return state.update { it.copy(question = DeleteQuestion(ids, forGood)) }
+                else -> make(triage, ids)
+            }
         }
+        tell(triage, count, mine)
+    }
+
+    /** The owner answered [question]: on [yes], exactly the messages it counted are deleted. */
+    suspend fun answer(question: DeleteQuestion, yes: Boolean) {
+        state.update { if (it.question == question) it.copy(question = null) else it }
+        if (!yes) return
+        val (count, mine) = commandLock.withLock { make(Triage.Delete, question.ids) }
+        tell(Triage.Delete, count, mine, forGood = true)
+    }
+
+    /** Makes [triage] to [ids], with the lock held: how many it named (null: not done), and the count of commands. */
+    private suspend fun make(triage: Triage, ids: List<ULong>): Pair<Int?, Int> =
+        if (source.run(triage.command(), jsonText(triage.params(ids)))) {
+            ids.size to commands.incrementAndGet()
+        } else {
+            null to commands.get()
+        }
+
+    private suspend fun tell(triage: Triage, count: Int?, mine: Int, forGood: Boolean = false) {
         // Undo takes back the last change: once this one is made, an earlier offer would undo it instead.
         if (count != null) state.update { if (it.notice?.notice?.undoable == true) it.copy(notice = null) else it }
         reload()
@@ -226,7 +251,7 @@ internal class MailListController(
         // counting the messages it took, unless another command came after it.
         when {
             count == null -> notify(ListNotice.Failed)
-            triage.destructive && mine == commands.get() -> notify(ListNotice.Done(triage, count, mine))
+            triage.destructive && mine == commands.get() -> notify(ListNotice.Done(triage, count, mine, forGood))
             else -> Unit
         }
     }
@@ -301,16 +326,13 @@ internal fun MailListController.handle(event: Event, scope: CoroutineScope) {
 }
 
 /**
- * Runs [triage] on [rows] of the list [query] as commands, naming the messages: a conversation's row
- * stands for the messages it lists, which are the ones that command takes, whatever filter or search
- * made the list. A row that stands for more than the ids it carries has its whole list read first;
- * when that can't be had (the row is gone, or the core can't say), nothing is done. Gives how many
- * messages the command named, or null when it was not done.
+ * The messages [rows] of the list [query] stand for: a conversation's row stands for the messages it
+ * lists, which are the ones a command takes, whatever filter or search made the list. A row that
+ * stands for more than the ids it carries has its whole list read first; null when that can't be had
+ * (the row is gone, or the core can't say), and then nothing is done.
  */
-internal suspend fun MailSource.focusedRun(triage: Triage, query: MailQuery, rows: List<InboxRow>): Int? {
-    val ids = rows.flatMap { row -> idsOf(query, row) ?: return null }.distinct()
-    return if (run(triage.command(), jsonText(triage.params(ids)))) ids.size else null
-}
+internal suspend fun MailSource.idsOf(query: MailQuery, rows: List<InboxRow>): List<ULong>? =
+    rows.flatMap { row -> idsOf(query, row) ?: return null }.distinct()
 
 /**
  * The messages [row] stands for: the ids it carries, or, when it stands for more, its whole list

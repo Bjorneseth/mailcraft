@@ -12,7 +12,9 @@ use mailcraft_engine::Session;
 use mailcraft_host::graph::{GraphRequest, GraphResult};
 use mailcraft_host::secrets::secret_key;
 use mailcraft_host::sync::SendReceive;
-use mailcraft_model::sync::{FolderListing, GraphFolder, GraphMailResult, GraphMessage, MessagePage, ServerMessage, Tokens};
+use mailcraft_model::sync::{
+    FolderListing, GraphFolder, GraphMailResult, GraphMessage, MessageChangeDone, MessageOutcome, MessagePage, ServerMessage, Tokens,
+};
 use mailcraft_model::{AccountKind, Address, FolderKind};
 use serde_json::json;
 
@@ -301,6 +303,75 @@ fn what_the_owner_does_goes_to_the_server_within_seconds_nobody_asking() {
         assert!(Instant::now() < deadline, "the change never went");
         std::thread::sleep(Duration::from_millis(10));
     }
+}
+
+/// A runner whose first run brings two messages and whose later ones make every change they are
+/// given; the second waits until the test lets it go on.
+fn making_changes() -> (Arc<Runner>, Arc<Mutex<Vec<usize>>>, std::sync::mpsc::Receiver<()>, std::sync::mpsc::Sender<()>) {
+    let carried = Arc::new(Mutex::new(Vec::new()));
+    let log = carried.clone();
+    let (began, begun) = std::sync::mpsc::channel();
+    let (go_on, wait) = std::sync::mpsc::channel::<()>();
+    let (began, wait) = (Mutex::new(began), Mutex::new(wait));
+    let runner: Arc<Runner> = Arc::new(move |req: GraphRequest| {
+        let ups = req.mail.as_ref().map(|m| m.messages.clone()).unwrap_or_default();
+        let n = {
+            let mut log = log.lock().unwrap();
+            log.push(ups.len());
+            log.len()
+        };
+        let mut piece = GraphMailResult { email: req.account.email.clone(), ..Default::default() };
+        if n == 1 {
+            piece = first_download(&req);
+            piece.pages[0].messages.push(message("other", "Other news"));
+        } else {
+            piece.messages = ups
+                .into_iter()
+                .map(|change| MessageChangeDone {
+                    change,
+                    outcome: MessageOutcome::Done { categories: None, flag: None, folder: String::new(), id: String::new() },
+                    there: None,
+                })
+                .collect();
+        }
+        if n == 2 {
+            began.lock().unwrap().send(()).unwrap();
+            let _ = wait.lock().unwrap().recv_timeout(Duration::from_secs(10));
+        }
+        if let Some(pieces) = &req.mail_pieces {
+            let _ = pieces.send(GraphMailResult { account: req.account.id, partial: false, ..piece });
+        }
+        GraphResult { account: req.account.id, ..Default::default() }
+    });
+    (runner, carried, begun, go_on)
+}
+
+#[test]
+fn what_is_done_during_a_run_goes_right_after_it_and_then_nothing_runs() {
+    let (runner, carried, begun, go_on) = making_changes();
+    let (core, _, _) = signed_in(runner);
+    block_on(core.background_sync(10_000)).unwrap();
+    let mark = |n: usize| {
+        block_on(core.call(move |s| {
+            let mut ids: Vec<u64> = s.mailbox.messages.keys().copied().collect();
+            ids.sort_unstable();
+            s.run("mail.markRead", &json!({ "ids": [ids[n]] })).map(|_| ()).map_err(Into::into)
+        }))
+        .unwrap();
+    };
+    mark(0);
+    begun.recv_timeout(Duration::from_secs(10)).unwrap();
+    mark(1);
+    go_on.send(()).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while carried.lock().unwrap().len() < 3 {
+        assert!(Instant::now() < deadline, "the second change was left behind: {:?}", carried.lock().unwrap());
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    // Longer than two looks: nothing waits, so nothing runs.
+    std::thread::sleep(Duration::from_secs(4));
+    assert_eq!(*carried.lock().unwrap(), [0, 1, 1]);
+    assert!(!block_on(core.changes_waiting()).unwrap());
 }
 
 #[test]

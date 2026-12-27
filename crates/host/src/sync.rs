@@ -166,6 +166,8 @@ struct Running {
     stopped: bool,
     /// Lines for the owner's log from the pieces taken so far.
     errors: Vec<String>,
+    /// The server took something made here in this run (a Graph run; one over IMAP keeps its totals).
+    made: bool,
     /// The run reads every folder (its plan's full sweep).
     full: bool,
     /// It only sends, or tells the server what changed here: it brings no mail.
@@ -831,6 +833,7 @@ impl SendReceive {
             called_off: false,
             stopped: false,
             errors: Vec::new(),
+            made: false,
             full,
             only_sends: false,
         });
@@ -918,6 +921,7 @@ impl SendReceive {
             called_off: false,
             stopped: false,
             errors: Vec::new(),
+            made: false,
             full: false,
             only_sends,
         });
@@ -948,6 +952,7 @@ impl SendReceive {
                     }
                     match mailcraft_engine::cmd::graph_mail::apply_graph_mail(session, piece) {
                         Ok(said) => {
+                            running.made |= said["pushed"].as_u64().is_some_and(|n| n > 0);
                             note_alerted(&mut self.alerted, mailcraft_engine::arrivals::alerts_in(&said));
                             running.errors.extend(
                                 said["errors"]
@@ -989,13 +994,13 @@ impl SendReceive {
                 (GraphResult { account, ..Default::default() }, false)
             }
         };
-        let (errors, called_off) = (std::mem::take(&mut running.errors), running.called_off);
+        let (errors, called_off, made) = (std::mem::take(&mut running.errors), running.called_off, running.made);
         self.running = None;
         // Called off so that what the owner did could go out: it goes on at once, as it was.
         if called_off {
             session.driver.round.put_back(account, quiet);
         }
-        self.finish(session, ctx, account, answered, &mut result, errors)
+        self.finish(session, ctx, account, answered, made, &mut result, errors)
     }
 
     /// [`take_result`](Self::take_result) for a run over IMAP: the pieces that wait, taken in
@@ -1094,9 +1099,7 @@ impl SendReceive {
             session.end_run_unfinished(account);
         }
         session.sync_progress.end(account, !leg.last);
-        // What still waits after this run doesn't start another every few seconds.
-        let waiting = mailcraft_engine::sync_driver::waiting_to_go(session, account);
-        session.driver.round.note_pushed(account, waiting, ctx.now_ms);
+        note_left(session, ctx, account, leg.totals.pushed > 0 || leg.totals.sent > 0);
         let mut errors = errors;
         errors.extend(renewal.error);
         if let Some(tokens) = renewal.tokens
@@ -1142,6 +1145,7 @@ impl SendReceive {
         ctx: &Context,
         account: Id,
         answered: bool,
+        made: bool,
         result: &mut GraphResult,
         mut errors: Vec<String>,
     ) -> Taken {
@@ -1188,9 +1192,7 @@ impl SendReceive {
             }
         }
         session.sync_progress.end(account, false);
-        // What still waits after this run doesn't start another every few seconds.
-        let waiting = mailcraft_engine::sync_driver::waiting_to_go(session, account);
-        session.driver.round.note_pushed(account, waiting, ctx.now_ms);
+        note_left(session, ctx, account, made || !result.sent.is_empty());
         if wrong_person {
             return Taken::WrongPerson { account };
         }
@@ -1308,9 +1310,23 @@ fn mark_going(session: &mut Session, ctx: &Context, account: Id, going: &[Id]) -
         log::warn!("send/receive: the mailbox couldn't be saved before sending; nothing is sent: {e}");
         session.sending_answered(account);
         session.sync_progress.leave_out(account);
+        // (Not tried again at every look: each would write the whole mailbox.)
+        note_left(session, ctx, account, false);
         return false;
     }
     true
+}
+
+/// Note what of `account` still waits as its run ends. After one the server took something in
+/// (`made`), that may never have gone with it (done while it ran): the next look starts another.
+/// Otherwise it is what the server won't have, which doesn't start one every few seconds. A run
+/// that made nothing asks for no other, so this ends.
+fn note_left(session: &mut Session, ctx: &Context, account: Id, made: bool) {
+    let waiting = mailcraft_engine::sync_driver::waiting_to_go(session, account);
+    session.driver.round.note_pushed(account, waiting, ctx.now_ms);
+    if made {
+        session.driver.round.push_again_soon(account, waiting, ctx.now_ms);
+    }
 }
 
 /// Whether the run under way is to be called off: something the owner did waits while it is still

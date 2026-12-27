@@ -433,6 +433,7 @@ fn the_message_a_removal_selects_on_the_phone_stays_unread() {
     assert_eq!(block_on(core.open_message(rows[1])).unwrap(), crate::OpenState::Here);
     exec(&core, "mail.delete", json!({"ids": [rows[1]]})).unwrap();
     assert_eq!(selected(), [rows[2]], "the session goes to the next row, as on a computer");
+    assert_eq!(block_on(core.deletes_for_good(vec![rows[1], rows[3]])).unwrap(), 1, "the one in Deleted Items, asked about first");
     assert!(!read(rows[2]), "which the phone doesn't show");
     assert_eq!(block_on(core.open_message(rows[2])).unwrap(), crate::OpenState::Here);
     assert!(block_on(core.notice_command(rows[2], folder, "mail.archive".into())).unwrap());
