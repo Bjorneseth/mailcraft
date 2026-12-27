@@ -1568,7 +1568,7 @@ msgid "Added by a newer version of MailCraft: send and receive with it there"
 msgstr "新しいバージョンの MailCraft で追加されました。そちらで送受信してください"
 
 #. interface
-#: crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs
+#: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Added to Contacts"
 msgstr "連絡先に追加しました"

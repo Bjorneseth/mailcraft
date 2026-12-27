@@ -323,41 +323,6 @@ fn the_owner_writes_to_somebody_found_or_makes_a_contact_of_them() {
     let compose = app.session.compose.as_ref().unwrap();
     assert_eq!((compose.to.as_str(), compose.account), ("Ada Lovelace <ada.lovelace@example.org>", account));
 }
-/// Add to Contacts asks where, in the New Contact form filled in with the same, while the folder is
-/// the owner's to choose: People no longer offers the account of the folder used last (#775).
-#[test]
-fn a_contact_of_somebody_found_asks_for_its_folder_when_the_one_used_last_has_dropped_out() {
-    let (mut app, _, _) = window(false);
-    let ctx = egui::Context::default();
-    let mut ids = Vec::new();
-    for email in ["ms@example.org", "gone@example.org"] {
-        let params = json!({"email": email, "incoming": {"host": "outlook.example.org"}, "auth": "oauth2"});
-        let account = app.execute("account.add", params).unwrap()["id"].as_u64().unwrap();
-        ids.push((account, app.session.mailbox.ensure_main_contact_folder(account).unwrap()));
-    }
-    let [(kept_by, kept), (gone, folder)] = ids[..] else { panic!("two accounts") };
-    let list = app.session.mailbox.accounts.iter().find(|a| a.email == "me@example.org").unwrap().id;
-    app.session.mailbox.contact_place = Some(folder);
-    let account = app.session.mailbox.accounts.iter_mut().find(|a| a.id == gone).unwrap();
-    (account.kind, account.oauth) = (mailcraft_model::AccountKind::Exchange, None);
-
-    app.run("people.addressBook", json!({})).unwrap();
-    search(&mut app, &ctx, "ada");
-    let ada = app.address_book.as_ref().unwrap().people[0].clone();
-    add_to_contacts(&mut app, &ada);
-    assert!(app.session.mailbox.contacts.is_empty(), "nothing is made before the owner says where");
-    let Some(crate::dialogs::Dialog::Form(form)) = app.dialog.as_ref() else { panic!("the New Contact form") };
-    let crate::forms::Form::Contact(form) = form else { panic!("the New Contact form") };
-    let (command, mut params) = form.command();
-    assert!(app.session.run(command, &params).is_err(), "it has no folder yet");
-    params["account"] = json!(kept_by);
-    app.session.run(command, &params).unwrap();
-    assert_eq!(app.session.view.people_book, Some(list), "the address list stays, as without the form");
-    let contact = app.session.mailbox.contacts.values().next().unwrap();
-    assert_eq!((contact.display_name.as_str(), contact.title.as_str(), contact.folder), ("Ada Lovelace", "Controller", kept));
-    let phones: Vec<&str> = contact.phones.iter().map(|p| p.value.as_str()).collect();
-    assert_eq!(phones, ["+1 555 0100", "+1 555 0199"]);
-}
 
 #[test]
 fn people_shows_the_address_list_and_a_click_shows_the_card() {

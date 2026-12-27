@@ -1572,7 +1572,7 @@ msgid "Added by a newer version of MailCraft: send and receive with it there"
 msgstr "Přidáno novější verzí MailCraftu: odesílejte a přijímejte v ní"
 
 #. interface
-#: crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs
+#: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Added to Contacts"
 msgstr "Přidáno do kontaktů"

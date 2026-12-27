@@ -1,1 +1,0 @@
-- A new contact's folder is asked for when the account of the contacts folder used last can no longer keep contacts, as when its Exchange server settings can't be used, where the contact went to the first account in the folder pane ([#775](https://github.com/GITHUB_REPOSITORY/issues/775)).
