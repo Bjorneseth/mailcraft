@@ -400,3 +400,46 @@ fn an_exchange_account_from_before_reads_its_folder_list_afresh_once() {
     assert!(desk.find("Hidden").is_some());
     assert_eq!(ews_mail_request(&desk.s, desk.account, false).unwrap().hierarchy, "H2");
 }
+
+/// A read past folders that couldn't be read may have left the hidden one out (#3343): the list
+/// goes on from there, so that what is deleted on the server still goes here, and is read whole
+/// again a day later, until one read has every folder.
+#[test]
+fn a_folder_list_read_past_folders_it_couldnt_read_is_read_afresh_again_later() {
+    for (unreadable_in, unreadable_anywhere) in [(vec![String::new()], false), (Vec::new(), true)] {
+        let mut desk = Desk::new(Kind::Exchange, &[("Clients", "")]);
+        desk.s.mailbox.account_mut(desk.account).unwrap().ews.as_mut().unwrap().whole_deletes = false;
+        let list = |more: &[&str]| EwsFolderDeltas {
+            changed: ["Deleted Items", "Clients"].iter().chain(more).map(|f| listed(f, "")).collect(),
+            afresh: true,
+            ..Default::default()
+        };
+        let take = |desk: &mut Desk, folders: EwsFolderDeltas| {
+            let result = EwsMailResult {
+                account: desk.account,
+                email: ME.into(),
+                url: URL.into(),
+                folders: Some(folders),
+                hierarchy: "H2".into(),
+                ..Default::default()
+            };
+            apply_ews_mail(&mut desk.s, result).unwrap();
+        };
+        let from = |desk: &Desk| ews_mail_request(&desk.s, desk.account, false).unwrap().hierarchy;
+        let start = desk.s.now();
+        desk.s.clock.now = Some(start);
+        assert_eq!(from(&desk), "");
+        take(&mut desk, EwsFolderDeltas { unreadable_in: unreadable_in.clone(), unreadable_anywhere, ..list(&[]) });
+        assert_eq!(from(&desk), "H2", "not in every run");
+        // (Kept in the file, as the state the list goes on from is.)
+        desk.s.mailbox = serde_json::from_value(serde_json::to_value(&desk.s.mailbox).unwrap()).unwrap();
+        take(&mut desk, EwsFolderDeltas::default());
+        assert_eq!(from(&desk), "H2", "a list that goes on proves nothing, and puts nothing off");
+        desk.s.clock.now = Some(start + mailcraft_time::DAY);
+        assert_eq!(from(&desk), "", "a day later");
+        take(&mut desk, list(&["Hidden"]));
+        assert!(desk.find("Hidden").is_some());
+        desk.s.clock.now = Some(start + 3 * mailcraft_time::DAY);
+        assert_eq!(from(&desk), "H2", "read whole: done");
+    }
+}
