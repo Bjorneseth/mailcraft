@@ -189,9 +189,10 @@ struct Found {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct WalkContext {
     kind: Option<AccountKind>,
-    /// Each folder of the account: its id, kind, server id, whether it waits for the server's
+    /// Each folder of the account: its id, the one it lies in (a special folder is one that lies in
+    /// none), kind, server id, whether it waits for the server's
     /// listing, and whether the server is to make it ([`made_on_server`]).
-    folders: Vec<(Id, FolderKind, Option<String>, bool, bool)>,
+    folders: Vec<(Id, Option<Id>, FolderKind, Option<String>, bool, bool)>,
 }
 
 impl WalkContext {
@@ -206,7 +207,14 @@ impl WalkContext {
             .iter()
             .filter(|f| f.account == account)
             .map(|f| {
-                (f.id, f.kind, f.server.as_ref().map(|s| s.id.clone()), f.awaiting_listing, f.server.is_none() && made_on_server_if(mb, f, &holds))
+                (
+                    f.id,
+                    f.parent,
+                    f.kind,
+                    f.server.as_ref().map(|s| s.id.clone()),
+                    f.awaiting_listing,
+                    f.server.is_none() && made_on_server_if(mb, f, &holds),
+                )
             })
             .collect();
         WalkContext { kind: mb.account(account).map(|a| a.kind), folders }

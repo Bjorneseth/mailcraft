@@ -174,6 +174,20 @@ fn the_count_follows_each_change_as_a_walk_over_every_message_would() {
     let folder = s.mailbox.folders.iter().find(|f| f.account == account && f.kind == FolderKind::Custom).map(|f| f.id).unwrap();
     s.mailbox.folder_mut(folder).unwrap().server = Some(ServerFolder { id: "AAMkFrenamed".into(), ..Default::default() });
     same_as_a_walk(&mut s, account, "a folder's server id");
+    // Sent Items below another folder: it is no longer the one a draft sent here is filed in.
+    let (sent, drafts) =
+        (s.mailbox.folder_of_kind(account, FolderKind::Sent).unwrap(), s.mailbox.folder_of_kind(account, FolderKind::Drafts).unwrap());
+    let in_drafts = s.mailbox.folder(drafts).and_then(|f| f.server.as_ref()).map(|f| f.id.clone()).unwrap();
+    let server = ServerMessage { id: "AAMkSent".into(), folder: in_drafts, read: Some(true), ..Default::default() };
+    let id = s.mailbox.add_message(Message { folder: sent, read: true, sent_here: true, server: Some(server), ..Default::default() }).unwrap();
+    let moves =
+        |s: &Session| changes_before(s, account, usize::MAX).0.iter().any(|c| matches!(c, MessageChange::Move { message, .. } if *message == id));
+    same_as_a_walk(&mut s, account, "sent here");
+    assert!(!moves(&s), "the server files it");
+    s.mailbox.folder_mut(sent).unwrap().parent = Some(folder);
+    assert!(moves(&s), "nobody files it now");
+    same_as_a_walk(&mut s, account, "Sent Items below another folder");
+    s.mailbox.folder_mut(sent).unwrap().parent = None;
     // Mail that came, mail that went.
     let template = s.mailbox.messages.values().find(|m| m.account == account).map(|m| (**m).clone()).unwrap();
     for n in 0..30 {
@@ -192,6 +206,9 @@ fn the_count_follows_each_change_as_a_walk_over_every_message_would() {
     let inbox = s.mailbox.folder_of_kind(other, FolderKind::Inbox).unwrap();
     let server = ServerMessage { id: "AAMkThere".into(), folder: "inbox".into(), read: Some(true), ..Default::default() };
     let moving_out = Some(MovingOut { account, id: "AAMkOut".into(), ..Default::default() });
+    // (And one of the other account's with a mark of its own to send: not this account's to count.)
+    let theirs = Message { folder: inbox, read: false, server: Some(server.clone()), ..Default::default() };
+    s.mailbox.add_message(theirs).unwrap();
     s.mailbox.add_message(Message { account: other, folder: inbox, read: true, server: Some(server), moving_out, ..Default::default() }).unwrap();
     assert!(changes_before(&s, account, usize::MAX).0.iter().any(|c| matches!(c, MessageChange::MovedOut { .. })), "a move out to find");
     let drafts = s.mailbox.folder_of_kind(account, FolderKind::Drafts).unwrap();
