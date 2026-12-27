@@ -14,7 +14,7 @@
 //! With the owner's privacy switch the group is one notification that says "New mail" and
 //! nothing else: no sender, subject, count or account name.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use mailcraft_engine::Session;
 use mailcraft_engine::arrivals::Arrival;
@@ -24,9 +24,8 @@ use crate::{Event, NoticeGroup, NotificationRecord, NotificationTopic, NotifiedM
 
 /// How many messages of a group have a notification of their own.
 const POSTED: usize = 3;
-/// How many messages a group follows (to take them out when read); beyond that it only counts.
-const MOST_HELD: usize = 200;
-/// The longest state text read back.
+/// The longest state text written and read back: some thousand messages, the newest.
+// lean: of a larger group the oldest are no longer counted after a restart; a file of its own if it matters.
 const MOST_STATE: usize = 16 * 1024;
 
 /// A message the group stands for, and the folder it was told of in.
@@ -43,20 +42,38 @@ struct Held {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Group {
     held: Vec<Held>,
-    /// Messages beyond [`MOST_HELD`]: counted, no longer followed.
-    extra: u64,
     /// Its summary on the screen says less than it stands for: told again at the next settling.
     stale: bool,
 }
 
 impl Group {
     fn count(&self) -> u64 {
-        u64::try_from(self.held.len()).unwrap_or(u64::MAX).saturating_add(self.extra)
+        u64::try_from(self.held.len()).unwrap_or(u64::MAX)
     }
 
+    /// Only the newest few keep a notification of their own; the others are counted. What to take
+    /// off the screen.
+    fn trim_posted(&mut self, account: u64) -> Vec<Event> {
+        let over = self.held.iter().filter(|h| h.posted).count().saturating_sub(POSTED);
+        let gone = self.held.iter_mut().filter(|h| h.posted).take(over);
+        gone.map(|h| {
+            h.posted = false;
+            Event::NoticeCancelled { account, message: Some(h.id) }
+        })
+        .collect()
+    }
+
+    /// The group as text, the newest messages first, as many as fit in [`MOST_STATE`].
     fn state(&self) -> String {
-        let held: Vec<String> = self.held.iter().map(|h| format!("{}.{}.{}", h.id, h.folder, u8::from(h.posted) | u8::from(h.rule) << 1)).collect();
-        format!("{}|{}", self.extra, held.join(","))
+        let mut state = String::new();
+        for h in self.held.iter().rev() {
+            let one = format!("{}.{}.{},", h.id, h.folder, u8::from(h.posted) | u8::from(h.rule) << 1);
+            if state.len().saturating_add(one.len()) > MOST_STATE {
+                break;
+            }
+            state.push_str(&one);
+        }
+        state
     }
 
     /// What [`Group::state`] wrote; anything else is nothing.
@@ -64,16 +81,16 @@ impl Group {
         if state.len() > MOST_STATE {
             return None;
         }
-        let (extra, held) = state.split_once('|')?;
-        let mut group = Group { extra: extra.parse().ok()?, ..Default::default() };
-        for part in held.split(',').filter(|p| !p.is_empty()) {
+        let mut group = Group::default();
+        for part in state.split(',').filter(|p| !p.is_empty()) {
             let mut n = part.split('.');
             let (id, folder, flags) = (n.next()?.parse().ok()?, n.next()?.parse().ok()?, n.next()?.parse::<u8>().ok()?);
-            if n.next().is_some() || group.held.len() >= MOST_HELD {
+            if n.next().is_some() {
                 return None;
             }
             group.held.push(Held { id, folder, posted: flags & 1 != 0, rule: flags & 2 != 0 });
         }
+        group.held.reverse();
         Some(group)
     }
 }
@@ -91,12 +108,12 @@ impl Notices {
         let lang = session.interface_language;
         let mut events = Vec::new();
         let mut news: BTreeMap<u64, Vec<&Arrival>> = BTreeMap::new();
+        let mut known: HashSet<u64> = self.groups.values().flat_map(|g| &g.held).map(|h| h.id).collect();
         for a in found {
-            let group = self.groups.entry(a.account).or_default();
-            if group.held.iter().any(|h| h.id == a.message) {
+            if !known.insert(a.message) {
                 continue;
             }
-            group.held.push(Held { id: a.message, folder: a.folder, posted: false, rule: a.rule });
+            self.groups.entry(a.account).or_default().held.push(Held { id: a.message, folder: a.folder, posted: false, rule: a.rule });
             news.entry(a.account).or_default().push(a);
         }
         for (account, arrived) in news {
@@ -120,23 +137,7 @@ impl Notices {
                     });
                 }
             }
-            // Only the newest few keep a notification; a flood is counted, and only so many followed.
-            let mut posted = group.held.iter().filter(|h| h.posted).count();
-            for h in group.held.iter_mut().filter(|h| h.posted) {
-                if posted <= POSTED {
-                    break;
-                }
-                h.posted = false;
-                posted -= 1;
-                events.push(Event::NoticeCancelled { account, message: Some(h.id) });
-            }
-            while group.held.len() > MOST_HELD {
-                let gone = group.held.remove(0);
-                group.extra = group.extra.saturating_add(1);
-                if gone.posted {
-                    events.push(Event::NoticeCancelled { account, message: Some(gone.id) });
-                }
-            }
+            events.extend(group.trim_posted(account));
             // The children sound; the summary does too only when it is all there is to hear.
             events.push(summary(session, account, group, only_new_mail, !only_new_mail));
         }
@@ -160,8 +161,6 @@ impl Notices {
                 continue;
             }
             group.stale = false;
-            // lean: those beyond MOST_HELD go with the last one followed, read or not: a count that nothing
-            // could take down would stay for good. Follow them all if anybody gets that many at once.
             if group.held.is_empty() {
                 events.push(Event::NoticeCancelled { account, message: None });
             } else {
@@ -194,20 +193,16 @@ impl Notices {
 
     /// A group the app kept (the summary's state) from before a restart. Mail told of since then,
     /// before the app gave it back, stays in the group with it; it is settled at the next change.
-    /// What to take off the screen: the notifications of messages there is no room to follow.
+    /// What to take off the screen: of both, only the newest few keep a notification.
     pub(crate) fn resume(&mut self, account: u64, state: &str) -> Vec<Event> {
-        let mut events = Vec::new();
-        let Some(mut group) = Group::parse(state) else { return events };
+        let Some(mut group) = Group::parse(state) else { return Vec::new() };
         if let Some(since) = self.groups.remove(&account) {
-            group.held.retain(|h| !since.held.iter().any(|s| s.id == h.id));
+            let known: HashSet<u64> = since.held.iter().map(|h| h.id).collect();
+            group.held.retain(|h| !known.contains(&h.id));
             group.held.extend(since.held);
-            let over = group.held.len().saturating_sub(MOST_HELD);
-            let gone = group.held.drain(..over).filter(|h| h.posted);
-            events.extend(gone.map(|h| Event::NoticeCancelled { account, message: Some(h.id) }));
-            // (The larger, not both: the state may be the one this run told of.)
-            group.extra = group.extra.max(since.extra).saturating_add(u64::try_from(over).unwrap_or(u64::MAX));
             group.stale = true;
         }
+        let events = group.trim_posted(account);
         self.groups.insert(account, group);
         events
     }

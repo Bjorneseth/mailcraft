@@ -174,21 +174,28 @@ class MailCraftApplication : Application() {
 
     /** The owner swept an account's group of new-mail notifications, or one [message], away: no longer counted. */
     internal fun forgetNoticeGroup(account: ULong, message: ULong?, finished: () -> Unit) {
-        scope.launch {
+        val over = AtomicBoolean(false)
+        val finish = { if (over.compareAndSet(false, true)) finished() }
+        val work = scope.launch {
+            begin()
+            val phase = started.first { it !is Phase.Loading }
+            val core = (phase as? Phase.Ready)?.value?.core ?: return@launch
+            // (Else a group given back after this would count again what was swept away.)
+            noticesBack?.join()
             try {
-                withTimeoutOrNull(NOTICE_CORE_WAIT_MS) {
-                    begin()
-                    val phase = started.first { it !is Phase.Loading }
-                    val core = (phase as? Phase.Ready)?.value?.core ?: return@withTimeoutOrNull
-                    // (Else a group given back after this would count again what was swept away.)
-                    noticesBack?.join()
-                    if (message == null) core.forgetNotices(account) else core.dismissNotice(account, message)
-                }
+                if (message == null) core.forgetNotices(account) else core.dismissNotice(account, message)
             } catch (_: CoreException) {
                 // The core is closing: the count is put right at the next change.
-            } finally {
-                finished()
             }
+        }
+        // (The system gives a receiver little time; the work goes on after it while the process lasts.)
+        val budget = scope.launch {
+            delay(NOTICE_BUDGET_MS)
+            finish()
+        }
+        work.invokeOnCompletion {
+            budget.cancel()
+            finish()
         }
     }
 

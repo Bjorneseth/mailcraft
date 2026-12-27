@@ -183,7 +183,8 @@ fn mail_that_comes_before_the_group_is_given_back_joins_it() {
     let mut second = Notices::default();
     let new = arrive(&mut s, one, 2, "after");
     assert_eq!(summaries(&second.add(&s, &new, false))[0].body, "2 new messages");
-    second.resume(one.0, &state);
+    // Of the five with a notification the newest three keep it.
+    assert_eq!(second.resume(one.0, &state).len(), 2);
     let told = summaries(&second.settle(&s, false));
     assert_eq!((told[0].body.as_str(), told[0].group.as_ref().unwrap().quiet), ("6 new messages", true));
     // Given back once more (its own state now), it is the same.
@@ -194,7 +195,7 @@ fn mail_that_comes_before_the_group_is_given_back_joins_it() {
     s.run("mail.markRead", &json!({"ids": ids})).unwrap();
     let after = second.settle(&s, false);
     assert_eq!(summaries(&after)[0].body, "2 new messages");
-    assert_eq!(after.iter().filter(|e| matches!(e, Event::NoticeCancelled { message: Some(_), .. })).count(), 3);
+    assert_eq!(after.iter().filter(|e| matches!(e, Event::NoticeCancelled { message: Some(_), .. })).count(), 1);
 }
 
 #[test]
@@ -241,13 +242,30 @@ fn a_message_swept_away_is_not_counted_and_the_last_one_takes_the_group() {
 }
 
 #[test]
-fn a_group_given_back_to_a_full_one_takes_what_it_drops_off_the_screen() {
+fn every_message_of_a_large_group_is_followed() {
+    let (mut s, [one, _]) = two_accounts();
+    let mut notices = Notices::default();
+    let found = arrive(&mut s, one, 260, "flood");
+    notices.add(&s, &found, false);
+    // The newest 200 are read: the older ones are still counted, and go one by one.
+    let newest: Vec<u64> = found[60..].iter().map(|a| a.message).collect();
+    s.run("mail.markRead", &json!({"ids": newest})).unwrap();
+    assert_eq!(summaries(&notices.settle(&s, false))[0].body, "60 new messages");
+    assert_eq!(summaries(&notices.dismiss(&s, one.0, found[0].message, false))[0].body, "59 new messages");
+    let rest: Vec<u64> = found[1..60].iter().map(|a| a.message).collect();
+    s.run("mail.markRead", &json!({"ids": rest})).unwrap();
+    assert!(matches!(notices.settle(&s, false)[..], [Event::NoticeCancelled { message: None, .. }]));
+}
+
+#[test]
+fn a_group_given_back_to_a_large_one_loses_no_message() {
     let (mut s, [one, _]) = two_accounts();
     let old = arrive(&mut s, one, 3, "before");
     let state = summaries(&Notices::default().add(&s, &old, false))[0].group.as_ref().unwrap().state.clone();
     let mut second = Notices::default();
     let new = arrive(&mut s, one, 200, "after");
     second.add(&s, &new, false);
+    // Of both, the newest three keep a notification: those from before go.
     let gone: Vec<_> = second
         .resume(one.0, &state)
         .iter()
@@ -258,6 +276,21 @@ fn a_group_given_back_to_a_full_one_takes_what_it_drops_off_the_screen() {
         .collect();
     assert_eq!(gone, old.iter().map(|a| a.message).collect::<Vec<_>>());
     assert_eq!(summaries(&second.settle(&s, false))[0].body, "203 new messages");
+    s.run("mail.markRead", &json!({"ids": [old[0].message]})).unwrap();
+    assert_eq!(summaries(&second.settle(&s, false))[0].body, "202 new messages");
+}
+
+#[test]
+fn a_group_too_large_for_its_text_keeps_the_newest_after_a_restart() {
+    let (mut s, [one, _]) = two_accounts();
+    let found = arrive(&mut s, one, 5_000, "flood");
+    let state = summaries(&Notices::default().add(&s, &found, false))[0].group.as_ref().unwrap().state.clone();
+    assert!(state.len() <= 16 * 1024, "{}", state.len());
+    let mut second = Notices::default();
+    second.resume(one.0, &state);
+    let last = found.last().unwrap().message;
+    s.run("mail.markRead", &json!({"ids": [last]})).unwrap();
+    assert!(second.settle(&s, false).iter().any(|e| matches!(e, Event::NoticeCancelled { message: Some(m), .. } if *m == last)));
 }
 
 #[test]
