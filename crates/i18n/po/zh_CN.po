@@ -33927,7 +33927,7 @@ msgid_plural "{n} of them are meetings with people invited: moving those makes t
 msgstr[0] "其中 {n} 项是邀请了其他人的会议：移动这些会议时，账户服务器会通过邮件向他们发送邀请。"
 
 #. interface
-#: crates/ui-egui/src/people_view.rs
+#: crates/ui-egui/src/find_replace.rs crates/ui-egui/src/people_view.rs
 #, fuzzy
 msgid "{n} of {total}"
 msgstr "{total} 中的 {n}"

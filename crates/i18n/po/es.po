@@ -34081,7 +34081,7 @@ msgstr[0] "{n} de ellos es una reunión con invitados: al moverla, el servidor d
 msgstr[1] "{n} de ellos son reuniones con invitados: al moverlas, el servidor de la cuenta les envía las invitaciones por correo."
 
 #. interface
-#: crates/ui-egui/src/people_view.rs
+#: crates/ui-egui/src/find_replace.rs crates/ui-egui/src/people_view.rs
 #, fuzzy
 msgid "{n} of {total}"
 msgstr "{n} de {total}"

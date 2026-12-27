@@ -34118,7 +34118,7 @@ msgstr[0] "Bunlardan {n} tanesi kişilerin davet edildiği bir toplantıdır: ta
 msgstr[1] "Bunlardan {n} tanesi kişilerin davet edildiği toplantılardır: bunları taşımak, hesap sunucusunun onlara e-postayla davet göndermesine neden olur."
 
 #. interface
-#: crates/ui-egui/src/people_view.rs
+#: crates/ui-egui/src/find_replace.rs crates/ui-egui/src/people_view.rs
 #, fuzzy
 msgid "{n} of {total}"
 msgstr "{n} / {total}"

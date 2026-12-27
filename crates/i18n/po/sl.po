@@ -34481,7 +34481,7 @@ msgstr[2] "{n} od njih so srečanja s povabljenimi osebami: če jih premaknete, 
 msgstr[3] "{n} od njih je srečanj s povabljenimi osebami: če jih premaknete, jim strežnik računa pošlje povabila po pošti."
 
 #. interface
-#: crates/ui-egui/src/people_view.rs
+#: crates/ui-egui/src/find_replace.rs crates/ui-egui/src/people_view.rs
 #, fuzzy
 msgid "{n} of {total}"
 msgstr "{n} od {total}"
