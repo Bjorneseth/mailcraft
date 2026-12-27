@@ -1137,22 +1137,19 @@ impl Run<'_> {
         // 1900 to 2200, with the years around now by themselves: most of a calendar is there.
         let (first, last) = (-2_208_988_800, 7_258_118_400);
         let near = |years: i64| self.now.saturating_add(years * 366 * DAY).clamp(first + DAY, last - DAY);
-        // (And every other date there is, in the years 1 to 9999.)
-        let mut left = vec![(last, 253_402_300_799), (-62_135_596_800, first), (near(2), last), (first, near(-2)), (near(-2), near(2))];
+        // (And all before and all after it: the outermost ones have no start, or no end.)
+        let (earliest, latest) = (-62_135_596_800, 253_402_300_799);
+        let mut left = vec![(last, latest), (earliest, first), (near(2), last), (first, near(-2)), (near(-2), near(2))];
         let mut all = true;
         for _ in 0..MAX_STRETCHES {
             let Some((from, to)) = left.pop() else { return Ok(all) };
-            let (Some(start), Some(end)) = (stamp(from), stamp(to)) else { return Ok(false) };
-            let response = match self.call(site, &coll.href, &|ep, url| ep.calendar_query(url, &start, &end)) {
+            let (start, end) = (stamp(from).filter(|_| from > earliest), stamp(to).filter(|_| to < latest));
+            let response = match self.call(site, &coll.href, &|ep, url| ep.calendar_query(url, start.as_ref(), end.as_ref())) {
                 Err(Fail::TooLarge) => return Ok(false),
                 other => other?,
             };
             if self.redirected {
                 return Ok(false);
-            }
-            // (A server may refuse dates it can't hold, RFC 4791 §5.2.6 and §5.2.7: it has none there.)
-            if (from >= last || to <= first) && matches!(response.status(), 400 | 403) {
-                continue;
             }
             let Ok(ms) = self.multistatus(site, &response, &coll.href) else { return Ok(false) };
             self.skip(ms.skipped);

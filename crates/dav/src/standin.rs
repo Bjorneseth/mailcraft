@@ -715,7 +715,8 @@ fn report_inner(s: &State, layout: &Layout, request: &HttpRequest, path: &str, v
         let bounds = match range {
             None => None,
             Some(r) => {
-                let a = r.attribute("start").and_then(utc);
+                // (Without a start: from the first there is.)
+                let a = r.attribute("start").or(r.attribute("end").map(|_| "00010101T000000Z")).and_then(utc);
                 let b = r.attribute("end").map(utc);
                 match (a, b) {
                     (Some(a), None) => Some((a, None)),

@@ -432,24 +432,23 @@ fn an_event_no_stretch_of_time_names_is_settled_before_the_read_is_done() {
     assert!(work.complete && names(work).iter().any(|n| n == "e011.ics"), "{:?}", names(work));
 }
 
-/// Events of any year there is are asked for. A server that refuses the years it can't hold has
-/// none in them; one that fails there leaves the read unfinished.
+/// Events of any year there is are asked for, to the last second of the last one. When the server
+/// won't say what it has in some of them, the read isn't finished.
 #[test]
 fn no_year_is_left_out_when_a_calendar_comes_by_stretches_of_time() {
     let s = a_large_calendar(Quirks { no_sync_collection: true, ..Quirks::default() }, 12);
-    s.put_directly("work", "zz-far.ics", &event("far", "22500101T090000Z")).unwrap();
-    s.put_directly("work", "zz-old.ics", &event("old", "18500101T090000Z")).unwrap();
+    for (name, start) in [("zz-far", "22500101T090000Z"), ("zz-last", "99991231T235959Z"), ("zz-old", "18500101T090000Z")] {
+        s.put_directly("work", &format!("{name}.ics"), &event(name, start)).unwrap();
+    }
     let asked = ask(&s, false, vec![asking(s.collection_url("work"))]);
     let out = read(&s, &asked);
-    assert!(names(&out.collections[0]).len() == 14 && out.collections[0].complete, "{:?}", names(&out.collections[0]));
-    for (status, complete) in [(403, true), (400, true), (500, false)] {
-        let far = |request: &HttpRequest| {
-            let body = String::from_utf8_lossy(request.body()).to_string();
-            (body.contains("start=\"0001") || body.contains("end=\"9999")).then(|| HttpResponse::new(status, Vec::new()))
-        };
-        let x = Partly { server: &s, instead: Box::new(far) };
+    assert!(names(&out.collections[0]).len() == 15 && out.collections[0].complete, "{:?}", names(&out.collections[0]));
+    for (missing, came) in [("<c:time-range end=", 14), ("<c:time-range start=\"22000101T000000Z\"/>", 13)] {
+        let refused = |request: &HttpRequest| String::from_utf8_lossy(request.body()).contains(missing).then(|| HttpResponse::new(403, Vec::new()));
+        let x = Partly { server: &s, instead: Box::new(refused) };
         let out = run(&asked, &Held::new(Some(PASSWORD)).lookup(), &x, NOW, &Limits::default());
-        assert_eq!((names(&out.collections[0]).len(), out.collections[0].complete), (12, complete), "{status}");
+        assert!(names(&out.collections[0]).len() <= came && !out.collections[0].complete, "{missing}");
+        assert_eq!(out.problem, DavProblem::CutShort);
     }
 }
 
