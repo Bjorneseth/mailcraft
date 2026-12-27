@@ -68,7 +68,9 @@ impl Shed for Event {
         match self {
             Event::SyncProgress { .. } | Event::SyncLog { .. } => Weight::Progress,
             Event::RevChanged { .. } => Weight::Replaced,
-            Event::Notification { .. } | Event::NoticeCancelled { .. } | Event::ReminderScheduleChanged | Event::SyncFinished { .. } => Weight::Notice,
+            Event::Notification { .. } | Event::NoticeCancelled { .. } | Event::ReminderScheduleChanged | Event::SyncFinished { .. } => {
+                Weight::Notice
+            }
             Event::SignInNeeded { .. }
             | Event::PermissionQuestion { .. }
             | Event::StorageNotice { .. }

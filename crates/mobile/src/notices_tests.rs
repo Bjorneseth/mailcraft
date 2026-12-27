@@ -205,7 +205,7 @@ fn the_privacy_switch_says_new_mail_and_nothing_else_in_the_group_too() {
     let events = notices.add(&s, &found, true);
     let all = told(&events);
     assert_eq!(all.len(), 1, "{events:?}");
-    assert_eq!((all[0].title.as_str(), all[0].body.as_str(), all[0].message.clone()), ("New mail", "", None));
+    assert_eq!((all[0].title.as_str(), all[0].body.as_str(), all[0].message), ("New mail", "", None));
     assert!(!all[0].group.as_ref().unwrap().quiet);
     let text = format!("{all:?}");
     assert!(!text.contains("Ada") && !text.contains("Secret") && !text.contains("example.org") && !text.contains('5'), "{text}");

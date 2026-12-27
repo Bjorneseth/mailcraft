@@ -36,11 +36,11 @@ use mailcraft_model::sync::Tokens;
 use mailcraft_model::{AccountKind, Id};
 use mailcraft_time::Zone;
 
+use crate::CoreError;
 use crate::events::{Event, EventSink};
 use crate::keep::Keep;
 use crate::platform::Platform;
 use crate::queue::{Queue, Shed, Weight};
-use crate::CoreError;
 
 /// The application id the build was made with (`MAILCRAFT_MS_CLIENT_ID`): an identifier, not a secret.
 pub(crate) const MS_CLIENT_ID: &str = match option_env!("MAILCRAFT_MS_CLIENT_ID") {
