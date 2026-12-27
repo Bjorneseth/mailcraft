@@ -752,8 +752,8 @@ fn dmarc_verdict(value: &str) -> bool {
         })
 }
 
-/// Which check the server says the sender failed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Which check the server says the sender failed, the gravest first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Failed {
     Dmarc,
     /// DMARC, for a domain whose policy (`p=none`) asks for nothing to be done about mail that
@@ -793,7 +793,8 @@ pub fn failed_check(account: Option<&Account>, m: &Message) -> Option<Failed> {
     // (Several under one id: a provider's block has an id of its own for each.)
     let by_the_hop = matches!(block.as_slice(), [first, second, ..] if authserv_id(first) == authserv_id(second));
     if m.headers_cut && by_the_hop {
-        return block.iter().find_map(|value| failed_in(account, m, &clauses(value).0));
+        // (The gravest of them, whichever header has it: DMARC's before SPF's, as when they are read as one.)
+        return block.iter().filter_map(|value| failed_in(account, m, &clauses(value).0)).min();
     }
     failed_in(account, m, &block.iter().flat_map(|value| clauses(value).0).collect::<Vec<_>>())
 }

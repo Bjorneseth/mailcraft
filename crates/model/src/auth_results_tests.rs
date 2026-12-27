@@ -1340,6 +1340,9 @@ fn a_senders_header_read_with_the_servers_takes_no_failure_back() {
             assert!(!vouched(Some(&own_server()), &m));
         }
     }
+    // A DMARC failure is the one told, though the header above it has only SPF's.
+    let m = bank(vec![h(r, spf), h(r, SELF_FAIL), h("Received", INTAKE)]);
+    assert_eq!(failed_check(Some(&own_server()), &Message { headers_cut: true, ..m }), Some(Failed::Dmarc));
 }
 
 /// #3280 review: an SPF failure beside the sender's own signature that passed is how ordinary
