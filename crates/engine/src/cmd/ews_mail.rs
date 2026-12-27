@@ -582,6 +582,9 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
     let mut errors = result.errors.clone();
     for done in &result.changes {
         if let Some(said) = graph_mail::change_done(&mut s.mailbox, account, &done.change, &done.outcome, s.interface_language, &mut taken) {
+            // (Said at the run's end too, as what else was refused is: the status line would say
+            // "Up to date" over a folder that came back, #3303.)
+            s.graph_said.push(said.clone());
             errors.push(said);
         }
     }

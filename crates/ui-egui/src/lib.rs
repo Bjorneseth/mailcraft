@@ -179,6 +179,8 @@ mod ews_push_lane_gate_tests;
 #[cfg(test)]
 mod ews_push_lane_tests;
 #[cfg(test)]
+mod ews_run_problems_tests;
+#[cfg(test)]
 mod ews_send_while_reading_tests;
 pub mod ews_setup;
 #[cfg(test)]
@@ -2628,8 +2630,9 @@ pub struct MailApp {
     /// it couldn't read, a piece refused): an online archive's run is judged by the whole run,
     /// never by its last piece alone (#1834 review).
     ews_run_trouble: bool,
-    /// Whether the Exchange server run under way told the owner of something (#1834 review).
-    ews_run_said: bool,
+    /// What the Exchange server run under way told the owner went wrong, each line once (#1834
+    /// review, #3303).
+    ews_run_said: Vec<String>,
     /// Whether the Exchange server run under way reads every folder, and so the folder on screen
     /// next ([`ews_folder_look`]); a light run, an Inbox pass or a run that only goes up does not.
     ews_run_follows: bool,
@@ -3031,7 +3034,7 @@ impl MailApp {
             sync_refused: false,
             token_retried: Default::default(),
             ews_run_trouble: false,
-            ews_run_said: false,
+            ews_run_said: Vec::new(),
             ews_run_follows: false,
             ews_run_stopped: false,
             sync_password: None,
