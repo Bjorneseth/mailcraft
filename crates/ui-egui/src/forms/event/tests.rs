@@ -710,6 +710,42 @@ fn the_recurrence_dialog_round_trips_every_kind_of_rule() {
     }
 }
 
+/// A series from a calendar document may start on a day its rule doesn't name: another end leaves it
+/// on that day, and by that rule.
+#[test]
+fn another_end_leaves_a_series_on_the_day_it_starts() {
+    let s = session();
+    // The 13th is a Tuesday, the second of the month.
+    let tue = day(2026, 10, 13);
+    for rule in [
+        Recurrence { by_day: vec![Weekday::Mon], count: Some(3), start_counts: true, ..Recurrence::every(Freq::Weekly) },
+        Recurrence { by_day: vec![Weekday::Tue], nth: Some(3), count: Some(3), start_counts: true, ..Recurrence::every(Freq::Monthly) },
+        Recurrence { by_day: vec![Weekday::Fri], nth: Some(1), count: Some(3), start_counts: true, ..Recurrence::every(Freq::Monthly) },
+    ] {
+        let mut f = tuesday(&s);
+        f.repeat = Repeat::of(Some(&rule), tue);
+        let mut d = dialog(&f);
+        d.repeat.count = 4;
+        f.apply_recurrence(&d, true);
+        assert_eq!(span(&f).0, "2026-10-13", "{rule:?}");
+        assert_eq!(f.repeat.rule(tue), Some(Recurrence { count: Some(4), start_counts: false, ..rule }));
+    }
+    // Nor does another time of day, or another start, make it another rule.
+    let third = Recurrence { by_day: vec![Weekday::Tue], nth: Some(3), start_counts: true, ..Recurrence::every(Freq::Monthly) };
+    let mut repeat = Repeat::of(Some(&third), tue);
+    for now in [tue, day(2026, 10, 14)] {
+        repeat.follow(Some(tue), now);
+        assert_eq!(repeat.rule(now), Some(Recurrence { start_counts: false, ..third.clone() }));
+    }
+    // Other days: from the first of those.
+    let mut f = tuesday(&s);
+    f.repeat = Repeat::of(Some(&Recurrence { by_day: vec![Weekday::Mon], ..Recurrence::every(Freq::Weekly) }), tue);
+    let mut d = dialog(&f);
+    d.repeat.days = vec![Weekday::Fri];
+    f.apply_recurrence(&d, true);
+    assert_eq!(span(&f).0, "2026-10-16");
+}
+
 #[test]
 fn a_pattern_on_another_day_starts_the_series_on_the_first_such_day() {
     let s = session();

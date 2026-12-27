@@ -87,7 +87,7 @@ use mailcraft_model::zoned;
 use mailcraft_model::{
     Account, Attendee, Calendar, Contact, Event, FolderKind, Id, Importance, Mailbox, OnlineMeeting, Origin, Proposal, Response, Rights,
 };
-use mailcraft_time::{Date, DateTime, Timestamp, Weekday, Zone};
+use mailcraft_time::{Date, DateTime, Timestamp, Zone};
 use serde_json::{Value, json};
 
 use super::{bad, fail};
@@ -648,11 +648,10 @@ pub fn series_from_remote(remote: &RemoteEvent, owner: &str, offset_at: &dyn Fn(
     }
     // Of a series whose zone nobody says, the rule counts its days where the series was made.
     // Here, the first of them may be the day before or the day after, and so then is every other.
-    let shift = remote.series_day.map_or(0, |day| day.days_until(event.start.date));
+    let first = remote.series_day.unwrap_or(event.start.date);
+    let shift = first.days_until(event.start.date);
     if shift == 1 || shift == -1 {
-        rule.by_day = rule.by_day.iter().map(|day| Weekday::from_index((i64::from(day.index()) + shift).rem_euclid(7))).collect();
-        rule.by_day.sort();
-        rule.until = rule.until.map(|until| until.add_days(shift));
+        rule = rule.moved(first, shift);
     }
     event.recurrence = Some(rule);
     event
@@ -1025,6 +1024,10 @@ pub(crate) fn dav_shown(s: &Session, e: &Event) -> Result<(), CmdError> {
 pub(super) fn shown_whole(raw: &str, e: &Event) -> bool {
     // (Bytes that were no UTF-8 came as U+FFFD: written back, they would be lost on the server.)
     if raw.contains('\u{FFFD}') {
+        return false;
+    }
+    // (Nor does one show it that has only some of its rule's days.)
+    if e.recurrence.as_ref().is_some_and(|rule| rule.partly) {
         return false;
     }
     let rules = usize::from(e.recurrence.is_some());

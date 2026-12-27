@@ -2105,6 +2105,12 @@ fn rule_of(recurrence: &Value) -> Option<(Recurrence, Date)> {
         _ => return None,
     };
     rule.interval = interval;
+    // (Kept only where it decides the days: every week, or on one day, any first day is the same.)
+    if let Some((_, day)) = DAYS.iter().find(|(name, _)| name.eq_ignore_ascii_case(text(pattern, "firstDayOfWeek")))
+        && !rule.same_weeks(Some(first), *day)
+    {
+        rule.week_start = *day;
+    }
     match text(range, "type").to_ascii_lowercase().as_str() {
         "enddate" => rule.until = Some(Some(text(range, "endDate")).filter(|day| day.len() <= MAX_DATE).and_then(Date::parse_iso)?),
         "numbered" => rule.count = Some(u32::try_from(number(range, "numberOfOccurrences")?).ok().filter(|n| (1..=9_999).contains(n))?),
@@ -2119,11 +2125,13 @@ fn rule_of(recurrence: &Value) -> Option<(Recurrence, Date)> {
 /// as it is told than on `first`: the rule's days are then those days. `None` for a rule Graph
 /// has no way of saying.
 fn recurrence_body(rule: &Recurrence, first: Date, zone: &str, shift: i64) -> Option<Value> {
+    // (By its own days: the 31st may be the 1st as Graph is told it.)
+    if !rule.as_outlook_counts(first) {
+        return None;
+    }
     let moved;
     let (rule, first) = if shift == 1 || shift == -1 {
-        let mut by_day: Vec<Weekday> = rule.by_day.iter().map(|day| Weekday::from_index((i64::from(day.index()) + shift).rem_euclid(7))).collect();
-        by_day.sort();
-        moved = Recurrence { by_day, until: rule.until.map(|until| until.add_days(shift)), ..rule.clone() };
+        moved = rule.moved(first, shift);
         (&moved, first.add_days(shift))
     } else {
         (rule, first)
@@ -2139,7 +2147,9 @@ fn recurrence_body(rule: &Recurrence, first: Date, zone: &str, shift: i64) -> Op
         // "Every weekday": Graph says that as a week with those days in it.
         (Freq::Daily, _) if interval == 1 => json!({"type": "weekly", "interval": 1, "daysOfWeek": days(&rule.by_day), "firstDayOfWeek": "monday"}),
         (Freq::Daily, _) => return None,
-        (Freq::Weekly, _) => json!({"type": "weekly", "interval": interval, "daysOfWeek": days(&rule.by_day), "firstDayOfWeek": "monday"}),
+        (Freq::Weekly, _) => {
+            json!({"type": "weekly", "interval": interval, "daysOfWeek": days(&rule.by_day), "firstDayOfWeek": name(rule.week_start)})
+        }
         (Freq::Monthly, None) => json!({"type": "absoluteMonthly", "interval": interval, "dayOfMonth": first.day}),
         (Freq::Monthly, Some(nth)) if one_day => {
             json!({"type": "relativeMonthly", "interval": interval, "daysOfWeek": days(&rule.by_day), "index": index(nth)?})

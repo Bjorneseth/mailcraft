@@ -8694,7 +8694,10 @@ fn feedback(id: &str, v: &Value) -> Option<String> {
                     &[("what", &what), ("count", &count)],
                 ));
             }
-            (!parts.is_empty()).then(|| i18n::fmt(tl!("Imported {what}"), &[("what", &what)]))
+            // (And which of the events aren't on all their days, in the engine's words.)
+            let messages: Vec<&str> = v.get("messages").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
+            let imported = i18n::fmt(tl!("Imported {what}"), &[("what", &what)]);
+            Some(if messages.is_empty() { imported } else { format!("{imported}. {}", messages.join(" ")) })
         }
         "people.fromMessage" if v.get("existing").and_then(Value::as_bool) == Some(true) => Some(tl!("Already in your contacts").to_string()),
         "folder.empty" => n("removed").map(|c| tln!(c, "{n} message removed", "{n} messages removed")),
