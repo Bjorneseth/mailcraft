@@ -120,8 +120,9 @@ struct BookRead {
     whole: bool,
     gone: Vec<String>,
     pending: Option<Pending>,
-    /// The server answered about its contacts: not when none of those listed came in, nor when an
-    /// empty list isn't known to be all there is.
+    /// The server answered about its contacts: not when none of those listed came in, when its
+    /// list may have passed one over ([`Run::list_book_paged`]), nor when an empty list isn't known
+    /// to be all there is.
     read: bool,
 }
 
@@ -791,7 +792,7 @@ impl<E: HttpExchange> Run<'_, E> {
         on_stop: &mut Option<(Vec<RemoteContact>, Vec<String>, u32)>,
     ) -> Result<BookRead, Asked> {
         // A list says only which contacts the folder has; each is then read whole.
-        let (ids, listed, pages) = self.list_book_paged(folder, mailbox).await?;
+        let (ids, listed, pages, gap) = self.list_book_paged(folder, mailbox).await?;
         if room.spent() {
             // (The run has read enough: the listed contacts are left, and the list is not whole.)
             return Ok(BookRead { contacts: Vec::new(), whole: false, gone: Vec::new(), pending: None, read: false });
@@ -823,7 +824,7 @@ impl<E: HttpExchange> Run<'_, E> {
         // the rest of the read came out - the server's word about these ids (#1270 review
         // round 21).)
         let gone: Vec<String> = missing;
-        let read = (ids.is_empty() && listed) || !contacts.is_empty() || !gone.is_empty();
+        let read = (ids.is_empty() && listed) || (!gap && !(contacts.is_empty() && gone.is_empty()));
         let mut pending = None;
         if pages > 1 {
             match held {
@@ -935,18 +936,22 @@ impl<E: HttpExchange> Run<'_, E> {
     /// Which contacts one folder has, in its listing order, and whether the list is whole.
     #[cfg(test)]
     pub(crate) async fn list_book(&mut self, folder: &FolderInfo, mailbox: Option<&str>) -> Result<(Vec<(String, String)>, bool), Asked> {
-        let (ids, listed, _pages) = self.list_book_paged(folder, mailbox).await?;
+        let (ids, listed, ..) = self.list_book_paged(folder, mailbox).await?;
         Ok((ids, listed))
     }
 
     /// Which contacts one folder has, in its listing order, whether the list is whole, and in how
     /// many pages the listing was walked: a listing of one page can't have shifted between two
-    /// requests, one of several only agrees with itself at the page seams (#1270 review).
+    /// requests, one of several only agrees with itself at the page seams (#1270 review). Last,
+    /// whether contacts the server has may have gone unnamed though the walk wasn't at its limit:
+    /// the listing broke off before its end, or moved between two pages (CodeRabbit on #3093). A
+    /// row that couldn't be read is no such gap, nor is a book longer than a run lists: every read
+    /// of it says the same.
     pub(crate) async fn list_book_paged(
         &mut self,
         folder: &FolderInfo,
         mailbox: Option<&str>,
-    ) -> Result<(Vec<(String, String)>, bool, usize), Asked> {
+    ) -> Result<(Vec<(String, String)>, bool, usize, bool), Asked> {
         let mut pages = 0usize;
         let mut ids: Vec<(String, String)> = Vec::new();
         // (Where each listed id sits in `ids`: a listing that shifted between pages can name a
@@ -958,6 +963,7 @@ impl<E: HttpExchange> Run<'_, E> {
         let mut offset = 0u32;
         let mut capped = false;
         let mut listed = false;
+        let mut gap = false;
         // (The entry a page ended with: each later page is asked for one entry back from where
         // the page before ended, so it must lead with exactly that entry. Leading with another
         // one - or with none - means the listing shifted between the two requests: a contact
@@ -1016,7 +1022,7 @@ impl<E: HttpExchange> Run<'_, E> {
             // then, and the step back re-lists it - the page after leads with it, not with a
             // contact, and only the raw ids tell a steady listing from a shifted one.)
             capped |= blind;
-            capped |= back_to.as_ref().is_some_and(|last| page.first_listed.as_deref().is_none_or(|first| first != last));
+            gap |= back_to.as_ref().is_some_and(|last| page.first_listed.as_deref().is_none_or(|first| first != last));
             // (The id the page before ended with, kept for the row-by-row check below - `back_to`
             // goes on to carry this page's end for the next seam.)
             let seam = back_to.take();
@@ -1030,9 +1036,7 @@ impl<E: HttpExchange> Run<'_, E> {
                     // (A row the walk already holds costs no byte of the budget - the seam's
                     // expected repeat least of all; only a repeat deeper in the page says the
                     // listing moved (#1270 review round 33).)
-                    if !step_back {
-                        capped = true;
-                    }
+                    gap |= !step_back;
                     continue;
                 }
                 if raw.len() > raw_left {
@@ -1053,9 +1057,7 @@ impl<E: HttpExchange> Run<'_, E> {
                 // ahead steps over; the newer version's key stands, and the id counts toward the
                 // cap once (#1270, #1365 reviews).)
                 if let Some(&place) = at.get(&contact.0) {
-                    if !(row == 0 && seam.as_deref() == Some(contact.0.as_str())) {
-                        capped = true;
-                    }
+                    gap |= !(row == 0 && seam.as_deref() == Some(contact.0.as_str()));
                     if let Some(prior) = ids.get_mut(place) {
                         prior.1.clone_from(&contact.1);
                     }
@@ -1079,13 +1081,16 @@ impl<E: HttpExchange> Run<'_, E> {
                 // the count the pages reported, not the last page's own words: a terminal page
                 // that says no total must not erase the one an earlier page gave (#1270 review,
                 // round 28).)
-                capped |= page.total_invalid
+                // (An empty page that isn't said to be the last broke the listing off, unless the
+                // walk had come as far as the count: a server that never says which is the last.)
+                gap |= (!page.last && reported != Some(offset))
+                    || page.payload_missing
                     || totals_clash
                     || reported.is_some_and(|total| {
                         total > offset.saturating_add(u32::try_from(page.listed).unwrap_or(u32::MAX))
                             || total < u32::try_from(ids.len()).unwrap_or(u32::MAX)
                     });
-                listed = page.last && !capped;
+                listed = page.last && !capped && !gap && !page.total_invalid;
                 break;
             }
             // (One entry back, so the next page leads with this one's last and a shift shows.
@@ -1104,7 +1109,7 @@ impl<E: HttpExchange> Run<'_, E> {
             }
             offset = offset.saturating_add(u32::try_from(step).unwrap_or(u32::MAX));
         }
-        Ok((ids, listed, pages))
+        Ok((ids, listed, pages, gap))
     }
 
     /// Whether the read of one item at a time may still ask: the run-wide budget for ordinary
