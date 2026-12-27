@@ -19677,6 +19677,11 @@ msgid "Sign in with Microsoft once more to let MailCraft read the folders you ke
 msgstr "Conectați-vă încă o dată cu Microsoft ca MailCraft să poată citi dosarele pe care le țineți la Favorite în Outlook. Sunt doar citite, niciodată modificate, iar restul rămâne cum este."
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Sign in with OAuth 2.0 instead"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Sign in with Send/Receive first, then change your automatic replies."

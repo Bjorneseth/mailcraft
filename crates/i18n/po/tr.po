@@ -19652,6 +19652,11 @@ msgid "Sign in with Microsoft once more to let MailCraft read the folders you ke
 msgstr "MailCraft'ın Outlook'ta Sık Kullanılanlar altında tuttuğunuz klasörleri okuyabilmesi için Microsoft ile bir kez daha oturum açın. Bunlar yalnızca okunur, asla değiştirilmez ve diğer her şey olduğu gibi kalır."
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Sign in with OAuth 2.0 instead"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Sign in with Send/Receive first, then change your automatic replies."

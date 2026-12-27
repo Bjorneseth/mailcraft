@@ -2548,25 +2548,29 @@ impl AccountSetup {
                 } else {
                     note(ui, tl!("This build can't connect to mail servers. The account can still be added."), t.text_dim);
                 }
-                if can_own && !own && app.services.sign_in.is_some() {
-                    if !self.own.offered.is_empty() {
-                        note(
-                            ui,
-                            &fmt(tl!("{domain} says its mail signs in with an identity provider (OAuth 2.0)."), &[("domain", &domain)]),
-                            t.text_dim,
-                        );
-                    }
-                    if button(ui, tl!("Sign in with your identity provider (OAuth 2.0) instead"), false, true).clicked() {
-                        change_method = Some(Action::OwnProvider);
-                    }
+                let own_provider = can_own && !own && app.services.sign_in.is_some();
+                if own_provider && !self.own.offered.is_empty() {
+                    note(ui, &fmt(tl!("{domain} says its mail signs in with an identity provider (OAuth 2.0)."), &[("domain", &domain)]), t.text_dim);
                 }
-                if !self.exchange_too.is_empty() && !own {
-                    let why = tl!(
-                        "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
-                    );
-                    if button(ui, tl!("Use Exchange instead"), false, true).on_hover_text(why).clicked() {
-                        change_method = Some(Action::Pick(Kind::Exchange));
-                    }
+                // The other ways in, on one line (a language with longer words takes a second).
+                let exchange = !self.exchange_too.is_empty() && !own;
+                if own_provider || exchange {
+                    ui.horizontal_wrapped(|ui| {
+                        if own_provider {
+                            let why = tl!("Sign in with your identity provider (OAuth 2.0) instead");
+                            if button(ui, tl!("Sign in with OAuth 2.0 instead"), false, true).on_hover_text(why).clicked() {
+                                change_method = Some(Action::OwnProvider);
+                            }
+                        }
+                        if exchange {
+                            let why = tl!(
+                                "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
+                            );
+                            if button(ui, tl!("Use Exchange instead"), false, true).on_hover_text(why).clicked() {
+                                change_method = Some(Action::Pick(Kind::Exchange));
+                            }
+                        }
+                    });
                 }
             }
             ui.add_space(2.0);

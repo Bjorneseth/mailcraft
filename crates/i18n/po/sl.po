@@ -19716,6 +19716,11 @@ msgid "Sign in with Microsoft once more to let MailCraft read the folders you ke
 msgstr "Še enkrat se prijavite z Microsoftom, da bo MailCraft lahko prebral mape, ki jih v Outlooku hranite med Priljubljenimi. Samo se berejo, nikoli se ne spreminjajo, vse drugo pa ostane, kot je."
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Sign in with OAuth 2.0 instead"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Sign in with Send/Receive first, then change your automatic replies."

@@ -368,6 +368,19 @@ fn a_domain_that_names_imap_and_an_exchange_server_is_offered_exchange_on_the_im
 }
 
 #[test]
+fn the_other_ways_to_sign_in_stand_side_by_side() {
+    let mut a = app(false);
+    sign_ins(&mut a, None);
+    checks(&mut a, None);
+    discoveries(&mut a, Some(Ok(own_imap_servers())));
+    autodiscovers(&mut a, Some(Ok(vec![HOSTED_AUTODISCOVER])));
+    let mut h = open(a, json!({}));
+    connect(&mut h, "noor@lumen.example");
+    let (oauth, exchange) = (h.get_by_label("Sign in with OAuth 2.0 instead").rect(), h.get_by_label(EXCHANGE_INSTEAD).rect());
+    assert!(oauth.top() == exchange.top() && oauth.right() < exchange.left(), "{oauth:?} {exchange:?}");
+}
+
+#[test]
 fn exchange_is_offered_on_the_imap_page_only_when_the_domain_names_both() {
     use mailcraft_model::provider::Via;
     let start = |discovered: Discovered, hosts: Vec<&str>| {
