@@ -382,6 +382,77 @@ fn a_calendar_cut_short_without_sync_collection_comes_by_stretches_of_time() {
     assert_eq!(out.collections[0].state, DavReadState::Unchanged);
 }
 
+/// The stand-in, but for the requests `instead` answers.
+struct Partly<'a> {
+    server: &'a StandIn,
+    instead: Box<dyn Fn(&HttpRequest) -> Option<HttpResponse> + 'a>,
+}
+
+impl HttpExchange for Partly<'_> {
+    fn exchange(&self, request: &HttpRequest) -> Result<HttpResponse, TransportError> {
+        (self.instead)(request).map_or_else(|| self.server.exchange(request), Ok)
+    }
+}
+
+/// An event that is here and that no stretch of time named is asked for by name. Until the server
+/// says what became of it, the read isn't finished: nothing says "unchanged" at the next run.
+#[test]
+fn an_event_no_stretch_of_time_names_is_settled_before_the_read_is_done() {
+    let s = a_large_calendar(Quirks { no_sync_collection: true, ..Quirks::default() }, 12);
+    let gone = format!("{}long-gone.ics", s.collection_url("work"));
+    let mut asked = asking(s.collection_url("work"));
+    asked.known = vec![DavKnown { href: gone.clone(), etag: "\"1\"".into() }];
+    let by_name = |request: &HttpRequest, name: &str| {
+        let body = String::from_utf8_lossy(request.body()).to_string();
+        body.contains("multiget") && body.contains(name)
+    };
+    // (Refused, and answered without a word of it.)
+    for refusal in [HttpResponse::new(500, Vec::new()), multistatus("")] {
+        let x = Partly { server: &s, instead: Box::new(|request| by_name(request, "long-gone").then(|| refusal.clone())) };
+        let out = run(&ask(&s, false, vec![asked.clone()]), &Held::new(Some(PASSWORD)).lookup(), &x, NOW, &Limits::default());
+        let work = &out.collections[0];
+        assert_eq!((names(work).len(), out.problem), (12, DavProblem::CutShort));
+        assert!(!work.complete && work.ctag.is_empty() && work.changes.iter().all(|c| !c.gone));
+    }
+    // One that is still there, and changed, though the server names it in no stretch.
+    s.put_directly("work", "e011.ics", &event("e011", "20261020T090000Z")).unwrap();
+    asked.known = vec![DavKnown { href: format!("{}e011.ics", asked.href), etag: "\"old\"".into() }];
+    let hidden = |request: &HttpRequest| {
+        let body = String::from_utf8_lossy(request.body()).to_string();
+        (body.contains("calendar-query") || body.contains("resourcetype") && request.url().ends_with("work/")).then(|| {
+            let answer = s.exchange(request).unwrap();
+            let text = String::from_utf8_lossy(answer.body()).to_string();
+            let kept: String = text.split_inclusive("</d:response>").filter(|part| !part.contains("e011.ics")).collect();
+            HttpResponse::new(answer.status(), kept.into_bytes())
+        })
+    };
+    let x = Partly { server: &s, instead: Box::new(hidden) };
+    let out = run(&ask(&s, false, vec![asked]), &Held::new(Some(PASSWORD)).lookup(), &x, NOW, &Limits::default());
+    let work = &out.collections[0];
+    assert!(work.complete && names(work).iter().any(|n| n == "e011.ics"), "{:?}", names(work));
+}
+
+/// Events of any year there is are asked for. A server that refuses the years it can't hold has
+/// none in them; one that fails there leaves the read unfinished.
+#[test]
+fn no_year_is_left_out_when_a_calendar_comes_by_stretches_of_time() {
+    let s = a_large_calendar(Quirks { no_sync_collection: true, ..Quirks::default() }, 12);
+    s.put_directly("work", "zz-far.ics", &event("far", "22500101T090000Z")).unwrap();
+    s.put_directly("work", "zz-old.ics", &event("old", "18500101T090000Z")).unwrap();
+    let asked = ask(&s, false, vec![asking(s.collection_url("work"))]);
+    let out = read(&s, &asked);
+    assert!(names(&out.collections[0]).len() == 14 && out.collections[0].complete, "{:?}", names(&out.collections[0]));
+    for (status, complete) in [(403, true), (400, true), (500, false)] {
+        let far = |request: &HttpRequest| {
+            let body = String::from_utf8_lossy(request.body()).to_string();
+            (body.contains("start=\"0001") || body.contains("end=\"9999")).then(|| HttpResponse::new(status, Vec::new()))
+        };
+        let x = Partly { server: &s, instead: Box::new(far) };
+        let out = run(&asked, &Held::new(Some(PASSWORD)).lookup(), &x, NOW, &Limits::default());
+        assert_eq!((names(&out.collections[0]).len(), out.collections[0].complete), (12, complete), "{status}");
+    }
+}
+
 /// What can't be had whole is said, keeps nothing to go on from, and takes nothing away: an address
 /// book without `sync-collection`, and more events on one day than the server names.
 #[test]

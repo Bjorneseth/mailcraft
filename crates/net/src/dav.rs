@@ -1049,17 +1049,35 @@ impl Run<'_> {
         }
         parts.all = self.by_stretches(site, coll, &mut parts.members)?;
         if parts.all {
-            // (What is here and wasn't named may be gone, or be no event: it is asked for by name.)
+            // (What is here and wasn't named may be gone, be no event, or be on a day that wasn't asked
+            // for: it is asked for by name. One the server doesn't answer for leaves the read unfinished.)
             let mut missing: Vec<&str> = known.keys().copied().filter(|href| !parts.members.contains_key(*href)).collect();
             missing.sort_unstable();
+            parts.all = missing.len() <= MAX_MULTIGET * MAX_STRETCHES;
             for batch in missing.chunks(MAX_MULTIGET).take(MAX_STRETCHES) {
                 let kind = self.kind;
                 let response = match self.call(site, &coll.href, &|ep, url| ep.multiget(kind, url, batch)) {
-                    Err(Fail::Skip | Fail::TooLarge) => continue,
+                    Err(Fail::Skip | Fail::TooLarge) => {
+                        parts.all = false;
+                        continue;
+                    }
                     other => other?,
                 };
-                let Some(ms) = self.multistatus(site, &response, &coll.href).ok().filter(|_| !self.redirected) else { continue };
-                let gone = ms.entries.into_iter().filter(|e| e.is_gone() && batch.contains(&e.href.as_str())).map(|e| e.href).collect();
+                let Some(ms) = self.multistatus(site, &response, &coll.href).ok().filter(|_| !self.redirected) else {
+                    parts.all = false;
+                    continue;
+                };
+                let (mut gone, mut answered) = (Vec::new(), HashSet::new());
+                for entry in ms.entries.into_iter().filter(|e| batch.contains(&e.href.as_str())) {
+                    if entry.is_gone() {
+                        answered.insert(entry.href.clone());
+                        gone.push(entry.href);
+                    } else if (200..300).contains(&entry.status) {
+                        answered.insert(entry.href.clone());
+                        parts.members.insert(entry.href, usable(entry.etag.as_deref()));
+                    }
+                }
+                parts.all &= answered.len() == batch.len();
                 self.push_gone(out, gone)?;
             }
         }
@@ -1119,7 +1137,8 @@ impl Run<'_> {
         // 1900 to 2200, with the years around now by themselves: most of a calendar is there.
         let (first, last) = (-2_208_988_800, 7_258_118_400);
         let near = |years: i64| self.now.saturating_add(years * 366 * DAY).clamp(first + DAY, last - DAY);
-        let mut left = vec![(near(2), last), (first, near(-2)), (near(-2), near(2))];
+        // (And every other date there is, in the years 1 to 9999.)
+        let mut left = vec![(last, 253_402_300_799), (-62_135_596_800, first), (near(2), last), (first, near(-2)), (near(-2), near(2))];
         let mut all = true;
         for _ in 0..MAX_STRETCHES {
             let Some((from, to)) = left.pop() else { return Ok(all) };
@@ -1130,6 +1149,10 @@ impl Run<'_> {
             };
             if self.redirected {
                 return Ok(false);
+            }
+            // (A server may refuse dates it can't hold, RFC 4791 §5.2.6 and §5.2.7: it has none there.)
+            if (from >= last || to <= first) && matches!(response.status(), 400 | 403) {
+                continue;
             }
             let Ok(ms) = self.multistatus(site, &response, &coll.href) else { return Ok(false) };
             self.skip(ms.skipped);
