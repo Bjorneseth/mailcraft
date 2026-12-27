@@ -120,6 +120,9 @@ struct BookRead {
     whole: bool,
     gone: Vec<String>,
     pending: Option<Pending>,
+    /// The server answered about its contacts: not when none of those listed came in, nor when an
+    /// empty list isn't known to be all there is.
+    read: bool,
 }
 
 /// What a book's confirmation has still to ask: the held ids its multi-page listing left out, the
@@ -644,7 +647,7 @@ impl<E: HttpExchange> Run<'_, E> {
         // (The books are read in the order the server lists them, one after another; what each
         // still has to confirm is asked once they are all read, below: only then is it known
         // which books have anything to ask, and the allowance goes to those.)
-        let mut pending: Vec<(usize, usize, Pending)> = Vec::new();
+        let mut pending: Vec<(usize, usize, Pending, bool)> = Vec::new();
         for (at, folder) in books.iter().enumerate() {
             let main = default.as_ref().is_some_and(|default| default.id == folder.id);
             // (The main folder is named by nothing of its own, as a Microsoft account's contacts
@@ -693,8 +696,10 @@ impl<E: HttpExchange> Run<'_, E> {
             let mut on_stop = Option::<(Vec<RemoteContact>, Vec<String>, u32)>::None;
             match self.read_book_part(folder, mailbox, &mut room, held.as_deref(), cursor, &mut on_stop).await {
                 Ok(read) => {
+                    // (One with a confirmation to come isn't until that is through too, below.)
+                    let through = read.read && read.pending.is_none();
                     if let Some(work) = read.pending {
-                        pending.push((out.contacts.len(), at, work));
+                        pending.push((out.contacts.len(), at, work, read.read));
                     }
                     out.contacts.push(ContactsDownload {
                         account: request.account,
@@ -712,6 +717,7 @@ impl<E: HttpExchange> Run<'_, E> {
                         folder: Some(book),
                         read_at: request.read_at,
                         confirm_from: cursor,
+                        through,
                         ..Default::default()
                     });
                 }
@@ -752,9 +758,9 @@ impl<E: HttpExchange> Run<'_, E> {
         // allowance has left, at least two lookups — a deleted contact costs two, and a share
         // of one could never move a window on — and what a book leaves unspent stays for the
         // books after it. A book that holds nothing to confirm has no part in this at all.)
-        pending.sort_by_key(|(_, at, _)| served_at(*at));
+        pending.sort_by_key(|(_, at, _, _)| served_at(*at));
         let mut waiting = pending.len();
-        for (download_at, _, work) in pending {
+        for (download_at, _, work, read) in pending {
             let allowance = self.confirm_at_a_time as usize;
             let fair = allowance.div_ceil(waiting.max(1));
             let share = if fair < 2 { allowance.min(2) } else { fair };
@@ -762,6 +768,7 @@ impl<E: HttpExchange> Run<'_, E> {
             let (confirmed, stopped) = self.confirm_part(&work, &mut room, share).await;
             if let Some(download) = out.contacts.get_mut(download_at) {
                 confirmed.apply_to(download, work.whole);
+                download.through = read && stopped.is_none();
             }
             if let Some(stop) = stopped {
                 return Err(stop);
@@ -787,7 +794,7 @@ impl<E: HttpExchange> Run<'_, E> {
         let (ids, listed, pages) = self.list_book_paged(folder, mailbox).await?;
         if room.spent() {
             // (The run has read enough: the listed contacts are left, and the list is not whole.)
-            return Ok(BookRead { contacts: Vec::new(), whole: false, gone: Vec::new(), pending: None });
+            return Ok(BookRead { contacts: Vec::new(), whole: false, gone: Vec::new(), pending: None, read: false });
         }
         // (What the fetches kept and said, ride-along for a stop: the main read's copies and its
         // gone rows move out here if a later request stops the book (#1270 review round 34).)
@@ -816,6 +823,7 @@ impl<E: HttpExchange> Run<'_, E> {
         // the rest of the read came out - the server's word about these ids (#1270 review
         // round 21).)
         let gone: Vec<String> = missing;
+        let read = (ids.is_empty() && listed) || !contacts.is_empty() || !gone.is_empty();
         let mut pending = None;
         if pages > 1 {
             match held {
@@ -833,7 +841,7 @@ impl<E: HttpExchange> Run<'_, E> {
                 }
             }
         }
-        Ok(BookRead { contacts, whole, gone, pending })
+        Ok(BookRead { contacts, whole, gone, pending, read })
     }
 
     /// The confirmation of a book's left-out held ids, asked by their own ids: what it brought,
