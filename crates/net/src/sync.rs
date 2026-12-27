@@ -336,6 +336,9 @@ impl Run<'_> {
                 for (_, why) in &mut piece.refused {
                     *why = blank_all(why, &hidden);
                 }
+                for (_, why) in &mut piece.refused_unsent {
+                    *why = blank_all(why, &hidden);
+                }
                 piece.said =
                     std::mem::take(&mut piece.said).into_iter().map(|said| said.map_plain(&|text: String| blank_all(&text, &hidden))).collect();
             }
@@ -344,6 +347,9 @@ impl Run<'_> {
                     *line = scrub(&scrub(line, password), token);
                 }
                 for (_, why) in &mut piece.refused {
+                    *why = scrub(&scrub(why, password), token);
+                }
+                for (_, why) in &mut piece.refused_unsent {
                     *why = scrub(&scrub(why, password), token);
                 }
                 piece.said = std::mem::take(&mut piece.said)
@@ -603,15 +609,28 @@ fn send_outbox(run: &mut Run, host: Host) -> Vec<Message> {
                     run.out.blind_sent.push((message.id, went));
                 }
                 run.note_auth_error(&e);
+                // One that can't go as it is, found before anything of it went, is held (#1686):
+                // carried apart from a 5xx so the engine can tell a hold that nothing went (and so
+                // can be taken back to be corrected) from one that may have gone.
+                if let Some(why) = crate::send::unsendable(&message) {
+                    run.out.refused_unsent.push((message.id, why.to_string()));
+                    run.out.problem(said!(
+                        "Couldn't send '{subject}': {why}. It is held in the Outbox.",
+                        subject = subject_said(&message),
+                        why = Arg::said(why)
+                    ));
+                    continue;
+                }
                 // Refused for good (5xx): held in the Outbox with why, never tried again by itself,
                 // so that it is said once (#2347). A refusal to try again later (4xx) is retried.
                 if crate::send::refused_for_good(&smtp, &request.account, &e) {
                     lost.answered();
-                    run.out.refused.push((message.id, e.said().to_string()));
+                    let why = e.said();
+                    run.out.refused.push((message.id, why.to_string()));
                     run.out.problem(said!(
                         "Couldn't send '{subject}': {why}. It is held in the Outbox.",
                         subject = subject_said(&message),
-                        why = Arg::said(e.said())
+                        why = Arg::said(why)
                     ));
                     continue;
                 }

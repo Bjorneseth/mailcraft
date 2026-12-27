@@ -2475,7 +2475,9 @@ fn take_in_news(s: &mut Session, account: Id, result: &mut SyncResult) -> (Count
     let mut said = Vec::new();
     super::graph_send::hold_lost(mb, account, &result.unsure, "the server", s.interface_language, &mut said);
     // Refused for good (5xx): it waits for the owner, never tried again by itself (#2347).
-    super::graph_send::hold_refused(mb, account, &result.refused);
+    super::graph_send::hold_in_outbox(mb, account, &result.refused, false);
+    // Couldn't go as it is before anything was handed over (#1686): held, and takeable back.
+    super::graph_send::hold_in_outbox(mb, account, &result.refused_unsent, true);
     // Not Digitally signed as it was to be (#30): it didn't go, and waits for the owner, who is
     // told among the run's problems (never only in passing: nothing else says it wasn't sent).
     let mut unsigned = Vec::new();

@@ -3555,7 +3555,7 @@ msgid "Cancel Opening the Mailbox"
 msgstr "Openen van het postvak annuleren"
 
 #. command label, interface
-#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/send_later.rs
+#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/send_later.rs
 #, fuzzy
 msgid "Cancel Send"
 msgstr "Verzenden annuleren"
@@ -14368,7 +14368,7 @@ msgid "Open Dialog"
 msgstr "Dialoogvenster openen"
 
 #. command label, interface
-#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/mail_view.rs
+#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/reading.rs
 msgid "Open Draft"
 msgstr "Concept openen"
 

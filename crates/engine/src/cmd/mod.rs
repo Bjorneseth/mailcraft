@@ -266,6 +266,8 @@ pub mod search_server;
 mod search_suggest_tests;
 pub mod send_later;
 pub mod send_receive;
+#[cfg(test)]
+mod send_recover_tests;
 pub mod senders;
 #[cfg(test)]
 mod senders_tests;
