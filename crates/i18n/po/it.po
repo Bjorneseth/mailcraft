@@ -7078,6 +7078,11 @@ msgstr "Server Exchange {host}"
 msgid "Exchange server · no usable server address"
 msgstr "Server Exchange · nessun indirizzo di server utilizzabile"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "Exit"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy

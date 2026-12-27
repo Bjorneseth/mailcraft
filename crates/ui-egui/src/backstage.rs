@@ -28,6 +28,38 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     let nav = if crate::rtl::is_rtl() { egui::Panel::right("backstage_nav") } else { egui::Panel::left("backstage_nav") };
     nav.exact_size(210.0).resizable(false).show_separator_line(false).frame(egui::Frame::NONE.fill(column)).show(ui, |ui| {
         ui.spacing_mut().item_spacing = vec2(0.0, 2.0);
+        // Exit at the foot of the column, as Outlook's File has it (#3375): it quits MailCraft,
+        // where the close button hides it to the system tray when that is on, so leaving no longer
+        // means finding the tray icon. A browser page has no app to quit, so the browser build
+        // has no Exit item.
+        if !cfg!(target_arch = "wasm32") {
+            egui::Panel::bottom("backstage_exit").exact_size(46.0).resizable(false).show_separator_line(false).frame(egui::Frame::NONE).show(
+                ui,
+                |ui| {
+                    ui.add_space(8.0);
+                    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 36.0), Sense::click());
+                    if resp.hovered() {
+                        ui.painter().rect_filled(r.shrink2(vec2(8.0, 2.0)), 5.0, ink.linear_multiply(0.14));
+                    }
+                    icons::paint(
+                        ui.painter(),
+                        Rect::from_center_size(pos2(crate::rtl::x_at(r, 28.0), r.center().y), vec2(16.0, 16.0)),
+                        "exit",
+                        ink,
+                        ink,
+                    );
+                    ui.painter().text(pos2(crate::rtl::x_at(r, 48.0), r.center().y), crate::rtl::anchor(), tl!("Exit"), semibold(13.0), ink);
+                    // For tests and the window's own clicking: where the item stands (#3375).
+                    app.hit.add("backstageExit", 0, r);
+                    if resp.clicked() {
+                        // The app's own quit, as the tray icon's Quit and the control channel's
+                        // `app.quit` ask it: through the questions about what is being written,
+                        // and never a hide to the tray.
+                        app.quit_requested = true;
+                    }
+                },
+            );
+        }
         ui.add_space(top + 10.0);
         // Back to the mailbox.
         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
@@ -46,31 +78,47 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
             let _ = app.run("ui.backstage", json!({"value": false}));
         }
         ui.add_space(10.0);
-        for (code, label, icon) in PAGES {
-            let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 36.0), Sense::click());
-            let active = app.ui.backstage_page == *code;
-            if active {
-                ui.painter().rect_filled(r.shrink2(vec2(8.0, 2.0)), 6.0, t.accent_soft);
-            } else if resp.hovered() {
-                ui.painter().rect_filled(r.shrink2(vec2(8.0, 2.0)), 6.0, t.hover);
+        // The pages scroll above the Exit footer when the column is too short for them all — the
+        // smallest window at a large interface size — so the list no longer reaches into the
+        // footer's band and shadows the top of the Exit item (#3375 review).
+        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            ui.spacing_mut().item_spacing = vec2(0.0, 2.0);
+            for (code, label, icon) in PAGES {
+                // 28 points, not the 36 taller columns give: all five pages then fit above the
+                // Exit footer even in the smallest window at a large interface size, so the list
+                // never scrolls and no row sits near the footer (#3375 review).
+                let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::click());
+                // Where the item is, for the window's own clicking and the tests (#3375): only the
+                // part the scroll viewport shows, so a row scrolled out of sight is not recorded
+                // with a centre that lands on the Exit footer and quits the app when clicked by name.
+                let visible = r.intersect(ui.clip_rect());
+                if visible.is_positive() {
+                    app.hit.add_key(format!("backstagePage_{code}"), visible);
+                }
+                let active = app.ui.backstage_page == *code;
+                if active {
+                    ui.painter().rect_filled(r.shrink2(vec2(8.0, 2.0)), 6.0, t.accent_soft);
+                } else if resp.hovered() {
+                    ui.painter().rect_filled(r.shrink2(vec2(8.0, 2.0)), 6.0, t.hover);
+                }
+                let ink = if active { t.accent_soft_text } else { ink };
+                if active {
+                    let mark = if crate::rtl::is_rtl() { r.max.x - 11.0 } else { r.min.x + 8.0 };
+                    ui.painter().rect_filled(Rect::from_min_size(pos2(mark, r.center().y - 9.0), vec2(3.0, 18.0)), 1.5, t.backstage_mark);
+                }
+                icons::paint(ui.painter(), Rect::from_center_size(pos2(crate::rtl::x_at(r, 28.0), r.center().y), vec2(16.0, 16.0)), icon, ink, ink);
+                ui.painter().text(
+                    pos2(crate::rtl::x_at(r, 48.0), r.center().y),
+                    crate::rtl::anchor(),
+                    tl!(label),
+                    if active { semibold(13.0) } else { regular(13.0) },
+                    ink,
+                );
+                if resp.clicked() {
+                    let _ = app.run("ui.backstage", json!({"value": true, "page": code}));
+                }
             }
-            let ink = if active { t.accent_soft_text } else { ink };
-            if active {
-                let mark = if crate::rtl::is_rtl() { r.max.x - 11.0 } else { r.min.x + 8.0 };
-                ui.painter().rect_filled(Rect::from_min_size(pos2(mark, r.center().y - 9.0), vec2(3.0, 18.0)), 1.5, t.backstage_mark);
-            }
-            icons::paint(ui.painter(), Rect::from_center_size(pos2(crate::rtl::x_at(r, 28.0), r.center().y), vec2(16.0, 16.0)), icon, ink, ink);
-            ui.painter().text(
-                pos2(crate::rtl::x_at(r, 48.0), r.center().y),
-                crate::rtl::anchor(),
-                tl!(label),
-                if active { semibold(13.0) } else { regular(13.0) },
-                ink,
-            );
-            if resp.clicked() {
-                let _ = app.run("ui.backstage", json!({"value": true, "page": code}));
-            }
-        }
+        });
     });
     egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(t.surface).inner_margin(egui::Margin { left: 36, right: 36, top: 24, bottom: 24 }))
