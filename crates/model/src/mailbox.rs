@@ -2050,10 +2050,15 @@ fn hold_if_put_in_outbox(m: &mut Message, into_outbox: bool) {
     m.unsigned_at_send = false;
     if into_outbox {
         if m.held.is_empty() {
-            m.held = if m.draft { DRAFT_MOVED_INTO_OUTBOX } else { MOVED_INTO_OUTBOX }.to_string();
+            m.set_held(if m.draft { DRAFT_MOVED_INTO_OUTBOX } else { MOVED_INTO_OUTBOX }.to_string(), false);
         }
     } else if held_for_moving_in(&m.held) {
-        m.held.clear();
+        m.clear_held();
+    } else {
+        // A hold that nothing went past (#1686) is the send path's, not a move's: moved out of
+        // the Outbox it keeps its reason but is no longer takeable, so Open Draft and Cancel Send
+        // never offer a message the owner has filed elsewhere.
+        m.held_unsent = false;
     }
 }
 

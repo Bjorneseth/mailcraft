@@ -968,10 +968,16 @@ pub struct SyncResult {
     pub unsigned: Vec<crate::signing::Unsigned>,
     /// Outbox messages the outgoing server refused for good (a 5xx reply to the message, RFC 5321
     /// §4.2.1), with what it said (#2347): not sent, and held in the Outbox with why, as the
-    /// same message sent again would be refused again. So are those that can't go as they are, a
-    /// recipient that isn't an address among them, with why (#1686). The run told the owner already.
+    /// same message sent again would be refused again. The run told the owner already.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refused: Vec<(Id, String)>,
+    /// Outbox messages found to not go as they are before anything of them was handed over (a
+    /// recipient that isn't an address, or none at all), with why (#1686): held in the Outbox,
+    /// and, when nothing of them went, takeable by Open Draft and Cancel Send to be corrected.
+    /// Kept apart from [`SyncResult::refused`] (a 5xx) so the engine can tell a hold that nothing
+    /// went from one that may have gone. The run told the owner already.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub refused_unsent: Vec<(Id, String)>,
     /// What became of [`SyncRequest::ops`]. An op that isn't here failed (see `errors`) or wasn't
     /// tried, and is still to be pushed.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -1108,6 +1114,7 @@ impl SyncResult {
             && self.blind_sent.is_empty()
             && self.unsigned.is_empty()
             && self.refused.is_empty()
+            && self.refused_unsent.is_empty()
             && self.gmail_refused.is_empty()
             && self.gmail_unsent == 0
             && self.pushed_count() == 0)
@@ -1135,6 +1142,7 @@ impl SyncResult {
             blind_sent: _,
             unsigned: _,
             refused: _,
+            refused_unsent: _,
             flagged: _,
             moved: _,
             deleted: _,
@@ -1185,6 +1193,7 @@ impl SyncResult {
         self.blind_sent.extend(later.blind_sent);
         self.unsigned.extend(later.unsigned);
         self.refused.extend(later.refused);
+        self.refused_unsent.extend(later.refused_unsent);
         self.flagged.extend(later.flagged);
         self.moved.extend(later.moved);
         self.deleted.extend(later.deleted);

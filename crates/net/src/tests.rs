@@ -890,11 +890,9 @@ fn the_outbox_is_sent_in_one_session() {
         ]
     );
     // A recipient refused for good (550) refuses the message for good: it is held (#2347).
-    // So is one with nobody to go to (#1686).
-    assert_eq!(
-        result.refused,
-        [(502, "the server said: nobody@example.org: 550 5.1.1 no such user".to_string()), (503, "the message has no recipients".to_string())]
-    );
+    assert_eq!(result.refused, [(502, "the server said: nobody@example.org: 550 5.1.1 no such user".to_string())]);
+    // One with nobody to go to is held before anything goes, carried apart from a 5xx (#1686).
+    assert_eq!(result.refused_unsent, [(503, "the message has no recipients".to_string())]);
     assert!(result.folders.is_empty());
     assert_eq!(result.summary(), result.errors[0]);
 
@@ -973,7 +971,9 @@ fn a_recipient_that_is_no_address_holds_the_message_before_anything_goes() {
     let result = sync(&request);
     assert_eq!(result.sent, [9]);
     let why = |a: &str| format!("\"{a}\" isn't an address mail can be sent to");
-    assert_eq!(result.refused, [(10, why("me@exämple.org")), (11, why("bob")), (12, why("bob"))]);
+    // Held before anything went: carried on refused_unsent, apart from a 5xx (#1686).
+    assert!(result.refused.is_empty(), "{result:?}");
+    assert_eq!(result.refused_unsent, [(10, why("me@exämple.org")), (11, why("bob")), (12, why("bob"))]);
     assert!(result.blind_sent.is_empty() && result.unsure.is_empty(), "{result:?}");
     assert_eq!(result.errors[1], format!("Couldn't send 'Me': {}. It is held in the Outbox.", why("bob")));
     assert_eq!(smtp.world().delivered.len(), 1);
@@ -992,7 +992,8 @@ fn an_account_without_a_usable_address_holds_nothing() {
     // A recipient that is no address is the message's own trouble, whatever the account's is.
     let bad = Message { id: 10, to: vec![Address::new("", "bob")], ..Default::default() };
     let both = sync(&SyncRequest { outbox: vec![bad], ..asked.clone() });
-    assert_eq!(both.refused, [(10, "\"bob\" isn't an address mail can be sent to".to_string())]);
+    assert!(both.refused.is_empty(), "{both:?}");
+    assert_eq!(both.refused_unsent, [(10, "\"bob\" isn't an address mail can be sent to".to_string())]);
     asked.account.email = "ada@example.org".into();
     assert_eq!(sync(&asked).sent, [9]);
 }

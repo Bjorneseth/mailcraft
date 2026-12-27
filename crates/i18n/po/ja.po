@@ -3626,7 +3626,7 @@ msgid "Cancel Opening the Mailbox"
 msgstr "メールボックスを開く処理のキャンセル"
 
 #. command label, interface
-#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/send_later.rs
+#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/send_later.rs
 #, fuzzy
 msgid "Cancel Send"
 msgstr "送信のキャンセル"
@@ -14651,7 +14651,7 @@ msgid "Open Dialog"
 msgstr "ダイアログを開く"
 
 #. command label, interface
-#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/mail_view.rs
+#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "Open Draft"
 msgstr "下書きを開く"

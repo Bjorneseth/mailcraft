@@ -1246,8 +1246,10 @@ fn goes_along(name: &str) -> bool {
 fn edit_draft(s: &mut Session, v: &Value) -> CmdResult {
     let mut m = source_message(s, v)?;
     // A message waiting in the Outbox for its Send time is taken out of the queue to be changed
-    // (#950): it goes only when Send is pressed again, with its time kept.
-    if !m.draft && super::send_later::waits_in_outbox(s, &m) {
+    // (#950): it goes only when Send is pressed again, with its time kept. One held because it
+    // couldn't go as it was, before anything of it went (#1686), is taken out the same way, so a
+    // wrong address can be corrected and it goes once.
+    if !m.draft && (super::send_later::waits_in_outbox(s, &m) || super::send_later::held_recoverable(s, &m)) {
         super::send_later::cancel_send(s, m.id)?;
         m = source_message(s, &json!({"id": m.id}))?;
     }

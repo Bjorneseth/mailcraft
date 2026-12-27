@@ -120,13 +120,43 @@ pub fn waits_in_outbox(s: &Session, m: &Message) -> bool {
     mb.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Outbox) && !m.sending && m.held.is_empty() && !super::graph_send::from_server(m)
 }
 
-/// The queued message `id`, or why it can't be changed.
+/// Whether `m` is held in its account's Outbox because it couldn't go as it was, found before
+/// anything of it was handed over (#1686): nothing went, so Open Draft and Cancel Send may take it
+/// back to be corrected and sent once. Not one being sent, not one a Bcc copy of which has gone,
+/// not a message the server delivered. Kept apart from [`waits_in_outbox`], which a held message
+/// is never part of, so the send times and the waiting list still leave a held message out.
+pub fn held_recoverable(s: &Session, m: &Message) -> bool {
+    let mb = &s.mailbox;
+    mb.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Outbox)
+        && !m.sending
+        && m.held_unsent
+        && !m.held.is_empty()
+        && m.blind_sent.is_empty()
+        && !super::graph_send::from_server(m)
+}
+
+/// The queued message `id`, or why it can't be changed. A held message is refused: its send time
+/// can't be set, and only Open Draft and Cancel Send ([`takeable`]) take a held one back.
 fn queued(s: &Session, id: Id) -> Result<Message, CmdError> {
     let m = s.mailbox.message(id).ok_or_else(|| failed!("no message with id {id}", id))?;
     if m.sending {
         return Err(fail("that message is being sent now"));
     }
     if !waits_in_outbox(s, m) {
+        return Err(fail("that message isn't waiting in the Outbox"));
+    }
+    Ok(Message::clone(m))
+}
+
+/// The message `id` that can be taken out of the Outbox into Drafts, or why it can't: one waiting
+/// for its Send time, or one held before anything of it went (#1686). For Open Draft and Cancel
+/// Send alone; changing a send time still uses [`queued`], which refuses a held message.
+fn takeable(s: &Session, id: Id) -> Result<Message, CmdError> {
+    let m = s.mailbox.message(id).ok_or_else(|| failed!("no message with id {id}", id))?;
+    if m.sending {
+        return Err(fail("that message is being sent now"));
+    }
+    if !waits_in_outbox(s, m) && !held_recoverable(s, m) {
         return Err(fail("that message isn't waiting in the Outbox"));
     }
     Ok(Message::clone(m))
@@ -157,7 +187,7 @@ fn set_time(s: &mut Session, v: &Value) -> CmdResult {
 /// Take the message `id` out of its Outbox into its account's Drafts, to be written again or left
 /// there: without its time, and never sent unless Send is pressed again. Public for Open Draft.
 pub fn cancel_send(s: &mut Session, id: Id) -> Result<(), CmdError> {
-    let m = queued(s, id)?;
+    let m = takeable(s, id)?;
     // Some Bcc recipients have their copy already (a run that stopped half way): written again and
     // sent, it would go to them a second time. It stays to go to the rest (CodeRabbit on #1116).
     if !m.blind_sent.is_empty() {
@@ -176,7 +206,8 @@ pub fn cancel_send(s: &mut Session, id: Id) -> Result<(), CmdError> {
     if m.encrypt == Some(true) || m.encrypt_with.is_some() {
         m.local_only = true;
     }
-    m.held.clear();
+    // Taken back out of the hold, it is a draft again: the fact that nothing had gone goes too.
+    m.clear_held();
     (m.send_at, m.date, m.received) = (None, now, now);
     // A draft again: should it go Encrypted again, a clear copy is looked for afresh.
     if let Some(sd) = m.server_draft.as_mut() {
