@@ -926,6 +926,13 @@ pub(crate) fn writable(mailbox: &Mailbox, calendar: Id) -> Result<(), CmdError> 
         Some(c) if !c.can_edit() && keeper(mailbox, &c.origin).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Jmap) => {
             Err(failed!("The calendar \"{name}\" is on a JMAP server: this version reads it but can't send changes to it yet.", name = c.name))
         }
+        // A Microsoft 365 group's (#2353): Graph never says it can be changed; the job does,
+        // for a member whose sign-in may change groups. Which of those it lacked isn't kept, so
+        // each is named.
+        Some(c) if !c.can_edit() && is_group_calendar(mailbox, calendar) => Err(failed!(
+            "The Microsoft 365 group's calendar \"{name}\" can only be read for now, for one of these reasons: your organisation's administrator hasn't allowed MailCraft to change groups (Group.ReadWrite.All) or your organisation asks for a further step of signing in first, this account isn't a member of the group, or whether it is couldn't be checked just now. It is checked again with the next look at the calendars.",
+            name = c.name
+        )),
         Some(c) if !c.can_edit() && keeper(mailbox, &c.origin).is_some() => {
             if c.rights == Rights::FreeBusy {
                 Err(failed!("The calendar \"{name}\" only shows when its owner is busy: this account can't change it.", name = c.name))
@@ -1036,6 +1043,14 @@ pub(crate) fn writable_for_new(s: &Session, calendar: Id) -> Result<(), CmdError
     }
     let name = s.mailbox.calendar(calendar).map(|c| c.name.as_str()).unwrap_or_default();
     Err(failed!("The calendar \"{name}\" is on a calendar server: this version reads it but can't send changes to it yet.", name = name))
+}
+
+/// Whether `calendar` is a Microsoft 365 group's, opened by its address (#2353): the account
+/// keeps the group's id with the address.
+pub(crate) fn is_group_calendar(mailbox: &Mailbox, calendar: Id) -> bool {
+    let Some(c) = mailbox.calendar(calendar) else { return false };
+    let Some(address) = mailcraft_model::remote::opened_address(&c.origin.id) else { return false };
+    keeper(mailbox, &c.origin).is_some_and(|a| a.opened_calendars.iter().any(|o| !o.group.is_empty() && o.address.eq_ignore_ascii_case(&address)))
 }
 
 /// An event was made in (or put into) a calendar that a server keeps: it is that server's from
