@@ -21015,6 +21015,11 @@ msgstr "Le serveur d’agendas de {account} a répondu par des erreurs ; certain
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+msgid "The calendar server of {account} gives only part of a calendar at a time: some of its events are missing here."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/dav_job.rs
 #, fuzzy
 msgid "The calendar server of {account} has a certificate that isn't trusted, so nothing was sent to it."
 msgstr "Le serveur de calendrier de {account} a un certificat qui n’est pas approuvé, donc rien ne lui a été envoyé."
@@ -21250,6 +21255,11 @@ msgstr "Le dossier de contacts « {name} » est en lecture seule : ce contact ne
 #, fuzzy
 msgid "The contacts server of {account} answered with errors, so some contacts may be out of date. MailCraft will try again later."
 msgstr "Le serveur de contacts de {account} a répondu par des erreurs ; certains contacts ne sont peut-être pas à jour. MailCraft réessaiera plus tard."
+
+#. interface
+#: crates/ui-egui/src/dav_contacts_job.rs
+msgid "The contacts server of {account} gives only part of an address book at a time: some contacts are missing here."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
@@ -22527,6 +22537,11 @@ msgstr "Le serveur n'a pas accepté la modification de {name}{why} : le contact 
 #, fuzzy
 msgid "The server doesn't let this rule be changed"
 msgstr "Le serveur ne permet pas de modifier cette règle"
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+msgid "The server gives only part of a calendar or an address book at a time: some of it is missing here."
+msgstr ""
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs

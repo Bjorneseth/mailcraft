@@ -21693,6 +21693,11 @@ msgstr "Koledarski strežnik računa {account} je odgovoril z napakami, zato so 
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+msgid "The calendar server of {account} gives only part of a calendar at a time: some of its events are missing here."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/dav_job.rs
 #, fuzzy
 msgid "The calendar server of {account} has a certificate that isn't trusted, so nothing was sent to it."
 msgstr "Koledarski strežnik računa {account} ima potrdilo, ki mu ni zaupano, zato mu ni bilo nič poslano."
@@ -21932,6 +21937,11 @@ msgstr "Mapa stikov „{name}“ je samo za branje: tega stika tukaj ni mogoče 
 #, fuzzy
 msgid "The contacts server of {account} answered with errors, so some contacts may be out of date. MailCraft will try again later."
 msgstr "Strežnik stikov računa {account} je odgovoril z napakami, zato so nekateri stiki morda zastareli. MailCraft bo poskusil znova pozneje."
+
+#. interface
+#: crates/ui-egui/src/dav_contacts_job.rs
+msgid "The contacts server of {account} gives only part of an address book at a time: some contacts are missing here."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
@@ -23216,6 +23226,11 @@ msgstr "Strežnik ni sprejel spremembe za {name}{why}: spet je tako, kot ga ima 
 #, fuzzy
 msgid "The server doesn't let this rule be changed"
 msgstr "Strežnik ne dovoli spremembe tega pravila"
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+msgid "The server gives only part of a calendar or an address book at a time: some of it is missing here."
+msgstr ""
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
