@@ -49,6 +49,23 @@ pub struct NotificationRecord {
     /// buttons act on. None for a count, for "New mail" alone and for a reminder.
     #[uniffi(default = None)]
     pub message: Option<NotifiedMessage>,
+    /// The account's group of new-mail notifications it belongs to (#3401); None for a reminder.
+    #[uniffi(default = None)]
+    pub group: Option<NoticeGroup>,
+}
+
+/// A notification of an account's group of new-mail notifications: one message's own, or the
+/// group's summary. The summary's `key` is the account's number, told again as the group
+/// changes (the app replaces what it showed).
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct NoticeGroup {
+    pub account: u64,
+    pub summary: bool,
+    /// An update that is not news: it makes no sound.
+    pub quiet: bool,
+    /// For the summary: what the group stands for, as text for the app to keep with the
+    /// notification and give back to `Core::resume_notices` after a restart. Empty otherwise.
+    pub state: String,
 }
 
 /// The one message a notification tells of, and the folder it was in then: a button acts on it
@@ -166,7 +183,7 @@ fn record(n: &Notification) -> NotificationRecord {
         NotificationKind::Mail => NotificationTopic::Mail,
         NotificationKind::Reminder => NotificationTopic::Reminder,
     };
-    NotificationRecord { key: n.key, topic, title: n.title.clone(), body: n.body.clone(), message: None }
+    NotificationRecord { key: n.key, topic, title: n.title.clone(), body: n.body.clone(), message: None, group: None }
 }
 
 impl mailcraft_host::Platform for Native {

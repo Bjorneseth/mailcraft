@@ -171,6 +171,15 @@ class MailCraftApplication : Application() {
         work.invokeOnCompletion { budget.cancel() }
     }
 
+    /** The owner swept an account's group of new-mail notifications, or one [message], away: no longer counted. */
+    internal fun forgetNoticeGroup(account: ULong, message: ULong? = null) {
+        scope.launch {
+            begin()
+            val opened = (started.first { it !is Phase.Loading } as? Phase.Ready)?.value ?: return@launch
+            if (message == null) opened.core.forgetNotices(account) else opened.core.dismissNotice(account, message)
+        }
+    }
+
     /**
      * The mailbox is written when no window is on screen: the system may end the process after it.
      * (A core still opening has nothing of the owner's to write yet.)
@@ -273,6 +282,8 @@ class MailCraftApplication : Application() {
             // The holds were given at the opening; said again here, an account that has gone is
             // forgotten (one that fails here is said again before the background's round).
             scope.launch { opened.holds.reapply() }
+            // The new-mail groups still on the screen from before this start are given back to the core.
+            scope.launch { resumeNoticeGroups(applicationContext, opened.core) }
             refreshRemindersSoon(opened.core)
             // Send/Receive while the app is closed: one periodic run, kept if it is there already.
             // (WorkManager not starting is no reason to refuse the core: the window still works.)
