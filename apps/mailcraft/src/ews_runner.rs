@@ -92,9 +92,9 @@ impl AuthProblem {
 /// answer has 30 seconds.
 const WHOLE_PATIENCE: Duration = Duration::from_secs(300);
 
-/// How long `request` has: more when it was given room for a message whole.
+/// How long `request` has: more when a message whole comes with it, however much room it has for one.
 fn patience_for(request: &HttpRequest) -> Duration {
-    if request.max_response_bytes() > mailcraft_ews::http::RESPONSE_LIMIT { WHOLE_PATIENCE } else { mailcraft_net::https::PATIENCE }
+    if request.carries_whole_message() { WHOLE_PATIENCE } else { mailcraft_net::https::PATIENCE }
 }
 
 /// How the run signs in, once the server has said.

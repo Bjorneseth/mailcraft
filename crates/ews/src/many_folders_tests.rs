@@ -58,6 +58,7 @@ fn a_list_of_more_folders_than_are_listed_is_taken_in_part() {
     let standin = crowded(MAX_LISTED_FOLDERS + 10, true);
     let pieces = run_from(&standin, "");
     let piece = list_of(&pieces);
+    assert!(piece.folders.as_ref().unwrap().in_part, "so that no state kept from before is gone on from");
     piece.check().unwrap();
     let list = piece.folders.as_ref().unwrap();
     assert!((MAX_LISTED_FOLDERS - 1..=MAX_LISTED_FOLDERS).contains(&list.changed.len()), "{}", list.changed.len());
@@ -142,4 +143,27 @@ fn a_list_in_part_has_a_folder_where_it_was_said_to_be_last() {
     let of = |id: &str| folders.iter().filter(|f| f.id == id).map(|f| f.parent.as_str()).collect::<Vec<_>>();
     assert_eq!(of("AAMkF0"), [""]);
     assert!(of("AAMkF2").is_empty(), "a calendar by now");
+}
+
+/// The server's own folders come first only with every folder above them: one that lies deeper than
+/// is followed isn't listed below some of those alone, which would put it at the top here.
+#[test]
+fn a_list_in_part_has_no_folder_without_one_above_it_however_deep() {
+    let standin = crowded(MAX_LISTED_FOLDERS + 300, false);
+    {
+        let mut state = standin.state();
+        // (Drafts below 70 folders, the topmost of which is named after more than a list in part has.)
+        for n in 0..70usize {
+            let above = if n == 69 { format!("AAMkF{}", MAX_LISTED_FOLDERS + 100) } else { format!("AAMkF{}", n + 1) };
+            state.folders.iter_mut().find(|f| f.id == format!("AAMkF{n}")).unwrap().parent = above;
+        }
+        state.folders.iter_mut().find(|f| f.distinguished == "drafts").unwrap().parent = "AAMkF0".into();
+    }
+    let pieces = run_from(&standin, "");
+    let list = list_of(&pieces).folders.as_ref().unwrap();
+    let ids: std::collections::HashSet<&str> = list.changed.iter().map(|f| f.id.as_str()).collect();
+    assert!(ids.len() < MAX_LISTED_FOLDERS, "the case is one of a list in part");
+    let alone: Vec<_> =
+        list.changed.iter().filter(|f| !f.parent.is_empty() && !ids.contains(f.parent.as_str())).map(|f| (&f.id, &f.parent)).collect();
+    assert!(alone.is_empty(), "{alone:?}");
 }

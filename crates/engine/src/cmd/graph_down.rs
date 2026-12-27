@@ -956,19 +956,38 @@ pub fn take_fetched_as(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, i
     Some(here)
 }
 
-/// Marks the message `id` of `account` as larger than the `most` that is taken (#3129,
-/// [`Message::not_downloaded`]): its headers and preview stay, still not fetched, and it isn't
-/// asked for again. The message, when it was one still to fetch.
+/// What a fetch that didn't bring a message of an Exchange server account says of it (#3129).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TooLarge {
+    /// It is larger than is taken, and is marked so now.
+    Marked(Id),
+    /// What was found so is a draft's version before the one here, which is still to be asked for.
+    Outdated,
+    /// Nothing sure, or nothing new.
+    Unsaid,
+}
+
+/// Marks the message `id` of `account`, which didn't come, as larger than the `most` that is taken
+/// (#3129, [`Message::not_downloaded`]), when it is known to be: by the size its server lists, or
+/// because it was `found` so, a draft with the change key it had then (a message that isn't a draft
+/// stays what it was). Its headers and preview stay, still not fetched, and it isn't asked for again.
 // lean: a version that takes larger messages has to clear the marks its limit covers.
-pub(crate) fn mark_too_large(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, id: &str, most: u64) -> Option<Id> {
-    let here = index.find(mb, account, id).or_else(|| moving_out(mb, account, id))?;
-    if !still_to_fetch(mb, mb.message(here)?) {
-        return None;
+pub(crate) fn mark_too_large(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, id: &str, found: Option<&str>, most: u64) -> TooLarge {
+    let Some(here) = index.find(mb, account, id).or_else(|| moving_out(mb, account, id)) else { return TooLarge::Unsaid };
+    let Some(m) = mb.message(here).filter(|m| still_to_fetch(mb, m)) else { return TooLarge::Unsaid };
+    let (listed, version) = m.server.as_ref().map_or((0, ""), |s| (s.size, s.change_key.as_str()));
+    if listed <= most {
+        match found {
+            Some(key) if m.draft && (key.is_empty() || version.is_empty()) => return TooLarge::Unsaid,
+            Some(key) if m.draft && key != version => return TooLarge::Outdated,
+            Some(_) => {}
+            None => return TooLarge::Unsaid,
+        }
     }
-    let m = mb.message_mut(here).ok()?;
+    let Ok(m) = mb.message_mut(here) else { return TooLarge::Unsaid };
     // (A server may list less than the message weighs written out.)
-    m.not_downloaded = m.server.as_ref().map_or(0, |s| s.size).max(most.saturating_add(1));
-    Some(here)
+    m.not_downloaded = listed.max(most.saturating_add(1));
+    TooLarge::Marked(here)
 }
 
 /// Message `here`, fetched whole as `mime` from the server of `account`: its text, attachments
@@ -1095,7 +1114,7 @@ pub(crate) fn take_mime(mb: &mut Mailbox, here: Id, account: Id, mime: &[u8], al
     }
     // What it is now is all of it: nothing the mailbox kept on disk of its preview is its body.
     m.kept = None;
-    m.unfetched = false;
+    (m.unfetched, m.not_downloaded) = (false, 0);
     m.stale = false;
     m.attachments_on_server = false;
     // Its size is that of the MIME brought (#300), which the fetch caps and which is measured
@@ -1187,7 +1206,7 @@ pub(crate) fn still_to_fetch(mb: &Mailbox, m: &Message) -> bool {
     // (The cheap tests first: the folder is looked up by a walk over the folders, and this is asked
     // of every message of the mailbox, most of them whole: tens of milliseconds for a large one.)
     m.unfetched
-        && m.not_downloaded == 0
+        && !m.never_coming()
         && !m.server_draft.as_ref().is_some_and(|d| d.pending)
         && !mb.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Outbox)
 }
@@ -1195,7 +1214,7 @@ pub(crate) fn still_to_fetch(mb: &Mailbox, m: &Message) -> bool {
 /// [`still_to_fetch`] for a walk over many messages, `outboxes` being the mailbox's Outboxes,
 /// found once for all of them.
 fn waits_to_be_fetched(m: &Message, outboxes: &[Id]) -> bool {
-    m.unfetched && m.not_downloaded == 0 && !m.server_draft.as_ref().is_some_and(|d| d.pending) && !outboxes.contains(&m.folder)
+    m.unfetched && !m.never_coming() && !m.server_draft.as_ref().is_some_and(|d| d.pending) && !outboxes.contains(&m.folder)
 }
 
 /// Back to its headers and `preview` (#143): what [`take_fetched_as`] brought in goes, and the

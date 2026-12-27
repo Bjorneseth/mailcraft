@@ -261,9 +261,9 @@ impl Session {
             }
         } else if waits.iter().all(|m| whole(self, m)) {
             NowNext::Run(Waiting { command, params, opening, tried: None, waits })
-        } else if let Some(m) = waits.iter().filter_map(|m| self.mailbox.message(*m)).find(|m| m.unfetched && m.not_downloaded > 0) {
+        } else if let Some(m) = waits.iter().filter_map(|m| self.mailbox.message(*m)).find(|m| m.never_coming()) {
             // (It isn't coming, online or not, #3129.)
-            NowNext::Note(NowNote::Why(ews_mail::too_large_said(m, self.interface_language)))
+            NowNext::Note(NowNote::Why(ews_mail::too_large_said(self, m)))
         } else {
             NowNext::Note(NowNote::NotHere)
         };

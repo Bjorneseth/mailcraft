@@ -913,6 +913,13 @@ impl Message {
         self.unfetched || self.incomplete || self.not_downloaded > 0
     }
 
+    /// Whether it isn't fetched and never will be: too large to take ([`Message::not_downloaded`]), of
+    /// an account whose server knows it by an id (#3129). An IMAP message with that mark may be asked
+    /// for again: its server says anew how large it is.
+    pub fn never_coming(&self) -> bool {
+        self.unfetched && self.not_downloaded > 0 && (self.server.is_some() || self.moving_out.is_some())
+    }
+
     /// Whether the message waits for its Send time (#950) at the clock's `now`: it has one and it
     /// has not come. The one test every run asks before it sends from an Outbox, so that nothing
     /// delayed goes early, whatever the account; a clock set back only makes it wait longer.

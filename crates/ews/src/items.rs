@@ -643,11 +643,11 @@ impl GetItemMime {
         Element::new("m:GetItem").child(shape).child(ids)
     }
 
-    /// The message as the server holds it (its MIME), or why not: [`Error::Server`] of
-    /// `ItemNotFound` for an item it no longer has. A message larger than is taken
-    /// ([`crate::run::MAX_MESSAGE`]) is [`Error::TooLarge`]; one the server gave no text of, or one
-    /// that can't be read, is [`Error::Unexpected`].
-    pub fn answer(&self, reply: &Reply) -> Result<Vec<u8>, Error> {
+    /// The message as the server holds it (its MIME), however large, and its change key (empty when
+    /// the server gives none), or why not: [`Error::Server`] of `ItemNotFound` for an item it no
+    /// longer has. One the server gave no text of, or one that can't be read, is
+    /// [`Error::Unexpected`].
+    pub fn answer(&self, reply: &Reply) -> Result<(Vec<u8>, String), Error> {
         let messages = reply.messages("GetItem")?;
         let [message] = messages.as_slice() else { return Err(Error::Unexpected) };
         let node = message.ok()?;
@@ -657,10 +657,10 @@ impl GetItemMime {
         // (An answer longer than the reader keeps the text of never gets here: its request's limit
         // is as much, [`crate::http::MAX_RESPONSE_LIMIT`].)
         let bytes = b64::decode(&content.text, MAX_MIME_TEXT).ok_or(Error::Unexpected)?;
-        match bytes.len() {
-            0 => Err(Error::Unexpected),
-            len if len > crate::run::MAX_MESSAGE => Err(Error::TooLarge),
-            _ => Ok(bytes),
+        if bytes.is_empty() {
+            return Err(Error::Unexpected);
         }
+        let key = item.child_in(TYPES, "ItemId").and_then(|id| id.attribute("ChangeKey")).filter(|key| valid_id(key));
+        Ok((bytes, key.unwrap_or_default().to_owned()))
     }
 }

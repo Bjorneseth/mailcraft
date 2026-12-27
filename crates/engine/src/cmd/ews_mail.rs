@@ -677,12 +677,16 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
         // its start when one of the server's own folders is missing here (#779). (A read from its
         // start past a folder it couldn't read goes on from where it ended too: what is deleted
         // after it comes in the deltas, #1108.)
-        if (lost || !result.hierarchy.is_empty())
+        // (A list in part ends in no state: the one kept would bring the changes past which it was read, #3144.)
+        let restart = lost || deltas.in_part;
+        if (restart || !result.hierarchy.is_empty())
             && let Some(server) = s.mailbox.account_mut(account).ok().and_then(|a| a.ews.as_mut())
         {
-            server.hierarchy = if lost { String::new() } else { result.hierarchy.clone() };
+            let next = if restart { String::new() } else { result.hierarchy.clone() };
+            to_save |= deltas.in_part && server.hierarchy != next;
+            server.hierarchy = next;
             // A list read from its start has each folder's parent, and so has what goes on from it.
-            server.parents |= !lost && deltas.afresh;
+            server.parents |= !restart && deltas.afresh;
         }
     }
     let mut index = std::mem::take(&mut s.graph_index);
@@ -690,6 +694,16 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
     // lost before it is not skipped over, and a run that left a page out removes nothing.
     let mut left_out = 0usize;
     for page in &result.pages {
+        // A draft in a new version may come now, whatever the one before it did this session (#3129).
+        for there in page.messages.iter().filter(|there| there.draft == Some(true)) {
+            let passed_over = (account, there.server.id.clone());
+            let was = |m: &mailcraft_model::Message| m.server.as_ref().is_some_and(|s| s.change_key != there.server.change_key);
+            if s.graph_unfetchable.contains(&passed_over)
+                && index.find(&s.mailbox, account, &there.server.id).and_then(|id| s.mailbox.message(id)).is_some_and(was)
+            {
+                s.graph_unfetchable.remove(&passed_over);
+            }
+        }
         to_save |= !ews_down::only_moves_on(&s.mailbox, account, page);
         if !ews_down::take_page(&mut s.mailbox, &mut index, account, page, &mut down) {
             left_out = left_out.saturating_add(1);
@@ -876,14 +890,15 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
 ///
 /// A message the server said it no longer has stays as it is (the next read says whether it is
 /// gone), and the background doesn't ask for it again this session; nor for one the server
-/// wouldn't give, as for Graph. One larger than is taken is marked so in the mailbox and never
-/// asked for again (#3129): the answer names it once, in words for the owner (`tooLarge`).
+/// wouldn't give, as for Graph. One known to be larger than is taken ([`graph_down::mark_too_large`])
+/// is marked so in the mailbox and never asked for again (#3129): the answer names it once, in words
+/// for the owner (`tooLarge`).
 pub fn apply_ews_fetch(s: &mut Session, result: GraphFetchResult) -> CmdResult {
     let account = result.account;
     receiving(&s.mailbox, account, &result.email, "", "")?;
-    let result = ews_down::bounded_fetch(result);
+    let mut result = ews_down::bounded_fetch(result);
     let missing: Vec<(Id, String)> = result.missing.iter().map(|id| (account, id.clone())).collect();
-    let large = take_too_large(s, account, &result.too_large);
+    let large = take_too_large(s, account, &mut result);
     let mut answer = graph_mail::apply_graph_fetch(s, result)?;
     s.graph_unfetchable.extend(missing);
     if let Some(answer) = answer.as_object_mut() {
@@ -892,10 +907,11 @@ pub fn apply_ews_fetch(s: &mut Session, result: GraphFetchResult) -> CmdResult {
     Ok(answer)
 }
 
-/// Marks the messages `ids` as too large to download ([`graph_down::mark_too_large`]): what the
-/// owner is told of each that wasn't known to be.
-fn take_too_large(s: &mut Session, account: Id, ids: &[String]) -> Vec<String> {
-    if ids.is_empty() {
+/// Marks those of `result` that didn't come and are too large to download
+/// ([`graph_down::mark_too_large`]): what the owner is told of each that wasn't known to be. A draft
+/// found so in a version that isn't the one here any more is out of `failed`: the new one may come.
+fn take_too_large(s: &mut Session, account: Id, result: &mut GraphFetchResult) -> Vec<String> {
+    if result.failed.is_empty() {
         return Vec::new();
     }
     if s.file_is_current() {
@@ -903,17 +919,31 @@ fn take_too_large(s: &mut Session, account: Id, ids: &[String]) -> Vec<String> {
     }
     let most = u64::try_from(ews_down::MAX_MESSAGE).unwrap_or(u64::MAX);
     let mut index = std::mem::take(&mut s.graph_index);
-    let marked: Vec<Id> = ids.iter().filter_map(|id| graph_down::mark_too_large(&mut s.mailbox, &mut index, account, id, most)).collect();
+    let (found, keys) = (&result.too_large, &result.too_large_keys);
+    let mut marked: Vec<Id> = Vec::new();
+    result.failed.retain(|id| {
+        let key = found.contains(id).then(|| keys.get(id).map_or("", String::as_str));
+        match graph_down::mark_too_large(&mut s.mailbox, &mut index, account, id, key, most) {
+            graph_down::TooLarge::Marked(id) => marked.push(id),
+            graph_down::TooLarge::Outdated => return false,
+            graph_down::TooLarge::Unsaid => {}
+        }
+        true
+    });
     s.graph_index = index;
     if !marked.is_empty() {
         s.mailbox_changed();
     }
-    marked.iter().filter_map(|id| s.mailbox.message(*id)).map(|m| too_large_said(m, s.interface_language)).collect()
+    marked.iter().filter_map(|id| s.mailbox.message(*id)).map(|m| too_large_said(s, m)).collect()
 }
 
-/// What the owner is told of a message that is larger than is taken.
-pub(crate) fn too_large_said(m: &mailcraft_model::Message, lang: mailcraft_i18n::Lang) -> String {
-    let most = mailcraft_model::size_label_in(lang, u64::try_from(ews_down::MAX_MESSAGE).unwrap_or(u64::MAX));
+/// What the owner is told of a message that is larger than is taken: of an IMAP account, or of an
+/// Exchange server's.
+pub(crate) fn too_large_said(s: &Session, m: &mailcraft_model::Message) -> String {
+    let imap = s.mailbox.account(m.account).is_some_and(|a| a.kind == AccountKind::Imap);
+    let most = if imap { mailcraft_model::MAX_IMAP_MESSAGE } else { u64::try_from(ews_down::MAX_MESSAGE).unwrap_or(u64::MAX) };
+    let lang = s.interface_language;
+    let most = mailcraft_model::size_label_in(lang, most);
     failed!(
         "“{subject}” is larger than {most}, the most MailCraft downloads: only what its server lists of it is here, and the message stays on the server",
         subject = super::compose::subject_of(m),

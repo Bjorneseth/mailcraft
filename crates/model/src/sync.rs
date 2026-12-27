@@ -677,6 +677,11 @@ pub struct GraphFetchResult {
     /// Exchange server account's are not asked for again ([`crate::Message::not_downloaded`]).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub too_large: Vec<String>,
+    /// The change key each of an Exchange server account's `too_large` had when it was found so, by
+    /// its id (#3129): a draft may have been made smaller since, and what is found of one version of
+    /// it says nothing of the next.
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub too_large_keys: std::collections::BTreeMap<String, String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub errors: Vec<String>,
     /// The server could not be reached: whatever wasn't fetched waits until it can.

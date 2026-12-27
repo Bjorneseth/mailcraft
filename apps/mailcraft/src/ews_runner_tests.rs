@@ -126,7 +126,9 @@ fn an_answer_too_slow_is_told_apart_and_a_message_whole_has_longer() {
     // (One that is never sent twice may have been done all the same.)
     assert_eq!(transport.judged_for(slow(), &request.clone().once()), TransportError::Lost);
     assert_eq!(patience_for(&request), mailcraft_net::https::PATIENCE);
-    assert_eq!(patience_for(&request.with_larger_response_limit(usize::MAX)), WHOLE_PATIENCE);
+    assert_eq!(patience_for(&request.clone().with_larger_response_limit(usize::MAX)), WHOLE_PATIENCE);
+    // (Also with no more room than any other answer: a batch has less left for its later messages.)
+    assert_eq!(patience_for(&request.with_larger_response_limit(mailcraft_ews::http::RESPONSE_LIMIT)), WHOLE_PATIENCE);
 }
 
 #[test]

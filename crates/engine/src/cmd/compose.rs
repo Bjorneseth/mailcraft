@@ -840,6 +840,11 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
     if m.unfetched && s.mailbox.account(m.account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Imap) {
         return Err(fail("this message isn't downloaded yet: open it once you're online, then reply to it or forward it"));
     }
+    // Too large to download, so that only a preview is here, or an IMAP message's note that says so
+    // (#3129): a forward would send that as the message, without its files. A reply quotes it.
+    if mode == ComposeMode::Forward && m.not_downloaded > 0 {
+        return Err(fail(super::ews_mail::too_large_said(s, &m)));
+    }
     // (Answered from the account that sends: the copy here is this command's own. Its quoted
     // date is still by the clock of the account it is in, an online archive's too.)
     let shown_by = m.account;
@@ -1102,14 +1107,14 @@ pub fn forward_check(s: &Session, ids: &[Id], fetched_first: bool) -> Result<(),
         if m.incomplete {
             return Err(failed!("only the headers of “{subject}” are here, so it can't be forwarded as an attachment", subject = subject_of(m)));
         }
-        if m.not_downloaded > 0 {
-            return Err(too_large_to_download(m));
-        }
-        if m.unfetched && !fetched_first {
+        if m.unfetched && !fetched_first && !m.never_coming() {
             return Err(failed!(
                 "“{subject}” isn't downloaded yet: open it once you're online, then forward it as an attachment",
                 subject = subject_of(m)
             ));
+        }
+        if m.not_downloaded > 0 {
+            return Err(too_large_to_download(m));
         }
         // Too large already as it is kept, or as its server said: written out it is no smaller.
         total = total.saturating_add(m.list_size().unwrap_or_else(|| m.size()));
@@ -1186,7 +1191,7 @@ fn eml_attachment(s: &Session, id: Id) -> Result<Attachment, CmdError> {
             subject = subject_of(&m)
         ));
     }
-    if not_downloaded(&m) {
+    if m.not_downloaded > 0 || not_downloaded(&m) {
         return Err(too_large_to_download(&m));
     }
     // Kept as Encrypted with no bytes of it here (a draft kept Encrypted, or a message sent
@@ -1303,6 +1308,9 @@ fn edit_draft(s: &mut Session, v: &Value) -> CmdResult {
     if m.sealed_draft {
         return Err(fail(SEALED_DRAFT));
     }
+    if m.never_coming() {
+        return Err(fail(super::ews_mail::too_large_said(s, &m)));
+    }
     // Only its headers are here: written over, the server's whole draft would be lost.
     if m.unfetched {
         return Err(fail("this draft isn't downloaded yet: open it once you're online, then edit it"));
@@ -1332,6 +1340,9 @@ fn resend(s: &mut Session, v: &Value) -> CmdResult {
     // here until decrypting is built (part 6), and a new message made of it would be empty.
     if super::encrypting::was_encrypted(&m) {
         return Err(fail("this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"));
+    }
+    if m.never_coming() {
+        return Err(fail(super::ews_mail::too_large_said(s, &m)));
     }
     if m.unfetched || m.incomplete || not_downloaded(&m) {
         return Err(fail("this message isn't downloaded: open it once you're online, then send it again"));

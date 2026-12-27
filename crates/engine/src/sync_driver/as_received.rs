@@ -195,11 +195,11 @@ pub fn partial(m: &Message) -> Option<CmdError> {
     if m.incomplete {
         return Some(failed!("only the headers of “{subject}” are here, so it can't be saved as a message", subject));
     }
+    if m.unfetched && !m.never_coming() {
+        return Some(failed!("“{subject}” isn't downloaded yet: open it once you're online, then save it", subject));
+    }
     if m.not_downloaded > 0 {
         return Some(failed!("“{subject}” was too large to download: only its header is here, so it can't be saved as a message", subject));
-    }
-    if m.unfetched {
-        return Some(failed!("“{subject}” isn't downloaded yet: open it once you're online, then save it", subject));
     }
     if m.kept.as_deref().is_some_and(|k| k.failed) {
         return Some(failed!("the text of “{subject}” can't be read on this computer, so it can't be saved as a message", subject));

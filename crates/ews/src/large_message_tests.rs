@@ -48,12 +48,14 @@ fn weighing(standin: &StandIn, subject: &str, octets: usize) -> String {
 struct Watched<'a> {
     standin: &'a StandIn,
     limits: RefCell<Vec<usize>>,
+    whole: RefCell<Vec<bool>>,
     trouble: Vec<(String, TransportError)>,
 }
 
 impl HttpExchange for Watched<'_> {
     async fn exchange(&self, request: &HttpRequest) -> Result<HttpResponse, TransportError> {
         self.limits.borrow_mut().push(request.max_response_bytes());
+        self.whole.borrow_mut().push(request.carries_whole_message());
         let body = String::from_utf8_lossy(request.body()).into_owned();
         match self.trouble.iter().find(|(id, _)| body.contains(id.as_str())) {
             Some((_, why)) => Err(*why),
@@ -73,8 +75,9 @@ fn a_message_whose_answer_passes_the_usual_limit_is_fetched_whole() {
     assert_eq!(got.fetched.iter().map(|f| (f.id.as_str(), f.mime.len())).collect::<Vec<_>>(), [(big.as_str(), 13 * MB), (small.as_str(), 2_000)]);
 }
 
-/// The largest message kept is taken, and one a little larger is not, whether its answer is within
-/// what is read or past it. The small one after them comes all the same.
+/// The largest message kept is taken, and one a little larger is not: it is named as too large, with
+/// the version it was. One whose answer passes what is read is only one that didn't come, for what
+/// it weighs isn't known. The small one after them comes all the same.
 #[test]
 fn the_largest_message_is_fetched_and_one_past_it_is_named_as_too_large() {
     let standin = standin();
@@ -85,8 +88,10 @@ fn the_largest_message_is_fetched_and_one_past_it_is_named_as_too_large() {
     let far = weighing(&standin, "Far over", 60 * MB);
     let small = weighing(&standin, "Kickoff", 2_000);
     let got = fetch(&standin, &[&over, &far, &small]);
-    assert_eq!(got.too_large, [over.clone(), far.clone()]);
-    assert_eq!(got.failed, [over, far], "those too large are among those not given");
+    assert_eq!(got.too_large, std::slice::from_ref(&over));
+    let key = standin.state().items.iter().find(|i| i.id == over).unwrap().change_key.clone();
+    assert_eq!(got.too_large_keys, [(over.clone(), key)].into());
+    assert_eq!(got.failed, [over, far], "neither is given");
     assert_eq!(got.fetched.iter().map(|f| f.id.as_str()).collect::<Vec<_>>(), [small.as_str()]);
     assert!(!got.offline && got.errors.is_empty(), "{:?}", got.errors);
 }
@@ -96,7 +101,7 @@ fn the_largest_message_is_fetched_and_one_past_it_is_named_as_too_large() {
 fn only_a_whole_message_is_given_the_larger_room() {
     let standin = standin();
     let id = weighing(&standin, "Kickoff", 2_000);
-    let server = Watched { standin: &standin, limits: RefCell::default(), trouble: Vec::new() };
+    let server = Watched { standin: &standin, limits: RefCell::default(), whole: RefCell::default(), trouble: Vec::new() };
     fetch(&server, &[&id]);
     let whole = server.limits.take();
     assert!(whole.iter().all(|most| *most > 66 * MB && *most <= http::MAX_RESPONSE_LIMIT), "{whole:?}");
@@ -104,6 +109,7 @@ fn only_a_whole_message_is_given_the_larger_room() {
         mailcraft_model::sync::EwsMailRequest { email: "ada@example.org".into(), url: URL.into(), list_folders: true, ..Default::default() };
     block_on(sync_mail(&client(), &server, &request, &AtomicBool::new(false), &mut |_| true, &mut |_| ())).unwrap();
     let run = server.limits.take();
+    assert!(server.whole.take().iter().skip(whole.len()).all(|whole| !whole), "nor its time");
     assert!(!run.is_empty() && run.iter().all(|most| *most == http::RESPONSE_LIMIT), "{run:?}");
 }
 
@@ -137,6 +143,7 @@ fn a_message_that_does_not_come_in_time_does_not_hold_up_the_rest() {
     let server = |ids: &[&String]| Watched {
         standin: &standin,
         limits: RefCell::default(),
+        whole: RefCell::default(),
         trouble: ids.iter().map(|id| ((*id).clone(), TransportError::TimedOut)).collect(),
     };
     let got = fetch(&server(&[&slow]), &[&slow, &small]);
@@ -146,4 +153,21 @@ fn a_message_that_does_not_come_in_time_does_not_hold_up_the_rest() {
     assert!(!got.offline && got.errors.is_empty(), "{:?}", got.errors);
     let got = fetch(&server(&[&slow, &small]), &[&slow, &small]);
     assert!(got.offline && got.errors.len() == 1 && got.failed == [slow], "{got:?}");
+}
+
+/// After a message of 20 MB the next has less room, so that the batch stays within its total; it is
+/// a message whole all the same, with the time of one, and slow it is passed over like any other.
+#[test]
+fn a_message_with_less_room_left_for_it_has_as_long_to_come() {
+    let standin = standin();
+    let big = weighing(&standin, "Drawings", 20 * MB);
+    let slow = weighing(&standin, "Slow", 2_000);
+    let small = weighing(&standin, "Kickoff", 2_000);
+    let trouble = vec![(slow.clone(), TransportError::TimedOut)];
+    let server = Watched { standin: &standin, limits: RefCell::default(), whole: RefCell::default(), trouble };
+    let got = fetch(&server, &[&big, &slow, &small]);
+    assert_eq!(got.failed, [slow]);
+    assert_eq!(got.fetched.iter().map(|f| f.id.as_str()).collect::<Vec<_>>(), [big.as_str(), small.as_str()]);
+    assert_eq!(server.limits.take(), [http::MAX_RESPONSE_LIMIT, http::RESPONSE_LIMIT, http::RESPONSE_LIMIT]);
+    assert_eq!(server.whole.take(), [true, true, true]);
 }

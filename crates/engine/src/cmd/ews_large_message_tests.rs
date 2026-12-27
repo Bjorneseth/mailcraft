@@ -144,3 +144,105 @@ fn a_message_too_large_stays_where_it_is_and_a_draft_changed_there_is_fetched_ag
 fn here_or_moving(s: &Session, id: Id) -> &Message {
     s.mailbox.message(id).unwrap()
 }
+
+/// Nothing sends or prints the headers and preview as the message, and each says why: that it is
+/// too large, not that it will come once it is opened. A reply only quotes what is here, as one to
+/// an IMAP message too large to download does.
+#[test]
+fn a_message_too_large_is_never_sent_on_from_its_preview() {
+    let (mut s, account) = session();
+    apply_ews_fetch(&mut s, too_large(account, &["big", "draft"])).unwrap();
+    let (big, draft) = (here(&s, "big").id, here(&s, "draft").id);
+    s.mailbox.message_mut(big).unwrap().from = mailcraft_model::Address { email: ME.into(), ..Default::default() };
+    let mut wrong = Vec::new();
+    for (command, id) in [("mail.forward", big), ("mail.resend", big), ("mail.editDraft", draft)] {
+        let params = json!({"id": id});
+        // (The window waits for no download of it, so the command is what refuses.)
+        assert!(s.fetch_first_plan(command, &params).ok().flatten().is_none(), "{command}");
+        match s.run(command, &params) {
+            Err(why) if why.to_string().contains("50.0 MB") => {}
+            other => wrong.push((command, format!("{other:?}"))),
+        }
+    }
+    match s.print_ids(&[big]) {
+        Err(why) if why.to_string().contains("50.0 MB") => {}
+        other => wrong.push(("file.print", format!("{other:?}"))),
+    }
+    for command in ["mail.reply", "mail.replyAll"] {
+        s.run(command, &json!({"id": big})).unwrap();
+    }
+    match s.run("compose.attachItem", &json!({"id": big})) {
+        Err(why) if why.to_string().contains("too large to download") => {}
+        other => wrong.push(("compose.attachItem", format!("{other:?}"))),
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// A list in part ends in no state, and the one kept from before goes too (#3144): gone on from, it
+/// would bring the same changes, more than are taken in, before the list is read again, every run.
+#[test]
+fn a_folder_list_in_part_forgets_the_state_kept_from_before() {
+    let (mut s, account) = session();
+    let kept = |s: &Session| s.mailbox.account(account).unwrap().ews.as_ref().unwrap().hierarchy.clone();
+    let changed = vec![GraphFolder { id: "F1".into(), name: "Inbox".into(), kind: FolderKind::Inbox, ..Default::default() }];
+    let list = |in_part| Some(EwsFolderDeltas { changed: changed.clone(), in_part, ..Default::default() });
+    // (A piece that had to be cut has no state either, and leaves the one here, to be read again.)
+    apply_ews_mail(&mut s, EwsMailResult { folders: list(false), ..piece(account) }).unwrap();
+    assert_eq!(kept(&s), "H1");
+    s.dirty = false;
+    let folders = s.mailbox.folders.len();
+    apply_ews_mail(&mut s, EwsMailResult { folders: list(true), ..piece(account) }).unwrap();
+    assert_eq!(kept(&s), "");
+    assert!(s.dirty, "and that is saved");
+    assert_eq!(s.mailbox.folders.len(), folders, "nothing goes for not being listed");
+}
+
+/// `id`, its size as its server lists it `listed`.
+fn listed_at(s: &mut Session, id: &str, listed: u64) {
+    let at = here(s, id).id;
+    s.mailbox.message_mut(at).unwrap().server.as_mut().unwrap().size = listed;
+}
+
+/// Only what a message weighs says that it is too large: what the host found once it was read, or
+/// the size its server lists. One that merely didn't come is passed over for this session.
+#[test]
+fn a_message_that_only_failed_to_come_is_not_marked() {
+    let (mut s, account) = session();
+    listed_at(&mut s, "small", 2_000);
+    let failed = vec!["small".to_owned(), "big".to_owned()];
+    let said = apply_ews_fetch(&mut s, GraphFetchResult { failed, ..too_large(account, &[]) }).unwrap();
+    assert_eq!(here(&s, "small").not_downloaded, 0);
+    assert_eq!(queue(&s, account), ["draft"], "passed over now");
+    assert!(queue(&opened_again(&s), account).contains(&"small".to_owned()), "and asked for again at the next start");
+    // (Listed at 60 MB, "big" is known to be too large however it failed.)
+    assert!(here(&s, "big").not_downloaded > 50 << 20);
+    assert_eq!(said["tooLarge"].as_array().unwrap().len(), 1, "{said}");
+}
+
+/// What was found of one version of a draft says nothing of the next: neither an answer that comes
+/// after the smaller version was listed, nor one from before it, keeps that one from coming.
+#[test]
+fn a_draft_is_too_large_only_in_the_version_found_so() {
+    let found =
+        |account, key: &str| GraphFetchResult { too_large_keys: [("draft".to_owned(), key.to_owned())].into(), ..too_large(account, &["draft"]) };
+    let smaller = |s: &mut Session, account| {
+        let mut draft = listed("draft", "K2", true);
+        draft.server.size = 2_000;
+        page(s, account, "F2", "D1", "D2", vec![draft]);
+    };
+    // The listing first, then the late answer.
+    let (mut s, account) = session();
+    smaller(&mut s, account);
+    let said = apply_ews_fetch(&mut s, found(account, "K1")).unwrap();
+    assert_eq!((here(&s, "draft").not_downloaded, &said["tooLarge"]), (0, &json!([])));
+    assert!(queue(&s, account).contains(&"draft".to_owned()), "the new version still comes, this session too");
+    // The answer first, then the listing.
+    let (mut s, account) = session();
+    listed_at(&mut s, "draft", 2_000);
+    apply_ews_fetch(&mut s, found(account, "K1")).unwrap();
+    assert!(here(&s, "draft").not_downloaded > 0, "the version here was found so");
+    assert!(!queue(&s, account).contains(&"draft".to_owned()));
+    smaller(&mut s, account);
+    assert_eq!(here(&s, "draft").not_downloaded, 0);
+    assert!(queue(&s, account).contains(&"draft".to_owned()), "neither the mark nor the session keeps it out");
+}

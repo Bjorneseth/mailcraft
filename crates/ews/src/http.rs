@@ -162,6 +162,8 @@ pub struct HttpRequest {
     headers: Vec<(String, String)>,
     body: Vec<u8>,
     max_response: usize,
+    /// Its answer carries a message whole ([`HttpRequest::carries_whole_message`]).
+    whole_message: bool,
     /// Doing it twice is the same as doing it once (a read, a set of a property). False for a
     /// request that makes or sends something: if its answer is lost after it went out, it may
     /// have happened, and it is never sent again.
@@ -180,7 +182,7 @@ impl HttpRequest {
             .take(MAX_FIELDS)
             .map(|(name, value)| ((*name).to_owned(), value.chars().filter(|c| !c.is_control()).collect()))
             .collect();
-        Ok(Self { method, url: url.to_owned(), headers, body, max_response: RESPONSE_LIMIT, repeatable: true })
+        Ok(Self { method, url: url.to_owned(), headers, body, max_response: RESPONSE_LIMIT, whole_message: false, repeatable: true })
     }
 
     /// A `POST` of the SOAP document `body` to `url`, with `authorization` in its `Authorization`
@@ -201,7 +203,14 @@ impl HttpRequest {
     #[must_use]
     pub fn with_larger_response_limit(mut self, bytes: usize) -> Self {
         self.max_response = bytes.min(MAX_RESPONSE_LIMIT);
+        self.whole_message = true;
         self
+    }
+
+    /// Whether its answer carries a message whole, however much of one it has room for
+    /// ([`HttpRequest::with_larger_response_limit`]): it has longer to come than any other.
+    pub fn carries_whole_message(&self) -> bool {
+        self.whole_message
     }
 
     /// Marks the request as one that is never sent twice: when its answer is lost after it went

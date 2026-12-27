@@ -186,9 +186,6 @@ pub(crate) fn bounded_fetch(mut result: GraphFetchResult) -> GraphFetchResult {
             return false;
         }
         if f.mime.is_empty() || f.mime.len() > MAX_MESSAGE {
-            if !f.mime.is_empty() {
-                result.too_large.push(f.id.clone());
-            }
             refused.push(f.id.clone());
             return false;
         }
@@ -202,6 +199,8 @@ pub(crate) fn bounded_fetch(mut result: GraphFetchResult) -> GraphFetchResult {
     }
     // (One that came is not too large, whatever else is said of it.)
     result.too_large.retain(|id| !result.fetched.iter().any(|f| f.id == *id));
+    result.too_large_keys.retain(|id, key| is_id(id) && is_id(key));
+    result.failed.retain(|id| !result.fetched.iter().any(|f| f.id == *id));
     result.failed.extend(refused);
     result.errors = lines(&result.errors);
     result.busy_for = result.busy_for.map(|seconds| seconds.min(MAX_BUSY));

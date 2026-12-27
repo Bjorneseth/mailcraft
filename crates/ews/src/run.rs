@@ -477,7 +477,12 @@ fn in_part(read: EwsFolderDeltas, kinds: &HashMap<String, FolderKind>) -> EwsFol
         let mut chain = vec![id.clone()];
         while let Some(above) = chain.last().and_then(|id| have.get(id)).map(|f| f.parent.clone()) {
             // (A folder may not lie in itself, however far up.)
-            if !have.contains_key(&above) || chain.contains(&above) || chain.len() > MAX_ABOVE {
+            if !have.contains_key(&above) || chain.contains(&above) {
+                break;
+            }
+            // (Deeper than is followed: it waits its turn from the top, never with only some of those above.)
+            if chain.len() > MAX_ABOVE {
+                chain.clear();
                 break;
             }
             chain.push(above);
@@ -500,7 +505,7 @@ fn in_part(read: EwsFolderDeltas, kinds: &HashMap<String, FolderKind>) -> EwsFol
         take(&id);
         wanted.extend(under.remove(&id).unwrap_or_default());
     }
-    EwsFolderDeltas { changed, ..EwsFolderDeltas::default() }
+    EwsFolderDeltas { changed, in_part: true, ..EwsFolderDeltas::default() }
 }
 
 impl Specials {
@@ -1316,8 +1321,8 @@ pub fn failed_run(request: &EwsMailRequest, why: &str) -> EwsMailResult {
 }
 
 /// Fetches the messages `request` names whole (their MIME content), one request each, and says
-/// which the server no longer has (`missing`) and which it wouldn't give (`failed`), those larger
-/// than is taken ([`MAX_MESSAGE`]) among them (`too_large`). One that doesn't come, whatever its
+/// which the server no longer has (`missing`) and which it wouldn't give (`failed`), those that came
+/// and are larger than is taken ([`MAX_MESSAGE`]) among them (`too_large`, `too_large_keys`). One that doesn't come, whatever its
 /// size, doesn't stop those after it. `cancel` is read before every request; `wait` is as for
 /// [`sync_mail`].
 pub async fn fetch_messages<E: HttpExchange>(
@@ -1359,8 +1364,8 @@ pub(crate) async fn fetch_batch<E: HttpExchange>(
         let op = GetItemMime::new(id);
         let whole = held == 0 || held.saturating_add(MAX_MESSAGE) <= limit;
         let asked = run.ask_whole(&op.element(), &|reply| op.answer(reply), if whole { MAX_RESPONSE_LIMIT } else { RESPONSE_LIMIT }).await;
-        if !whole && matches!(asked, Err(Asked::TooLarge | Asked::Lost)) {
-            log::info!("ews fetch: stopped at {} messages; the next needs more room or time than is left", out.fetched.len());
+        if !whole && matches!(asked, Err(Asked::TooLarge)) {
+            log::info!("ews fetch: stopped at {} messages; the next needs more room than is left", out.fetched.len());
             break;
         }
         // (One that didn't come in its time is that message's trouble; two in a row, the server's.)
@@ -1368,17 +1373,19 @@ pub(crate) async fn fetch_batch<E: HttpExchange>(
         let asked = if slow && late { Err(Asked::Stop(Stop::Unreachable)) } else { asked };
         late = slow;
         match asked {
-            Ok(mime) => {
+            Ok((mime, key)) if mime.len() > MAX_MESSAGE => {
+                log::info!("ews fetch: a message is larger than is taken; its headers stay here");
+                out.too_large_keys.insert(id.clone(), key);
+                out.too_large.push(id.clone());
+                out.failed.push(id.clone());
+            }
+            Ok((mime, _)) => {
                 held = held.saturating_add(mime.len());
                 out.fetched.push(GraphFetched { id: id.clone(), mime });
             }
             Err(Asked::Code(ResponseCode::ItemNotFound)) => out.missing.push(id.clone()),
-            Err(Asked::TooLarge) => {
-                log::info!("ews fetch: a message is larger than is taken; its headers stay here and it isn't asked for again");
-                out.too_large.push(id.clone());
-                out.failed.push(id.clone());
-            }
-            Err(Asked::Code(_) | Asked::Bad | Asked::Lost | Asked::Unreadable) => out.failed.push(id.clone()),
+            // (An answer past what is read says nothing sure of the message in it.)
+            Err(Asked::TooLarge | Asked::Code(_) | Asked::Bad | Asked::Lost | Asked::Unreadable) => out.failed.push(id.clone()),
             Err(Asked::Stop(stop)) => {
                 if let Stop::Busy(seconds) = stop {
                     out.busy_for = Some(seconds.max(1));

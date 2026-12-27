@@ -631,6 +631,10 @@ pub struct EwsFolderDeltas {
     /// are here aren't removed. The place of a folder in `changed` is among them when the list doesn't have it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub named_only: Vec<String>,
+    /// The server has more folders than are listed, and these are some of them (#3144): a delta that
+    /// ends in no state. The next run reads the list from its start, whatever state was kept.
+    #[serde(skip_serializing_if = "is_false")]
+    pub in_part: bool,
     /// The ids of the server's own folders (its distinguished ones: the Inbox and the other
     /// special folders, Conversation History, Sync Issues and the like, #779), whether or not the
     /// delta brings them: such a folder is never renamed, moved or deleted
