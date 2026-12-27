@@ -1160,3 +1160,94 @@ fn undoing_a_flag_leaves_the_read_mark_alone() {
     assert_eq!(r.s.mailbox.message(id).unwrap().folder, archive);
     assert_eq!((marks(&r, id), there(&r)), ((true, false), (true, false)));
 }
+
+/// Whether message `uid` of INBOX is flagged on the server.
+fn flagged_in_inbox(r: &Rig, uid: u32) -> bool {
+    r.imap.world().mailbox("INBOX").messages.iter().find(|m| m.uid == uid).unwrap().has("\\Flagged")
+}
+
+/// A run in which the flag of INBOX's message `uid` goes up and the server refuses its move.
+fn sync_with_the_move_refused(r: &mut Rig, uid: u32) {
+    r.imap.world().refuse.push("UID MOVE".into());
+    let mut request = sync_request(&r.s, r.account).unwrap();
+    request.password = PASSWORD.into();
+    let result = mailcraft_net::sync(&request);
+    assert!(!result.errors.is_empty(), "the move was to be refused");
+    apply_sync(&mut r.s, result).unwrap();
+    r.imap.world().refuse.clear();
+    assert!(flagged_in_inbox(r, uid) && r.s.mailbox.pending.len() == 1, "{:?}", r.s.mailbox.pending);
+}
+
+/// Flagged, then archived; the flag goes up and the server refuses the move. With both undone
+/// before the next run, the flag is taken back there: what the server last said of it was on the
+/// waiting move alone, which undoing the move drops (#3359 review).
+#[test]
+fn a_flag_is_undone_on_the_server_after_a_refused_move_is_undone() {
+    let mut r = Rig::new(true, true);
+    r.sync();
+    let (inbox, archive) = (r.folder(FolderKind::Inbox), r.folder(FolderKind::Archive));
+    let here = |r: &Rig, id| r.s.mailbox.message(id).map(|m| (m.folder, m.flag == FlagStatus::Flagged)).unwrap();
+    let id = r.titled("Three");
+    r.run("mail.flag", json!({"id": id}));
+    r.run("mail.move", json!({"id": id, "folder": archive}));
+    sync_with_the_move_refused(&mut r, 3);
+    r.run("edit.undo", json!({}));
+    assert_eq!(here(&r, id), (inbox, true));
+    r.run("edit.undo", json!({}));
+    assert_eq!((here(&r, id), r.waiting()), ((inbox, false), 1), "the undo waits to go up");
+    r.sync();
+    assert_eq!((here(&r, id), flagged_in_inbox(&r, 3)), ((inbox, false), false));
+    // Redone, both go up again.
+    r.run("edit.redo", json!({}));
+    r.run("edit.redo", json!({}));
+    r.settled();
+    assert_eq!(here(&r, id), (archive, true));
+    assert!(r.imap.world().mailbox("Archive").messages.last().unwrap().has("\\Flagged"));
+}
+
+/// Archived, then flagged; the flag goes up and the server refuses the move. The flag undone while
+/// the move still waits is taken back there too (#3359 review).
+#[test]
+fn a_flag_is_undone_on_the_server_while_a_refused_move_waits() {
+    let mut r = Rig::new(true, true);
+    r.sync();
+    let archive = r.folder(FolderKind::Archive);
+    let id = r.titled("Four");
+    r.run("mail.move", json!({"id": id, "folder": archive}));
+    r.run("mail.flag", json!({"id": id}));
+    sync_with_the_move_refused(&mut r, 4);
+    r.run("edit.undo", json!({}));
+    r.settled();
+    let m = r.s.mailbox.message(id).unwrap();
+    assert_eq!((m.folder, m.flag), (archive, FlagStatus::None));
+    assert!(!r.imap.world().mailbox("Archive").messages.last().unwrap().has("\\Flagged"));
+}
+
+/// Undoing a change of the date alone doesn't bring back a flag cleared on another device since,
+/// here or there; on a message still flagged the date goes back (#3359 review).
+#[test]
+fn undoing_a_flags_date_does_not_bring_a_flag_back() {
+    let mut r = Rig::new(true, true);
+    r.sync();
+    let flag = |r: &Rig, id| r.s.mailbox.message(id).map(|m| (m.flag == FlagStatus::Flagged, m.flag_due.is_some())).unwrap();
+    for (title, uid, cleared) in [("Three", 3, false), ("Four", 4, true)] {
+        let id = r.titled(title);
+        r.run("mail.flag", json!({"id": id}));
+        r.sync();
+        r.run("mail.flag", json!({"id": id, "due": "2027-02-01"}));
+        assert_eq!(flag(&r, id), (true, true));
+        if cleared {
+            let mut world = r.imap.world();
+            let m = world.mailbox("INBOX").messages.iter_mut().find(|m| m.uid == uid).unwrap();
+            m.flags = m.flags.replace("\\Flagged", "");
+        }
+        r.sync();
+        assert_eq!(flag(&r, id).0, !cleared);
+        r.run("edit.undo", json!({}));
+        assert_eq!((flag(&r, id).0, r.waiting()), (!cleared, 0), "nothing of it goes to the server");
+        assert!(cleared || !flag(&r, id).1, "the date is as it was");
+        r.sync();
+        assert_eq!(flag(&r, id).0, !cleared);
+        assert_eq!(r.imap.world().mailbox("INBOX").messages.iter().find(|m| m.uid == uid).unwrap().has("\\Flagged"), !cleared);
+    }
+}
