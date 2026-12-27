@@ -1080,7 +1080,7 @@ pub(crate) fn reveal_spelling(app: &MailApp, ctx: &egui::Context) {
 
 /// The body [`spelling_selection_rect`] is about: the signature's being edited, else that of the
 /// message being written, in the window it is in. (Another one may be in the reading pane.)
-fn body_rect(app: &MailApp) -> Option<Rect> {
+pub(crate) fn body_rect(app: &MailApp) -> Option<Rect> {
     if app.session.signature_edit.is_some() {
         return app.hit.rect("signatureBody", 0);
     }
@@ -1097,8 +1097,8 @@ pub(crate) fn shown_body(app: &MailApp, ctx: &egui::Context) -> Option<Rect> {
 }
 
 /// Where `[from, to)` sits on screen, from the layout painted this frame: over the whole width of
-/// the body when it goes on over a line's end. `None` when that text is not on screen (a Subject word, the body has not been drawn yet, or the span is scrolled
-/// out of the body's visible clip).
+/// the body when it goes on over a line's end. `None` when that text is not on screen (a Subject
+/// word, the body has not been drawn yet, or the span is scrolled out of the body's visible clip).
 pub(crate) fn spelling_selection_rect(app: &MailApp, ctx: &egui::Context, from: usize, to: usize) -> Option<Rect> {
     if to <= from {
         return None;
