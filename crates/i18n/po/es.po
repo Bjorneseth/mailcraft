@@ -3596,6 +3596,11 @@ msgstr "No se puede cifrar para todos"
 msgid "Can't export “{folder}” whole. Messages not in full on this computer: {n}. Open those messages once you're online (or keep all mail offline in the account's settings), then export again. A message too large to download can't be exported."
 msgstr "No se puede exportar «{folder}» completa. Mensajes que no están completos en este equipo: {n}. Ábralos cuando esté conectado (o mantenga todo el correo sin conexión en la configuración de la cuenta) y vuelva a exportar. Un mensaje demasiado grande para descargarlo no se puede exportar."
 
+#. what a command says
+#: crates/engine/src/cmd/file.rs
+msgid "Can't export “{folder}” whole. Messages whose text or attachments can't be read on this computer: {n}. The first is “{subject}”."
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
@@ -29406,6 +29411,11 @@ msgid "only a message you sent can be sent again"
 msgstr "solo se puede volver a enviar un mensaje que usted envió"
 
 #. what a command says
+#: crates/engine/src/cmd/graph_send.rs
+msgid "only a part of “{subject}” is on this computer, so it can't be sent"
+msgstr ""
+
+#. what a command says
 #: crates/model/src/archive.rs
 #, fuzzy
 msgid "only an Exchange server account has an online archive here"
@@ -31382,9 +31392,19 @@ msgstr "el texto que se iba a reemplazar ha cambiado"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+msgid "the text of “{subject}” can't be read on this computer, so it can't be edited"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs
 #, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be forwarded as an attachment"
 msgstr "el texto de «{subject}» no se puede leer en este equipo, así que no se puede reenviar como datos adjuntos"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs
+msgid "the text of “{subject}” can't be read on this computer, so it can't be quoted"
+msgstr ""
 
 #. what a command says
 #: crates/engine/src/sync_driver/as_received.rs

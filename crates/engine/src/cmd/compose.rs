@@ -875,6 +875,11 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
     // An original in HTML is carried below with its look; one in plain text is quoted in the body,
     // and so is one whose HTML the reading pane shows its text for.
     let (shown, envs) = as_shown(s, &m, place);
+    // What the message says in place of a text that can't be read isn't what its sender wrote
+    // (#3277): never quoted as that. (File › Options can turn quoting off for replies.)
+    if quoting && shown.is_none() && crate::says_unavailable(&m) {
+        return Err(failed!("the text of “{subject}” can't be read on this computer, so it can't be quoted", subject = subject_of(&m)));
+    }
     let mut attachments = Vec::new();
     let quote = match shown {
         Some(html) if quoting => {

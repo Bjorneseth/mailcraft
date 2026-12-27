@@ -3653,9 +3653,15 @@ impl Session {
     }
 
     /// A copy of message `id` with what a reply quotes in memory: its body, and the pictures its
-    /// HTML shows in place (`cid:`). Its other attachments stay where they are.
+    /// HTML shows in place (`cid:`). Its other attachments stay where they are. A text that couldn't
+    /// be read before is tried again; the copy says so in its place when it still can't be
+    /// ([`crate::says_unavailable`]), for the reply not to quote.
     pub fn loaded_for_reply(&self, id: Id) -> Result<Arc<Message>, CmdError> {
-        let m = self.loaded_message_where(id, |_| false)?;
+        let failed = self.mailbox.messages.get(&id).filter(|m| m.kept.as_deref().is_some_and(|k| k.failed));
+        let m = match failed.and_then(|m| self.text_read_again(m).ok()) {
+            Some(again) => Arc::new(again),
+            None => self.loaded_message_where(id, |_| false)?,
+        };
         let ids = shown_ids(m.body.html.as_deref().unwrap_or(""));
         if m.attachments.iter().all(|a| a.is_loaded() || !shown_in(&ids, a)) {
             return Ok(m);

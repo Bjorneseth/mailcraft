@@ -249,7 +249,7 @@ fn a_message_that_cannot_be_read_whole_is_not_exported_as_what_it_says_instead()
             let folder = s.mailbox.folder_of_kind(a, FolderKind::Sent).unwrap();
             assert!(s.run("file.exportMessage", &json!({"id": id})).is_err(), "{why}");
             let e = s.run("file.exportFolder", &json!({"id": folder})).unwrap_err().to_string();
-            assert!(e.contains("Messages not in full on this computer: 1"), "{why}: {e}");
+            assert!(e.contains("can't be read on this computer: 1. The first is “Quarter”") && !e.contains("online"), "{why}: {e}");
             put_back(&s, &bytes_of(gone));
             let mbox = s.run("file.exportFolder", &json!({"id": folder})).unwrap();
             let all = mailcraft_mime_model::parse_mbox(&crate::cmd::base64_decode(mbox["data"].as_str().unwrap()).unwrap());
@@ -347,6 +347,41 @@ fn a_copys_draft_never_goes_up_as_what_it_says_in_place_of_its_text() {
         assert_eq!(crate::cmd::graph_drafts::draft_changes(&s, a, 10), (Vec::new(), 0), "{kind:?}");
         assert!(s.run("mail.editDraft", &json!({"id": id})).is_err() && s.compose.is_none(), "{kind:?}");
     }
+}
+
+#[test]
+fn a_reply_never_quotes_what_a_message_says_in_place_of_its_text() {
+    let first_line = letter().body.text.lines().next().unwrap().to_string();
+    for command in ["mail.reply", "mail.replyAll", "mail.replyAndDelete"] {
+        let tmp = Temp::new("unreadable-reply");
+        let (mut s, _, id) = with_gone(&tmp, AccountKind::Imap, FolderKind::Inbox, &[bytes_of(Gone::Text)], true, plain);
+        let inbox = s.mailbox.message(id).unwrap().folder;
+        let e = s.run(command, &json!({"id": id})).map(|_| s.compose.as_ref().unwrap().body.text().to_plain()).unwrap_err().to_string();
+        assert!(e.contains("“Quarter” can't be read on this computer"), "{command}: {e}");
+        assert!(s.compose.is_none() && s.mailbox.message(id).unwrap().folder == inbox, "{command}: nothing begun, nothing deleted");
+        // Nor in a copy of the mailbox, a forward neither.
+        let mut copy = copied(&tmp, &mut s);
+        for command in [command, "mail.forward"] {
+            assert!(copy.run(command, &json!({"id": id})).is_err() && copy.compose.is_none(), "{command} in a copy");
+        }
+        // With quoting off for replies, there is nothing to quote.
+        s.prefs.quote_on_reply = false;
+        s.run("mail.reply", &json!({"id": id})).unwrap();
+        assert!(!s.compose.take().unwrap().body.text().to_plain().contains("unavailable"), "{command}");
+        s.prefs.quote_on_reply = true;
+        // Its file is back: it is quoted.
+        put_back(&s, &bytes_of(Gone::Text));
+        s.run(command, &json!({"id": id})).unwrap();
+        assert!(s.compose.as_ref().unwrap().body.text().to_plain().contains(&first_line), "{command}");
+    }
+}
+
+#[test]
+fn an_item_made_of_a_message_has_nothing_for_a_text_that_cannot_be_read() {
+    let tmp = Temp::new("unreadable-item");
+    let (mut s, _, id) = with_gone(&tmp, AccountKind::Imap, FolderKind::Inbox, &[bytes_of(Gone::Text)], true, plain);
+    let fields = s.run("mail.itemFromMessage", &json!({"id": id, "as": "task"})).unwrap();
+    assert_eq!((&fields["title"], &fields["notes"]), (&json!("Quarter"), &json!("")));
 }
 
 /// The file is back before anything held the message, or by the time of Send Again: what Sent

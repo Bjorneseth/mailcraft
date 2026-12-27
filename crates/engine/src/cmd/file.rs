@@ -573,20 +573,29 @@ fn export_folder(s: &mut Session, v: &Value) -> CmdResult {
     let folder = s.mailbox.folder(id).ok_or_else(|| failed!("no folder with id {id}", id))?;
     // Each message whole: what the mailbox keeps outside memory goes into the file.
     let mut whole: Vec<std::sync::Arc<mailcraft_model::Message>> = Vec::new();
-    let mut unread = 0usize;
+    let mut unread: Vec<Id> = Vec::new();
     for m in s.mailbox.messages_in(id) {
         match s.loaded_to_write(m.id) {
             Ok(m) => whole.push(m),
             // (Its text or a file can't be read here: it isn't in full on this computer either.)
             Err(e) => {
                 log::warn!("export: message {} can't be read whole: {e}", m.id);
-                unread = unread.saturating_add(1);
+                unread.push(m.id);
             }
         }
     }
+    // (Said apart from those a server still has: being online brings none of these back.)
+    if let Some(first) = unread.first().and_then(|id| s.mailbox.message(*id)) {
+        return Err(failed!(
+            "Can't export “{folder}” whole. Messages whose text or attachments can't be read on this computer: {n}. The first is “{subject}”.",
+            folder = folder.name.clone(),
+            n = unread.len(),
+            subject = super::compose::subject_of(first)
+        ));
+    }
     // A preview is not the message (#653): a folder kept as a backup and then deleted on its
     // server would leave stubs. Nothing is written, and the owner is told how many are missing.
-    let stubs = whole.iter().filter(|m| m.only_a_part_here()).count().saturating_add(unread);
+    let stubs = whole.iter().filter(|m| m.only_a_part_here()).count();
     if stubs > 0 {
         return Err(failed!(
             "Can't export “{folder}” whole. Messages not in full on this computer: {n}. Open those messages once you're online (or keep all mail offline in the account's settings), then export again. A message too large to download can't be exported.",
