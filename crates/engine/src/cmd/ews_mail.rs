@@ -351,6 +351,12 @@ pub fn ews_fetch_request(s: &Session, account: Id, message: Option<Id>, most: us
             .filter(|id| ews_down::is_id(id))
             .collect(),
     };
+    let mut versions = std::collections::BTreeMap::new();
+    if !ids.is_empty() {
+        let asked: std::collections::HashSet<&str> = ids.iter().map(String::as_str).collect();
+        let drafts = s.mailbox.messages.values().filter(|m| m.draft && m.account == account).filter_map(|m| m.server.as_ref());
+        versions.extend(drafts.filter(|d| asked.contains(d.id.as_str())).map(|d| (d.id.clone(), d.change_key.clone())));
+    }
     Ok(EwsFetchRequest {
         account,
         email: a.email.clone(),
@@ -358,6 +364,7 @@ pub fn ews_fetch_request(s: &Session, account: Id, message: Option<Id>, most: us
         username: server.username.clone(),
         trusted: server.trusted.clone(),
         ids,
+        versions,
         background: message.is_none(),
     })
 }
@@ -694,12 +701,15 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
     // lost before it is not skipped over, and a run that left a page out removes nothing.
     let mut left_out = 0usize;
     for page in &result.pages {
-        // Drafts passed over this session that the page has in a new version (#3129).
+        // Drafts passed over this session that the page has in a new version, or as sent (#3129).
         let mut renewed: Vec<(Id, String)> = Vec::new();
-        for there in page.messages.iter().filter(|there| there.draft == Some(true) && !there.server.change_key.is_empty()) {
+        for there in &page.messages {
             let passed_over = (account, there.server.id.clone());
-            let older =
-                |m: &mailcraft_model::Message| m.server.as_ref().is_some_and(|s| !s.change_key.is_empty() && s.change_key != there.server.change_key);
+            let (draft, key) = (there.draft, there.server.change_key.as_str());
+            let older = |m: &mailcraft_model::Message| {
+                let another = m.server.as_ref().is_some_and(|s| !key.is_empty() && !s.change_key.is_empty() && s.change_key != key);
+                (m.draft && another) || draft.is_some_and(|draft| draft != m.draft)
+            };
             if s.graph_unfetchable.contains(&passed_over)
                 && index.find(&s.mailbox, account, &there.server.id).and_then(|id| s.mailbox.message(id)).is_some_and(older)
             {
@@ -897,7 +907,8 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
 ///
 /// A message the server said it no longer has stays as it is (the next read says whether it is
 /// gone), and the background doesn't ask for it again this session; nor for one the server
-/// wouldn't give, as for Graph. One known to be larger than is taken ([`graph_down::mark_too_large`])
+/// wouldn't give, as for Graph. What came of a draft in another version than the one here counts for
+/// nothing ([`graph_down::outdated`]). One known to be larger than is taken ([`graph_down::mark_too_large`])
 /// is marked so in the mailbox and never asked for again (#3129): the answer names it once, in words
 /// for the owner (`tooLarge`).
 pub fn apply_ews_fetch(s: &mut Session, result: GraphFetchResult) -> CmdResult {
@@ -905,7 +916,14 @@ pub fn apply_ews_fetch(s: &mut Session, result: GraphFetchResult) -> CmdResult {
     receiving(&s.mailbox, account, &result.email, "", "")?;
     let mut result = ews_down::bounded_fetch(result);
     let missing: Vec<(Id, String)> = result.missing.iter().map(|id| (account, id.clone())).collect();
-    let large = take_too_large(s, account, &mut result);
+    let old = graph_down::outdated(&s.mailbox, &mut s.graph_index, account, &result.versions);
+    if !old.is_empty() {
+        result.fetched.retain(|f| !old.contains(&f.id));
+        for ids in [&mut result.failed, &mut result.too_large, &mut result.past_limit] {
+            ids.retain(|id| !old.contains(id));
+        }
+    }
+    let large = take_too_large(s, account, &result);
     let mut answer = graph_mail::apply_graph_fetch(s, result)?;
     s.graph_unfetchable.extend(missing);
     if let Some(answer) = answer.as_object_mut() {
@@ -915,10 +933,9 @@ pub fn apply_ews_fetch(s: &mut Session, result: GraphFetchResult) -> CmdResult {
 }
 
 /// Marks those of `result` that didn't come and are too large to download
-/// ([`graph_down::mark_too_large`]): what the owner is told of each that wasn't known to be. A draft
-/// found so in a version that isn't the one here any more is out of `failed`: the new one may come.
-fn take_too_large(s: &mut Session, account: Id, result: &mut GraphFetchResult) -> Vec<String> {
-    if result.failed.is_empty() {
+/// ([`graph_down::mark_too_large`]): what the owner is told of each that wasn't known to be.
+fn take_too_large(s: &mut Session, account: Id, result: &GraphFetchResult) -> Vec<String> {
+    if result.too_large.is_empty() && result.past_limit.is_empty() {
         return Vec::new();
     }
     if s.file_is_current() {
@@ -926,17 +943,13 @@ fn take_too_large(s: &mut Session, account: Id, result: &mut GraphFetchResult) -
     }
     let most = u64::try_from(ews_down::MAX_MESSAGE).unwrap_or(u64::MAX);
     let mut index = std::mem::take(&mut s.graph_index);
-    let (found, keys) = (&result.too_large, &result.too_large_keys);
     let mut marked: Vec<Id> = Vec::new();
-    result.failed.retain(|id| {
-        let key = found.contains(id).then(|| keys.get(id).map_or("", String::as_str));
-        match graph_down::mark_too_large(&mut s.mailbox, &mut index, account, id, key, most) {
-            graph_down::TooLarge::Marked(id) => marked.push(id),
-            graph_down::TooLarge::Outdated => return false,
-            graph_down::TooLarge::Unsaid => {}
+    for (ids, measured) in [(&result.too_large, true), (&result.past_limit, false)] {
+        for id in ids {
+            let versioned = result.versions.get(id).is_some_and(|key| !key.is_empty());
+            marked.extend(graph_down::mark_too_large(&mut s.mailbox, &mut index, account, id, (measured, versioned), most));
         }
-        true
-    });
+    }
     s.graph_index = index;
     if !marked.is_empty() {
         s.mailbox_changed();

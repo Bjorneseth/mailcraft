@@ -587,6 +587,10 @@ pub struct EwsFetchRequest {
     pub trusted: String,
     /// The server ids of the messages to fetch, in the order they are wanted.
     pub ids: Vec<String>,
+    /// The change key each draft among `ids` has here, by its id (#3129): the answer says it back
+    /// ([`GraphFetchResult::versions`](super::GraphFetchResult::versions)).
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub versions: std::collections::BTreeMap<String, String>,
     /// Nobody is waiting: it gets the share of requests background work has.
     #[serde(skip_serializing_if = "is_false")]
     pub background: bool,

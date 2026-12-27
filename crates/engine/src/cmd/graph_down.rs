@@ -734,7 +734,10 @@ fn update(mb: &mut Mailbox, account: Id, id: Id, folder: Id, server_folder: &str
     let (thread, thread_asked, thread_tries) =
         if now.thread.is_empty() { (last.thread.clone(), last.thread_asked, last.thread_tries) } else { (now.thread.clone(), false, 0) };
     let read = now.read.or(last.read);
-    m.server = Some(ServerMessage { folder: server_folder.to_string(), gone: false, size, thread, thread_asked, thread_tries, read, ..now.clone() });
+    // So is a draft's version: the next that differs from it is a new one (#3129).
+    let change_key = if m.draft && now.change_key.is_empty() { last.change_key } else { now.change_key.clone() };
+    let folder = server_folder.to_string();
+    m.server = Some(ServerMessage { folder, gone: false, size, thread, thread_asked, thread_tries, read, change_key, ..now.clone() });
     *m != before
 }
 
@@ -957,38 +960,39 @@ pub fn take_fetched_as(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, i
     Some(here)
 }
 
-/// What a fetch that didn't bring a message of an Exchange server account says of it (#3129).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum TooLarge {
-    /// It is larger than is taken, and is marked so now.
-    Marked(Id),
-    /// What was found so is a draft's version before the one here, which is still to be asked for.
-    Outdated,
-    /// Nothing sure, or nothing new.
-    Unsaid,
+/// The ids among `versions` (each draft's change key when it was asked for, by its id) of the drafts
+/// `account` has in another version by now (#3129): what a fetch says of them is of the older one.
+pub(crate) fn outdated(mb: &Mailbox, index: &mut ServerIndex, account: Id, versions: &BTreeMap<String, String>) -> HashSet<String> {
+    let mut here =
+        |id: &str| index.find(mb, account, id).and_then(|id| mb.message(id)).and_then(|m| m.server.as_ref()).map(|s| s.change_key.as_str());
+    let other = |now: &str, asked: &str| !now.is_empty() && !asked.is_empty() && now != asked;
+    versions.iter().filter(|(id, asked)| here(id).is_some_and(|now| other(now, asked))).map(|(id, _)| id.clone()).collect()
 }
 
-/// Marks the message `id` of `account`, which didn't come, as larger than the `most` that is taken
-/// (#3129, [`Message::not_downloaded`]), when it is known to be: by the size its server lists, or
-/// because it was `found` so, a draft with the change key it had then (a message that isn't a draft
-/// stays what it was). Its headers and preview stay, still not fetched, and it isn't asked for again.
+/// Marks the message `id` of `account`, found to be larger than the `most` that is taken (#3129,
+/// [`Message::not_downloaded`]): its headers and preview stay, still not fetched, and it isn't asked
+/// for again. When only its answer was too large (`measured` is false), the size its server lists has
+/// to say so as well. Not a draft in a version that isn't known (`versioned`), which the next may not
+/// be, nor a message that is whole here and asks for the bytes it came as alone (#30). Which message
+/// it was, when it is marked now.
 // lean: a version that takes larger messages has to clear the marks its limit covers.
-pub(crate) fn mark_too_large(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, id: &str, found: Option<&str>, most: u64) -> TooLarge {
-    let Some(here) = index.find(mb, account, id).or_else(|| moving_out(mb, account, id)) else { return TooLarge::Unsaid };
-    let Some(m) = mb.message(here).filter(|m| still_to_fetch(mb, m)) else { return TooLarge::Unsaid };
-    let (listed, version) = m.server.as_ref().map_or((0, ""), |s| (s.size, s.change_key.as_str()));
-    if listed <= most {
-        match found {
-            Some(key) if m.draft && (key.is_empty() || version.is_empty()) => return TooLarge::Unsaid,
-            Some(key) if m.draft && key != version => return TooLarge::Outdated,
-            Some(_) => {}
-            None => return TooLarge::Unsaid,
-        }
+pub(crate) fn mark_too_large(
+    mb: &mut Mailbox,
+    index: &mut ServerIndex,
+    account: Id,
+    id: &str,
+    (measured, versioned): (bool, bool),
+    most: u64,
+) -> Option<Id> {
+    let here = index.find(mb, account, id).or_else(|| moving_out(mb, account, id))?;
+    let m = mb.message(here).filter(|m| still_to_fetch(mb, m))?;
+    let listed = m.server.as_ref().map_or(0, |s| s.size);
+    if !(measured || listed > most) || (m.draft && !versioned) || (m.original_wanted && !m.stale) {
+        return None;
     }
-    let Ok(m) = mb.message_mut(here) else { return TooLarge::Unsaid };
     // (A server may list less than the message weighs written out.)
-    m.not_downloaded = listed.max(most.saturating_add(1));
-    TooLarge::Marked(here)
+    mb.message_mut(here).ok()?.not_downloaded = listed.max(most.saturating_add(1));
+    Some(here)
 }
 
 /// Message `here`, fetched whole as `mime` from the server of `account`: its text, attachments
@@ -1036,7 +1040,7 @@ pub(crate) fn take_mime(mb: &mut Mailbox, here: Id, account: Id, mime: &[u8], al
             }
             // (What it shows stays, and may be less than came, #3139. A draft is the owner's own.)
             m.parts_cut |= read.parts_cut && !m.draft;
-            (m.unfetched, m.attachments_on_server) = (false, false);
+            (m.unfetched, m.not_downloaded, m.attachments_on_server) = (false, 0, false);
             return Some(false);
         }
     }
@@ -1209,7 +1213,7 @@ pub(crate) fn still_to_fetch(mb: &Mailbox, m: &Message) -> bool {
 
 /// Whether `m` takes what was fetched of it, asked for or not: [`still_to_fetch`], but also of one
 /// marked too large since it was asked for.
-fn may_take(mb: &Mailbox, m: &Message) -> bool {
+pub(crate) fn may_take(mb: &Mailbox, m: &Message) -> bool {
     // (The cheap tests first: the folder is looked up by a walk over the folders, and this is asked
     // of every message of the mailbox, most of them whole: tens of milliseconds for a large one.)
     m.unfetched && !m.server_draft.as_ref().is_some_and(|d| d.pending) && !mb.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Outbox)

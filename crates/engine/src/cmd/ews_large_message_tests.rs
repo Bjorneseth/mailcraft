@@ -62,7 +62,12 @@ fn here<'s>(s: &'s Session, id: &str) -> &'s Message {
 
 fn too_large(account: Id, ids: &[&str]) -> GraphFetchResult {
     let ids: Vec<String> = ids.iter().map(|id| (*id).to_owned()).collect();
-    GraphFetchResult { account, email: ME.into(), failed: ids.clone(), too_large: ids, ..Default::default() }
+    GraphFetchResult { account, email: ME.into(), failed: ids.clone(), too_large: ids, versions: versions("K1"), ..Default::default() }
+}
+
+/// "draft" asked for in the version `key`.
+fn versions(key: &str) -> std::collections::BTreeMap<String, String> {
+    [("draft".to_owned(), key.to_owned())].into()
 }
 
 fn queue(s: &Session, account: Id) -> Vec<String> {
@@ -204,7 +209,8 @@ fn listed_at(s: &mut Session, id: &str, listed: u64) {
 }
 
 /// Only what a message weighs says that it is too large: what the host found once it was read, or
-/// the size its server lists. One that merely didn't come is passed over for this session.
+/// an answer past what is read of one the server lists as too large as well. One that merely didn't
+/// come is passed over for this session, whatever size is listed.
 #[test]
 fn a_message_that_only_failed_to_come_is_not_marked() {
     let (mut s, account) = session();
@@ -214,7 +220,11 @@ fn a_message_that_only_failed_to_come_is_not_marked() {
     assert_eq!(here(&s, "small").not_downloaded, 0);
     assert_eq!(queue(&s, account), ["draft"], "passed over now");
     assert!(queue(&opened_again(&s), account).contains(&"small".to_owned()), "and asked for again at the next start");
-    // (Listed at 60 MB, "big" is known to be too large however it failed.)
+    // ("big" is listed at 60 MB, but it may only have been slow.)
+    assert_eq!((here(&s, "big").not_downloaded, &said["tooLarge"]), (0, &json!([])));
+    let past = vec!["small".to_owned(), "big".to_owned()];
+    let said = apply_ews_fetch(&mut s, GraphFetchResult { failed: past.clone(), past_limit: past, ..too_large(account, &[]) }).unwrap();
+    assert_eq!(here(&s, "small").not_downloaded, 0, "its server lists it as small");
     assert!(here(&s, "big").not_downloaded > 50 << 20);
     assert_eq!(said["tooLarge"].as_array().unwrap().len(), 1, "{said}");
 }
@@ -223,8 +233,7 @@ fn a_message_that_only_failed_to_come_is_not_marked() {
 /// after the smaller version was listed, nor one from before it, keeps that one from coming.
 #[test]
 fn a_draft_is_too_large_only_in_the_version_found_so() {
-    let found =
-        |account, key: &str| GraphFetchResult { too_large_keys: [("draft".to_owned(), key.to_owned())].into(), ..too_large(account, &["draft"]) };
+    let found = |account, key: &str| GraphFetchResult { versions: versions(key), ..too_large(account, &["draft"]) };
     let smaller = |s: &mut Session, account| {
         let mut draft = listed("draft", "K2", true);
         draft.server.size = 2_000;
@@ -289,19 +298,19 @@ fn a_message_that_came_larger_than_is_taken_is_marked() {
     listed_at(&mut s, "big", 2_000);
     listed_at(&mut s, "draft", 2_000);
     for (id, lines, marked) in [("big", 1, true), ("draft", 0, false)] {
+        let versions = Default::default();
         let fetched = vec![GraphFetched { id: id.into(), mime: vec![b'x'; (50 << 20) + 1] }];
-        let said = apply_ews_fetch(&mut s, GraphFetchResult { fetched, ..too_large(account, &[]) }).unwrap();
+        let said = apply_ews_fetch(&mut s, GraphFetchResult { fetched, versions, ..too_large(account, &[]) }).unwrap();
         assert_eq!(said["tooLarge"].as_array().unwrap().len(), lines, "{id}");
         assert_eq!(here(&s, id).not_downloaded > 0, marked, "{id}");
     }
 }
 
-/// A message marked by the size its server lists, which may say too much, is taken all the same
-/// when another fetch, asked before, brings it whole.
+/// A message marked too large is taken all the same when another fetch, asked before, brings it.
 #[test]
 fn a_message_that_comes_after_it_was_marked_is_taken() {
     let (mut s, account) = session();
-    apply_ews_fetch(&mut s, GraphFetchResult { failed: vec!["big".into()], ..too_large(account, &[]) }).unwrap();
+    apply_ews_fetch(&mut s, too_large(account, &["big"])).unwrap();
     assert!(here(&s, "big").never_coming());
     let mime = b"From: zoe@example.org\r\nSubject: About big\r\n\r\nThe whole text.\r\n".to_vec();
     apply_ews_fetch(&mut s, GraphFetchResult { fetched: vec![GraphFetched { id: "big".into(), mime }], ..too_large(account, &[]) }).unwrap();
@@ -336,4 +345,115 @@ fn a_command_on_several_messages_says_which_is_too_large() {
             assert_eq!(why.contains("About small"), !big_first, "{command} {first}: {why}");
         }
     }
+}
+
+/// The version last known of a draft stays known past a listing that gives none: the next one that
+/// gives another is a new version, and it may come.
+#[test]
+fn a_draft_in_a_new_version_comes_after_a_listing_without_one() {
+    let (mut s, account) = draft_passed_over();
+    page(&mut s, account, "F2", "D1", "D2", small_draft(""));
+    assert!(!queue(&s, account).contains(&"draft".to_owned()));
+    page(&mut s, account, "F2", "D2", "D3", small_draft("K2"));
+    assert!(queue(&s, account).contains(&"draft".to_owned()));
+}
+
+/// Sent from elsewhere under the id it had, a draft passed over is another message to fetch.
+#[test]
+fn a_draft_passed_over_and_then_sent_comes() {
+    let (mut s, account) = draft_passed_over();
+    let mut sent = small_draft("");
+    sent[0].draft = Some(false);
+    page(&mut s, account, "F2", "D1", "D2", sent);
+    assert!(!here(&s, "draft").draft);
+    assert!(queue(&s, account).contains(&"draft".to_owned()));
+}
+
+/// The request says which version of a draft it asks for.
+#[test]
+fn a_request_says_which_versions_of_the_drafts_it_asks_for() {
+    let (s, account) = session();
+    assert_eq!(ews_fetch_request(&s, account, None, 100).unwrap().versions, versions("K1"), "of the drafts alone");
+}
+
+/// A failure of a version that isn't here any more doesn't keep the new one out.
+#[test]
+fn a_draft_that_failed_in_an_older_version_still_comes() {
+    let (mut s, account) = session();
+    page(&mut s, account, "F2", "D1", "D2", small_draft("K2"));
+    apply_ews_fetch(&mut s, GraphFetchResult { failed: vec!["draft".into()], ..too_large(account, &[]) }).unwrap();
+    assert!(queue(&s, account).contains(&"draft".to_owned()));
+}
+
+/// Nor is an older version's text taken for the new one, whose mark stays: written on from there,
+/// the draft would lose what the new version has.
+#[test]
+fn a_draft_that_comes_in_an_older_version_is_not_taken() {
+    let (mut s, account) = session();
+    page(&mut s, account, "F2", "D1", "D2", small_draft("K2"));
+    let came = |key: &str| GraphFetchResult {
+        fetched: vec![GraphFetched { id: "draft".into(), mime: b"Subject: About draft\r\n\r\nThe text.\r\n".to_vec() }],
+        versions: versions(key),
+        ..too_large(account, &[])
+    };
+    apply_ews_fetch(&mut s, came("K1")).unwrap();
+    assert!(here(&s, "draft").unfetched);
+    apply_ews_fetch(&mut s, GraphFetchResult { versions: versions("K2"), ..too_large(account, &["draft"]) }).unwrap();
+    apply_ews_fetch(&mut s, came("K1")).unwrap();
+    assert!(here(&s, "draft").never_coming());
+    apply_ews_fetch(&mut s, came("K2")).unwrap();
+    assert!(!here(&s, "draft").partly_here(), "the version here is taken");
+}
+
+/// "small" whole here, waiting for the bytes it came as alone (Check again), with the mark or not.
+fn waits_for_its_original(s: &mut Session, not_downloaded: u64) -> Id {
+    let id = here(s, "small").id;
+    let m = s.mailbox.message_mut(id).unwrap();
+    (m.unfetched, m.original_wanted, m.not_downloaded) = (true, true, not_downloaded);
+    m.body.text = "All of it.".into();
+    id
+}
+
+/// A message that is whole here is never one that is too large, whatever becomes of the bytes it
+/// came as.
+#[test]
+fn a_message_whole_here_that_asks_for_its_original_is_not_marked() {
+    let (mut s, account) = session();
+    waits_for_its_original(&mut s, 0);
+    let said = apply_ews_fetch(&mut s, too_large(account, &["small"])).unwrap();
+    assert_eq!((here(&s, "small").not_downloaded, &said["tooLarge"]), (0, &json!([])));
+}
+
+/// And one that has the mark loses it once those bytes are here.
+#[test]
+fn a_marked_message_whose_original_comes_loses_the_mark() {
+    let (mut s, account) = session();
+    let id = waits_for_its_original(&mut s, 60 << 20);
+    let mime = b"From: zoe@example.org\r\nSubject: About small\r\n\r\nAll of it.\r\n".to_vec();
+    apply_ews_fetch(&mut s, GraphFetchResult { fetched: vec![GraphFetched { id: "small".into(), mime }], ..too_large(account, &[]) }).unwrap();
+    assert!(!here(&s, "small").partly_here());
+    s.run("mail.forward", &json!({"id": id})).unwrap();
+}
+
+/// Save Message As says that it is too large at once, and doesn't download it to find out.
+#[test]
+fn saving_a_message_too_large_asks_for_nothing() {
+    let (mut s, account) = session();
+    apply_ews_fetch(&mut s, too_large(account, &["big"])).unwrap();
+    let params = json!({"id": here(&s, "big").id});
+    assert!(s.fetch_first_plan("file.exportMessage", &params).unwrap().is_none());
+    assert!(s.run("file.exportMessage", &params).unwrap_err().to_string().contains("too large to download"));
+}
+
+/// One asked for to be saved, and marked meanwhile, is taken in as well when it comes.
+#[test]
+fn a_message_that_comes_for_a_save_after_it_was_marked_is_taken() {
+    let (mut s, account) = session();
+    let (big, opening) = (here(&s, "big").id, s.openings());
+    s.ask_for_save(big);
+    apply_ews_fetch(&mut s, too_large(account, &["big"])).unwrap();
+    let mime = b"From: zoe@example.org\r\nSubject: About big\r\n\r\nThe whole text.\r\n".to_vec();
+    let came = GraphFetchResult { fetched: vec![GraphFetched { id: "big".into(), mime }], ..too_large(account, &[]) };
+    s.fetch_now_answered(&[big], opening, came);
+    assert!(!here(&s, "big").partly_here());
 }

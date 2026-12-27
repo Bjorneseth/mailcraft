@@ -98,7 +98,7 @@ fn keeps_original(m: &Message) -> bool {
 }
 
 /// Whether `m`, of an account of `kind`, is one a save writes as its server holds it, asked for
-/// first: it keeps no bytes it came as, isn't a draft and had nothing taken out here, and its
+/// first: it keeps no bytes it came as, isn't a draft, isn't too large to come and had nothing taken out here, and its
 /// account's server gives a message's copy and has this one.
 fn server_has_copy(kind: Option<AccountKind>, m: &Message) -> bool {
     server_gives_copy(kind)
@@ -108,6 +108,7 @@ fn server_has_copy(kind: Option<AccountKind>, m: &Message) -> bool {
         && !m.parts_removed
         && !m.incomplete
         && m.moving_out.is_none()
+        && !m.never_coming()
         && m.server.as_ref().is_some_and(|s| !s.gone && !s.id.is_empty())
 }
 
@@ -144,7 +145,7 @@ impl Session {
         let Some(m) = self.mailbox.message(message).filter(|m| m.account == result.account) else { return Some(ServerCopy::NotSent) };
         let Some(on_server) = m.server.as_ref().map(|s| s.id.as_str()) else { return Some(ServerCopy::NotSent) };
         let Some(at) = result.fetched.iter().position(|f| f.id == on_server) else { return Some(ServerCopy::NotSent) };
-        let taken_in = graph_down::still_to_fetch(&self.mailbox, m) || graph_down::wants_from_source(m);
+        let taken_in = graph_down::may_take(&self.mailbox, m) || graph_down::wants_from_source(m);
         let bytes = if taken_in { result.fetched.get(at).map(|f| f.mime.clone()).unwrap_or_default() } else { result.fetched.remove(at).mime };
         Some(if bytes.is_empty() { ServerCopy::NotSent } else { ServerCopy::Came(bytes) })
     }

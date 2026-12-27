@@ -1322,7 +1322,7 @@ pub fn failed_run(request: &EwsMailRequest, why: &str) -> EwsMailResult {
 
 /// Fetches the messages `request` names whole (their MIME content), one request each, and says
 /// which the server no longer has (`missing`) and which it wouldn't give (`failed`), those that came
-/// and are larger than is taken ([`MAX_MESSAGE`]) among them (`too_large`, `too_large_keys`). One that doesn't come, whatever its
+/// and are larger than is taken ([`MAX_MESSAGE`]) among them (`too_large`). One that doesn't come, whatever its
 /// size, doesn't stop those after it. `cancel` is read before every request; `wait` is as for
 /// [`sync_mail`].
 pub async fn fetch_messages<E: HttpExchange>(
@@ -1350,7 +1350,8 @@ pub(crate) async fn fetch_batch<E: HttpExchange>(
     room: usize,
 ) -> GraphFetchResult {
     let mut run = Run::new(client, exchange, cancel, wait);
-    let mut out = GraphFetchResult { account: request.account, email: request.email.clone(), ..GraphFetchResult::default() };
+    let (email, versions) = (request.email.clone(), request.versions.clone());
+    let mut out = GraphFetchResult { account: request.account, email, versions, ..GraphFetchResult::default() };
     let mut outcome = Outcome::default();
     let mut held = 0usize;
     // The message before this one didn't come in its time.
@@ -1373,19 +1374,22 @@ pub(crate) async fn fetch_batch<E: HttpExchange>(
         let asked = if slow && late { Err(Asked::Stop(Stop::Unreachable)) } else { asked };
         late = slow;
         match asked {
-            Ok((mime, key)) if mime.len() > MAX_MESSAGE => {
+            Ok(mime) if mime.len() > MAX_MESSAGE => {
                 log::info!("ews fetch: a message is larger than is taken; its headers stay here");
-                out.too_large_keys.insert(id.clone(), key);
                 out.too_large.push(id.clone());
                 out.failed.push(id.clone());
             }
-            Ok((mime, _)) => {
+            Ok(mime) => {
                 held = held.saturating_add(mime.len());
                 out.fetched.push(GraphFetched { id: id.clone(), mime });
             }
             Err(Asked::Code(ResponseCode::ItemNotFound)) => out.missing.push(id.clone()),
             // (An answer past what is read says nothing sure of the message in it.)
-            Err(Asked::TooLarge | Asked::Code(_) | Asked::Bad | Asked::Lost | Asked::Unreadable) => out.failed.push(id.clone()),
+            Err(Asked::TooLarge) => {
+                out.past_limit.push(id.clone());
+                out.failed.push(id.clone());
+            }
+            Err(Asked::Code(_) | Asked::Bad | Asked::Lost | Asked::Unreadable) => out.failed.push(id.clone()),
             Err(Asked::Stop(stop)) => {
                 if let Stop::Busy(seconds) = stop {
                     out.busy_for = Some(seconds.max(1));

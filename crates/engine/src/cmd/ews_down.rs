@@ -196,14 +196,14 @@ pub(crate) fn bounded_fetch(mut result: GraphFetchResult) -> GraphFetchResult {
         brought = brought.saturating_add(f.mime.len());
         !full
     });
-    for ids in [&mut result.missing, &mut result.failed, &mut result.too_large] {
+    for ids in [&mut result.missing, &mut result.failed, &mut result.too_large, &mut result.past_limit] {
         ids.retain(|id| is_id(id));
         ids.truncate(MAX_FETCHED);
     }
     // (One that came is not too large, whatever else is said of it.)
-    result.too_large.retain(|id| !result.fetched.iter().any(|f| f.id == *id));
-    result.too_large_keys.retain(|id, key| is_id(id) && is_id(key));
-    result.failed.retain(|id| !result.fetched.iter().any(|f| f.id == *id));
+    for ids in [&mut result.failed, &mut result.too_large, &mut result.past_limit] {
+        ids.retain(|id| !result.fetched.iter().any(|f| f.id == *id));
+    }
     result.failed.extend(refused);
     result.errors = lines(&result.errors);
     result.busy_for = result.busy_for.map(|seconds| seconds.min(MAX_BUSY));
