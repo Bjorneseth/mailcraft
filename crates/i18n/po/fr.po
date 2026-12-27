@@ -33258,7 +33258,7 @@ msgstr[0] "{n} d'entre eux est une réunion avec des personnes invitées : la 
 msgstr[1] "{n} d'entre eux sont des réunions avec des personnes invitées : les déplacer fait envoyer les invitations par courrier par le serveur du compte."
 
 #. interface
-#: crates/ui-egui/src/people_view.rs
+#: crates/ui-egui/src/find_replace.rs crates/ui-egui/src/people_view.rs
 #, fuzzy
 msgid "{n} of {total}"
 msgstr "{n} sur {total}"

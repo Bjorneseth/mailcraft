@@ -33873,7 +33873,7 @@ msgstr[0] "{n} di essi è una riunione con invitati: spostandola, il server dell
 msgstr[1] "{n} di essi sono riunioni con invitati: spostandole, il server dell'account invierà loro gli inviti per posta."
 
 #. interface
-#: crates/ui-egui/src/people_view.rs
+#: crates/ui-egui/src/find_replace.rs crates/ui-egui/src/people_view.rs
 #, fuzzy
 msgid "{n} of {total}"
 msgstr "{n} di {total}"

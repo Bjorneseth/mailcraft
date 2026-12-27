@@ -1074,7 +1074,8 @@ pub(crate) fn preedit(app: &MailApp, ctx: &egui::Context) -> String {
 }
 
 pub(crate) fn reveal_spelling(app: &MailApp, ctx: &egui::Context) {
-    ctx.data_mut(|data| data.insert_temp(id(app).with("reveal-spelling"), true));
+    let which = if app.session.signature_edit.is_some() { Which::Signature } else { Which::Message };
+    ctx.data_mut(|data| data.insert_temp(which.id(app).with("reveal-spelling"), true));
 }
 
 /// Where `[from, to)` sits on screen, from the layout painted this frame. `None` when that text

@@ -33752,7 +33752,7 @@ msgid_plural "{n} of them are meetings with people invited: moving those makes t
 msgstr[0] "そのうち {n} 件は出席者を招待した会議です。移動すると、アカウントのサーバーが招待をメールで送信します。"
 
 #. interface
-#: crates/ui-egui/src/people_view.rs
+#: crates/ui-egui/src/find_replace.rs crates/ui-egui/src/people_view.rs
 #, fuzzy
 msgid "{n} of {total}"
 msgstr "{n} / {total}"

@@ -151,12 +151,6 @@ impl SpellingDialog {
         crate::compose::editor::spelling_selection_rect(app, ctx, mistake.from, mistake.to)
     }
 
-    /// The compose body (or the signature being edited), where the dialog sits when the word is not on screen.
-    pub(crate) fn pane_rect(&self, app: &MailApp) -> Option<Rect> {
-        let kind = if app.session.signature_edit.is_some() { "signatureBody" } else { "composeBody" };
-        app.hit.rect(kind, 0)
-    }
-
     /// The dialog's contents. `true` when it should close.
     pub fn show(&mut self, app: &mut MailApp, ui: &mut Ui) -> bool {
         if app.session.doc().is_none() || (self.tied_to_compose && app.session.compose.is_none()) {
@@ -759,6 +753,12 @@ fn press(ui: &mut Ui, app: &mut MailApp, hit: &'static str, label: &str, primary
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     app.hit.add(hit, 0, rect);
     resp.clicked()
+}
+
+/// The compose body (or the signature being edited), where the dialog sits when the word is not on screen.
+pub(crate) fn pane_rect(app: &MailApp) -> Option<Rect> {
+    let kind = if app.session.signature_edit.is_some() { "signatureBody" } else { "composeBody" };
+    app.hit.rect(kind, 0)
 }
 
 /// The spelling dialog, placed so the word stays visible. Same chrome as [`crate::dialogs::window`].
