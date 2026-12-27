@@ -127,7 +127,7 @@ internal class NoticeStore(private val dir: File) {
     /** Written beside the file and moved over it, so that a crash never leaves half of one. */
     private fun write(file: File, text: String): Boolean {
         val temp = File(dir, "${UUID.randomUUID()}.tmp")
-        return try {
+        val written = try {
             file.parentFile?.mkdirs()
             dir.mkdirs()
             temp.writeText(text, Charsets.US_ASCII)
@@ -136,9 +136,9 @@ internal class NoticeStore(private val dir: File) {
             false
         } catch (_: SecurityException) {
             false
-        } finally {
-            temp.delete()
         }
+        if (!written) temp.delete()
+        return written
     }
 
     private companion object {
