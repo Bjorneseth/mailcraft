@@ -124,6 +124,23 @@ fn an_attached_messages_menu_opens_a_file_inside_it() {
     assert!(h.query_all_by_label_contains("Files in This Message").next().is_none());
 }
 
+/// Give `A` an attached message with 60 files inside, `plan00.txt` to `plan59.txt`, and open its
+/// menu's list of them.
+fn open_sixty_files(h: &mut Window) {
+    let mut eml = String::from(
+        "From: Bo Brandt <bo@example.org>\r\nSubject: The plans\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"b\"\r\n\r\n",
+    );
+    for n in 0..60 {
+        eml.push_str(&format!("--b\r\nContent-Type: text/plain\r\nContent-Disposition: attachment; filename=\"plan{n:02}.txt\"\r\n\r\n{n}\r\n"));
+    }
+    eml.push_str("--b--\r\n");
+    h.state_mut().session.mailbox.message_mut(A).unwrap().attachments = vec![Attachment::new("The plans.eml", "message/rfc822", eml.into_bytes())];
+    h.run_steps(5);
+    let at = arrow(h, A, 0).center();
+    click(h, at, PointerButton::Primary, 1);
+    choose_starting(h, "Files in This Message");
+}
+
 /// malard on #3078: with many files inside, the list scrolls, so that the last one can be reached
 /// and opened, and Open With… (#288) is offered for it where the system has a window for that.
 #[test]
@@ -135,18 +152,7 @@ fn many_files_inside_an_attached_message_scroll() {
         sink.lock().unwrap().push((name.to_string(), bytes.to_vec()));
         Ok(())
     }));
-    let mut eml = String::from(
-        "From: Bo Brandt <bo@example.org>\r\nSubject: The plans\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"b\"\r\n\r\n",
-    );
-    for n in 0..60 {
-        eml.push_str(&format!("--b\r\nContent-Type: text/plain\r\nContent-Disposition: attachment; filename=\"plan{n:02}.txt\"\r\n\r\n{n}\r\n"));
-    }
-    eml.push_str("--b--\r\n");
-    h.state_mut().session.mailbox.message_mut(A).unwrap().attachments = vec![Attachment::new("The plans.eml", "message/rfc822", eml.into_bytes())];
-    h.run_steps(5);
-    let at = arrow(&h, A, 0).center();
-    click(&mut h, at, PointerButton::Primary, 1);
-    choose_starting(&mut h, "Files in This Message");
+    open_sixty_files(&mut h);
     let rect = |h: &Window, name: &str| h.query_all_by_label_contains(name).next().unwrap_or_else(|| panic!("no {name}")).rect();
     let screen = h.ctx.content_rect();
     let first = rect(&h, "plan00.txt");
@@ -171,6 +177,31 @@ fn many_files_inside_an_attached_message_scroll() {
     assert!(entry_nodes(&h, "Open With…").count() >= 2, "the file's submenu is open");
     click(&mut h, at, PointerButton::Primary, 1);
     assert_eq!(opened(&picked), vec![("plan59.txt".to_string(), b"59".to_vec())]);
+}
+
+/// benandez on #3078: a file further down the list than it shows is brought into sight when the
+/// keyboard comes to it, going down and back up.
+#[test]
+fn a_file_inside_the_keyboard_comes_to_is_brought_into_sight() {
+    let (mut h, _) = window();
+    open_sixty_files(&mut h);
+    let file = |n: usize| format!("plan{n:02}.txt");
+    let node = |h: &Window, n: usize| h.query_all_by_label_contains(&file(n)).next().map(|f| (f.rect(), f.is_focused())).unwrap();
+    // What the list shows: from its first file down, as high as it is.
+    let top = node(&h, 0).0.min.y;
+    let sight = egui::Rangef::new(top - 2.0, top + super::attached_files::MENU_HEIGHT + 2.0);
+    assert!(!sight.contains(node(&h, 59).0.max.y), "the last file is out of sight to begin with");
+    h.query_all_by_label_contains(&file(0)).next().unwrap().focus();
+    h.run_steps(10);
+    for (press, files) in [(Key::ArrowDown, (1..60).collect::<Vec<_>>()), (Key::ArrowUp, (0..59).rev().collect())] {
+        for n in files {
+            key(&mut h, press);
+            h.run_steps(10);
+            let (rect, focused) = node(&h, n);
+            assert!(focused, "{press:?}: {} has the keyboard", file(n));
+            assert!(sight.contains(rect.min.y) && sight.contains(rect.max.y), "{press:?}: {} at {rect:?}, in sight is {sight:?}", file(n));
+        }
+    }
 }
 
 /// #3139: an attached message with more parts than MailCraft reads says under its files that some may

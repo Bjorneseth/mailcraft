@@ -26,7 +26,7 @@ use crate::MailApp;
 const MAX_SHOWN: usize = 60;
 
 /// The tallest the list of files grows before it scrolls, in points.
-const MENU_HEIGHT: f32 = 320.0;
+pub(crate) const MENU_HEIGHT: f32 = 320.0;
 
 /// Which bytes an attachment has: those kept outside memory, by their hash, or the buffer that
 /// holds them.
@@ -151,6 +151,10 @@ pub(crate) fn menu(ui: &mut Ui, app: &mut MailApp, id: Id, index: usize) {
                         }
                         crate::widgets::mi(ui, app, "Save As…", "mail.saveAttachment", params);
                     });
+                    // One the keyboard comes to is brought into sight (benandez on #3078).
+                    if entry.response.gained_focus() {
+                        entry.response.scroll_to_me(None);
+                    }
                     // The whole name it is saved under.
                     entry.response.on_hover_text(mailcraft_engine::opening::save_name(&f.name));
                 }
