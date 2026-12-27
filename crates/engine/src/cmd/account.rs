@@ -1649,6 +1649,7 @@ pub fn sync_request(s: &Session, account: Id) -> Result<SyncRequest, CmdError> {
             id: f.id,
             remote: f.remote.clone(),
             kind: f.kind,
+            holds_only: f.holds_only,
             uid_validity: f.uid_validity,
             uid_seen: f.uid_seen,
             uid_from: f.uid_from,
