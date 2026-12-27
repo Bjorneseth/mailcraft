@@ -132,8 +132,9 @@ impl Core {
         let out = match replies.next().await {
             Some(Wake::Done(summary)) => Ok(summary),
             Some(Wake::Budget) => {
-                let sync = self.sync.clone();
-                self.call(move |session| Ok(sync.stop(session))).await
+                // (Its own round only: it may have ended meanwhile, and another begun.)
+                let (sync, round) = (self.sync.clone(), stop_on_drop.shared.round.load(Ordering::SeqCst).saturating_sub(1));
+                self.call(move |session| Ok(sync.stop_round(session, round))).await
             }
             None => Err(CoreError::Cancelled),
         };

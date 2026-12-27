@@ -517,7 +517,10 @@ fn a_stale_stop_request_never_replaces_the_current_rounds() {
     // Round 1's call is dropped, then a call still holding round 0 is: both on the session's
     // thread, so that no wake comes between them.
     let sync = core.sync.clone();
-    block_on(core.call(move |_| {
+    block_on(core.call(move |s| {
+        assert_eq!(sync.round(), 1);
+        // (Nor does the time of a call that waited for round 0 running out end this one.)
+        sync.stop_round(s, 0);
         assert_eq!(sync.round(), 1);
         sync.stop_later(1);
         sync.stop_later(0);

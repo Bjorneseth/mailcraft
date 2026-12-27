@@ -24,6 +24,7 @@ use std::time::{Duration, Instant};
 
 use mailcraft_engine::Session;
 use mailcraft_engine::arrivals::{self, Arrival, InboxMark};
+use mailcraft_engine::cmd::account::sent_copies_waiting;
 use mailcraft_engine::sync_driver::{ClientIds, SignInFor, server_accounts, waiting_to_go};
 use mailcraft_host::sync::{Adopted, Context, Left, PasswordKept, SendReceive, Step, Taken};
 use mailcraft_host::{
@@ -455,10 +456,14 @@ impl SyncHost {
         if self.look_again.swap(false, Ordering::AcqRel) { wait.min(LOOK_WAIT) } else { wait }
     }
 
-    /// Whether something done here waits to go to the server of an account the phone runs.
+    /// Whether something done here waits to go to the server of an account the phone runs (not the
+    /// copy of a sent message, which a run of its own would only take a try from).
     pub(crate) fn changes_waiting(&self, session: &Session) -> bool {
         let inner = self.lock();
-        !session.prefs.offline && server_accounts(session).into_iter().any(|id| inner.sr.eligible(session, id) && waiting_to_go(session, id) > 0)
+        !session.prefs.offline
+            && server_accounts(session)
+                .into_iter()
+                .any(|id| inner.sr.eligible(session, id) && waiting_to_go(session, id) > sent_copies_waiting(session, id))
     }
 
     /// Note whether mail here whole has rules waiting for time to read it
@@ -975,8 +980,14 @@ impl SyncHost {
     /// Call the round off (its time ran out): the run under way stops at its next safe place, and
     /// the accounts still waiting are left for the next round.
     pub(crate) fn stop(&self, session: &mut Session) -> SyncSummary {
+        let round = self.round();
+        self.stop_round(session, round)
+    }
+
+    /// [`SyncHost::stop`] for `round` alone: one that began after it goes on.
+    pub(crate) fn stop_round(&self, session: &mut Session, round: u64) -> SyncSummary {
         let mut inner = self.lock();
-        if !inner.active && inner.run_mark.is_none() {
+        if round != inner.finished_rounds || (!inner.active && inner.run_mark.is_none()) {
             return inner.last_summary.clone().unwrap_or(SyncSummary { finished: true, ..Default::default() });
         }
         self.stop_locked(&mut inner, session)
