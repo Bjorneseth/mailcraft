@@ -1338,7 +1338,10 @@ impl SyncHost {
     }
 
     pub(crate) fn resume_notices(&self, account: u64, state: &str) {
-        self.lock().notices.resume(account, state);
+        let mut inner = self.lock();
+        for event in inner.notices.resume(account, state) {
+            self.sink.push(event);
+        }
     }
 
     pub(crate) fn forget_notices(&self, account: u64) {

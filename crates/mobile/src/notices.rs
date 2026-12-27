@@ -160,6 +160,8 @@ impl Notices {
                 continue;
             }
             group.stale = false;
+            // lean: those beyond MOST_HELD go with the last one followed, read or not: a count that nothing
+            // could take down would stay for good. Follow them all if anybody gets that many at once.
             if group.held.is_empty() {
                 events.push(Event::NoticeCancelled { account, message: None });
             } else {
@@ -192,18 +194,22 @@ impl Notices {
 
     /// A group the app kept (the summary's state) from before a restart. Mail told of since then,
     /// before the app gave it back, stays in the group with it; it is settled at the next change.
-    pub(crate) fn resume(&mut self, account: u64, state: &str) {
-        let Some(mut group) = Group::parse(state) else { return };
+    /// What to take off the screen: the notifications of messages there is no room to follow.
+    pub(crate) fn resume(&mut self, account: u64, state: &str) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(mut group) = Group::parse(state) else { return events };
         if let Some(since) = self.groups.remove(&account) {
             group.held.retain(|h| !since.held.iter().any(|s| s.id == h.id));
             group.held.extend(since.held);
             let over = group.held.len().saturating_sub(MOST_HELD);
-            group.held.drain(..over);
+            let gone = group.held.drain(..over).filter(|h| h.posted);
+            events.extend(gone.map(|h| Event::NoticeCancelled { account, message: Some(h.id) }));
             // (The larger, not both: the state may be the one this run told of.)
             group.extra = group.extra.max(since.extra).saturating_add(u64::try_from(over).unwrap_or(u64::MAX));
             group.stale = true;
         }
         self.groups.insert(account, group);
+        events
     }
 }
 

@@ -239,3 +239,29 @@ fn a_message_swept_away_is_not_counted_and_the_last_one_takes_the_group() {
     let last = notices.dismiss(&s, one.0, found[1].message, false);
     assert_eq!(cancelled(&last), vec![(one.0, None)]);
 }
+
+#[test]
+fn a_group_given_back_to_a_full_one_takes_what_it_drops_off_the_screen() {
+    let (mut s, [one, _]) = two_accounts();
+    let old = arrive(&mut s, one, 3, "before");
+    let state = summaries(&Notices::default().add(&s, &old, false))[0].group.as_ref().unwrap().state.clone();
+    let mut second = Notices::default();
+    let new = arrive(&mut s, one, 200, "after");
+    second.add(&s, &new, false);
+    let gone: Vec<_> = second
+        .resume(one.0, &state)
+        .iter()
+        .filter_map(|e| match e {
+            Event::NoticeCancelled { message, .. } => *message,
+            _ => None,
+        })
+        .collect();
+    assert_eq!(gone, old.iter().map(|a| a.message).collect::<Vec<_>>());
+    assert_eq!(summaries(&second.settle(&s, false))[0].body, "203 new messages");
+}
+
+#[test]
+fn a_flood_of_notifications_never_costs_the_end_of_one() {
+    use crate::queue::{Shed, Weight};
+    assert!(matches!(Event::NoticeCancelled { account: 1, message: Some(2) }.weight(), Weight::Actionable));
+}

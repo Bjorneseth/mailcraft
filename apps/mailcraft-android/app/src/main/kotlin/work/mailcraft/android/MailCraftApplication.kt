@@ -10,6 +10,7 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -172,13 +173,28 @@ class MailCraftApplication : Application() {
     }
 
     /** The owner swept an account's group of new-mail notifications, or one [message], away: no longer counted. */
-    internal fun forgetNoticeGroup(account: ULong, message: ULong? = null) {
+    internal fun forgetNoticeGroup(account: ULong, message: ULong?, finished: () -> Unit) {
         scope.launch {
-            begin()
-            val opened = (started.first { it !is Phase.Loading } as? Phase.Ready)?.value ?: return@launch
-            if (message == null) opened.core.forgetNotices(account) else opened.core.dismissNotice(account, message)
+            try {
+                withTimeoutOrNull(NOTICE_CORE_WAIT_MS) {
+                    begin()
+                    val phase = started.first { it !is Phase.Loading }
+                    val core = (phase as? Phase.Ready)?.value?.core ?: return@withTimeoutOrNull
+                    // (Else a group given back after this would count again what was swept away.)
+                    noticesBack?.join()
+                    if (message == null) core.forgetNotices(account) else core.dismissNotice(account, message)
+                }
+            } catch (_: CoreException) {
+                // The core is closing: the count is put right at the next change.
+            } finally {
+                finished()
+            }
         }
     }
+
+    /** The groups still on the screen being given back to the core at the start ([resumeNoticeGroups]). */
+    @Volatile
+    private var noticesBack: Job? = null
 
     /**
      * The mailbox is written when no window is on screen: the system may end the process after it.
@@ -283,7 +299,7 @@ class MailCraftApplication : Application() {
             // forgotten (one that fails here is said again before the background's round).
             scope.launch { opened.holds.reapply() }
             // The new-mail groups still on the screen from before this start are given back to the core.
-            scope.launch { resumeNoticeGroups(applicationContext, opened.core) }
+            noticesBack = scope.launch { resumeNoticeGroups(applicationContext, opened.core) }
             refreshRemindersSoon(opened.core)
             // Send/Receive while the app is closed: one periodic run, kept if it is there already.
             // (WorkManager not starting is no reason to refuse the core: the window still works.)

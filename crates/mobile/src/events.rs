@@ -68,15 +68,15 @@ impl Shed for Event {
         match self {
             Event::SyncProgress { .. } | Event::SyncLog { .. } => Weight::Progress,
             Event::RevChanged { .. } => Weight::Replaced,
-            Event::Notification { .. } | Event::NoticeCancelled { .. } | Event::ReminderScheduleChanged | Event::SyncFinished { .. } => {
-                Weight::Notice
-            }
+            Event::Notification { .. } | Event::ReminderScheduleChanged | Event::SyncFinished { .. } => Weight::Notice,
             Event::SignInNeeded { .. }
             | Event::PermissionQuestion { .. }
             | Event::StorageNotice { .. }
             | Event::SaveFailed { .. }
             | Event::MessageFetched { .. }
-            | Event::FetchFailed { .. } => Weight::Actionable,
+            | Event::FetchFailed { .. }
+            // (Said once: a notification whose end is lost would stay on the screen.)
+            | Event::NoticeCancelled { .. } => Weight::Actionable,
         }
     }
 }

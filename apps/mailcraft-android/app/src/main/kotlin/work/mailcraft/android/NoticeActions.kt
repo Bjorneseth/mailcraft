@@ -189,7 +189,10 @@ class NoticeActionReceiver : BroadcastReceiver() {
         }
         val sweptId = if (intent.hasExtra(EXTRA_SWEPT)) intent.getLongExtra(EXTRA_SWEPT, -1L) else -1L
         val swept = sweptId.takeIf { it >= 0L }?.toULong()
-        if (account != null) (context.applicationContext as? MailCraftApplication)?.forgetNoticeGroup(account, swept)
+        val app = context.applicationContext as? MailCraftApplication
+        if (account == null || app == null) return
+        val pending = goAsync()
+        app.forgetNoticeGroup(account, swept) { pending.finish() }
     }
 
     private fun pressed(context: Context, intent: Intent) {
