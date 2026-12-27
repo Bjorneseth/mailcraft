@@ -60,7 +60,7 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("mail.setSendTime", "Change Send Time", "Mail", set_time)
             .params(r#"{"id": number, "at": number | null} — a message waiting in the Outbox goes not before `at` (seconds since 1970, in the future and within a year); null lets it go at the next run. One that is being sent, held, or that the server delivered is refused. Answers {"id", "sendAt"}"#),
         CommandSpec::new("mail.cancelSend", "Cancel Send", "Mail", cancel)
-            .params(r#"{"id": number} — a message waiting in the Outbox goes back to Drafts, without its time, and is not sent. One that is being sent, held, or that the server delivered is refused. Answers {"id", "draft": true}"#),
+            .params(r#"{"id": number} — a message waiting in the Outbox, or one held because it couldn't go as it was before anything of it was sent (#1686), goes back to Drafts, without its time, and is not sent. One that is being sent, one that may already have gone (a lost answer, a 5xx or other hold), or one the server delivered is refused. Answers {"id", "draft": true}"#),
         CommandSpec::new("compose.undoSend", "Undo Send", "Message", undo_send)
             .params(r#"{} — takes back the message that Send put in the Outbox for the wait before sending (sync.waitBeforeSending), while its time has not come: it goes back to Drafts and opens to be written again. Refused when nothing waits or it is on its way. Answers as Open Draft does"#),
         CommandSpec::new("sync.waitBeforeSending", "Wait Before Sending", "Send / Receive › Preferences", wait_before_sending)
