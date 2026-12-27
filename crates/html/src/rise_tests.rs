@@ -49,6 +49,15 @@ fn a_style_raises_and_lowers_text() {
     for (name, raised) in [("sup", 33), ("sub", -20)] {
         assert_eq!(rise(&format!("x<{name} style='vertical-align:baseline'>y</{name}>")), 0, "{name}");
         assert_eq!(rise(&format!("x<{name} style='position:relative;vertical-align:baseline;top:-.5em'>y</{name}>")), raised, "{name}");
+        for (moves, on_line) in
+            [("top:-.5em;bottom:auto", false), ("bottom:auto;top:-.5em", false), ("top:-.5em;top:auto", true), ("top:0;bottom:0", true)]
+        {
+            let there = rise(&format!("x<{name} style='vertical-align:baseline;{moves}'>y</{name}>"));
+            assert_eq!(there, if on_line { 0 } else { raised }, "{name} {moves}");
+        }
+        // On the line, it is a share of a heading's size as before.
+        let size = |style: &str| spans(&format!("<h1>5<{name} style='{style}'>th</{name}></h1>"))[1].2;
+        assert_eq!(size("vertical-align:baseline"), size(""), "{name}");
         assert_eq!(
             rise(&format!("x<{name} style='vertical-align:baseline;vertical-align:{name}{}'>y</{name}>", if name == "sup" { "er" } else { "" })),
             raised,

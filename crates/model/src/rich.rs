@@ -715,7 +715,9 @@ impl PastedTable {
                 None => Style { raised: None, size: None, ..look },
             };
         }
-        if look.link.is_some() && after.is_none_or(|(_, style)| style.link != look.link) {
+        // (Nor when the look is that of an earlier run, and the text just before is in no link or another.)
+        let same = |c: Option<&(char, &Style)>| c.is_some_and(|(_, style)| style.link == look.link);
+        if look.link.is_some() && !(same(after) && (before.is_none() || same(before))) {
             look.link = None;
         }
         let inserted = new.get(start..new.len().saturating_sub(end))?;

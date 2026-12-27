@@ -72,4 +72,9 @@ fn typing_after_a_subscript_in_a_cell_goes_on_in_the_line() {
     assert_eq!(typed(&[("2", &low)], "x2"), [of("x", &plain), of("2", &low)]);
     assert_eq!(typed(&[("2", &low)], "2x"), [of("2", &low), of("x", &plain)]);
     assert_eq!(typed(&[("H", &line), ("2", &low)], "xH2"), [of("xH", &line), of("2", &low)]);
+    // Words typed after a raised number that is no link are in none, though the text on both sides is.
+    let linked = Style { link: Some("https://example.org/".into()), ..Style::default() };
+    assert_eq!(typed(&[("a", &linked), ("1", &low), ("b", &linked)], "a1xb"), [of("a", &linked), of("1", &low), of("x", &plain), of("b", &linked)]);
+    let low_linked = Style { link: linked.link.clone(), ..low.clone() };
+    assert_eq!(typed(&[("a", &linked), ("1", &low_linked), ("b", &linked)], "a1xb"), [of("a", &linked), of("1", &low_linked), of("xb", &linked)]);
 }
