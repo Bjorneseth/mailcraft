@@ -172,7 +172,7 @@ pub(crate) struct ContactsRoom {
 }
 
 impl ContactsRoom {
-    fn new() -> ContactsRoom {
+    pub(crate) fn new() -> ContactsRoom {
         ContactsRoom { contacts: MAX_CONTACTS_RUN, bytes: MAX_CONTACT_BYTES_RUN }
     }
 
@@ -306,6 +306,7 @@ pub async fn sync_directory<E: HttpExchange>(
         needs_change_key: false,
         recipients_unsaid: false,
         one_at_a_time: crate::run::ONE_AT_A_TIME,
+        rows_at_a_time: crate::run::ONE_AT_A_TIME,
         confirm_at_a_time: crate::run::CONFIRM_ONE_AT_A_TIME,
         page: crate::run::PAGE,
         page_said: false,
@@ -1004,6 +1005,9 @@ impl<E: HttpExchange> Run<'_, E> {
             // (A total the server said but that isn't a count, on any page: a later page's good
             // count doesn't make the listing whole again (#1270 review).)
             capped |= page.total_invalid;
+            // (Nor can the walk be held against it: the book isn't read through (CodeRabbit on
+            // #3093).)
+            gap |= page.total_invalid;
             // (A page that carried neither an `Items` container nor a count lists nothing and
             // counts nothing: not the server's word that the book is empty, and no absence may
             // follow from its silence - told on every page, not only the last one: a middle page
@@ -1721,6 +1725,9 @@ impl<E: HttpExchange> Run<'_, E> {
         let mut out = Vec::new();
         let mut gone = Vec::new();
         let mut whole = true;
+        // (None of a batch's failed rows was answered when asked for by itself: this read asks for
+        // no more so. What the run may ask stands for the calendars after it.)
+        let mut refused_alone = false;
         let mut batches = ids.chunks(directory::GET_BATCH);
         for batch in batches.by_ref().take(MAX_GET_BATCHES) {
             if room.spent() {
@@ -1750,7 +1757,7 @@ impl<E: HttpExchange> Run<'_, E> {
                         .filter(|(_, item)| matches!(item, directory::Got::Failed))
                         .map(|(id, _)| id.clone())
                         .collect();
-                    let retried = get.ids().len() > 1 && !failed.is_empty();
+                    let retried = get.ids().len() > 1 && !failed.is_empty() && !refused_alone;
                     if retried {
                         // (The failed rows of a multi-id batch settle through their own reads
                         // below: a row recovered there leaves the read whole, a row that
@@ -1770,11 +1777,11 @@ impl<E: HttpExchange> Run<'_, E> {
                                 whole = false;
                                 break;
                             }
-                            let Some(left) = self.one_at_a_time.checked_sub(1) else {
+                            let Some(left) = self.rows_at_a_time.checked_sub(1) else {
                                 whole = false;
                                 break;
                             };
-                            self.one_at_a_time = left;
+                            self.rows_at_a_time = left;
                             let one = directory::GetCalendarItems::new(std::slice::from_ref(id));
                             match self.ask(&one.element(), &|reply| one.answer(reply)).await {
                                 Ok(items) => {
@@ -1785,9 +1792,7 @@ impl<E: HttpExchange> Run<'_, E> {
                                 Err(_) => whole = false,
                             }
                         }
-                        if !any {
-                            self.one_at_a_time = 0;
-                        }
+                        refused_alone = !any;
                     }
                 }
                 Err(Asked::Stop(stop)) => return Err(Asked::Stop(stop)),

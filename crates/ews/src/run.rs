@@ -190,6 +190,10 @@ pub(crate) struct Run<'a, E: HttpExchange> {
     /// How many more items a batch `GetItem` failed for may be asked for one at a time this
     /// run (none once a batch's every item failed so too).
     pub(crate) one_at_a_time: u32,
+    /// The same allowance held apart for the rows of a calendar's batch that failed alone: one
+    /// appointment the server always refuses can't leave the address books, read after the
+    /// calendars, without theirs (CodeRabbit on #3093).
+    pub(crate) rows_at_a_time: u32,
     /// The same allowance held apart for confirming omissions from a contacts listing, so a
     /// spent run-wide budget can't leave a book's deletions unconfirmed ([`CONFIRM_ONE_AT_A_TIME`];
     /// #1270 review round 28).
@@ -232,6 +236,7 @@ impl<'a, E: HttpExchange> Run<'a, E> {
             needs_change_key: false,
             recipients_unsaid: false,
             one_at_a_time: crate::run::ONE_AT_A_TIME,
+            rows_at_a_time: crate::run::ONE_AT_A_TIME,
             confirm_at_a_time: crate::run::CONFIRM_ONE_AT_A_TIME,
             store: Store::Primary,
             on_screen: &no_folder,
