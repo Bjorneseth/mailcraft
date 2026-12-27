@@ -1347,6 +1347,8 @@ pub(super) struct Took {
     reread: Vec<String>,
     /// What the owner should hear, a line each.
     pub messages: Vec<String>,
+    /// The new and changed events that repeat in a way that can't be kept.
+    short: super::repeats::Short,
 }
 
 /// Whether `href` is a resource inside `collection` on the same origin: the collection's address
@@ -1530,6 +1532,8 @@ fn take_in(s: &mut Session, download: &DavDownload) -> Result<Took, CmdError> {
     if took.told {
         s.forget_history();
     }
+    let short = took.short.lines();
+    took.messages.extend(short);
     if changed || took.added + took.updated + took.removed + took.calendars > 0 {
         s.dirty = true;
         s.mailbox_changed();
@@ -1542,11 +1546,14 @@ fn take_in(s: &mut Session, download: &DavDownload) -> Result<Took, CmdError> {
 }
 
 /// The documents an earlier version kept don't say which ETag they came with, so none is answered
-/// for: once, each event of the account loses its ETag, and is read again with its document.
-/// Whether that was now.
+/// for; and an earlier version of the reader may have made something else of them
+/// ([`mailcraft_ical::READER`]). Once for each, every event of the account loses its ETag, and is
+/// read again with its document. Whether that was now.
 fn documents_by_etag(s: &mut Session, account: Id, took: &mut Took) -> bool {
-    let Some(dav) = s.mailbox.account_mut(account).ok().and_then(|a| a.dav.as_mut()).filter(|d| !d.documents_by_etag) else { return false };
+    let current = |d: &&mut DavServer| d.documents_by_etag && d.reader >= mailcraft_ical::READER;
+    let Some(dav) = s.mailbox.account_mut(account).ok().and_then(|a| a.dav.as_mut()).filter(|d| !current(d)) else { return false };
     dav.documents_by_etag = true;
+    dav.reader = dav.reader.max(mailcraft_ical::READER);
     let collections: Vec<String> = dav.collections.iter().filter(|c| !c.contacts).map(|c| c.href.clone()).collect();
     let theirs = |o: &Origin| o.account == account && collections.iter().any(|c| within(c, resource_of(&o.id)));
     let ids: Vec<Id> = s.mailbox.events.values().filter(|e| theirs(&e.origin)).map(|e| e.id).collect();
@@ -1852,6 +1859,7 @@ fn take_read(
         named.insert(change.href.as_str());
         // What it brings, and whether that is all of it (when not, nothing of it is removed).
         let mut fresh: Vec<(String, Event)> = Vec::new();
+        let mut unrepeated: HashSet<(String, String)> = HashSet::new();
         let mut whole = true;
         if !change.gone {
             let raw = change.raw.as_deref().filter(|r| r.len() <= MAX_READ && change.etag.len() <= MAX_KEY);
@@ -1862,7 +1870,9 @@ fn take_read(
                 remember(s, account, collection, change, now, true);
                 continue;
             };
-            let events = mailcraft_ical::parse(raw, offset_at).events;
+            let file = mailcraft_ical::parse(raw, offset_at);
+            unrepeated = file.unrepeated.iter().filter_map(|at| file.events.get(*at)).map(|e| (e.uid.clone(), e.title.clone())).collect();
+            let events = file.events;
             let parsed = events.len();
             fresh = keyed(&change.href, events);
             // (Each event the document holds came out of it: a part the reader couldn't make out is
@@ -1899,6 +1909,7 @@ fn take_read(
         let gives = !fresh.is_empty();
         let mut partly = false;
         for (key, mut event) in fresh {
+            let first_only = !unrepeated.is_empty() && unrepeated.contains(&(event.uid.clone(), event.title.clone()));
             event.calendar = calendar;
             event.origin = Origin {
                 account,
@@ -1929,12 +1940,17 @@ fn take_read(
                         all = false;
                         partly = true;
                     } else if let Ok(slot) = s.mailbox.event_mut(id) {
+                        // (One without its ETag is read again: by a newer reader, say.)
+                        if slot.origin.change_key.is_empty() || !super::repeats::known(slot, &event) {
+                            took.short.add(&event, first_only);
+                        }
                         *slot = event;
                         room.text = room.text.saturating_sub(old).saturating_add(size);
                         took.updated += 1;
                     }
                 }
                 None if room.total < MAX_ACCOUNT_RESOURCES && room.text.saturating_add(size) <= MAX_ACCOUNT_TEXT => {
+                    took.short.add(&event, first_only);
                     if let Ok(id) = s.mailbox.add_event(event) {
                         of_resource.entry(change.href.clone()).or_default().push(key.clone());
                         here.insert(key, id);

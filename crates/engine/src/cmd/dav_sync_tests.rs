@@ -211,6 +211,75 @@ fn a_series_with_changed_and_skipped_occurrences_is_shown_right() {
 }
 
 #[test]
+fn a_series_that_repeats_in_a_way_that_cannot_be_kept_is_said_to() {
+    let (mut s, id) = session();
+    let of = |name: &str, rule: &str| {
+        let ics = format!(
+            "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:{name}\r\nDTSTART:20261102T100000Z\r\nDTEND:20261102T110000Z\r\nRRULE:{rule}\r\nSUMMARY:{name}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+        );
+        change(&format!("{name}.ics"), "\"1\"", &ics)
+    };
+    let last_working_day = "FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1";
+    let said = apply(&mut s, id, Some(listing()), vec![read(vec![of("Rent", last_working_day), of("Standup", "FREQ=DAILY")], true, true, "")]);
+    assert_eq!(said["messages"], json!(["Rent: shown on the first day only. How it repeats can't be kept."]));
+    let days = |title: &str| {
+        let event = s.mailbox.events.values().find(|e| e.title == title).unwrap();
+        event.occurrences(Date::new(2026, 11, 1).unwrap(), Date::new(2026, 11, 30).unwrap()).len()
+    };
+    assert_eq!((days("Rent"), days("Standup")), (1, 29));
+    // A great many are not all named.
+    let (mut s, id) = session();
+    let many = ["A", "B", "C", "D", "E"].map(|name| of(name, last_working_day)).to_vec();
+    let said = apply(&mut s, id, Some(listing()), vec![read(many, true, true, "")]);
+    assert_eq!(said["messages"], json!(["A, B, C, ...: shown on the first day only. How it repeats can't be kept."]));
+    // One that is here on some of its days says that instead, each once: not when it comes again as
+    // it was (under another ETag), and again when it was changed there.
+    let (mut s, id) = session();
+    let both = |title: &str| vec![of(title, "FREQ=MONTHLY;BYMONTHDAY=2,16"), of("Work", last_working_day)];
+    let said = apply(&mut s, id, Some(listing()), vec![read(both("Club"), true, true, "")]);
+    let first = "Work: shown on the first day only. How it repeats can't be kept.";
+    assert_eq!(said["messages"], json!([first, "Club: shown on some of its days only. How it repeats can't be kept."]));
+    let mut again = both("Club");
+    again.iter_mut().for_each(|c| c.etag = "\"2\"".into());
+    let said = apply(&mut s, id, None, vec![read(again, false, true, "")]);
+    assert_eq!((said["updated"].as_u64(), &said["messages"]), (Some(2), &json!([])));
+}
+
+/// A series that an earlier version read as being on other days is put right though nothing changed
+/// on the server, once; it stays the same event, and so does what waits to be sent.
+#[test]
+fn events_read_by_an_earlier_version_are_read_again_once() {
+    let (mut s, id, e, dir) = theirs_kept("earlier-reader");
+    let doc = crate::dav_raw::read(s.path.as_deref().unwrap(), id, &format!("{COLLECTION}a.ics"), "").unwrap();
+    let rent = event("rent", 22, "Miete").replace("END:VEVENT", "RRULE:FREQ=MONTHLY;BYMONTHDAY=8,22\r\nEND:VEVENT");
+    apply(&mut s, id, None, vec![read(vec![change("rent.ics", "\"1\"", &rent)], false, true, "t2")]);
+    let series = s.mailbox.events.values().find(|e| e.title == "Miete").unwrap().id;
+    let right = s.mailbox.event(series).unwrap().clone();
+    assert!(right.recurrence.as_ref().unwrap().partly);
+    // As it was read before.
+    let wrong = s.mailbox.event_mut(series).unwrap();
+    wrong.recurrence = Some(mailcraft_model::Recurrence::every(mailcraft_model::Freq::Weekly));
+    s.mailbox.account_mut(id).unwrap().dav.as_mut().unwrap().reader = 0;
+    s.run("calendar.edit", &json!({"id": e, "title": "Meins"})).unwrap();
+
+    apply(&mut s, id, None, vec![read(vec![], false, true, "t3")]);
+    let ask = s.run("sync.davRequest", &json!({"account": id})).unwrap()["ask"]["collections"][0].clone();
+    assert!(ask["syncToken"].as_str().unwrap_or("").is_empty() && ask["known"].as_array().is_none_or(Vec::is_empty), "read whole: {ask}");
+    let whole = || vec![change("a.ics", "\"7\"", &doc), change("rent.ics", "\"1\"", &rent)];
+    let said = apply(&mut s, id, None, vec![read(whole(), true, true, "t4")]);
+    assert_eq!(s.mailbox.event(series), Some(&right));
+    assert_eq!(said["messages"], json!(["Miete: shown on some of its days only. How it repeats can't be kept."]));
+    assert_eq!((said["added"].as_u64(), said["removed"].as_u64()), (Some(0), Some(0)));
+    assert_eq!(s.mailbox.event(e).unwrap().title, "Meins");
+    let up = updates(&mut s, id);
+    assert!(up.len() == 1 && up[0].etag == "\"7\"" && up[0].body.contains("SUMMARY:Meins"), "{up:?}");
+    // Once: the next taking-in leaves the ETags alone, and says nothing.
+    let said = apply(&mut s, id, None, vec![read(vec![], false, true, "t5")]);
+    assert_eq!((&said["messages"], s.mailbox.event(series)), (&json!([]), Some(&right)));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
 fn a_meeting_is_shown_with_its_people_and_the_owner_as_a_guest() {
     let (mut s, id) = session();
     let ics = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:m\r\nDTSTART:20261102T100000Z\r\nDTEND:20261102T110000Z\r\nSUMMARY:Review\r\nORGANIZER:mailto:grace@example.org\r\nATTENDEE;PARTSTAT=ACCEPTED:mailto:ada@example.org\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
@@ -1020,8 +1089,8 @@ fn a_document_is_let_go_of_whether_or_not_it_was_there_when_the_folder_was_liste
 
 #[test]
 fn i1_a_series_the_expansion_misjudges_is_never_removed_by_a_read_of_a_stretch() {
-    // BYMONTH is not expanded here: read as daily it has days in the stretch, and the server (which
-    // knows better) leaves it out of the stretch's answer. Nothing but the server's own word may
+    // BYMONTH is not expanded here: it is on the day it starts, in the stretch, and the server (which
+    // knows better) may leave it out of the stretch's answer. Nothing but the server's own word may
     // remove it.
     let (mut s, id) = session();
     s.clock.now = Some(1_793_000_000);
@@ -2522,6 +2591,18 @@ fn a_document_holding_more_than_mailcraft_shows_is_neither_changed_nor_deleted_f
         assert!(s.mailbox.event_changes.is_empty(), "{what}: nothing goes up");
         assert_eq!(s.mailbox.event(e).unwrap().title, before.title, "{what}");
     }
+    // One that is here on some of its days: the others would go from the server with it.
+    let (mut s, id) = session();
+    let _kept = kept(&mut s);
+    let some = doc("RRULE:FREQ=MONTHLY;BYMONTHDAY=8,22\r\n");
+    apply(&mut s, id, Some(listing()), vec![read(vec![change("x.ics", "\"1\"", &some)], true, true, "t1")]);
+    let e = s.mailbox.events.values().find(|e| e.title == "Mehr").unwrap().clone();
+    assert!(e.recurrence.as_ref().unwrap().partly);
+    for (command, params) in [("calendar.edit", json!({"id": e.id, "title": "Meins"})), ("calendar.delete", json!({"id": e.id}))] {
+        assert!(s.run(command, &params).is_err(), "{command}");
+    }
+    assert!(!super::remote::shown_whole(&some, &e));
+    assert!(s.mailbox.event_changes.is_empty() && s.mailbox.event(e.id) == Some(&e));
 }
 
 // ----- Writes whose answer was lost (#209 D6) -----

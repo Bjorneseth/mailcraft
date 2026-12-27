@@ -663,6 +663,11 @@ pub fn import(s: &mut Session, name: &str, bytes: &[u8], folder: Option<Id>) -> 
                 return Err(failed!("{name} has no events or tasks", name));
             }
             let notes = file.notes;
+            let mut short = crate::cmd::repeats::Short::default();
+            let unrepeated: std::collections::HashSet<usize> = file.unrepeated.into_iter().collect();
+            for (at, event) in file.events.iter().enumerate() {
+                short.add(event, unrepeated.contains(&at));
+            }
             let (mut events, mut tasks, mut updated) = (Vec::new(), Vec::new(), 0);
             // Match local unsubscribed events by (UID, normalized organizer), matching `same_organizer`.
             let organizer_key = |event: &mailcraft_model::Event| event.organizer.as_ref().map_or("", |who| who.email.trim()).to_ascii_lowercase();
@@ -727,8 +732,11 @@ pub fn import(s: &mut Session, name: &str, bytes: &[u8], folder: Option<Id>) -> 
                 s.sel.event = Some(first.id);
             }
             log::info!("import: ics, {} events ({updated} replacing one already here), {} tasks, into this computer", events.len(), tasks.len());
-            // (`notes`: what was unclear about a time zone in the file, for the owner to read.)
-            Ok(json!({"format": "ics", "events": events.len(), "tasks": tasks.len(), "updated": updated, "method": file.method, "notes": notes}))
+            // (`notes`: what was unclear about a time zone in the file, for the owner to read;
+            // `messages`: which of its events aren't on all their days.)
+            Ok(
+                json!({"format": "ics", "events": events.len(), "tasks": tasks.len(), "updated": updated, "method": file.method, "notes": notes, "messages": short.lines()}),
+            )
         }
         Format::Vcf => {
             let contacts = mailcraft_vcard::parse_bytes(bytes);

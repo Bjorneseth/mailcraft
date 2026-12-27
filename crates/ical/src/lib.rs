@@ -25,6 +25,8 @@
 mod lines;
 mod patch;
 mod read;
+#[cfg(test)]
+mod repeat_tests;
 mod rrule;
 #[cfg(test)]
 mod tests;
@@ -56,7 +58,15 @@ pub struct IcsFile {
     /// text defines otherwise than its name says. A few at most; empty when everything was
     /// taken at its word.
     pub notes: Vec<String>,
+    /// Which of the events, in order, repeat in a way the model can't hold and come without a
+    /// rule, on the day they start. (Of one that comes on some of its days, the rule says so:
+    /// [`mailcraft_model::Recurrence::partly`].)
+    pub unrepeated: Vec<usize>,
 }
+
+/// The version of this reader: another number each time events read before are to be read again,
+/// because the same document gives them other days now. (1: the days of an `RRULE`.)
+pub const READER: u32 = 1;
 
 /// What [`write()`] puts around the events and to-dos.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

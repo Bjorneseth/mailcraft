@@ -225,6 +225,7 @@ mod refused_delete_tests;
 #[cfg(test)]
 mod relay_without_sign_in_tests;
 pub mod remote;
+pub(crate) mod repeats;
 #[cfg(test)]
 mod reply_to_first_tests;
 #[cfg(test)]

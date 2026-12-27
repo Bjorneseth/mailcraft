@@ -50,7 +50,9 @@ type OffsetAt<'a> = &'a dyn Fn(Timestamp) -> i32;
 /// is the instant the series in the same text has that day at, and for a day of a whole-day series
 /// in the same text midnight UTC of the day. One that names no organizer's address has its series'
 /// organizer. A component that lacks its
-/// `END` is still read; an event without a `DTSTART` is skipped.
+/// `END` is still read; an event without a `DTSTART` is skipped. An event whose `RRULE` the model
+/// can't hold comes with the part of it that it can ([`mailcraft_model::Recurrence::partly`]), else
+/// without a rule, on the day it starts ([`IcsFile::unrepeated`]).
 ///
 /// Work is bounded: at most 20 000 events and to-dos are read, 500 attendees and 5 000 excluded
 /// days per event, 64 time zones, and what a line holds beyond 1 MiB is dropped.
@@ -233,7 +235,11 @@ impl Reader<'_> {
         match item {
             Item::Event(event) => {
                 let mut notes = Vec::new();
-                if let Some((event, changed)) = event.finish(self.offset_at, &mut notes) {
+                let mut unrepeated = false;
+                if let Some((event, changed)) = event.finish(self.offset_at, &mut notes, &mut unrepeated) {
+                    if unrepeated {
+                        self.file.unrepeated.push(self.file.events.len());
+                    }
                     if let Some((series, at)) = changed {
                         self.changed.push((self.file.events.len(), series, at));
                     }
@@ -556,7 +562,7 @@ impl EventBuilder {
             }
             "RRULE" => {
                 // The first rule that is one counts.
-                if self.rule.is_none() && rrule::parse_rrule(&line.value).is_some() {
+                if self.rule.is_none() && line.value.to_ascii_uppercase().contains("FREQ=") {
                     self.rule = Some(prefix(line.value.trim(), 4096).to_string());
                 }
             }
@@ -619,7 +625,7 @@ impl EventBuilder {
 
     /// The event, and for a changed instance the uid of its series and the day it replaces. `None`
     /// without a start.
-    fn finish(self, offset_at: OffsetAt, notes: &mut Vec<String>) -> Option<(Event, Option<(String, Stamp)>)> {
+    fn finish(self, offset_at: OffsetAt, notes: &mut Vec<String>, unrepeated: &mut bool) -> Option<(Event, Option<(String, Stamp)>)> {
         let first = self.start?;
         notes.extend(self.notes);
         let is_instant = |at: &Stamp| matches!(at.when, When::Utc(_));
@@ -721,7 +727,19 @@ impl EventBuilder {
             // The rule counts its days where the series repeats: an `UNTIL` in UTC is a day there.
             let there = event.zone();
             let in_zone = |instant: Timestamp| there.map_or_else(|| offset_at(instant), |zone| zone.offset_at(instant));
-            event.recurrence = self.rule.as_deref().and_then(|rule| rrule::parse_with(rule, Some(&in_zone)));
+            let first = there.map_or(event.start, |zone| zone.wall(event.instants(offset_at).0));
+            event.recurrence = self.rule.as_deref().and_then(|rule| rrule::parse_with(rule, Some((first, all_day)), Some(&in_zone)));
+            // (On the day it starts, which is surely one of its days, and on none that may not be.)
+            *unrepeated = event.recurrence.is_none();
+            let days = match &event.recurrence {
+                None => Some("on the day it starts"),
+                Some(rule) if rule.partly => Some("on some of its days"),
+                Some(_) => None,
+            };
+            if let Some(days) = days {
+                let title: String = event.title.trim().chars().filter(|c| !c.is_control()).take(MAX_KEYWORD).collect();
+                notes.push(format!("\"{title}\" repeats in a way that can't be kept: it is only {days}."));
+            }
         }
         if series {
             let mut days: Vec<Date> = Vec::with_capacity(self.exceptions.len());

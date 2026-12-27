@@ -1368,6 +1368,8 @@ mod event {
                 },
                 count: (self.ends == Ends::After).then_some(self.count.clamp(1, 9999)),
                 until: if self.ends == Ends::Until { Date::parse_iso(&self.until) } else { None },
+                // (How it counts its days otherwise isn't shown, and `calendar.edit` leaves it.)
+                ..Default::default()
             })
         }
 
