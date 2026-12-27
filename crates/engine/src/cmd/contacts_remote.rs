@@ -765,13 +765,13 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
     }
     let position = delta(&download.delta);
     // (A whole list with no position, a folder the server has nothing in, drops one it no longer
-    // has: the next read is whole again, not from a position it forgot. In an Exchange server's
-    // folder, which is found unchanged from its position, that stays where it is while a newer
-    // version of a contact deleted here was passed over: should the deletion be refused, the
-    // folder is to be found changed since, and that version read, #3027 review. So while a change
+    // has: the next read is whole again, not from a position it forgot. While a newer version of a
+    // contact deleted here was passed over, the position stays where it is: the server lists that
+    // version only from there, and it is wanted should the deletion be refused or taken back. In an
+    // Exchange server's folder, which is found unchanged from its position, so too while a change
     // to send waits for room in the queue: only a read makes it.)
     if whole
-        && !(ews && (newer_passed_over || put_off) && !position.is_empty())
+        && !((newer_passed_over || (ews && put_off)) && !position.is_empty())
         && (!position.is_empty() || download.complete)
         && let Some(f) = mailbox.contact_folders.iter_mut().find(|f| f.id == folder)
     {
