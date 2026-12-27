@@ -187,8 +187,8 @@ impl Core {
                 return Ok(false);
             }
             // (Nobody can be asked from a notification: what a Delete would remove for good stays.)
-            if command == "mail.delete" && mailcraft_engine::agent::deletes_for_good(&s.mailbox, id) {
-                return Ok(false);
+            if command == "mail.delete" && s.mailbox.deletes_for_good(&[id]) > 0 {
+                return Err(CoreError::Failed { reason: "it would be deleted for good, which the owner is asked about in the app".to_string() });
             }
             s.run(&command, &serde_json::json!({ "ids": [id] }))?;
             Ok(true)
@@ -202,8 +202,7 @@ impl Core {
     /// step on the session's thread, so nothing moves a message in between.
     pub async fn delete_mail(&self, ids: Vec<u64>, agreed: u32) -> Result<u32, CoreError> {
         self.call(move |s| {
-            let going = ids.iter().filter(|id| mailcraft_engine::agent::deletes_for_good(&s.mailbox, **id)).count();
-            let going = u32::try_from(going).unwrap_or(u32::MAX);
+            let going = u32::try_from(s.mailbox.deletes_for_good(&ids)).unwrap_or(u32::MAX);
             if going > agreed {
                 return Ok(going);
             }

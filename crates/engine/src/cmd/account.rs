@@ -1883,7 +1883,13 @@ pub fn waiting_changes(s: &Session, account: Id) -> HashSet<String> {
     let mut out = HashSet::new();
     if mb.account(account).is_some_and(|a| a.kind == AccountKind::Microsoft) {
         out.extend(super::graph_mail::folder_changes(mb, account, MOST).0.iter().map(|c| format!("{c:?}")));
-        out.extend(super::graph_up::message_changes(s, account, MOST).0.iter().map(|c| format!("{c:?}")));
+        for mut change in super::graph_up::message_changes(s, account, MOST).0 {
+            // (The time a flag is completed is the time of asking: no change of its own.)
+            if let mailcraft_model::sync::MessageChange::Update { flag: Some(flag), .. } = &mut change {
+                flag.completed = None;
+            }
+            out.insert(format!("{change:?}"));
+        }
     } else {
         out.extend(remote_ops(s, account, MOST, false).0.iter().map(|op| format!("{op:?}")));
     }

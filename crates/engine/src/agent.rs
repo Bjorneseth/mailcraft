@@ -2130,7 +2130,7 @@ fn rules_onto_another_server(s: &Session, id: &str, params: &Value) -> bool {
 }
 
 /// Deleting this message removes it (it is in Deleted Items, or its account has none).
-pub fn deletes_for_good(mb: &Mailbox, id: Id) -> bool {
+fn deletes_for_good(mb: &Mailbox, id: Id) -> bool {
     let Some(m) = mb.message(id) else { return false };
     match mb.folder_of_kind(m.account, FolderKind::Deleted) {
         Some(d) => mb.subtree(d).contains(&m.folder),

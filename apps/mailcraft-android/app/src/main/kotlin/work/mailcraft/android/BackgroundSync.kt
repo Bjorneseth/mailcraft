@@ -118,7 +118,7 @@ internal interface SyncTarget {
     /** Writes the mailbox; true when it is on disk. */
     suspend fun save(): Boolean
 
-    /** Whether something the owner did still waits to go to its server (false when the core can't say). */
+    /** Whether something the owner did still waits to go to its server (true when the core can't say). */
     suspend fun changesWaiting(): Boolean
 }
 
@@ -209,12 +209,12 @@ class SendWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     }
 }
 
-/** [Core.changesWaiting], false when the core can't say. */
+/** [Core.changesWaiting]; true when the core can't say: a run too many does no harm, a change left behind does. */
 internal suspend fun Core.hasChangesWaiting(): Boolean =
     try {
         changesWaiting()
     } catch (_: CoreException) {
-        false
+        true
     }
 
 /** The application's one core as a [SyncTarget], once it is open; null when it couldn't be. */

@@ -438,7 +438,7 @@ fn the_message_a_removal_selects_on_the_phone_stays_unread() {
     let bin = folder_of(rows[1]).unwrap();
     assert_eq!(block_on(core.delete_mail(both.clone(), 0)).unwrap(), 1, "the one in Deleted Items is asked about");
     assert_eq!((folder_of(rows[1]), folder_of(rows[0])), (Some(bin), Some(folder)), "and nothing is done yet");
-    assert!(!block_on(core.notice_command(rows[1], bin, "mail.delete".into())).unwrap(), "nor by a notification, which can't ask");
+    assert!(block_on(core.notice_command(rows[1], bin, "mail.delete".into())).is_err(), "nor by a notification, which can't ask");
     assert_eq!(block_on(core.delete_mail(both, 1)).unwrap(), 0);
     assert_eq!((folder_of(rows[1]), folder_of(rows[0])), (None, Some(bin)));
     assert!(!read(rows[2]), "which the phone doesn't show");

@@ -375,6 +375,22 @@ fn what_is_done_during_a_run_goes_right_after_it_and_then_nothing_runs() {
 }
 
 #[test]
+fn a_flag_marked_complete_is_the_same_change_whenever_it_is_looked_at() {
+    let (runner, _) = stand_in();
+    let (core, _, account) = signed_in(runner);
+    block_on(core.background_sync(10_000)).unwrap();
+    let changes = block_on(core.call(move |s| {
+        let id = s.mailbox.messages.keys().copied().next().unwrap();
+        s.mailbox.message_mut(id).unwrap().flag = mailcraft_model::FlagStatus::Complete;
+        Ok(mailcraft_engine::cmd::account::waiting_changes(s, account))
+    }))
+    .unwrap();
+    assert_eq!(changes.len(), 1);
+    // The clock is no part of it: a run would start at every look while the server is away.
+    assert!(changes.iter().all(|c| c.contains("Complete") && c.contains("completed: None")), "{changes:?}");
+}
+
+#[test]
 fn a_change_waits_to_go_unless_working_offline_or_held() {
     let (runner, _) = stand_in();
     let (core, platform, id) = signed_in(runner);
