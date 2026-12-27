@@ -154,17 +154,15 @@ fn find_next_shows_what_it_found() {
     assert_eq!(dialog(&mut h).note, "The text wasn't found.");
 }
 
-/// It opens along the bottom of the text, or of the window when the text goes on under it, whatever
-/// its height comes to be.
+/// It opens along the bottom of the text on screen, whatever its height comes to be.
 #[test]
 fn the_find_box_is_along_the_bottom() {
     for lines in [3, 160] {
         let mut h = finding(&long(lines, &[1]));
         for _ in 0..2 {
             let area = h.ctx.memory(|m| m.area_rect(egui::Id::unique("dialog"))).unwrap();
-            let pane = crate::spelling_dialog::pane_rect(h.state()).unwrap();
-            let bottom = pane.max.y.min(h.ctx.content_rect().max.y);
-            assert!((bottom - area.max.y - 8.0).abs() < 1.5, "{lines} lines: the box {area:?}, the text {pane:?}");
+            let text = crate::compose::editor::shown_body(h.state(), &h.ctx).unwrap();
+            assert!((text.max.y - area.max.y - 8.0).abs() < 1.5, "{lines} lines: the box {area:?}, the text {text:?}");
             find_next(&mut h);
         }
     }
@@ -198,6 +196,13 @@ fn the_box_goes_only_as_far_as_it_has_to() {
     assert_eq!(off(screen, word(250.0), pane, size, Some(above)), Some(above));
     // Over the next one: back to the bottom, which is off that.
     assert_eq!(off(screen, word(above.y + 20.0), pane, size, Some(above)), None);
+    // The window is made smaller: the box is drawn inside it, and that is where it may be over the
+    // text, not where it was.
+    let smaller = Rect::from_min_size(screen.min, egui::vec2(1000.0, 400.0));
+    let far = egui::pos2(300.0, 600.0);
+    assert_ne!(off(smaller, word(300.0), None, size, Some(far)), Some(far));
+    let kept = off(smaller, word(100.0), None, size, Some(far)).expect("it covers nothing");
+    assert!(smaller.contains_rect(Rect::from_min_size(kept, size)));
     // A screen too small for both, or rectangles that aren't: somewhere, and no panic.
     let tiny = Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(100.0, 60.0));
     assert!(off(tiny, word(10.0), None, size, None).is_none_or(|p| p.x.is_finite() && p.y.is_finite()));
@@ -259,4 +264,47 @@ fn ctrl_f_finds_in_a_message_window() {
     assert!(!dialog(&mut h).replace);
     assert_eq!(h.state().session.compose_id(), Some(compose));
     assert_eq!(h.state().session.all_composing().count(), 1);
+}
+
+/// One message in the reading pane and another in a window of its own: Find in the second goes by
+/// where that one's text is.
+#[test]
+fn find_in_a_message_window_goes_by_that_windows_text() {
+    let mut app = writing("the other message");
+    app.execute("mail.new", json!({"body": long(60, &[1, 50])})).unwrap();
+    let compose = app.session.compose_id().unwrap();
+    app.execute("compose.select", json!({"from": 0})).unwrap();
+    app.execute("ui.openWindow", json!({"compose": compose})).unwrap();
+    let mut h = window(app);
+    h.run_steps(6);
+    assert!(crate::windows::compose_window::pane_compose(h.state()).is_some_and(|c| c != compose), "the first is in the reading pane");
+    ctrl_f(&mut h);
+    assert_eq!(h.state().session.compose_id(), Some(compose));
+    dialog(&mut h).text = "needle".into();
+    h.run_steps(2);
+    let own = h.state().windows.of_compose(compose).unwrap();
+    for said in ["1 of 2", "2 of 2"] {
+        find_next(&mut h);
+        let body = h.state().hit.rect_in(own, "composeBody", 0).unwrap();
+        let (text, area) = text_and_box(&h);
+        assert_eq!(dialog(&mut h).note, said);
+        assert!(body.contains_rect(text), "{said}: the text {text:?} is not in its window's {body:?}");
+        assert!(!area.intersects(text), "{said}: the box {area:?} is over the text {text:?}");
+    }
+}
+
+/// A match that goes on over the end of a line takes the lines whole: the box is off all of it.
+#[test]
+fn the_box_is_off_every_line_of_a_wrapped_match() {
+    let phrase = "a phrase of a good many words ".repeat(8);
+    let phrase = phrase.trim_end();
+    let mut h = finding(&format!("{}\nbefore {phrase} after\n{}", long(24, &[]), long(9, &[])));
+    dialog(&mut h).text = phrase.into();
+    h.run_steps(2);
+    find_next(&mut h);
+    assert_eq!(dialog(&mut h).note, "1 of 1");
+    let (text, area) = text_and_box(&h);
+    let body = crate::compose::editor::shown_body(h.state(), &h.ctx).unwrap();
+    assert!(text.height() > 30.0 && text.width() > body.width() * 0.95, "the lines whole: {text:?} of {body:?}");
+    assert!(!area.intersects(text), "the box {area:?} is over the text {text:?}");
 }

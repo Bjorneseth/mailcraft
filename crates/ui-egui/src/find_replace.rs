@@ -152,6 +152,8 @@ impl FindReplace {
 /// `found`: nowhere when it is off it, back to the bottom when that is off it, or else under or
 /// over it.
 fn off(screen: Rect, found: Rect, pane: Option<Rect>, size: Vec2, at: Option<Pos2>) -> Option<Pos2> {
+    // (On the screen as it is now, where the dialog is drawn: the window may be smaller than it was.)
+    let at = at.map(|at| at.min(screen.max - size).max(screen.min));
     let bottom = place(screen, None, pane, size);
     let covers = |at: Pos2| Rect::from_min_size(at, size).expand(2.0).intersects(found);
     if !covers(at.unwrap_or(bottom)) {

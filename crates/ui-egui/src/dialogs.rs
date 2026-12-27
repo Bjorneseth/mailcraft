@@ -3513,7 +3513,7 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
             let mut done = false;
             let title = if dialog.replace { tl!("Replace") } else { tl!("Find") };
             // Off the text it found (#3376).
-            let (found, pane) = (dialog.found_rect(app, ctx), crate::spelling_dialog::pane_rect(app));
+            let (found, pane) = (dialog.found_rect(app, ctx), crate::compose::editor::shown_body(app, ctx));
             let at = dialog.stand(ctx, found, pane);
             let open = window_at(ctx, title, crate::find_replace::WIDTH, at, |ui| done = dialog.show(app, ui, enter));
             close |= !open || done;
@@ -3539,7 +3539,7 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
             } else {
                 let mut done = false;
                 let word = dialog.anchored_word(app, ctx);
-                let pane = crate::spelling_dialog::pane_rect(app);
+                let pane = dialog.pane_rect(app);
                 let open = crate::spelling_dialog::positioned_window(ctx, tl!("Spelling"), crate::spelling_dialog::WIDTH, word, pane, |ui| {
                     done = dialog.show(app, ui);
                 });
