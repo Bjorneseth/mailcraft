@@ -1343,6 +1343,26 @@ fn a_senders_header_read_with_the_servers_takes_no_failure_back() {
     // A DMARC failure is the one told, though the header above it has only SPF's.
     let m = bank(vec![h(r, spf), h(r, SELF_FAIL), h("Received", INTAKE)]);
     assert_eq!(failed_check(Some(&own_server()), &Message { headers_cut: true, ..m }), Some(Failed::Dmarc));
+    // Nor is the warning made a caution by one below it.
+    let caution = "mx.example.org; dmarc=fail (p=NONE) header.from=bank.example";
+    let m = bank(vec![h(r, spf), h(r, caution), h("Received", INTAKE)]);
+    assert_eq!(failed_check(Some(&own_server()), &Message { headers_cut: true, ..m }), Some(Failed::Spf));
+    // The server's own verdict on top, with its SPF failure in a header of its own: no failure, cut or not.
+    let whole = bank(vec![h(r, SELF_PASS), h(r, spf), h("Received", INTAKE)]);
+    let m = Message { headers_cut: true, ..whole.clone() };
+    assert_eq!((failed_check(Some(&own_server()), &whole), failed_check(Some(&own_server()), &m)), (None, None));
+}
+
+/// #3280 review: a value too long to be read to its end may take back what its start says.
+#[test]
+fn a_value_not_read_to_its_end_vouches_for_nothing() {
+    let r = "Authentication-Results";
+    let long = format!("mx.example.org; dmarc=pass header.from=bank.example; {}dmarc=fail header.from=bank.example", " ".repeat(5_000));
+    for headers in [vec![h(r, &long), h("Received", INTAKE)], vec![h(r, "mx.example.org; dkim=none"), h(r, &long), h("Received", INTAKE)]] {
+        let m = bank(headers);
+        assert!(!vouched(Some(&own_server()), &m));
+        assert!(summary(Some(&own_server()), &m).is_none_or(|s| s.dmarc.is_none()));
+    }
 }
 
 /// #3280 review: an SPF failure beside the sender's own signature that passed is how ordinary

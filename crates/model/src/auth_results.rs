@@ -627,23 +627,25 @@ pub fn vouched(account: Option<&Account>, m: &Message) -> bool {
     let verdict_given = block.iter().any(|value| dmarc_verdict(value))
         || own_results(account, m, false).is_some_and(|results| results.iter().any(|value| authserv_id(value) == id && dmarc_verdict(value)));
     block.iter().any(|value| {
-        let (parsed, _) = clauses(value);
-        parsed.iter().any(|words| {
-            let Some(result) = words.first() else { return false };
-            let names = |wanted: &str| words.iter().any(|word| word.split_once('=').is_some_and(|(key, _)| key.eq_ignore_ascii_case(wanted)));
-            let property = if result.eq_ignore_ascii_case("dmarc=pass") || result.eq_ignore_ascii_case("compauth=pass") {
-                "header.from"
-            } else if !verdict_given && result.eq_ignore_ascii_case("dkim=pass") {
-                if names("header.d") { "header.d" } else { "header.i" }
-            } else {
-                return false;
-            };
-            words.iter().skip(1).any(|word| {
-                word.split_once('=').is_some_and(|(key, name)| {
-                    key.eq_ignore_ascii_case(property) && domain(name.trim_matches('"')).is_some_and(|judged| judged_for(&judged, &sender_domain))
+        // (What wasn't read of a value may be a failure: it vouches for nothing.)
+        let (parsed, whole) = clauses(value);
+        whole
+            && parsed.iter().any(|words| {
+                let Some(result) = words.first() else { return false };
+                let names = |wanted: &str| words.iter().any(|word| word.split_once('=').is_some_and(|(key, _)| key.eq_ignore_ascii_case(wanted)));
+                let property = if result.eq_ignore_ascii_case("dmarc=pass") || result.eq_ignore_ascii_case("compauth=pass") {
+                    "header.from"
+                } else if !verdict_given && result.eq_ignore_ascii_case("dkim=pass") {
+                    if names("header.d") { "header.d" } else { "header.i" }
+                } else {
+                    return false;
+                };
+                words.iter().skip(1).any(|word| {
+                    word.split_once('=').is_some_and(|(key, name)| {
+                        key.eq_ignore_ascii_case(property) && domain(name.trim_matches('"')).is_some_and(|judged| judged_for(&judged, &sender_domain))
+                    })
                 })
             })
-        })
     })
 }
 
@@ -719,7 +721,13 @@ pub fn summary(account: Option<&Account>, m: &Message) -> Option<Summary> {
         });
     }
     // iCloud gives each verdict in a header of its own (#2706).
-    let parsed: Vec<Vec<String>> = verdict_headers(account, m)?.iter().flat_map(|value| clauses(value).0).collect();
+    // (Of a value that wasn't read whole no pass is told: the rest may take it back.)
+    let told = |value: &&str| {
+        let (mut parsed, whole) = clauses(value);
+        parsed.retain(|words| whole || result(words).is_none_or(|(_, word)| word != "pass"));
+        parsed
+    };
+    let parsed: Vec<Vec<String>> = verdict_headers(account, m)?.iter().flat_map(told).collect();
     let first_of =
         |wanted: &str| parsed.iter().filter_map(|words| result(words)).find(|(method, _)| method == wanted).and_then(|(_, word)| result_word(&word));
     // Whether a signature passed does not depend on how long its domain is: only the domain shown
@@ -756,11 +764,11 @@ fn dmarc_verdict(value: &str) -> bool {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Failed {
     Dmarc,
+    /// SPF for the sender's domain, when the server gave no DMARC verdict.
+    Spf,
     /// DMARC, for a domain whose policy (`p=none`) asks for nothing to be done about mail that
     /// fails: a caution, not a warning.
     DmarcPolicyNone,
-    /// SPF for the sender's domain, when the server gave no DMARC verdict.
-    Spf,
 }
 
 impl Failed {
@@ -793,8 +801,11 @@ pub fn failed_check(account: Option<&Account>, m: &Message) -> Option<Failed> {
     // (Several under one id: a provider's block has an id of its own for each.)
     let by_the_hop = matches!(block.as_slice(), [first, second, ..] if authserv_id(first) == authserv_id(second));
     if m.headers_cut && by_the_hop {
-        // (The gravest of them, whichever header has it: DMARC's before SPF's, as when they are read as one.)
-        return block.iter().filter_map(|value| failed_in(account, m, &clauses(value).0)).min();
+        // (The topmost is the server's: with a DMARC verdict there, an SPF failure below is no failure, as
+        // when they are read as one. Of the failures left, the gravest is told.)
+        let judged = block.first().is_some_and(|top| clauses(top).0.iter().filter_map(|words| result(words)).any(|(method, _)| method == "dmarc"));
+        let failures = block.iter().filter_map(|value| failed_in(account, m, &clauses(value).0));
+        return failures.filter(|failed| !judged || *failed != Failed::Spf).min();
     }
     failed_in(account, m, &block.iter().flat_map(|value| clauses(value).0).collect::<Vec<_>>())
 }
