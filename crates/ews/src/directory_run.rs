@@ -1610,7 +1610,10 @@ impl<E: HttpExchange> Run<'_, E> {
         let unlisted: Vec<String> = known.iter().filter(|id| !series_ids.contains(id)).take(MAX_SERIES).cloned().collect();
         let asked_by_name = unlisted.len();
         series_ids.extend(unlisted);
-        let (read, all_read, gone) = self.read_whole(&series_ids, room).await?;
+        // (Only those asked about by name are said to be gone: an item that was listed and is gone a
+        // moment later is left for the next read.)
+        let by_name = series_ids.get(series_ids.len().saturating_sub(asked_by_name)..).unwrap_or_default();
+        let (read, all_read, gone) = self.read_whole(&series_ids, by_name, room).await?;
         // (What else was read whole to know what it is: not read again below, at that version.)
         let (masters, mut read_already): (Vec<RemoteEvent>, Vec<RemoteEvent>) =
             read.into_iter().partition(|event| event.kind == RemoteEventKind::SeriesMaster);
@@ -1628,9 +1631,6 @@ impl<E: HttpExchange> Run<'_, E> {
             has_options: true,
             ..Default::default()
         };
-        // (Only those asked about by name: an item that was listed and is gone a moment later is
-        // left for the next read.)
-        let by_name = series_ids.get(series_ids.len().saturating_sub(asked_by_name)..).unwrap_or_default();
         download.gone = gone.into_iter().filter(|id| by_name.contains(id)).collect();
         // (Every series, one whose rule can't be kept here too: the merge drops the rule it had
         // here, and its occurrences are events of their own. Left out, a series known here would
@@ -1685,7 +1685,7 @@ impl<E: HttpExchange> Run<'_, E> {
             }
         }
         download.complete &= windows.is_empty();
-        let (mut events, all_read, _) = self.read_whole(&listed, room).await?;
+        let (mut events, all_read, _) = self.read_whole(&listed, &[], room).await?;
         events.append(&mut reused);
         // (An item that couldn't be read whole is not here: the list isn't whole, so nothing
         // missing from it is taken for gone.)
@@ -1720,13 +1720,19 @@ impl<E: HttpExchange> Run<'_, E> {
     /// such item for. An item the server answers with an error for, or a request it refuses,
     /// leaves those items out and the read not whole: never the end of the read (only what ends
     /// the run does). Each item kept spends `room`; once it is spent the rest is not read, and
-    /// the read is not whole.
-    async fn read_whole(&mut self, ids: &[String], room: &mut EventsRoom) -> Result<(Vec<RemoteEvent>, bool, Vec<String>), Asked> {
+    /// the read is not whole. `by_name` are those asked about although no list brought them.
+    async fn read_whole(
+        &mut self,
+        ids: &[String],
+        by_name: &[String],
+        room: &mut EventsRoom,
+    ) -> Result<(Vec<RemoteEvent>, bool, Vec<String>), Asked> {
         let mut out = Vec::new();
         let mut gone = Vec::new();
         let mut whole = true;
         // (None of a batch's failed rows was answered when asked for by itself: this read asks for
-        // no more so. What the run may ask stands for the calendars after it.)
+        // no more so, but for those asked about by name, which only such an answer says are gone.
+        // What the run may ask stands for the calendars after it.)
         let mut refused_alone = false;
         let mut batches = ids.chunks(directory::GET_BATCH);
         for batch in batches.by_ref().take(MAX_GET_BATCHES) {
@@ -1750,14 +1756,19 @@ impl<E: HttpExchange> Run<'_, E> {
                     // row names nobody: the ids whose rows failed are read again one at a time,
                     // where an answer can't be mispaired — a "not found" alone for its id is
                     // that item's own word (#1270 review round 20).)
-                    let failed: Vec<String> = get
+                    let mut failed: Vec<String> = get
                         .ids()
                         .iter()
                         .zip(items.iter())
                         .filter(|(_, item)| matches!(item, directory::Got::Failed))
                         .map(|(id, _)| id.clone())
                         .collect();
-                    let retried = get.ids().len() > 1 && !failed.is_empty() && !refused_alone;
+                    if refused_alone {
+                        let every = failed.len();
+                        failed.retain(|id| by_name.contains(id));
+                        whole &= failed.len() == every;
+                    }
+                    let retried = get.ids().len() > 1 && !failed.is_empty();
                     if retried {
                         // (The failed rows of a multi-id batch settle through their own reads
                         // below: a row recovered there leaves the read whole, a row that
@@ -1792,7 +1803,7 @@ impl<E: HttpExchange> Run<'_, E> {
                                 Err(_) => whole = false,
                             }
                         }
-                        refused_alone = !any;
+                        refused_alone |= !any;
                     }
                 }
                 Err(Asked::Stop(stop)) => return Err(Asked::Stop(stop)),
@@ -2074,7 +2085,7 @@ impl<E: HttpExchange> Run<'_, E> {
         // (One day of one series, from one page, within a room of its own. A lookup the room cut
         // short may have missed the very occurrence: nothing is picked from it, it is tried later.)
         let mut room = EventsRoom::new();
-        let (items, read_whole, _) = self.read_whole(&ids, &mut room).await?;
+        let (items, read_whole, _) = self.read_whole(&ids, &[], &mut room).await?;
         if room.spent() {
             return Err(Asked::Bad);
         }
