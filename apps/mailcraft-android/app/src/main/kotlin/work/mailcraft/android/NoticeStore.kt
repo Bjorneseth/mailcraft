@@ -10,6 +10,9 @@ import uniffi.mailcraft_mobile.CoreException
 /** A swipe not yet told to the core: of one [message], or (no message) of the summary, which stood for [state]. */
 internal data class Sweep(val account: ULong, val message: ULong?, val state: String)
 
+/** Tells one state of a group from another in a summary's swipe, naming no message. */
+internal fun stateMark(state: String): Int = state.hashCode()
+
 /**
  * What the app keeps of the new-mail groups between runs, in files of its own in the app's private
  * no-backup folder (so never in a notification, where a message's number would show, and never in a
@@ -69,13 +72,15 @@ internal class NoticeStore(private val dir: File) {
     /**
      * Notes the owner's swipe before anything else is done with it. A summary's swipe takes the
      * group's kept state with it (what it stood for, no more) and the group is no longer kept; null when
-     * there is nothing kept to sweep.
+     * there is nothing kept to sweep. So is a swipe of a summary that showed another state ([stood],
+     * its [stateMark]) than the one kept: newer mail has a summary of its own by now, which counts
+     * what was swept too, and nothing the owner was not shown is swept.
      */
     @Synchronized
-    fun sweep(account: ULong, message: ULong?): Sweep? {
-        val stood = if (message == null) read(File(groups, account.toString()))?.takeIf { plain(it) } else ""
-        if (stood.isNullOrEmpty() && message == null) return null
-        val sweep = Sweep(account, message, stood.orEmpty())
+    fun sweep(account: ULong, message: ULong?, stood: Int = 0): Sweep? {
+        val state = if (message == null) read(File(groups, account.toString()))?.takeIf { plain(it) } else ""
+        if (message == null && (state.isNullOrEmpty() || stateMark(state) != stood)) return null
+        val sweep = Sweep(account, message, state.orEmpty())
         val all = (pending() + sweep).takeLast(MOST_SWEEPS)
         if (!write(sweeps, all.joinToString("") { line(it) + "\n" })) return sweep
         if (message == null) File(groups, account.toString()).delete()

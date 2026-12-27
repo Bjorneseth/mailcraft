@@ -21,6 +21,8 @@ internal const val ACTION_NOTICE_DISMISS = "work.mailcraft.android.notice.DISMIS
 private const val EXTRA_ACCOUNT = "account"
 /** A message of the group swept away (absent: the whole group). */
 private const val EXTRA_SWEPT = "swept"
+/** Which state of the group a swept summary showed ([stateMark]). */
+private const val EXTRA_STOOD = "stood"
 
 /** The group's own number, from a dismissal's intent. */
 internal fun readDismissedGroup(action: String?, account: Long?): ULong? =
@@ -30,11 +32,18 @@ internal fun readDismissedGroup(action: String?, account: Long?): ULong? =
  * What a swipe of the account's group summary (or of one [message] of it) tells [NoticeActionReceiver].
  * The request code is the notification's own number, a message's folded apart from the summary's.
  */
-internal fun noticeDismissIntent(context: Context, account: ULong, message: ULong? = null): PendingIntent {
+internal fun noticeDismissIntent(
+    context: Context,
+    account: ULong,
+    message: ULong? = null,
+    stood: Int = 0,
+): PendingIntent {
     val intent = Intent(context, NoticeActionReceiver::class.java)
         .setAction(ACTION_NOTICE_DISMISS)
-        .setData(Uri.fromParts(NOTICE_SCHEME, "group/$account/${message ?: "all"}", null))
+        // (Another state, another address: a later summary never changes what a swipe of this one says.)
+        .setData(Uri.fromParts(NOTICE_SCHEME, "group/$account/${message ?: "all/$stood"}", null))
         .putExtra(EXTRA_ACCOUNT, account.toLong())
+        .putExtra(EXTRA_STOOD, stood)
     if (message != null) intent.putExtra(EXTRA_SWEPT, message.toLong())
     val code = if (message == null) notificationId(account) else notificationId(message) xor 1
     val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -192,7 +201,7 @@ class NoticeActionReceiver : BroadcastReceiver() {
         val app = context.applicationContext as? MailCraftApplication
         if (account == null || app == null) return
         val pending = goAsync()
-        app.forgetNoticeGroup(account, swept) { pending.finish() }
+        app.forgetNoticeGroup(account, swept, intent.getIntExtra(EXTRA_STOOD, 0)) { pending.finish() }
     }
 
     private fun pressed(context: Context, intent: Intent) {

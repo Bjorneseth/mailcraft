@@ -173,11 +173,11 @@ class MailCraftApplication : Application() {
     }
 
     /** The owner swept an account's group of new-mail notifications, or one [message], away: no longer counted. */
-    internal fun forgetNoticeGroup(account: ULong, message: ULong?, finished: () -> Unit) {
+    internal fun forgetNoticeGroup(account: ULong, message: ULong?, stood: Int, finished: () -> Unit) {
         val over = AtomicBoolean(false)
         val finish = { if (over.compareAndSet(false, true)) finished() }
         // Written before anything else: a process that ends before the core hears of it tells it at the next start.
-        val sweep = notices.sweep(account, message)
+        val sweep = notices.sweep(account, message, stood)
         if (sweep == null) return finish()
         val work = scope.launch {
             begin()

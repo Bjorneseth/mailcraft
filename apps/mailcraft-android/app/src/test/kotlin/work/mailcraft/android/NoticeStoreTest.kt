@@ -85,7 +85,7 @@ class NoticeStoreTest {
     fun aSweptSummaryKeepsWhatItStoodForAndTheGroupIsTakenAway() {
         val s = store()
         s.save(3uL, "5.1.1,6.1.1,")
-        val sweep = s.sweep(3uL, null)
+        val sweep = s.sweep(3uL, null, stateMark("5.1.1,6.1.1,"))
         assertEquals(Sweep(3uL, null, "5.1.1,6.1.1,"), sweep)
         assertTrue(store().load().isEmpty())
         assertEquals(listOf(sweep), store().pending())
@@ -136,12 +136,23 @@ class NoticeStoreTest {
     }
 
     @Test
+    fun aLateSwipeOfAnOlderSummarySweepsNothing() {
+        val s = store()
+        s.save(3uL, "5.1.1,")
+        val swiped = stateMark("5.1.1,")
+        s.save(3uL, "5.1.1,6.1.1,")
+        assertNull(s.sweep(3uL, null, swiped))
+        assertTrue(s.pending().isEmpty())
+        assertEquals(listOf(3uL to "5.1.1,6.1.1,"), store().load())
+    }
+
+    @Test
     fun sweepsWaitingAreToldAfterTheGroupsAreGivenBack() = runBlocking {
         val s = store()
         s.save(3uL, "5.1.1,6.1.1,")
         s.sweep(3uL, 6uL)
         s.save(4uL, "7.1.1,")
-        s.sweep(4uL, null)
+        s.sweep(4uL, null, stateMark("7.1.1,"))
         val told = mutableListOf<String>()
         val again = store()
         restoreNoticeGroups(again, { true }, { a, st -> told += "resume $a $st" }, {})

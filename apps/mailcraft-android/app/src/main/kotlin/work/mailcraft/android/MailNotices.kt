@@ -234,7 +234,7 @@ internal fun groupOf(context: Context, builder: NotificationCompat.Builder, grou
     }
     if (!group.summary) return
     builder.setGroupSummary(!onlyNewMail)
-        .setDeleteIntent(noticeDismissIntent(context, group.account))
+        .setDeleteIntent(noticeDismissIntent(context, group.account, stood = stateMark(group.state)))
         // A tap opens the app and leaves the summary: it goes when its mail is read or the owner sweeps it away.
         .setAutoCancel(false)
         // (News sounds each time: with the privacy switch the summary is all there is to hear.)
