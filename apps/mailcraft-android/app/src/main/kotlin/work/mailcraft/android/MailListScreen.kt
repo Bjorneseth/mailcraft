@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +23,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -272,27 +270,6 @@ private fun NoticeEffect(texts: Texts, event: NoticeEvent?, host: SnackbarHostSt
         actions.onNoticeShown(shown.seq)
     }
 }
-
-/** Asks before mail is deleted for good, in the desktop's words. */
-@Composable
-internal fun DeleteForGood(texts: Texts, question: DeleteQuestion, onAnswer: (Boolean) -> Unit) {
-    AlertDialog(
-        onDismissRequest = { onAnswer(false) },
-        title = { Text(texts.t("Delete Permanently")) },
-        text = { Text(deleteQuestionText(texts, question.forGood)) },
-        confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text(texts.t("Delete")) } },
-        dismissButton = { TextButton(onClick = { onAnswer(false) }) { Text(texts.t("Cancel")) } },
-    )
-}
-
-internal fun deleteQuestionText(texts: Texts, count: Int): String =
-    if (count == 1) {
-        texts.t("This message will be permanently deleted.") + " " +
-            texts.t("It is removed from the mail server too, and that can't be undone.")
-    } else {
-        texts.tn(count.toULong(), "{n} message will be permanently deleted.", "{n} messages will be permanently deleted.") + " " +
-            texts.t("They are removed from the mail server too, and that can't be undone.")
-    }
 
 /** The words of a notice. */
 internal fun noticeText(texts: Texts, notice: ListNotice): String = when (notice) {

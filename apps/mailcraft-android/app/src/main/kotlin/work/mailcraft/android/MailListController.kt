@@ -211,50 +211,34 @@ internal class MailListController(
     }
 
     /** Makes [triage] to [rows]; a change that takes mail away says so, with the way to take it back. */
-    suspend fun triage(triage: Triage, rows: List<InboxRow>) {
-        if (rows.isEmpty()) return
+    suspend fun triage(triage: Triage, rows: List<InboxRow>, answered: DeleteQuestion? = null) {
+        if (rows.isEmpty() && answered == null) return
         // (The rows were read for this query, which a query on its way may not have yet.)
         val query = state.value.rowsOf
         val (count, mine) = commandLock.withLock {
-            val ids = query?.let { source.idsOf(it, rows) }
-            val forGood = if (triage == Triage.Delete && ids != null) source.deletesForGood(ids) else 0
-            when {
-                ids == null || forGood == null -> null to commands.get()
-                forGood > 0 -> return state.update { it.copy(question = DeleteQuestion(ids, forGood)) }
-                else -> make(triage, ids)
+            val plan = answered ?: query?.let { source.planned(triage, it, rows) }
+            if (plan != null && plan.forGood > 0 && answered == null) {
+                state.update { it.copy(question = plan) }
+                return
             }
+            val done = plan?.takeIf { source.run(triage.command(), jsonText(triage.params(it.ids))) }
+            done?.ids?.size to (if (done != null) commands.incrementAndGet() else commands.get())
         }
-        tell(triage, count, mine)
-    }
-
-    /** The owner answered [question]: on [yes], exactly the messages it counted are deleted. */
-    suspend fun answer(question: DeleteQuestion, yes: Boolean) {
-        state.update { if (it.question == question) it.copy(question = null) else it }
-        if (!yes) return
-        val (count, mine) = commandLock.withLock { make(Triage.Delete, question.ids) }
-        tell(Triage.Delete, count, mine, forGood = true)
-    }
-
-    /** Makes [triage] to [ids], with the lock held: how many it named (null: not done), and the count of commands. */
-    private suspend fun make(triage: Triage, ids: List<ULong>): Pair<Int?, Int> =
-        if (source.run(triage.command(), jsonText(triage.params(ids)))) {
-            ids.size to commands.incrementAndGet()
-        } else {
-            null to commands.get()
-        }
-
-    private suspend fun tell(triage: Triage, count: Int?, mine: Int, forGood: Boolean = false) {
         // Undo takes back the last change: once this one is made, an earlier offer would undo it instead.
-        if (count != null) state.update { if (it.notice?.notice?.undoable == true) it.copy(notice = null) else it }
+        if (count != null) state.update { it.withoutUndo() }
         reload()
         // A change the owner can see in the list needs no word; one that takes mail away offers its undo,
         // counting the messages it took, unless another command came after it.
         when {
             count == null -> notify(ListNotice.Failed)
-            triage.destructive && mine == commands.get() -> notify(ListNotice.Done(triage, count, mine, forGood))
+            triage.destructive && mine == commands.get() ->
+                notify(ListNotice.Done(triage, count, mine, forGood = answered != null))
             else -> Unit
         }
     }
+
+    /** Puts the question whether to delete for good away. */
+    fun questionAnswered() = state.update { it.copy(question = null) }
 
     /**
      * Runs [command], made outside the list (opening a message marks it read; a notification's button
@@ -263,7 +247,7 @@ internal class MailListController(
      */
     suspend fun <T> inTurn(command: suspend () -> T, made: (T) -> Boolean): T {
         val result = commandLock.withLock { command().also { if (made(it)) commands.incrementAndGet() } }
-        if (made(result)) state.update { if (it.notice?.notice?.undoable == true) it.copy(notice = null) else it }
+        if (made(result)) state.update { it.withoutUndo() }
         return result
     }
 
@@ -289,11 +273,11 @@ internal class MailListController(
         val event = NoticeEvent(notices.incrementAndGet(), notice)
         state.update { it.copy(notice = event) }
     }
+}
 
-    private fun MailListUi.merged(window: RowsWindow): MailListUi {
-        val next = snapshot.with(window) ?: return this
-        return copy(snapshot = next, load = LoadState.Ready)
-    }
+internal fun MailListUi.merged(window: RowsWindow): MailListUi {
+    val next = snapshot.with(window) ?: return this
+    return copy(snapshot = next, load = LoadState.Ready)
 }
 
 /** Makes [triage] to message [id] alone, in turn ([MailListController.inTurn]); whether it was done. */
