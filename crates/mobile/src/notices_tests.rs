@@ -366,7 +366,7 @@ fn every_notification_of_a_round_carries_the_whole_group_before_it_is_shown() {
 #[test]
 fn a_flood_of_notifications_never_costs_the_end_of_one() {
     use crate::fake_tests::block_on;
-    use crate::queue::{MOST_QUEUED, Queue};
+    use crate::queue::{MOST_QUEUED, Queue, Shed, Weight};
     let (mut s, [one, _]) = two_accounts();
     let mut notices = Notices::default();
     let found = arrive(&mut s, one, 2, "a");
@@ -374,13 +374,18 @@ fn a_flood_of_notifications_never_costs_the_end_of_one() {
     for e in notices.add(&s, &found, false) {
         queue.push(e);
     }
-    // The queue fills with other notifications, then more come, then the end of the first.
+    let cancel = Event::NoticeCancelled { account: one.0, message: Some(found[0].message) };
+    assert_eq!(cancel.weight(), Weight::Actionable);
+    queue.push(cancel.clone());
+    // More than the queue holds come after it, one by one, each told by the core.
     let more = arrive(&mut s, one, MOST_QUEUED + 100, "flood");
     for a in &more {
-        queue.push(Event::Notification { notification: told(&notices.add(&s, std::slice::from_ref(a), false))[0].clone() });
+        // (Notifications only: more than the queue holds of cancellations is another matter, bounded by the queue.)
+        for e in notices.add(&s, std::slice::from_ref(a), false).into_iter().filter(|e| matches!(e, Event::Notification { .. })) {
+            queue.push(e);
+        }
     }
-    queue.push(Event::NoticeCancelled { account: one.0, message: Some(found[0].message) });
     let kept: Vec<Event> = (0..queue.len()).filter_map(|_| block_on(queue.next())).collect();
     assert!(kept.len() <= MOST_QUEUED);
-    assert!(kept.contains(&Event::NoticeCancelled { account: one.0, message: Some(found[0].message) }));
+    assert!(kept.contains(&cancel), "the end of a notification was shed");
 }

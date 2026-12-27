@@ -13,107 +13,113 @@ internal data class Sweep(val account: ULong, val message: ULong?, val state: St
 /** Tells one state of a group from another in a summary's swipe, naming no message. */
 internal fun stateMark(state: String): Int = state.hashCode()
 
+/** A group kept from an earlier run, to give back to the core; [file] is its own file, gone once it is given back. */
+internal class Kept(val account: ULong, val state: String, internal val file: File)
+
 /**
  * What the app keeps of the new-mail groups between runs, in files of its own in the app's private
  * no-backup folder (so never in a notification, where a message's number would show, and never in a
  * backup): for each account the group's state as the core gave it (digits, points and commas: numbers
- * only, no text of a message), and the swipes the core has not heard of yet. Written before the
+ * only, no text of a message) and the one before it (a swipe of the summary shown a moment ago still
+ * says what that one stood for), and the swipes the core has not heard of yet. Written before the
  * notification is shown and before a receiver finishes, so that a process that ends loses nothing.
- * Bounded; a missing or damaged file is nothing, never a crash.
+ * A group of an earlier run waits in a file of its own until the core has taken it back, so that
+ * nothing written meanwhile can lose it. Bounded; a missing or damaged file is nothing, never a crash.
  */
 internal class NoticeStore(private val dir: File) {
     private val groups = File(dir, "groups")
+    private val before = File(dir, "before")
+    private val kept = File(dir, "kept")
     private val sweeps = File(dir, "sweeps")
 
-    /** Accounts whose kept state has been read and not yet given back: it is not written over. */
-    private val unrestored = mutableSetOf<ULong>()
-
-    /** The groups kept, at most [MOST_GROUPS]; they are not written over until [restored]. */
+    /** The groups of earlier runs (at most [MOST_KEPT]) that have not been given back: gone once [restored]. */
     @Synchronized
-    fun load(): List<Pair<ULong, String>> {
-        val files = groups.listFiles().orEmpty().sortedBy { it.name }.take(MOST_GROUPS)
-        val kept = files.mapNotNull { file ->
+    fun load(): List<Kept> {
+        for (file in groups.listFiles().orEmpty()) {
             val account = file.name.toULongOrNull()
-            val state = account?.let { read(file) }?.takeIf { it.isNotEmpty() && plain(it) }
+            val room = kept.isDirectory || kept.mkdirs()
+            if (account == null || !room || !file.renameTo(File(kept, "$account-${UUID.randomUUID()}"))) file.delete()
+        }
+        val all = kept.listFiles().orEmpty().sortedByDescending { it.lastModified() }
+        all.drop(MOST_KEPT).forEach { it.delete() }
+        return all.take(MOST_KEPT).mapNotNull { file ->
+            val account = file.name.substringBefore('-').toULongOrNull()
+            val state = read(file)?.takeIf { it.isNotEmpty() && plain(it) }
             if (account == null || state == null) {
                 file.delete()
                 null
             } else {
-                account to state
+                Kept(account, state, file)
             }
         }
-        unrestored += kept.map { it.first }
-        return kept
     }
 
-    /** [account]'s group was given back to the core (or there is none to give back): it may be written again. */
+    /** [group] was given back to the core, or let go of. */
     @Synchronized
-    fun restored(account: ULong) {
-        unrestored -= account
+    fun restored(group: Kept) {
+        group.file.delete()
     }
 
-    /**
-     * Keeps [state] for [account]; false when it is not kept: too long, not numbers, or a state still
-     * to be given back (it is not written over).
-     */
+    /** Whether a group of [account] from an earlier run is not yet given back. */
+    @Synchronized
+    fun hasKept(account: ULong): Boolean = keptOf(account).isNotEmpty()
+
+    private fun keptOf(account: ULong): List<File> =
+        kept.listFiles().orEmpty().filter { it.name.substringBefore('-') == account.toString() }
+
+    /** The state kept for [account] now, if any. */
+    @Synchronized
+    fun current(account: ULong): String? = read(File(groups, account.toString()))?.takeIf { plain(it) }
+
+    /** Keeps [state] for [account], the one before it beside it; false when it is not kept. */
     @Synchronized
     fun save(account: ULong, state: String): Boolean {
-        val file = File(groups, account.toString())
         if (state.length > MAX_STATE || !plain(state)) return false
-        if (account in unrestored && file.exists()) return false
-        return write(file, state)
+        val now = current(account)
+        if (now != null && now != state) write(File(before, account.toString()), now)
+        return write(File(groups, account.toString()), state)
     }
 
+    /** [account]'s group is over: what is kept of it goes, but not a group of an earlier run still to be given back. */
     @Synchronized
     fun remove(account: ULong) {
         File(groups, account.toString()).delete()
+        File(before, account.toString()).delete()
     }
 
     /**
-     * Notes the owner's swipe before anything else is done with it. A summary's swipe takes the
-     * group's kept state with it (what it stood for, no more) and the group is no longer kept; null when
-     * there is nothing kept to sweep. So is a swipe of a summary that showed another state ([stood],
-     * its [stateMark]) than the one kept: newer mail has a summary of its own by now, which counts
-     * what was swept too, and nothing the owner was not shown is swept.
+     * Notes the owner's swipe before anything else is done with it. A summary's swipe sweeps what that
+     * summary stood for ([stood] is its [stateMark]): the kept state or the one before it, or a group of an
+     * earlier run still to be given back; never mail that came after it. Null when none of them is it.
      */
     @Synchronized
     fun sweep(account: ULong, message: ULong?, stood: Int = 0): Sweep? {
-        val state = if (message == null) read(File(groups, account.toString()))?.takeIf { plain(it) } else ""
-        if (message == null && (state.isNullOrEmpty() || stateMark(state) != stood)) return null
-        val sweep = Sweep(account, message, state.orEmpty())
-        val all = (pending() + sweep).takeLast(MOST_SWEEPS)
-        if (!write(sweeps, all.joinToString("") { line(it) + "\n" })) return sweep
-        if (message == null) File(groups, account.toString()).delete()
+        var state = ""
+        if (message == null) {
+            val files = listOf(File(groups, account.toString()), File(before, account.toString())) + keptOf(account)
+            state = files.firstNotNullOfOrNull { f -> read(f)?.takeIf { shown(it, stood) } } ?: return null
+        }
+        val sweep = Sweep(account, message, state)
+        val written = write(sweeps, fitSweeps((pending() + sweep).map(::sweepLine)))
+        if (written && message == null && current(account) == state) remove(account)
         return sweep
     }
 
     /** The swipes the core has not heard of, oldest first. */
     @Synchronized
-    fun pending(): List<Sweep> = read(sweeps, MAX_SWEEPS_FILE).orEmpty().lines().take(MOST_SWEEPS).mapNotNull(::parse)
+    fun pending(): List<Sweep> =
+        read(sweeps, MAX_SWEEPS_FILE).orEmpty().lines().take(MOST_SWEEPS).mapNotNull(::parseSweep)
 
     /** The core heard of [sweep]. */
     @Synchronized
     fun done(sweep: Sweep) {
         val rest = pending().toMutableList()
         if (!rest.remove(sweep)) return
-        if (rest.isEmpty()) sweeps.delete() else write(sweeps, rest.joinToString("") { line(it) + "\n" })
+        if (rest.isEmpty()) sweeps.delete() else write(sweeps, fitSweeps(rest.map(::sweepLine)))
     }
 
-    private fun line(sweep: Sweep): String =
-        if (sweep.message == null) "G ${sweep.account} ${sweep.state}" else "M ${sweep.account} ${sweep.message}"
-
-    private fun parse(line: String): Sweep? {
-        val part = line.split(' ', limit = 3)
-        val account = part.getOrNull(1)?.toULongOrNull() ?: return null
-        return when (part.getOrNull(0)) {
-            "M" -> part.getOrNull(2)?.toULongOrNull()?.let { Sweep(account, it, "") }
-            "G" -> part.getOrNull(2)?.takeIf { it.isNotEmpty() && it.length <= MAX_STATE && plain(it) }
-                ?.let { Sweep(account, null, it) }
-            else -> null
-        }
-    }
-
-    private fun plain(text: String): Boolean = text.all { it in '0'..'9' || it == '.' || it == ',' }
+    private fun shown(state: String, stood: Int): Boolean =
+        state.isNotEmpty() && plain(state) && stateMark(state) == stood
 
     private fun read(file: File, most: Int = MAX_STATE): String? =
         try {
@@ -142,13 +148,7 @@ internal class NoticeStore(private val dir: File) {
     }
 
     private companion object {
-        /** The core's own limit on a state, with its few separators. */
-        const val MAX_STATE = 256 * 1024 + 16
-        const val MOST_GROUPS = 64
-
-        // lean: the oldest swipe past these is dropped; it is only a count put right at the next change.
-        const val MOST_SWEEPS = 512
-        const val MAX_SWEEPS_FILE = 4 * 1024 * 1024
+        const val MOST_KEPT = 64
     }
 }
 
@@ -163,13 +163,8 @@ internal suspend fun restoreNoticeGroups(
     resume: suspend (ULong, String) -> Unit,
     wait: suspend (Long) -> Unit,
 ) {
-    for ((account, state) in store.load()) {
-        if (!onScreen(account)) {
-            store.remove(account)
-            store.restored(account)
-        } else if (giveBack(account, state, resume, wait)) {
-            store.restored(account)
-        }
+    for (group in store.load()) {
+        if (!onScreen(group.account) || giveBack(group.account, group.state, resume, wait)) store.restored(group)
     }
 }
 
@@ -207,7 +202,8 @@ internal suspend fun tellSweep(
 ) {
     try {
         if (sweep.message == null) forget(sweep.account, sweep.state) else dismiss(sweep.account, sweep.message)
-        store.done(sweep)
+        // (Told of a group that is not given back yet, it stays: the dismissal is made once it is.)
+        if (!store.hasKept(sweep.account)) store.done(sweep)
     } catch (_: CoreException) {
         // Kept: it is told again at the next start.
     }

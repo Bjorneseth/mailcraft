@@ -70,4 +70,23 @@ class MailNoticesTest {
         assertEquals("", said.body)
         assertEquals(group, said.group)
     }
+
+    @Test
+    fun aMessagesOwnNotificationIsNotPostedOnceThePrivacySwitchIsOn() {
+        val child = NoticeGroup(account = 3uL, summary = false, quiet = false, state = "2.1.1,")
+        val summary = child.copy(summary = true)
+        assertTrue(postsGroupRecord(child, onlyNewMail = false))
+        assertFalse(postsGroupRecord(child, onlyNewMail = true))
+        assertTrue(postsGroupRecord(summary, onlyNewMail = true))
+        assertTrue(postsGroupRecord(null, onlyNewMail = true))
+    }
+
+    @Test
+    fun aGroupIsOnTheScreenOnlyForItsOwnSummaryOrChildren() {
+        val summaries = setOf(notificationId(4uL))
+        val children = setOf(noticeGroupKey(5uL))
+        assertTrue(groupShown(4uL, summaries, children))
+        assertTrue(groupShown(5uL, summaries, children))
+        assertFalse(groupShown(3uL, summaries, children))
+    }
 }

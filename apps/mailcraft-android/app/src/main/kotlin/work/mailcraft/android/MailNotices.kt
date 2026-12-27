@@ -190,17 +190,16 @@ internal class MailNotifier(
             .setContentIntent(open)
             .setAutoCancel(true)
         val group = record.group.takeIf { !reminder }
+        // A message's own notification queued before the privacy switch went on says nothing of the message now.
+        if (!postsGroupRecord(group, onlyNewMail())) return
         // Kept first: a process that ends after the notification is shown still knows what it stood for.
+        // (Posted whether or not it could be kept: a lost notification is worse than a count put right later.)
         if (group != null && group.state.isNotEmpty()) store?.save(group.account, group.state)
         if (group != null) groupOf(context, builder, group, onlyNewMail())
         record.message.takeIf { !reminder }?.let { addMessageParts(builder, it, group) }
         val notification = builder.build()
         try {
-            val tag = when {
-                reminder -> REMINDER_NOTIFICATION_TAG
-                group?.summary == true -> MAIL_GROUP_TAG
-                else -> MAIL_NOTIFICATION_TAG
-            }
+            val tag = noticeTag(reminder, group)
             NotificationManagerCompat.from(context).notify(tag, notificationId(record.key), notification)
         } catch (_: SecurityException) {
             // The right was taken away between the check and the post: nothing is shown.
@@ -230,7 +229,7 @@ internal fun privateRecord(record: NotificationRecord, onlyNewMail: Boolean, new
  */
 internal fun groupOf(context: Context, builder: NotificationCompat.Builder, group: NoticeGroup, onlyNewMail: Boolean) {
     if (!onlyNewMail) {
-        builder.setGroup("mail-account-${group.account}").setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+        builder.setGroup(noticeGroupKey(group.account)).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
     }
     if (!group.summary) return
     builder.setGroupSummary(!onlyNewMail)
@@ -250,9 +249,9 @@ internal fun groupOf(context: Context, builder: NotificationCompat.Builder, grou
 internal suspend fun resumeNoticeGroups(context: Context, core: Core, store: NoticeStore) {
     val shown = context.getSystemService(NotificationManager::class.java)?.activeNotifications.orEmpty()
     val summaries = shown.filter { it.tag == MAIL_GROUP_TAG }.map { it.id }.toSet()
-    val children = shown.any {
+    val children = shown.filter {
         it.tag == MAIL_NOTIFICATION_TAG && it.notification.category != NotificationCompat.CATEGORY_STATUS
-    }
-    restoreNoticeGroups(store, { notificationId(it) in summaries || children }, core::resumeNotices) { delay(it) }
+    }.mapNotNull { it.notification.group }.toSet()
+    restoreNoticeGroups(store, { groupShown(it, summaries, children) }, core::resumeNotices) { delay(it) }
     tellSweeps(store, core::dismissNotice, core::forgetNotices)
 }
