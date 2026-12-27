@@ -176,17 +176,16 @@ class MailCraftApplication : Application() {
     internal fun forgetNoticeGroup(account: ULong, message: ULong?, finished: () -> Unit) {
         val over = AtomicBoolean(false)
         val finish = { if (over.compareAndSet(false, true)) finished() }
+        // Written before anything else: a process that ends before the core hears of it tells it at the next start.
+        val sweep = notices.sweep(account, message)
+        if (sweep == null) return finish()
         val work = scope.launch {
             begin()
             val phase = started.first { it !is Phase.Loading }
             val core = (phase as? Phase.Ready)?.value?.core ?: return@launch
             // (Else a group given back after this would count again what was swept away.)
             noticesBack?.join()
-            try {
-                if (message == null) core.forgetNotices(account) else core.dismissNotice(account, message)
-            } catch (_: CoreException) {
-                // The core is closing: the count is put right at the next change.
-            }
+            tellSweep(notices, sweep, core::dismissNotice, core::forgetNotices)
         }
         // (The system gives a receiver little time; the work goes on after it while the process lasts.)
         val budget = scope.launch {
@@ -198,6 +197,9 @@ class MailCraftApplication : Application() {
             finish()
         }
     }
+
+    /** What is kept of the new-mail groups, and of swipes the core has not heard of (private, never backed up). */
+    internal val notices by lazy { NoticeStore(File(noBackupFilesDir, "notices")) }
 
     /** The groups still on the screen being given back to the core at the start ([resumeNoticeGroups]). */
     @Volatile
@@ -285,7 +287,8 @@ class MailCraftApplication : Application() {
             val onlyNewMail = { DeviceSwitches(applicationContext).load().newMailOnly }
             val remindersOn = { DeviceSwitches(applicationContext).load().reminders }
             val buttons = { DeviceNoticeButtons(applicationContext).load() }
-            events.register(MailNotifier(applicationContext, opened.core::t, onlyNewMail, remindersOn, buttons)::handle)
+            val notifier = MailNotifier(applicationContext, opened.core::t, onlyNewMail, remindersOn, buttons, notices)
+            events.register(notifier::handle)
             // The words of what a background round says (a notification's "New mail") are the
             // window's language even when no window has opened (the owner's saved choice first).
             opened.core.setLanguage(LanguageChoice.inUse(this))
@@ -306,7 +309,7 @@ class MailCraftApplication : Application() {
             // forgotten (one that fails here is said again before the background's round).
             scope.launch { opened.holds.reapply() }
             // The new-mail groups still on the screen from before this start are given back to the core.
-            noticesBack = scope.launch { resumeNoticeGroups(applicationContext, opened.core) }
+            noticesBack = scope.launch { resumeNoticeGroups(applicationContext, opened.core, notices) }
             refreshRemindersSoon(opened.core)
             // Send/Receive while the app is closed: one periodic run, kept if it is there already.
             // (WorkManager not starting is no reason to refuse the core: the window still works.)

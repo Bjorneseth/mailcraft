@@ -10,7 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -20,6 +19,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import kotlinx.coroutines.delay
 import uniffi.mailcraft_mobile.Core
 import uniffi.mailcraft_mobile.Event
 import uniffi.mailcraft_mobile.NoticeGroup
@@ -32,9 +32,6 @@ internal const val MAIL_NOTIFICATION_TAG = "mail"
 
 /** The tag of an account's group summary: its number is the account's, which no message's number can meet. */
 internal const val MAIL_GROUP_TAG = "mail-group"
-
-private const val EXTRA_GROUP_STATE = "work.mailcraft.android.notice.GROUP_STATE"
-private const val EXTRA_GROUP_ACCOUNT = "work.mailcraft.android.notice.GROUP_ACCOUNT"
 
 /** The tag every calendar-reminder notification carries. */
 internal const val REMINDER_NOTIFICATION_TAG = "reminder"
@@ -121,6 +118,8 @@ internal class MailNotifier(
     private val remindersOn: () -> Boolean = { true },
     /** The buttons the owner chose for new mail, read as each one is shown. */
     private val buttons: () -> NoticeButtons = { NoticeButtons(emptyList()) },
+    /** Where each group's state is kept before its notification is shown (never in the notification). */
+    private val store: NoticeStore? = null,
 ) {
     fun handle(event: Event) {
         if (event is Event.NoticeCancelled) return cancel(event.account, event.message)
@@ -142,6 +141,7 @@ internal class MailNotifier(
             }
             if (!kept) manager.cancel(MAIL_NOTIFICATION_TAG, id)
         } else {
+            store?.remove(account)
             manager.cancel(MAIL_GROUP_TAG, notificationId(account))
         }
     }
@@ -190,6 +190,8 @@ internal class MailNotifier(
             .setContentIntent(open)
             .setAutoCancel(true)
         val group = record.group.takeIf { !reminder }
+        // Kept first: a process that ends after the notification is shown still knows what it stood for.
+        if (group != null && group.state.isNotEmpty()) store?.save(group.account, group.state)
         if (group != null) groupOf(context, builder, group, onlyNewMail())
         record.message.takeIf { !reminder }?.let { addMessageParts(builder, it, group) }
         val notification = builder.build()
@@ -222,8 +224,8 @@ internal fun privateRecord(record: NotificationRecord, onlyNewMail: Boolean, new
 
 /**
  * Puts [builder] in its account's group: a message's own notification under the account's summary,
- * which sounds nothing when it is only an update ([NoticeGroup.quiet]) and keeps what the group stands
- * for with it, for [resumeNoticeGroups]. With the privacy switch ([onlyNewMail]) the group is the one
+ * which sounds nothing when it is only an update ([NoticeGroup.quiet]). What the group stands for is
+ * kept in the [NoticeStore], not in the notification. With the privacy switch ([onlyNewMail]) the group is the one
  * "New mail" notification and nothing else, so it is not grouped.
  */
 internal fun groupOf(context: Context, builder: NotificationCompat.Builder, group: NoticeGroup, onlyNewMail: Boolean) {
@@ -238,22 +240,19 @@ internal fun groupOf(context: Context, builder: NotificationCompat.Builder, grou
         // (News sounds each time: with the privacy switch the summary is all there is to hear.)
         .setOnlyAlertOnce(group.quiet)
         .setSilent(group.quiet)
-        .addExtras(Bundle().apply {
-            putString(EXTRA_GROUP_STATE, group.state)
-            putLong(EXTRA_GROUP_ACCOUNT, group.account.toLong())
-        })
 }
 
 /**
- * Gives the core back the groups still on the screen from before the app was restarted (what their
- * summaries carry), so that nothing is counted twice and what was read since is taken away.
+ * Gives the core back the groups the [store] kept that the screen still shows (a summary, or a
+ * message's notification when its summary is gone, which the core then tells again), so that nothing is
+ * counted twice and what was read since is taken away; then tells it the swipes it has not heard of.
  */
-internal suspend fun resumeNoticeGroups(context: Context, core: Core) {
+internal suspend fun resumeNoticeGroups(context: Context, core: Core, store: NoticeStore) {
     val shown = context.getSystemService(NotificationManager::class.java)?.activeNotifications.orEmpty()
-    val kept = shown.filter { it.tag == MAIL_GROUP_TAG }.mapNotNull { n ->
-        val state = n.notification.extras.getString(EXTRA_GROUP_STATE)
-        val account = n.notification.extras.getLong(EXTRA_GROUP_ACCOUNT, -1L).takeIf { it >= 0L }
-        if (state == null || account == null) null else account.toULong() to state
+    val summaries = shown.filter { it.tag == MAIL_GROUP_TAG }.map { it.id }.toSet()
+    val children = shown.any {
+        it.tag == MAIL_NOTIFICATION_TAG && it.notification.category != NotificationCompat.CATEGORY_STATUS
     }
-    for ((account, state) in kept) runCatching { core.resumeNotices(account, state) }
+    restoreNoticeGroups(store, { notificationId(it) in summaries || children }, core::resumeNotices) { delay(it) }
+    tellSweeps(store, core::dismissNotice, core::forgetNotices)
 }

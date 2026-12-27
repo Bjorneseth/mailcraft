@@ -63,8 +63,9 @@ pub struct NoticeGroup {
     pub summary: bool,
     /// An update that is not news: it makes no sound.
     pub quiet: bool,
-    /// For the summary: what the group stands for, as text for the app to keep with the
-    /// notification and give back to `Core::resume_notices` after a restart. Empty otherwise.
+    /// What the group stands for, as text for the app to keep in a file of its own (never in the
+    /// notification), before it shows this one, and give back to `Core::resume_notices` after a
+    /// restart. Opaque to the app: it only keeps it and gives it back.
     pub state: String,
 }
 

@@ -198,10 +198,15 @@ impl Core {
         .await
     }
 
-    /// The owner swept an account's group of new-mail notifications away: what it stood for is not
-    /// counted in it again.
-    pub fn forget_notices(&self, account: u64) {
-        self.sync.forget_notices(account);
+    /// The owner swept an account's summary away: what it stood for (`state`, what the app kept of
+    /// it) is not counted in the group again. Mail that came after it still is.
+    pub async fn forget_notices(&self, account: u64, state: String) -> Result<(), CoreError> {
+        let sync = self.sync.clone();
+        self.call(move |s| {
+            sync.forget_notices(s, account, &state);
+            Ok(())
+        })
+        .await
     }
 
     /// Whether new mail that Gmail put in a category other than Primary raises no notification, nor

@@ -7,8 +7,8 @@
 //! the group changes, and up to [`POSTED`] of its newest messages have a notification of their
 //! own (with their buttons). A message read, moved or deleted leaves the group at once
 //! ([`Notices::settle`]); an empty group is cancelled. The group's state is in memory; the
-//! summary carries it as text ([`NoticeGroup::state`]) for the app to keep with the notification
-//! and give back after a restart ([`Notices::resume`]), so nothing is counted twice and nothing
+//! summary and each message's notification carry it as text ([`NoticeGroup::state`]) for the app
+//! to keep in a file of its own, before it shows them, and give back after a restart ([`Notices::resume`]), so nothing is counted twice and nothing
 //! left on the screen is forgotten.
 //!
 //! With the owner's privacy switch the group is one notification that says "New mail" and
@@ -24,9 +24,10 @@ use crate::{Event, NoticeGroup, NotificationRecord, NotificationTopic, NotifiedM
 
 /// How many messages of a group have a notification of their own.
 const POSTED: usize = 3;
-/// The longest state text written and read back: some thousand messages, the newest.
-// lean: of a larger group the oldest are no longer counted after a restart; a file of its own if it matters.
-const MOST_STATE: usize = 16 * 1024;
+/// The longest state text written and read back: some twenty thousand messages, the newest. The
+/// app keeps it in a file of its own, never in a notification.
+// lean: of a larger group the oldest are no longer counted after a restart; far above what a phone is told of at once.
+const MOST_STATE: usize = 256 * 1024;
 
 /// A message the group stands for, and the folder it was told of in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -118,6 +119,7 @@ impl Notices {
         }
         for (account, arrived) in news {
             let Some(group) = self.groups.get_mut(&account) else { continue };
+            let first = events.len();
             if !only_new_mail {
                 for a in arrived.iter().rev().take(POSTED).rev() {
                     if let Some(h) = group.held.iter_mut().find(|h| h.id == a.message) {
@@ -138,6 +140,13 @@ impl Notices {
                 }
             }
             events.extend(group.trim_posted(account));
+            // Each carries the whole group, so that what the app keeps is complete before the first is shown.
+            let state = group.state();
+            for event in &mut events[first..] {
+                if let Event::Notification { notification: NotificationRecord { group: Some(g), .. } } = event {
+                    g.state.clone_from(&state);
+                }
+            }
             // The children sound; the summary does too only when it is all there is to hear.
             events.push(summary(session, account, group, only_new_mail, !only_new_mail));
         }
@@ -186,9 +195,22 @@ impl Notices {
         vec![summary(session, account, group, only_new_mail, true)]
     }
 
-    /// The owner swept the group away: what it stood for is not told of again.
-    pub(crate) fn forget(&mut self, account: u64) {
-        self.groups.remove(&account);
+    /// The owner swept a summary away: what it stood for (`state`, what the app kept of it) is not
+    /// told of again. Mail that came after it is still followed, and told of in a summary again
+    /// (quietly) when any is left.
+    pub(crate) fn forget(&mut self, session: &Session, account: u64, state: &str, only_new_mail: bool) -> Vec<Event> {
+        let (Some(swept), Some(group)) = (Group::parse(state), self.groups.get_mut(&account)) else { return Vec::new() };
+        let gone: HashSet<u64> = swept.held.iter().map(|h| h.id).collect();
+        let before = group.held.len();
+        group.held.retain(|h| !gone.contains(&h.id));
+        if group.held.len() == before {
+            return Vec::new();
+        }
+        if group.held.is_empty() {
+            self.groups.remove(&account);
+            return Vec::new();
+        }
+        vec![summary(session, account, group, only_new_mail, true)]
     }
 
     /// A group the app kept (the summary's state) from before a restart. Mail told of since then,
@@ -200,8 +222,9 @@ impl Notices {
             let known: HashSet<u64> = since.held.iter().map(|h| h.id).collect();
             group.held.retain(|h| !known.contains(&h.id));
             group.held.extend(since.held);
-            group.stale = true;
         }
+        // Told again at the next settling: a summary that is gone comes back, one that is there is replaced.
+        group.stale = true;
         let events = group.trim_posted(account);
         self.groups.insert(account, group);
         events

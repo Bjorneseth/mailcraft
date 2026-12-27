@@ -1344,8 +1344,11 @@ impl SyncHost {
         }
     }
 
-    pub(crate) fn forget_notices(&self, account: u64) {
-        self.lock().notices.forget(account);
+    pub(crate) fn forget_notices(&self, session: &Session, account: u64, state: &str) {
+        let mut inner = self.lock();
+        for event in inner.notices.forget(session, account, state, self.notify_new_mail_only.load(Ordering::Relaxed)) {
+            self.sink.push(event);
+        }
     }
 
     /// The round is over (or was called off): notifications for what arrived (and for the alerts
