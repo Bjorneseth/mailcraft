@@ -189,7 +189,7 @@ class NoticeStoreTest {
         val sweep = s.sweep(3uL, 6uL)
         assertEquals(Sweep(3uL, 6uL, ""), sweep)
         assertEquals(listOf(sweep), store().pending())
-        s.done(sweep!!)
+        s.done(requireNotNull(sweep))
         assertTrue(store().pending().isEmpty())
     }
 
