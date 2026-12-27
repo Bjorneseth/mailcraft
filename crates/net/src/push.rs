@@ -1148,8 +1148,8 @@ impl<'a> Push<'a> {
     }
 
     /// Read what the newest messages of the open destination say of themselves, into
-    /// [`looked_back`](Self::looked_back), in UID order: those among its last [`LOOK_BACK`] UIDs (or after `last`, when that is further back)
-    /// that aren't in `known` and that this run hasn't put there, the newest [`MAX_READ_BACK`] of
+    /// [`looked_back`](Self::looked_back), in UID order: those among its last [`LOOK_BACK`] UIDs
+    /// (or after `last`, when that is further back) that aren't in `known` and that this run hasn't put there, the newest [`MAX_READ_BACK`] of
     /// them. A copy put there by the run before is among them, for it came last, unless a great
     /// deal of other mail was filed there since. Read once for a destination, however many copies
     /// are looked for there, and read on when one was `appended` since. `last` is the last UID the
