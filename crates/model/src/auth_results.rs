@@ -465,12 +465,6 @@ fn own_results<'a>(account: Option<&Account>, m: &'a Message, for_failure: bool)
     own.then_some(results)
 }
 
-/// The clauses of every `Authentication-Results` header of `m` the server wrote ([`own_block`]).
-fn own_clauses(account: Option<&Account>, m: &Message) -> Option<Vec<Vec<String>>> {
-    let block = own_block(account, m, true)?;
-    Some(block.iter().flat_map(|value| clauses(value).0).collect())
-}
-
 /// The `Authentication-Results` headers of `m` the account's server wrote, the topmost first:
 /// the topmost ([`own_results`]) and those directly below it that carry another id of the same
 /// provider ([`provider::authserv_ids`]), each id once, and only when the block holds **every**
@@ -789,8 +783,23 @@ impl Failed {
 /// `compauth=none reason=905`, which says it didn't enforce DMARC because the mail came through
 /// another service first ([`complex_routing`]), for a sender outside the account's own domain
 /// ([`own_organisation`]).
+///
+/// The server's headers are read as one. Where they are told from a sender's by the hop below
+/// them and header lines were left out ([`Message::headers_cut`]), that hop may be missing and a
+/// lower one a sender's: each is then read by itself, so that no word in one takes back a failure
+/// in another.
 pub fn failed_check(account: Option<&Account>, m: &Message) -> Option<Failed> {
-    let clauses = own_clauses(account, m)?;
+    let block = own_block(account, m, true)?;
+    // (Several under one id: a provider's block has an id of its own for each.)
+    let by_the_hop = matches!(block.as_slice(), [first, second, ..] if authserv_id(first) == authserv_id(second));
+    if m.headers_cut && by_the_hop {
+        return block.iter().find_map(|value| failed_in(account, m, &clauses(value).0));
+    }
+    failed_in(account, m, &block.iter().flat_map(|value| clauses(value).0).collect::<Vec<_>>())
+}
+
+/// What [`failed_check`] makes of these clauses.
+fn failed_in(account: Option<&Account>, m: &Message, clauses: &[Vec<String>]) -> Option<Failed> {
     // Unlike `vouched`, any address is read: a sender whose name is written in other letters
     // (`itd\u{435}sk@lumen.example`) must not slip by for it. Domains compare as letters, with
     // `xn--` labels read back into them, so `header.from` may be written either way.
@@ -811,7 +820,7 @@ pub fn failed_check(account: Option<&Account>, m: &Message) -> Option<Failed> {
         return None;
     }
     let mut dmarc_said = false;
-    for words in &clauses {
+    for words in clauses {
         let Some((method, outcome)) = result(words) else { continue };
         if method != "dmarc" {
             continue;

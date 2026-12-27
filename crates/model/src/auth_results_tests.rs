@@ -1326,6 +1326,22 @@ fn results_of_a_message_with_header_lines_left_out_are_no_pass() {
     assert_eq!(summary(Some(&own_server()), &spf), Some(Summary { spf: Some("fail".into()), ..Summary::default() }));
 }
 
+/// #3280 review: the hop at which the server took the mail in was too long to be kept, so a
+/// header the sender wrote is read with the server's: nothing it says takes the failure back.
+#[test]
+fn a_senders_header_read_with_the_servers_takes_no_failure_back() {
+    let r = "Authentication-Results";
+    let spf = "mx.example.org; dkim=none; spf=fail smtp.mailfrom=bank.example";
+    for forged in ["compauth=pass header.from=bank.example", "compauth=none reason=905", "dmarc=pass header.from=bank.example"] {
+        for (failure, want) in [(SELF_FAIL, Failed::Dmarc), (spf, Failed::Spf)] {
+            let m = bank(vec![h(r, failure), h(r, &format!("mx.example.org; {forged}")), h("Received", INTAKE)]);
+            let m = Message { headers_cut: true, ..m };
+            assert_eq!(failed_check(Some(&own_server()), &m), Some(want), "{failure} / {forged}");
+            assert!(!vouched(Some(&own_server()), &m));
+        }
+    }
+}
+
 /// #3280 review: an SPF failure beside the sender's own signature that passed is how ordinary
 /// forwarded mail looks, and the signature is what makes DMARC pass: it counts the same whether
 /// the server wrote the two in one header or in two.
