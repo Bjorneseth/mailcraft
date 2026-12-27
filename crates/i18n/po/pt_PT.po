@@ -10078,6 +10078,12 @@ msgid "Keep Rule on Server"
 msgstr "Manter Regra no Servidor"
 
 #. interface
+#: crates/ui-egui/src/compose.rs
+#, fuzzy
+msgid "Keep Style"
+msgstr "Manter estilo"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "Keep Waiting"
@@ -15521,6 +15527,18 @@ msgstr "Cole ou escreva o HTML da assinatura"
 msgid "Paste takes no parameters: it puts what was copied or cut where a time is picked"
 msgstr "Colar não aceita parâmetros: coloca o que foi copiado ou recortado onde um horário é escolhido"
 
+#. command label
+#: crates/engine/src/cmd/format.rs
+#, fuzzy
+msgid "Pasted Look"
+msgstr "Aspeto do texto colado"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+#, fuzzy
+msgid "Pasted text has a look of its own."
+msgstr "O texto colado tem um aspeto próprio."
+
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
@@ -16708,6 +16726,12 @@ msgstr "Remover Caixa de Correio Partilhada"
 #, fuzzy
 msgid "Remove Sign-ins"
 msgstr "Remover entradas"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+#, fuzzy
+msgid "Remove Style"
+msgstr "Remover estilo"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -29444,6 +29468,12 @@ msgstr "nada a desfazer"
 #, fuzzy
 msgid "nothing to undo in the message"
 msgstr "nada a desfazer na mensagem"
+
+#. why a command can't run
+#: crates/engine/src/cmd/format.rs
+#, fuzzy
+msgid "nothing was pasted with a look of its own"
+msgstr "nada foi colado com um aspeto próprio"
 
 #. interface
 #: crates/ui-egui/src/reminders.rs
