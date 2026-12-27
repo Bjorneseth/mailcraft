@@ -7024,8 +7024,8 @@ msgstr "აქ არსებული ყველაფერი ერთ .m
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
-msgid "Everything in \"{folder}\" will be permanently deleted."
-msgstr "საქაღალდეში „{folder}“ ყველაფერი სამუდამოდ წაიშლება."
+msgid "Everything in \"{folder}\" will be permanently deleted: {what}."
+msgstr "საქაღალდეში „{folder}“ ყველაფერი სამუდამოდ წაიშლება: {what}."
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -21985,6 +21985,12 @@ msgstr "საფოსტო ყუთის დაშიფვრის ცვ
 msgid "The folder \"{folder}\" and everything in it will be deleted."
 msgstr "საქაღალდე „{folder}“ და მასში არსებული ყველაფერი წაიშლება."
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The folder \"{folder}\" and everything in it will be permanently deleted: {what}."
+msgstr "საქაღალდე „{folder}“ და მასში არსებული ყველაფერი სამუდამოდ წაიშლება: {what}."
+
 #. what a command says
 #: crates/engine/src/cmd/graph_mail.rs
 #, fuzzy
@@ -23655,6 +23661,14 @@ msgstr "მომხმარებლის სახელი ზედმე�
 #, fuzzy
 msgid "The window isn't up yet."
 msgstr "ფანჯარა ჯერ არ გახსნილა."
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The {n} message in \"{folder}\" goes to Deleted Items."
+msgid_plural "The {n} messages in \"{folder}\" go to Deleted Items."
+msgstr[0] "საქაღალდე „{folder}“-ის წერილები ({n}) წაშლილებში გადავა."
+msgstr[1] "საქაღალდე „{folder}“-ის წერილები ({n}) წაშლილებში გადავა."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -33421,7 +33435,7 @@ msgstr[0] "წაშლილია {n} ფაილი ან საქაღ�
 msgstr[1] "წაშლილია {n} ფაილი და საქაღალდე"
 
 #. interface
-#: crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "{n} folder"
 msgid_plural "{n} folders"
@@ -33435,6 +33449,14 @@ msgid "{n} folder is no longer on its mail server; it's kept on this computer in
 msgid_plural "{n} folders are no longer on their mail server; they're kept on this computer in \"{kept}\", with the mail only this computer has: {names}"
 msgstr[0] "{n} საქაღალდე აღარ არის თავის საფოსტო სერვერზე; ის ინახება ამ კომპიუტერზე „{kept}“-ში, იმ ფოსტით, რომელიც მხოლოდ ამ კომპიუტერზეა: {names}"
 msgstr[1] "{n} საქაღალდე აღარ არის თავის საფოსტო სერვერზე; ისინი ინახება ამ კომპიუტერზე „{kept}“-ში, იმ ფოსტით, რომელიც მხოლოდ ამ კომპიუტერზეა: {names}"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "{n} folder removed"
+msgid_plural "{n} folders removed"
+msgstr[0] "წაშლილი საქაღალდე: {n}"
+msgstr[1] "წაშლილი საქაღალდე: {n}"
 
 #. what a command says
 #: crates/engine/src/cmd/gone_folders.rs
@@ -33573,7 +33595,7 @@ msgstr[0] "საფოსტო ყუთის ფაილი: {n}"
 msgstr[1] "საფოსტო ყუთის ფაილი: {n}"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "{n} message"
 msgid_plural "{n} messages"
@@ -33676,8 +33698,8 @@ msgid_plural "{n} messages aren't moved: their mail server has moved or removed 
 msgstr[0] "{n} წერილი არ გადაიტანება: ფოსტის სერვერმა ის მას შემდეგ გადაიტანა ან წაშალა, ან სამიზნე საქაღალდე აღარ არსებობს ან არ იღებს მას."
 msgstr[1] "{n} წერილი არ გადაიტანება: ფოსტის სერვერმა ისინი მას შემდეგ გადაიტანა ან წაშალა, ან სამიზნე საქაღალდეები აღარ არსებობს ან არ იღებენ მათ."
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "{n} message moved"
 msgid_plural "{n} messages moved"
@@ -34603,6 +34625,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−სტრ."
+
+#, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "საქაღალდეში „{folder}“ ყველაფერი სამუდამოდ წაიშლება."
 
 #, fuzzy
 #~ msgid "Marked as read"

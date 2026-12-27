@@ -266,7 +266,8 @@ pub struct Question {
     /// owner's yes reaches exactly that set or event ([`crate::dialogs::bind_calendar`], U-2). A
     /// member that went or changed meanwhile, or another mailbox in view, refuses the whole batch
     /// rather than acting on a smaller or another one; a replaced event refuses the yes rather than
-    /// reaching the one that took its id. `None` for every other question.
+    /// reaching the one that took its id. Emptying or deleting a folder is held to what was counted
+    /// the same way (#3342). `None` for every other question.
     pub(crate) calendar: Option<mailcraft_engine::agent::bind::Shown>,
     /// A cut whose paste asked this question: the calendar's clipboard as it was then, kept with
     /// the question so that the yes which moves the items is the one that takes it off, and a
@@ -736,18 +737,31 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
         }
         "folder.empty" => {
             let f = folder("id")?;
-            if mb.count(f.id) == 0 {
+            // Whatever goes is asked about, folders alone too (#3342), and said as it goes (#3363).
+            let messages = mailcraft_engine::cmd::folder::emptied(&app.session, f.id).len();
+            let folders = mailcraft_engine::cmd::folder::emptied_with(&app.session, f.id).len();
+            if messages == 0 && folders == 0 {
                 return None;
             }
-            let everything =
-                crate::i18n::fmt(tl!("Everything in \"{folder}\" will be permanently deleted."), &[("folder", crate::nav::folder_name(f))]);
+            let name = crate::nav::folder_name(f);
+            if !mailcraft_engine::cmd::folder::empties_for_good(&app.session, f.id) {
+                let text = tln!(messages, "The {n} message in \"{folder}\" goes to Deleted Items.", "The {n} messages in \"{folder}\" go to Deleted Items.");
+                let text = crate::i18n::fmt(&text, &[("folder", name)]);
+                return question(tl!("Empty Folder"), text, tl!("Empty")).map(|ask| held_to_shown(app, id, f.id, ask));
+            }
+            let everything = crate::i18n::fmt(
+                tl!("Everything in \"{folder}\" will be permanently deleted: {what}."),
+                &[("folder", name), ("what", &messages_and_folders(messages, folders))],
+            );
             // (Of a JMAP account, only when its server has some of it: what is this computer's
             // alone, a draft or mail brought in from a file, is removed nowhere else.)
             let jmap = mb.account(f.account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Jmap);
             let going = mb.subtree(f.id);
             let theirs = || mb.messages.values().any(|m| m.server.is_some() && going.contains(&m.folder));
-            let text = format!("{everything}{}", server_too(on_server(f.account) && (!jmap || theirs())));
-            question(tl!("Empty Folder"), text, tl!("Empty"))
+            // (An IMAP server isn't told of a folder that goes, nor of the mail in it: #2664.)
+            let told = folders == 0 || mb.keeps_changes_for_server(f.account);
+            let text = format!("{everything}{}", server_too(on_server(f.account) && told && (!jmap || theirs())));
+            question(tl!("Empty Folder"), text, tl!("Empty")).map(|ask| held_to_shown(app, id, f.id, ask))
         }
         // Copies only this computer has of mail its server has (#1401): what goes is counted first.
         // None found: the command runs and says so.
@@ -780,9 +794,20 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
         }
         "folder.delete" => {
             let f = folder("id")?;
-            let text =
-                crate::i18n::fmt(tl!("The folder \"{folder}\" and everything in it will be deleted."), &[("folder", crate::nav::folder_name(f))]);
-            question(tl!("Delete Folder"), text, tl!("Delete"))
+            let name = crate::nav::folder_name(f);
+            let messages = mailcraft_engine::cmd::folder::deleted_with(&app.session, f.id).len();
+            let folders = mb.subtree(f.id).len().saturating_sub(1);
+            let text = if !mailcraft_engine::cmd::folder::deletes_for_good(&app.session, f.id) {
+                crate::i18n::fmt(tl!("The folder \"{folder}\" and everything in it will be deleted."), &[("folder", name)])
+            } else if messages == 0 && folders == 0 {
+                crate::i18n::fmt(tl!("\"{name}\" will be permanently deleted."), &[("name", name)])
+            } else {
+                crate::i18n::fmt(
+                    tl!("The folder \"{folder}\" and everything in it will be permanently deleted: {what}."),
+                    &[("folder", name), ("what", &messages_and_folders(messages, folders))],
+                )
+            };
+            question(tl!("Delete Folder"), text, tl!("Delete")).map(|ask| held_to_shown(app, id, f.id, ask))
         }
         // (The placeholder of an empty mailbox isn't removed, and the command says so.)
         "account.remove" => {
@@ -1074,6 +1099,19 @@ fn conversation_question(app: &MailApp, ids: &[u64]) -> Option<Question> {
     // It goes ahead with what it counted, asked again only if one of them would now go for good.
     let ask = Question::new(tl!("Delete Conversation"), text, tl!("Delete"), pinned(mb, ids, "conversation"));
     Some(if settable { ask.ticked(tick, then) } else { ask })
+}
+
+/// How much goes with a folder: `2 messages, 1 folder`.
+fn messages_and_folders(messages: usize, folders: usize) -> String {
+    let messages = tln!(messages, "{n} message", "{n} messages");
+    if folders == 0 { messages } else { format!("{messages}, {}", tln!(folders, "{n} folder", "{n} folders")) }
+}
+
+/// `ask`, about running `id` on `folder`, held to what is in the folder now: the yes takes nothing
+/// that wasn't counted, and nothing for good that was to go to Deleted Items (#3342).
+fn held_to_shown(app: &MailApp, id: &str, folder: Id, mut ask: Question) -> Question {
+    ask.calendar = mailcraft_engine::agent::bind::Shown::new(&app.session, id, &json!({"id": folder}), "");
+    ask
 }
 
 /// What a Delete goes ahead with on the owner's yes, noted as `said`: the messages its question
@@ -3169,7 +3207,7 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
                     // scrolls, so that the owner's buttons stay in reach (U-2).
                     ui.label(listing.summary.as_str());
                     listing_ui(ui, &t, listing);
-                } else if ask.calendar.is_some() {
+                } else if ask.calendar.is_some() && !command.starts_with("folder.") {
                     // The one event a legacy question names, whose text can still be long: it
                     // scrolls in a box of its own, so that the owner's buttons stay in reach.
                     egui::ScrollArea::vertical().max_height(220.0).auto_shrink([false, true]).show(ui, |ui| {
@@ -3287,7 +3325,12 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
                         Some(receipt) => receipt.instead(command, params),
                         None => (command, params),
                     };
+                    // Of a folder, only what was counted: what came in meanwhile stays.
+                    if let Some(Ok(mailcraft_engine::agent::bind::Reach::Only(only))) = reach {
+                        app.session.only_shown = Some(only);
+                    }
                     let ran = go_ahead(app, &command, params);
+                    app.session.only_shown = None;
                     // A cut is used up by the paste that went through — and by nothing else: a
                     // refusal, a cancelled question or a paste that asks something more leaves it.
                     if let Some(receipt) = cut {

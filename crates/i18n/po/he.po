@@ -7024,8 +7024,8 @@ msgstr "כל התוכן כאן בקובץ .mailcraft אחד"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
-msgid "Everything in \"{folder}\" will be permanently deleted."
-msgstr "כל התוכן בתיקייה \"{folder}\" יימחק לצמיתות."
+msgid "Everything in \"{folder}\" will be permanently deleted: {what}."
+msgstr "כל התוכן בתיקייה \"{folder}\" יימחק לצמיתות: {what}."
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -21986,6 +21986,12 @@ msgstr "הקבצים שהשאיר שינוי ההצפנה של תיבת הדוא
 msgid "The folder \"{folder}\" and everything in it will be deleted."
 msgstr "התיקייה \"{folder}\" וכל מה שבתוכה יימחקו."
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The folder \"{folder}\" and everything in it will be permanently deleted: {what}."
+msgstr "התיקייה \"{folder}\" וכל מה שבתוכה יימחקו לצמיתות: {what}."
+
 #. what a command says
 #: crates/engine/src/cmd/graph_mail.rs
 #, fuzzy
@@ -23657,6 +23663,14 @@ msgstr "שם המשתמש ארוך מדי או מכיל תו שאינו מותר
 #, fuzzy
 msgid "The window isn't up yet."
 msgstr "החלון טרם נפתח."
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The {n} message in \"{folder}\" goes to Deleted Items."
+msgid_plural "The {n} messages in \"{folder}\" go to Deleted Items."
+msgstr[0] "{n} הודעה בתיקייה \"{folder}\" עוברת אל \"פריטים שנמחקו\"."
+msgstr[1] "{n} ההודעות בתיקייה \"{folder}\" עוברות אל \"פריטים שנמחקו\"."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -33423,7 +33437,7 @@ msgstr[0] "{n} קובץ או תיקייה הוסרו"
 msgstr[1] "{n} קבצים ותיקיות הוסרו"
 
 #. interface
-#: crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "{n} folder"
 msgid_plural "{n} folders"
@@ -33437,6 +33451,14 @@ msgid "{n} folder is no longer on its mail server; it's kept on this computer in
 msgid_plural "{n} folders are no longer on their mail server; they're kept on this computer in \"{kept}\", with the mail only this computer has: {names}"
 msgstr[0] "{n} תיקייה אינה קיימת עוד בשרת הדואר שלה; היא נשמרת במחשב זה בתיקייה \"{kept}\", עם הדואר שקיים רק במחשב זה: {names}"
 msgstr[1] "{n} תיקיות אינן קיימות עוד בשרת הדואר שלהן; הן נשמרות במחשב זה בתיקייה \"{kept}\", עם הדואר שקיים רק במחשב זה: {names}"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "{n} folder removed"
+msgid_plural "{n} folders removed"
+msgstr[0] "{n} תיקייה הוסרה"
+msgstr[1] "{n} תיקיות הוסרו"
 
 #. what a command says
 #: crates/engine/src/cmd/gone_folders.rs
@@ -33575,7 +33597,7 @@ msgstr[0] "{n} קובץ תיבת דואר"
 msgstr[1] "{n} קובצי תיבת דואר"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "{n} message"
 msgid_plural "{n} messages"
@@ -33678,8 +33700,8 @@ msgid_plural "{n} messages aren't moved: their mail server has moved or removed 
 msgstr[0] "{n} הודעה לא הועברה: שרת הדואר העביר או הסיר אותה מאז, או שהתיקייה שאליה הייתה אמורה לעבור אינה קיימת עוד או אינה מקבלת אותה."
 msgstr[1] "{n} הודעות לא הועברו: שרת הדואר העביר או הסיר אותן מאז, או שהתיקיות שאליהן היו אמורות לעבור אינן קיימות עוד או אינן מקבלות אותן."
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "{n} message moved"
 msgid_plural "{n} messages moved"
@@ -34605,6 +34627,10 @@ msgstr "−בינארי"
 #, fuzzy
 msgid "−Lines"
 msgstr "−שורות"
+
+#, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "כל התוכן בתיקייה \"{folder}\" יימחק לצמיתות."
 
 #, fuzzy
 #~ msgid "Marked as read"

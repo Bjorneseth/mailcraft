@@ -195,7 +195,8 @@ pub const FROM_OUTLOOK: &str =
 /// (Not refused here while every account's folder of a kind is in view, #625: `folder.empty` that
 /// names its folder empties it then too, and one that names none is refused by [`target`].)
 fn can_empty(s: &Session) -> Option<&'static str> {
-    if s.mailbox.count(s.view.folder) == 0 {
+    // (Folders alone in Deleted Items are something to empty too, #3342.)
+    if s.mailbox.count(s.view.folder) == 0 && emptied_folders(s, s.view.folder).is_empty() {
         return Some("the folder is already empty");
     }
     // Not of a folder holding what a JMAP account's server has (M6): the next run would bring it
@@ -592,6 +593,18 @@ pub fn emptied_with(s: &Session, id: Id) -> Vec<Id> {
     emptied_folders(s, id).into_iter().flat_map(|c| s.mailbox.subtree(c)).collect()
 }
 
+/// Whether deleting what lies in the folder `id`, or the folder itself, is for good: it is Deleted
+/// Items or under it, or its account has none.
+pub fn deletes_for_good(s: &Session, id: Id) -> bool {
+    let mb = &s.mailbox;
+    mb.folder(id).and_then(|f| mb.folder_of_kind(f.account, FolderKind::Deleted)).is_none_or(|bin| mb.subtree(bin).contains(&id))
+}
+
+/// Whether `folder.empty` of `id` is for good, rather than a move to Deleted Items (#3363).
+pub fn empties_for_good(s: &Session, id: Id) -> bool {
+    s.mailbox.folder(id).is_some_and(|f| f.kind == FolderKind::Junk) || deletes_for_good(s, id)
+}
+
 /// The messages `folder.delete` of `id` takes with the folder: those in it and under it.
 pub fn deleted_with(s: &Session, id: Id) -> Vec<Id> {
     held_under(s, &[id])
@@ -599,8 +612,8 @@ pub fn deleted_with(s: &Session, id: Id) -> Vec<Id> {
 
 fn empty(s: &mut Session, v: &Value) -> CmdResult {
     let id = target(s, v)?;
-    let kind = s.mailbox.folder(id).map(|f| f.kind);
-    // On the owner's yes to an agent's question, only what the question showed goes
+    let for_good = empties_for_good(s, id);
+    // On the owner's yes to a question, only what the question showed goes
     // (`Session::only_shown`): what came in meanwhile stays.
     let only = s.only_shown.clone();
     let shown = |m: &Id| only.as_ref().is_none_or(|o| o.messages.contains(m));
@@ -612,9 +625,12 @@ fn empty(s: &mut Session, v: &Value) -> CmdResult {
         .into_iter()
         .filter(|c| s.mailbox.subtree(*c).iter().all(folder_shown) && held_under(s, &[*c]).iter().all(shown))
         .collect();
+    // The mail and the folders that go with those (#3342).
+    let removed = ids.len().saturating_add(held_under(s, &children).len());
+    let folders: usize = children.iter().map(|c| s.mailbox.subtree(*c).len()).sum();
     // Emptying Deleted Items or Junk removes for good; any other folder goes to Deleted Items. All
     // of it in one go (#1037): one at a time, a folder of 200,000 took an hour.
-    if matches!(kind, Some(FolderKind::Deleted | FolderKind::Junk)) {
+    if for_good {
         s.mailbox.remove_messages(&ids)?;
     } else {
         s.mailbox.delete_messages(&ids)?;
@@ -623,7 +639,7 @@ fn empty(s: &mut Session, v: &Value) -> CmdResult {
         s.mailbox.delete_folder(c)?;
     }
     s.sel.messages.clear();
-    Ok(json!({"removed": ids.len()}))
+    Ok(json!({"removed": removed, "folders": folders, "permanently": for_good}))
 }
 
 /// Most rows `folder.properties` answers, and how deep it follows subfolders (the folder pane's

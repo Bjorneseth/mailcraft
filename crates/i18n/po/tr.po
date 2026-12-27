@@ -7027,8 +7027,8 @@ msgstr "Buradaki her şey tek bir .mailcraft dosyasında"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
-msgid "Everything in \"{folder}\" will be permanently deleted."
-msgstr "\"{folder}\" klasöründeki her şey kalıcı olarak silinecek."
+msgid "Everything in \"{folder}\" will be permanently deleted: {what}."
+msgstr "\"{folder}\" klasöründeki her şey kalıcı olarak silinecek: {what}."
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -21989,6 +21989,12 @@ msgstr "Posta kutusunun şifreleme değişikliğinden kalan dosyalar artık yok.
 msgid "The folder \"{folder}\" and everything in it will be deleted."
 msgstr "\"{folder}\" klasörü ve içindeki her şey silinecek."
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The folder \"{folder}\" and everything in it will be permanently deleted: {what}."
+msgstr "\"{folder}\" klasörü ve içindeki her şey kalıcı olarak silinecek: {what}."
+
 #. what a command says
 #: crates/engine/src/cmd/graph_mail.rs
 #, fuzzy
@@ -23660,6 +23666,14 @@ msgstr "Kullanıcı adı çok uzun veya bir adda bulunamayacak bir karakter içe
 #, fuzzy
 msgid "The window isn't up yet."
 msgstr "Pencere henüz açık değil."
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The {n} message in \"{folder}\" goes to Deleted Items."
+msgid_plural "The {n} messages in \"{folder}\" go to Deleted Items."
+msgstr[0] "\"{folder}\" klasöründeki {n} ileti Silinen Öğeler'e gider."
+msgstr[1] "\"{folder}\" klasöründeki {n} ileti Silinen Öğeler'e gider."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -33422,7 +33436,7 @@ msgstr[0] "{n} dosya veya klasör kaldırıldı"
 msgstr[1] "{n} dosya ve klasör kaldırıldı"
 
 #. interface
-#: crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "{n} folder"
 msgid_plural "{n} folders"
@@ -33436,6 +33450,14 @@ msgid "{n} folder is no longer on its mail server; it's kept on this computer in
 msgid_plural "{n} folders are no longer on their mail server; they're kept on this computer in \"{kept}\", with the mail only this computer has: {names}"
 msgstr[0] "{n} klasör artık posta sunucusunda değil; yalnızca bu bilgisayarda olan postalarla birlikte bu bilgisayarda \"{kept}\" içinde tutuluyor: {names}"
 msgstr[1] "{n} klasör artık posta sunucusunda değil; yalnızca bu bilgisayarda olan postalarla birlikte bu bilgisayarda \"{kept}\" içinde tutuluyor: {names}"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "{n} folder removed"
+msgid_plural "{n} folders removed"
+msgstr[0] "{n} klasör kaldırıldı"
+msgstr[1] "{n} klasör kaldırıldı"
 
 #. what a command says
 #: crates/engine/src/cmd/gone_folders.rs
@@ -33574,7 +33596,7 @@ msgstr[0] "{n} posta kutusu dosyası"
 msgstr[1] "{n} posta kutusu dosyası"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "{n} message"
 msgid_plural "{n} messages"
@@ -33676,8 +33698,8 @@ msgid_plural "{n} messages aren't moved: their mail server has moved or removed 
 msgstr[0] "{n} ileti taşınmadı: posta sunucusu o zamandan beri onu taşımış veya kaldırmış ya da gideceği klasör artık yok veya onu kabul etmiyor."
 msgstr[1] "{n} ileti taşınmadı: posta sunucuları o zamandan beri onları taşımış veya kaldırmış ya da gidecekleri klasörler artık yok veya onları kabul etmiyor."
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "{n} message moved"
 msgid_plural "{n} messages moved"
@@ -34603,6 +34625,10 @@ msgstr "−İkili"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Satır"
+
+#, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "\"{folder}\" klasöründeki her şey kalıcı olarak silinecek."
 
 #, fuzzy
 #~ msgid "Marked as read"

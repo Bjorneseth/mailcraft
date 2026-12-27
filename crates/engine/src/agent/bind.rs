@@ -269,6 +269,8 @@ pub(super) enum Shape {
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Held {
     folder: Id,
+    /// Whether they go for good, rather than to Deleted Items (#3363).
+    for_good: bool,
     /// The messages that go with it.
     messages: HashSet<Id>,
     /// The folders that go with it: those deleted into Deleted Items that its emptying takes, or
@@ -414,7 +416,8 @@ impl Shown {
         }
         if self.object == Object::FolderContent {
             let (Some(shown), Some(now)) = (&self.held, held(s, id, params)) else { return changed() };
-            if shown.folder != now.folder {
+            // (A yes to a move to Deleted Items is none to a deletion for good.)
+            if shown.folder != now.folder || (now.for_good && !shown.for_good) {
                 return changed();
             }
             if now.messages.is_subset(&shown.messages) && now.folders.is_subset(&shown.folders) {
@@ -484,7 +487,12 @@ fn held(s: &Session, id: &str, params: &Value) -> Option<Held> {
     } else {
         (crate::cmd::folder::deleted_with(s, folder), s.mailbox.subtree(folder))
     };
-    Some(Held { folder, messages: messages.into_iter().collect(), folders: folders.into_iter().collect(), as_shown, zone: s.zone(), rules })
+    let for_good = match id {
+        "folder.empty" => crate::cmd::folder::empties_for_good(s, folder),
+        "folder.delete" => crate::cmd::folder::deletes_for_good(s, folder),
+        _ => false,
+    };
+    Some(Held { folder, for_good, messages: messages.into_iter().collect(), folders: folders.into_iter().collect(), as_shown, zone: s.zone(), rules })
 }
 
 /// A rule as far as what it reads and does: what only its server's answer changes (its copy

@@ -163,6 +163,8 @@ mod drag_out_tests;
 mod drag_pointer;
 #[cfg(test)]
 mod drag_pointer_tests;
+#[cfg(test)]
+mod empty_folder_tests;
 pub mod encryption;
 #[cfg(test)]
 mod encryption_tests;
@@ -8581,7 +8583,13 @@ fn feedback(id: &str, v: &Value) -> Option<String> {
             (!parts.is_empty()).then(|| i18n::fmt(tl!("Imported {what}"), &[("what", &what)]))
         }
         "people.fromMessage" if v.get("existing").and_then(Value::as_bool) == Some(true) => Some(tl!("Already in your contacts").to_string()),
-        "folder.empty" => n("removed").map(|c| tln!(c, "{n} message removed", "{n} messages removed")),
+        "folder.empty" => Some(match (n("removed")?, n("folders").unwrap_or(0)) {
+            // (To Deleted Items, #3363.)
+            (c, _) if v.get("permanently").and_then(Value::as_bool) == Some(false) => tln!(c, "{n} message moved", "{n} messages moved"),
+            // (Only folders with nothing in them went, #3342.)
+            (0, c) if c > 0 => tln!(c, "{n} folder removed", "{n} folders removed"),
+            (c, _) => tln!(c, "{n} message removed", "{n} messages removed"),
+        }),
         // Copies only this computer had of mail its server has (#1401).
         "mail.removeImportedDuplicates" => Some({
             let said = match (n("removed").unwrap_or(0), v.get("preview").and_then(Value::as_bool) == Some(true)) {

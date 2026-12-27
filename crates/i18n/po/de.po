@@ -6708,8 +6708,8 @@ msgstr "Alles hier in einer .mailcraft-Datei"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
-msgid "Everything in \"{folder}\" will be permanently deleted."
-msgstr "Alles in „{folder}“ wird endgültig gelöscht."
+msgid "Everything in \"{folder}\" will be permanently deleted: {what}."
+msgstr "Alles in „{folder}“ wird endgültig gelöscht: {what}."
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -20913,6 +20913,12 @@ msgstr "Die Dateien, die die Änderung der Verschlüsselung zurückgelassen hat,
 msgid "The folder \"{folder}\" and everything in it will be deleted."
 msgstr "Der Ordner „{folder}“ und sein gesamter Inhalt werden gelöscht."
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The folder \"{folder}\" and everything in it will be permanently deleted: {what}."
+msgstr "Der Ordner „{folder}“ und sein gesamter Inhalt werden endgültig gelöscht: {what}."
+
 #. what a command says
 #: crates/engine/src/cmd/graph_mail.rs
 msgid "The folder \"{name}\" wasn't deleted: the server has {n} new item in it that you hadn't seen. It comes back with it; delete it again if you still want it gone."
@@ -22502,6 +22508,14 @@ msgstr "Der Benutzername ist zu lang oder enthält ein unzulässiges Zeichen"
 #, fuzzy
 msgid "The window isn't up yet."
 msgstr "Das Fenster ist noch nicht geöffnet."
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The {n} message in \"{folder}\" goes to Deleted Items."
+msgid_plural "The {n} messages in \"{folder}\" go to Deleted Items."
+msgstr[0] "Die {n} Nachricht in „{folder}“ kommt in „Gelöschte Elemente“."
+msgstr[1] "Die {n} Nachrichten in „{folder}“ kommen in „Gelöschte Elemente“."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -31887,7 +31901,7 @@ msgstr[0] "{n} Datei oder Ordner entfernt"
 msgstr[1] "{n} Dateien und Ordner entfernt"
 
 #. interface
-#: crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/import_tree.rs
 msgid "{n} folder"
 msgid_plural "{n} folders"
 msgstr[0] "{n} Ordner"
@@ -31900,6 +31914,14 @@ msgid "{n} folder is no longer on its mail server; it's kept on this computer in
 msgid_plural "{n} folders are no longer on their mail server; they're kept on this computer in \"{kept}\", with the mail only this computer has: {names}"
 msgstr[0] "{n} Ordner ist nicht mehr auf seinem Mailserver; er wird auf diesem Computer in \"{kept}\" behalten, mit den Nachrichten, die nur dieser Computer hat: {names}"
 msgstr[1] "{n} Ordner sind nicht mehr auf ihrem Mailserver; sie werden auf diesem Computer in \"{kept}\" behalten, mit den Nachrichten, die nur dieser Computer hat: {names}"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "{n} folder removed"
+msgid_plural "{n} folders removed"
+msgstr[0] "{n} Ordner entfernt"
+msgstr[1] "{n} Ordner entfernt"
 
 #. what a command says
 #: crates/engine/src/cmd/gone_folders.rs
@@ -32032,7 +32054,7 @@ msgstr[0] "{n} Postfachdatei"
 msgstr[1] "{n} Postfachdateien"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "{n} message"
 msgid_plural "{n} messages"
@@ -32129,8 +32151,8 @@ msgid_plural "{n} messages aren't moved: their mail server has moved or removed 
 msgstr[0] "{n} Nachricht wird nicht verschoben: Der Mailserver hat sie inzwischen verschoben oder entfernt, oder ihr Zielordner existiert nicht mehr oder nimmt sie nicht an."
 msgstr[1] "{n} Nachrichten werden nicht verschoben: Der Mailserver hat sie inzwischen verschoben oder entfernt, oder ihre Zielordner existieren nicht mehr oder nehmen sie nicht an."
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/lib.rs
 msgid "{n} message moved"
 msgid_plural "{n} messages moved"
 msgstr[0] "{n} Nachricht verschoben"
@@ -33015,6 +33037,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Zeilen"
+
+#, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "Alles in „{folder}“ wird endgültig gelöscht."
 
 #, fuzzy
 #~ msgid "Marked as read"

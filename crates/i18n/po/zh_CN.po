@@ -7006,8 +7006,8 @@ msgstr "将此处所有内容保存到一个 .mailcraft 文件中"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
-msgid "Everything in \"{folder}\" will be permanently deleted."
-msgstr "“{folder}”中的所有内容都将被永久删除。"
+msgid "Everything in \"{folder}\" will be permanently deleted: {what}."
+msgstr "“{folder}”中的所有内容都将被永久删除：{what}。"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -21936,6 +21936,12 @@ msgstr "更改邮箱加密时留下的文件已不存在。"
 msgid "The folder \"{folder}\" and everything in it will be deleted."
 msgstr "文件夹“{folder}”及其中的所有内容都将被删除。"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The folder \"{folder}\" and everything in it will be permanently deleted: {what}."
+msgstr "文件夹“{folder}”及其中的所有内容都将被永久删除：{what}。"
+
 #. what a command says
 #: crates/engine/src/cmd/graph_mail.rs
 #, fuzzy
@@ -23599,6 +23605,13 @@ msgstr "用户名太长或包含名称中不能包含的字符"
 #, fuzzy
 msgid "The window isn't up yet."
 msgstr "窗口尚未打开。"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The {n} message in \"{folder}\" goes to Deleted Items."
+msgid_plural "The {n} messages in \"{folder}\" go to Deleted Items."
+msgstr[0] "“{folder}”中的 {n} 封邮件将移至“已删除邮件”。"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -33295,7 +33308,7 @@ msgid_plural "{n} files and folders removed"
 msgstr[0] "已删除 {n} 个文件和文件夹"
 
 #. interface
-#: crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "{n} folder"
 msgid_plural "{n} folders"
@@ -33307,6 +33320,13 @@ msgstr[0] "{n} 个文件夹"
 msgid "{n} folder is no longer on its mail server; it's kept on this computer in \"{kept}\", with the mail only this computer has: {names}"
 msgid_plural "{n} folders are no longer on their mail server; they're kept on this computer in \"{kept}\", with the mail only this computer has: {names}"
 msgstr[0] "{n} 个文件夹已不在其邮件服务器上；它们与仅此计算机拥有的邮件一起保留在此计算机的 \"{kept}\" 中：{names}"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "{n} folder removed"
+msgid_plural "{n} folders removed"
+msgstr[0] "已移除 {n} 个文件夹"
 
 #. what a command says
 #: crates/engine/src/cmd/gone_folders.rs
@@ -33428,7 +33448,7 @@ msgid_plural "{n} mailbox files"
 msgstr[0] "{n} 个邮箱文件"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "{n} message"
 msgid_plural "{n} messages"
@@ -33518,8 +33538,8 @@ msgid "{n} message isn't moved: its mail server has moved or removed it since, o
 msgid_plural "{n} messages aren't moved: their mail server has moved or removed them since, or the folders they were to go to are gone or won't take them."
 msgstr[0] "{n} 封邮件未移动：邮件服务器此后已将其移动或删除，或目标文件夹已不存在或不接受它。"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "{n} message moved"
 msgid_plural "{n} messages moved"
@@ -34374,6 +34394,10 @@ msgstr "−二进制"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "“{folder}”中的所有内容都将被永久删除。"
 
 #, fuzzy
 #~ msgid "Marked as read"

@@ -7059,8 +7059,8 @@ msgstr "Vse tukaj v eni datoteki .mailcraft"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
-msgid "Everything in \"{folder}\" will be permanently deleted."
-msgstr "Vse v mapi „{folder}“ bo trajno izbrisano."
+msgid "Everything in \"{folder}\" will be permanently deleted: {what}."
+msgstr "Vse v mapi „{folder}“ bo trajno izbrisano: {what}."
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -22063,6 +22063,12 @@ msgstr "Datotek, ostalih po spremembi šifriranja poštnega predala, ni več."
 msgid "The folder \"{folder}\" and everything in it will be deleted."
 msgstr "Mapa „{folder}“ in vse v njej bosta izbrisana."
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The folder \"{folder}\" and everything in it will be permanently deleted: {what}."
+msgstr "Mapa „{folder}“ in vse v njej bosta trajno izbrisana: {what}."
+
 #. what a command says
 #: crates/engine/src/cmd/graph_mail.rs
 #, fuzzy
@@ -23750,6 +23756,16 @@ msgstr "Uporabniško ime je predolgo ali vsebuje znak, ki ga ime ne sme vsebovat
 #, fuzzy
 msgid "The window isn't up yet."
 msgstr "Okno še ni pripravljeno."
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The {n} message in \"{folder}\" goes to Deleted Items."
+msgid_plural "The {n} messages in \"{folder}\" go to Deleted Items."
+msgstr[0] "{n} sporočilo v mapi „{folder}“ gre v mapo Izbrisano."
+msgstr[1] "{n} sporočili v mapi „{folder}“ gresta v mapo Izbrisano."
+msgstr[2] "{n} sporočila v mapi „{folder}“ gredo v mapo Izbrisano."
+msgstr[3] "{n} sporočil v mapi „{folder}“ gre v mapo Izbrisano."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -33654,7 +33670,7 @@ msgstr[2] "Odstranjene {n} datoteke ali mape"
 msgstr[3] "Odstranjenih {n} datotek in map"
 
 #. interface
-#: crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "{n} folder"
 msgid_plural "{n} folders"
@@ -33672,6 +33688,16 @@ msgstr[0] "{n} mapa ni več na poštnem strežniku; ostane v tem računalniku v 
 msgstr[1] "{n} mapi nista več na poštnem strežniku; ostaneta v tem računalniku v \"{kept}\", s pošto, ki jo ima samo ta računalnik: {names}"
 msgstr[2] "{n} mape niso več na poštnem strežniku; ostanejo v tem računalniku v \"{kept}\", s pošto, ki jo ima samo ta računalnik: {names}"
 msgstr[3] "{n} map ni več na poštnem strežniku; ostanejo v tem računalniku v \"{kept}\", s pošto, ki jo ima samo ta računalnik: {names}"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "{n} folder removed"
+msgid_plural "{n} folders removed"
+msgstr[0] "{n} odstranjena mapa"
+msgstr[1] "{n} odstranjeni mapi"
+msgstr[2] "{n} odstranjene mape"
+msgstr[3] "{n} odstranjenih map"
 
 #. what a command says
 #: crates/engine/src/cmd/gone_folders.rs
@@ -33844,7 +33870,7 @@ msgstr[2] "{n} datoteke poštnega predala"
 msgstr[3] "{n} datotek poštnega predala"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "{n} message"
 msgid_plural "{n} messages"
@@ -33973,8 +33999,8 @@ msgstr[1] "{n} sporočili nista premaknjeni: poštni strežnik ju je medtem prem
 msgstr[2] "{n} sporočila niso premaknjena: poštni strežnik jih je medtem premaknil ali odstranil ali pa mape, v katere naj bi šla, ne obstajajo več ali jih ne sprejmejo."
 msgstr[3] "{n} sporočil ni premaknjenih: poštni strežnik jih je medtem premaknil ali odstranil ali pa mape, v katere naj bi šla, ne obstajajo več ali jih ne sprejmejo."
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "{n} message moved"
 msgid_plural "{n} messages moved"
@@ -35042,6 +35068,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Vrstice"
+
+#, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "Vse v mapi „{folder}“ bo trajno izbrisano."
 
 #, fuzzy
 #~ msgid "Marked as read"

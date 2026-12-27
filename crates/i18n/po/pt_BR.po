@@ -7025,8 +7025,8 @@ msgstr "Tudo aqui em um arquivo .mailcraft"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
-msgid "Everything in \"{folder}\" will be permanently deleted."
-msgstr "Tudo em \"{folder}\" será excluído permanentemente."
+msgid "Everything in \"{folder}\" will be permanently deleted: {what}."
+msgstr "Tudo em \"{folder}\" será excluído permanentemente: {what}."
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -21985,6 +21985,12 @@ msgstr "Os arquivos deixados pela alteração da criptografia da caixa de correi
 msgid "The folder \"{folder}\" and everything in it will be deleted."
 msgstr "A pasta \"{folder}\" e tudo nela serão excluídos."
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The folder \"{folder}\" and everything in it will be permanently deleted: {what}."
+msgstr "A pasta \"{folder}\" e tudo nela serão excluídos permanentemente: {what}."
+
 #. what a command says
 #: crates/engine/src/cmd/graph_mail.rs
 #, fuzzy
@@ -23656,6 +23662,14 @@ msgstr "O nome de usuário é longo demais ou tem um caractere que um nome não 
 #, fuzzy
 msgid "The window isn't up yet."
 msgstr "A janela ainda não está pronta."
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The {n} message in \"{folder}\" goes to Deleted Items."
+msgid_plural "The {n} messages in \"{folder}\" go to Deleted Items."
+msgstr[0] "{n} mensagem em \"{folder}\" vai para Itens Excluídos."
+msgstr[1] "As {n} mensagens em \"{folder}\" vão para Itens Excluídos."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -33418,7 +33432,7 @@ msgstr[0] "{n} arquivo ou pasta removido"
 msgstr[1] "{n} arquivos e pastas removidos"
 
 #. interface
-#: crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "{n} folder"
 msgid_plural "{n} folders"
@@ -33432,6 +33446,14 @@ msgid "{n} folder is no longer on its mail server; it's kept on this computer in
 msgid_plural "{n} folders are no longer on their mail server; they're kept on this computer in \"{kept}\", with the mail only this computer has: {names}"
 msgstr[0] "{n} pasta não está mais no servidor de email; ela é mantida neste computador em \"{kept}\", com os emails que só este computador tem: {names}"
 msgstr[1] "{n} pastas não estão mais no servidor de email; elas são mantidas neste computador em \"{kept}\", com os emails que só este computador tem: {names}"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "{n} folder removed"
+msgid_plural "{n} folders removed"
+msgstr[0] "{n} pasta removida"
+msgstr[1] "{n} pastas removidas"
 
 #. what a command says
 #: crates/engine/src/cmd/gone_folders.rs
@@ -33570,7 +33592,7 @@ msgstr[0] "{n} arquivo de caixa de correio"
 msgstr[1] "{n} arquivos de caixa de correio"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "{n} message"
 msgid_plural "{n} messages"
@@ -33673,8 +33695,8 @@ msgid_plural "{n} messages aren't moved: their mail server has moved or removed 
 msgstr[0] "{n} mensagem não foi movida: o servidor de e-mail a moveu ou removeu desde então, ou a pasta de destino não existe mais ou não a aceita."
 msgstr[1] "{n} mensagens não foram movidas: o servidor de e-mail as moveu ou removeu desde então, ou as pastas de destino não existem mais ou não as aceitam."
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "{n} message moved"
 msgid_plural "{n} messages moved"
@@ -34600,6 +34622,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Linhas"
+
+#, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "Tudo em \"{folder}\" será excluído permanentemente."
 
 #, fuzzy
 #~ msgid "Marked as read"

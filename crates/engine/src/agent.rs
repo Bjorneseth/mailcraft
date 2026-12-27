@@ -3294,13 +3294,27 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
             let ids = taken(params);
             format!("permanently delete {}", messages_text(s, &ids))
         }
-        "folder.empty" | "folder.delete" => {
+        "folder.empty" => {
+            let f = p::id_strict(params, "id").map(|f| f.unwrap_or(s.view.folder)).unwrap_or_default();
+            let name = s.mailbox.folder(f).map(|f| quoted(&f.name)).unwrap_or_else(|| "a folder".to_string());
+            // Every message that goes, those in the folders that go with it too.
+            let messages = plural(crate::cmd::folder::emptied(s, f).len(), "{n} message", "{n} messages");
+            let folders = match crate::cmd::folder::emptied_with(s, f).len() {
+                0 => String::new(),
+                n => format!(" and {}", plural(n, "{n} folder", "{n} folders")),
+            };
+            if crate::cmd::folder::empties_for_good(s, f) {
+                format!("permanently empty {name} and the {messages}{folders} in it")
+            } else {
+                format!("move the {messages} in {name} to Deleted Items")
+            }
+        }
+        "folder.delete" => {
             let f = p::id_strict(params, "id").map(|f| f.unwrap_or(s.view.folder)).unwrap_or_default();
             let name = s.mailbox.folder(f).map(|f| quoted(&f.name)).unwrap_or_else(|| "a folder".to_string());
             // Every message that goes with it, those in the folders under it too.
-            let n = if id == "folder.empty" { crate::cmd::folder::emptied(s, f).len() } else { crate::cmd::folder::deleted_with(s, f).len() };
-            let verb = if id == "folder.empty" { "permanently empty" } else { "permanently delete the folder" };
-            format!("{verb} {name} and the {} in it", plural(n, "{n} message", "{n} messages"))
+            let n = crate::cmd::folder::deleted_with(s, f).len();
+            format!("permanently delete the folder {name} and the {} in it", plural(n, "{n} message", "{n} messages"))
         }
         // (#1401) Counted now: a different count on the yes is another question.
         "mail.removeImportedDuplicates" => {
