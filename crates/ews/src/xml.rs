@@ -30,8 +30,9 @@ use quick_xml::events::{BytesRef, BytesStart, Event};
 
 /// Deepest the elements may nest.
 pub const MAX_DEPTH: usize = 40;
-/// Most elements in one answer.
-pub const MAX_NODES: usize = 100_000;
+/// Most elements in one answer: room for a list of more folders than are taken in, at nine or ten
+/// elements to a folder (#3144). (What they cost together is held to the budget, [`budget`].)
+pub const MAX_NODES: usize = 200_000;
 /// Longest name of an element or an attribute that is kept (a longer one is no name anybody
 /// asks for), most attributes read of one element, and the longest value of one.
 const MAX_NAME: usize = 64;

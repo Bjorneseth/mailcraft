@@ -162,6 +162,8 @@ mod large_message_tests;
 #[cfg(test)]
 mod mail_tests;
 #[cfg(test)]
+mod many_folders_tests;
+#[cfg(test)]
 mod on_screen_tests;
 #[cfg(test)]
 mod oof_tests;

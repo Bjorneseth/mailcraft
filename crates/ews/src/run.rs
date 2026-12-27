@@ -88,6 +88,8 @@ pub const MAX_MESSAGE: usize = 50 << 20;
 // broken (four characters for three octets, and two more to a line of 76).
 const _: () = assert!(MAX_BATCH_OCTETS >= MAX_MESSAGE);
 const _: () = assert!(MAX_MESSAGE / 3 * 4 / 76 * 78 + (64 << 10) <= MAX_RESPONSE_LIMIT);
+/// The most folders above one of the server's own that are looked for in a list taken in part.
+const MAX_ABOVE: usize = 64;
 /// After this many folders in a row that couldn't be read, the run ends.
 const MAX_IN_A_ROW: usize = 3;
 /// The most `GetItem`s for recipients one page asks: a page of the most changes the model takes in,
@@ -440,6 +442,67 @@ fn server_outbox(deltas: &mut EwsFolderDeltas, specials: &Specials) -> Option<St
     None
 }
 
+/// What is taken of a folder list `read` that has more than [`MAX_LISTED_FOLDERS`] (#3144): the
+/// folders of a `kinds` of their own first, each after the folders it lies in, then the others from
+/// the top down, so that a folder is listed only with those above it. It is no complete list: it
+/// removes nothing.
+fn in_part(read: EwsFolderDeltas, kinds: &HashMap<String, FolderKind>) -> EwsFolderDeltas {
+    // (One fewer: the server's Outbox may be added, [`server_outbox`].)
+    const MOST: usize = MAX_LISTED_FOLDERS - 1;
+    let gone: HashSet<String> = read.deleted.into_iter().collect();
+    // (Named twice, as one moved while the list was read: once, where it was said to be last.)
+    let mut have: HashMap<String, GraphFolder> = HashMap::new();
+    let mut order: Vec<String> = Vec::new();
+    for folder in read.changed {
+        if gone.contains(&folder.id) {
+            continue;
+        }
+        let id = folder.id.clone();
+        if have.insert(id.clone(), folder).is_none() {
+            order.push(id);
+        }
+    }
+    let mut under: HashMap<String, Vec<String>> = HashMap::new();
+    let mut wanted: Vec<String> = Vec::new();
+    for id in &order {
+        let Some(folder) = have.get(id) else { continue };
+        // (In a folder that isn't in the list: at the top here.)
+        match have.contains_key(&folder.parent) {
+            true => under.entry(folder.parent.clone()).or_default().push(id.clone()),
+            false => wanted.push(id.clone()),
+        }
+    }
+    let mut first: Vec<String> = Vec::new();
+    for id in order.iter().filter(|id| kinds.contains_key(*id)) {
+        let mut chain = vec![id.clone()];
+        while let Some(above) = chain.last().and_then(|id| have.get(id)).map(|f| f.parent.clone()) {
+            // (A folder may not lie in itself, however far up.)
+            if !have.contains_key(&above) || chain.contains(&above) || chain.len() > MAX_ABOVE {
+                break;
+            }
+            chain.push(above);
+        }
+        first.extend(chain.into_iter().rev());
+    }
+    let mut changed: Vec<GraphFolder> = Vec::new();
+    let mut take = |id: &String| {
+        if changed.len() < MOST
+            && let Some(folder) = have.remove(id)
+        {
+            changed.push(folder);
+        }
+    };
+    first.iter().for_each(&mut take);
+    // (Each folder is under one other, so this ends; those in a ring are reached from nowhere.)
+    let mut at = 0usize;
+    while let Some(id) = wanted.get(at).cloned() {
+        at = at.saturating_add(1);
+        take(&id);
+        wanted.extend(under.remove(&id).unwrap_or_default());
+    }
+    EwsFolderDeltas { changed, ..EwsFolderDeltas::default() }
+}
+
 impl Specials {
     /// The ids of the server's own folders: these, and `own` (not the top of the mail, which is
     /// no folder here). Sorted, so that a run says them the same way each time.
@@ -539,7 +602,11 @@ impl<E: HttpExchange> Run<'_, E> {
         Ok(out)
     }
 
-    /// The folder list from `state`: all of it (a read afresh when the state is lost). A read afresh
+    /// The folder list from `state`: all of it (a read afresh when the state is lost, or when more
+    /// changed since than is taken in). A mailbox with more folders than are listed
+    /// ([`MAX_LISTED_FOLDERS`]) is listed in part ([`in_part`]), as a Microsoft account's is (#3144):
+    /// as a delta, so that nothing is removed for not being in it, and with no state, so that the
+    /// next run reads it from the start again. A read afresh
     /// that passed over a mail folder it couldn't read says where that folder lies, so that the
     /// folder (and the mail kept of it) isn't taken away for not being in it (#1108). One with an
     /// answer that isn't whole ([`Reach::Unread`]) says that any folder may be missing in it: nothing is
@@ -607,7 +674,18 @@ impl<E: HttpExchange> Run<'_, E> {
                     deltas.deleted.extend(page.deleted);
                     // (More than is ever taken in, `EwsMailResult::check`: no more of it is read and held.)
                     if deltas.changed.len() > MAX_LISTED_FOLDERS || deltas.deleted.len() > MAX_LISTED_FOLDERS {
-                        return Err(Asked::Bad);
+                        if deltas.afresh {
+                            log::info!("ews folders: the mailbox has more folders than are listed; they are listed in part");
+                            // (What the list said last of a folder counts, as in a whole one below.)
+                            deltas.changed.retain(|f| lies_in.get(&f.id).is_some_and(|(_, mail)| *mail));
+                            deltas.deleted.retain(|id| !lies_in.contains_key(id));
+                            return Ok((in_part(deltas, &specials.kinds), String::new()));
+                        }
+                        (state, tried_afresh, skipped, pages) = (String::new(), true, 0, 0);
+                        seen.clear();
+                        deltas = EwsFolderDeltas { afresh: true, ..EwsFolderDeltas::default() };
+                        log::info!("ews folders: more changed than is taken in; reading the list afresh");
+                        continue;
                     }
                     state = page.state;
                     if page.last {
@@ -927,6 +1005,11 @@ impl<E: HttpExchange> Run<'_, E> {
                     return Ok(());
                 }
             };
+            // (Only a list in part has no state to go on from.)
+            if state.is_empty() {
+                out.incomplete = true;
+                out.line("This mailbox has more folders than MailCraft lists; the rest of them are only on the server");
+            }
             left_out = server_outbox(&mut deltas, &specials);
             deltas.well_known = specials.own(&self.own);
             order.extend(deltas.changed.iter().map(|f| f.id.clone()));
