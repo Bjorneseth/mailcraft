@@ -132,6 +132,8 @@ pub(crate) fn show_in_window(
     depth: usize,
 ) -> Result<Value, String> {
     let subject = m.subject.clone();
+    // (No frame may have been drawn since a message was sent: its window is no longer one.)
+    crate::windows::let_go_of_gone(app);
     let window = app.windows.add_file(std::sync::Arc::new(m), bytes, depth)?;
     app.status(crate::i18n::fmt(tl!("Opening {name}"), &[("name", &subject)]));
     Ok(json!({"window": window, "opened": true}))

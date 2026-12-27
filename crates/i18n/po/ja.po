@@ -28432,17 +28432,17 @@ msgstr "@{domain}の全員"
 msgid "expected and replacement must be on one line"
 msgstr "期待する内容と置換後の内容は、それぞれ 1 行にしてください"
 
-#. what a command says
-#: crates/engine/src/cmd/attached.rs
-#, fuzzy
-msgid "file {inner} of the attached message isn't a message"
-msgstr "添付メッセージの {inner} 番目のファイルはメッセージではありません"
-
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "fifth"
 msgstr "第5"
+
+#. what a command says
+#: crates/engine/src/cmd/attached.rs
+#, fuzzy
+msgid "file {inner} of the attached message isn't a message"
+msgstr "添付メッセージの {inner} 番目のファイルはメッセージではありません"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs

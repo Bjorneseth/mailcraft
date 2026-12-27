@@ -28502,17 +28502,17 @@ msgstr "todos em @{domain}"
 msgid "expected and replacement must be on one line"
 msgstr "o esperado e a substituição devem estar em uma linha"
 
-#. what a command says
-#: crates/engine/src/cmd/attached.rs
-#, fuzzy
-msgid "file {inner} of the attached message isn't a message"
-msgstr "o ficheiro {inner} da mensagem anexada não é uma mensagem"
-
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "fifth"
 msgstr "quinta"
+
+#. what a command says
+#: crates/engine/src/cmd/attached.rs
+#, fuzzy
+msgid "file {inner} of the attached message isn't a message"
+msgstr "o ficheiro {inner} da mensagem anexada não é uma mensagem"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs

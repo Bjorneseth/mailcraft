@@ -320,6 +320,23 @@ fn only_so_many_windows_open_from_attached_messages() {
     assert!(opened.lock().unwrap().is_empty(), "never handed over instead");
 }
 
+/// #3206: a window whose message is gone leaves its place to an attached message's, though no frame
+/// was drawn since.
+#[test]
+fn windows_whose_message_is_gone_dont_keep_an_attached_message_from_opening() {
+    let (mut app, id, _) = app(Attachment::new("The plans.eml", "message/rfc822", plans()));
+    let gone = app.session.mailbox.message(id).unwrap().clone();
+    let gone = app.session.mailbox.add_message(Message { id: 0, message_id: "gone@example.org".into(), ..gone }).unwrap();
+    app.run("ui.openWindow", json!({"message": gone})).unwrap();
+    for _ in 1..crate::windows::MAX_WINDOWS {
+        app.run("mail.openAttachment", json!({"id": id, "index": 0})).unwrap();
+    }
+    assert!(app.run("mail.openAttachment", json!({"id": id, "index": 0})).is_err(), "no room while it is there");
+    app.session.mailbox.messages.remove(&gone);
+    app.run("mail.openAttachment", json!({"id": id, "index": 0})).unwrap();
+    assert_eq!(file_windows(&app).len(), crate::windows::MAX_WINDOWS);
+}
+
 #[test]
 fn the_window_commands_are_the_owners_alone() {
     for command in WINDOW_COMMANDS {

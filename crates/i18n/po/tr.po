@@ -28506,17 +28506,17 @@ msgstr "@{domain} alanındaki herkes"
 msgid "expected and replacement must be on one line"
 msgstr "beklenen ve değiştirilecek metin aynı satırda olmalıdır"
 
-#. what a command says
-#: crates/engine/src/cmd/attached.rs
-#, fuzzy
-msgid "file {inner} of the attached message isn't a message"
-msgstr "ekli iletideki {inner} numaralı dosya bir ileti değil"
-
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "fifth"
 msgstr "beşinci"
+
+#. what a command says
+#: crates/engine/src/cmd/attached.rs
+#, fuzzy
+msgid "file {inner} of the attached message isn't a message"
+msgstr "ekli iletideki {inner} numaralı dosya bir ileti değil"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs

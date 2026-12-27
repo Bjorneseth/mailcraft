@@ -23652,14 +23652,14 @@ msgstr ""
 msgid "expected and replacement must be on one line"
 msgstr ""
 
-#. what a command says
-#: crates/engine/src/cmd/attached.rs
-msgid "file {inner} of the attached message isn't a message"
-msgstr ""
-
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "fifth"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/attached.rs
+msgid "file {inner} of the attached message isn't a message"
 msgstr ""
 
 #. interface

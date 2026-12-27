@@ -28427,17 +28427,17 @@ msgstr "@{domain} 的所有人"
 msgid "expected and replacement must be on one line"
 msgstr "要查找的文本和替换文本都必须各占一行"
 
-#. what a command says
-#: crates/engine/src/cmd/attached.rs
-#, fuzzy
-msgid "file {inner} of the attached message isn't a message"
-msgstr "附加的邮件中的文件 {inner} 不是邮件"
-
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "fifth"
 msgstr "第五个"
+
+#. what a command says
+#: crates/engine/src/cmd/attached.rs
+#, fuzzy
+msgid "file {inner} of the attached message isn't a message"
+msgstr "附加的邮件中的文件 {inner} 不是邮件"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs

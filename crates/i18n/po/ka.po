@@ -28505,17 +28505,17 @@ msgstr "ყველა დომენიდან @{domain}"
 msgid "expected and replacement must be on one line"
 msgstr "მოსალოდნელი და ჩამნაცვლებელი ტექსტი ერთ სტრიქონზე უნდა იყოს"
 
-#. what a command says
-#: crates/engine/src/cmd/attached.rs
-#, fuzzy
-msgid "file {inner} of the attached message isn't a message"
-msgstr "მიმაგრებული წერილის ფაილი {inner} წერილი არ არის"
-
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "fifth"
 msgstr "მეხუთე"
+
+#. what a command says
+#: crates/engine/src/cmd/attached.rs
+#, fuzzy
+msgid "file {inner} of the attached message isn't a message"
+msgstr "მიმაგრებული წერილის ფაილი {inner} წერილი არ არის"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs

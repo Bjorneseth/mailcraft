@@ -28642,17 +28642,17 @@ msgstr "vsi na @{domain}"
 msgid "expected and replacement must be on one line"
 msgstr "iskano in nadomestno besedilo morata biti v eni vrstici"
 
-#. what a command says
-#: crates/engine/src/cmd/attached.rs
-#, fuzzy
-msgid "file {inner} of the attached message isn't a message"
-msgstr "datoteka {inner} priloženega sporočila ni sporočilo"
-
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "fifth"
 msgstr "5."
+
+#. what a command says
+#: crates/engine/src/cmd/attached.rs
+#, fuzzy
+msgid "file {inner} of the attached message isn't a message"
+msgstr "datoteka {inner} priloženega sporočila ni sporočilo"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs

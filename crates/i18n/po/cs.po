@@ -28572,17 +28572,17 @@ msgstr "všichni na @{domain}"
 msgid "expected and replacement must be on one line"
 msgstr "hledaný i náhradní text musí být na jednom řádku"
 
-#. what a command says
-#: crates/engine/src/cmd/attached.rs
-#, fuzzy
-msgid "file {inner} of the attached message isn't a message"
-msgstr "soubor {inner} přiložené zprávy není zpráva"
-
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "fifth"
 msgstr "5."
+
+#. what a command says
+#: crates/engine/src/cmd/attached.rs
+#, fuzzy
+msgid "file {inner} of the attached message isn't a message"
+msgstr "soubor {inner} přiložené zprávy není zpráva"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
