@@ -175,6 +175,29 @@ fn a_restart_gives_the_group_back_and_nothing_is_counted_twice() {
 }
 
 #[test]
+fn mail_that_comes_before_the_group_is_given_back_joins_it() {
+    let (mut s, [one, _]) = two_accounts();
+    let old = arrive(&mut s, one, 4, "before");
+    let state = summaries(&Notices::default().add(&s, &old, false))[0].group.as_ref().unwrap().state.clone();
+    // A new process tells of mail before the app gave the old group back.
+    let mut second = Notices::default();
+    let new = arrive(&mut s, one, 2, "after");
+    assert_eq!(summaries(&second.add(&s, &new, false))[0].body, "2 new messages");
+    second.resume(one.0, &state);
+    let told = summaries(&second.settle(&s, false));
+    assert_eq!((told[0].body.as_str(), told[0].group.as_ref().unwrap().quiet), ("6 new messages", true));
+    // Given back once more (its own state now), it is the same.
+    second.resume(one.0, &told[0].group.as_ref().unwrap().state);
+    assert_eq!(summaries(&second.settle(&s, false))[0].body, "6 new messages");
+    // Read, the old ones leave it, with the notifications they had.
+    let ids: Vec<u64> = old.iter().map(|a| a.message).collect();
+    s.run("mail.markRead", &json!({"ids": ids})).unwrap();
+    let after = second.settle(&s, false);
+    assert_eq!(summaries(&after)[0].body, "2 new messages");
+    assert_eq!(after.iter().filter(|e| matches!(e, Event::NoticeCancelled { message: Some(_), .. })).count(), 3);
+}
+
+#[test]
 fn the_privacy_switch_says_new_mail_and_nothing_else_in_the_group_too() {
     let (mut s, [one, _]) = two_accounts();
     let mut notices = Notices::default();

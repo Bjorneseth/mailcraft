@@ -235,7 +235,8 @@ internal fun groupOf(context: Context, builder: NotificationCompat.Builder, grou
         .setDeleteIntent(noticeDismissIntent(context, group.account))
         // A tap opens the app and leaves the summary: it goes when its mail is read or the owner sweeps it away.
         .setAutoCancel(false)
-        .setOnlyAlertOnce(true)
+        // (News sounds each time: with the privacy switch the summary is all there is to hear.)
+        .setOnlyAlertOnce(group.quiet)
         .setSilent(group.quiet)
         .addExtras(Bundle().apply {
             putString(EXTRA_GROUP_STATE, group.state)

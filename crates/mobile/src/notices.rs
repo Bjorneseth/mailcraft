@@ -45,6 +45,8 @@ struct Group {
     held: Vec<Held>,
     /// Messages beyond [`MOST_HELD`]: counted, no longer followed.
     extra: u64,
+    /// Its summary on the screen says less than it stands for: told again at the next settling.
+    stale: bool,
 }
 
 impl Group {
@@ -63,7 +65,7 @@ impl Group {
             return None;
         }
         let (extra, held) = state.split_once('|')?;
-        let mut group = Group { extra: extra.parse().ok()?, held: Vec::new() };
+        let mut group = Group { extra: extra.parse().ok()?, ..Default::default() };
         for part in held.split(',').filter(|p| !p.is_empty()) {
             let mut n = part.split('.');
             let (id, folder, flags) = (n.next()?.parse().ok()?, n.next()?.parse().ok()?, n.next()?.parse::<u8>().ok()?);
@@ -154,9 +156,10 @@ impl Notices {
                 }
                 here
             });
-            if group.held.len() == before {
+            if group.held.len() == before && !group.stale {
                 continue;
             }
+            group.stale = false;
             if group.held.is_empty() {
                 events.push(Event::NoticeCancelled { account, message: None });
             } else {
@@ -187,12 +190,20 @@ impl Notices {
         self.groups.remove(&account);
     }
 
-    /// A group the app kept (the summary's state) from before a restart, unless there is one
-    /// already; it is settled at the next change.
+    /// A group the app kept (the summary's state) from before a restart. Mail told of since then,
+    /// before the app gave it back, stays in the group with it; it is settled at the next change.
     pub(crate) fn resume(&mut self, account: u64, state: &str) {
-        if let (false, Some(group)) = (self.groups.contains_key(&account), Group::parse(state)) {
-            self.groups.insert(account, group);
+        let Some(mut group) = Group::parse(state) else { return };
+        if let Some(since) = self.groups.remove(&account) {
+            group.held.retain(|h| !since.held.iter().any(|s| s.id == h.id));
+            group.held.extend(since.held);
+            let over = group.held.len().saturating_sub(MOST_HELD);
+            group.held.drain(..over);
+            // (The larger, not both: the state may be the one this run told of.)
+            group.extra = group.extra.max(since.extra).saturating_add(u64::try_from(over).unwrap_or(u64::MAX));
+            group.stale = true;
         }
+        self.groups.insert(account, group);
     }
 }
 
