@@ -3690,14 +3690,45 @@ impl Session {
     /// [`Session::loaded_message`] for a copy of the whole mailbox (File › Save As, an export of
     /// it): a text that can't be read says so in its place there too, so that one lost for good
     /// never keeps the rest from being copied. The mailbox itself is as it was.
+    ///
+    /// The copy doesn't name what is missing, so nothing there tells it from the message: one that
+    /// was to be sent, or to go up as a draft, is marked in what the file keeps, which every
+    /// version goes by. In an Outbox it is held, with only a part of it here
+    /// ([`Message::only_a_part_here`]), so that Send Again refuses it too; a draft no longer waits
+    /// to go up.
     pub(crate) fn loaded_for_copy(&self, id: Id) -> Result<Arc<Message>, CmdError> {
-        self.loaded_message(id).or_else(|_| self.with_original(id, self.loaded_message_where(id, |_| true)?, false))
+        let m = self.mailbox.message(id).ok_or_else(|| failed!("no message with id {id}", id))?;
+        let in_outbox = self.mailbox.folder(m.folder).is_some_and(|f| f.kind == mailcraft_model::FolderKind::Outbox);
+        let goes = in_outbox || m.server_draft.as_ref().is_some_and(|d| d.pending);
+        if let Ok(whole) = if goes { self.loaded_to_send(id) } else { self.loaded_message(id) } {
+            return Ok(whole);
+        }
+        let copy = self.with_original(id, self.loaded_message_where(id, |_| true)?, false)?;
+        if !goes {
+            return Ok(copy);
+        }
+        let mut copy = Arc::unwrap_or_clone(copy);
+        if in_outbox {
+            copy.incomplete = true;
+            // (One handed to a server already is held by the next run, which says that it may have
+            // gone; one held for another reason keeps that.)
+            if !copy.sending && (copy.held.is_empty() || copy.held == crate::cmd::graph_send::UNREADABLE_HELD) {
+                copy.held = crate::cmd::graph_send::UNREADABLE_COPY_HELD.to_string();
+            }
+        } else if let Some(draft) = copy.server_draft.as_mut() {
+            draft.pending = false;
+        }
+        Ok(Arc::new(copy))
     }
 
     /// [`Session::loaded_message`] for a message about to be sent or to go up as a draft: also an
-    /// error when the bytes it is kept as (#30) can't be read, which may be all there is of it.
+    /// error when the bytes it is kept as (#30) can't be read, which may be all there is of it, and
+    /// when what it says in place of its text is all this mailbox has (a copy of another).
     pub(crate) fn loaded_to_send(&self, id: Id) -> Result<Arc<Message>, CmdError> {
         let whole = self.loaded_message(id)?;
+        if crate::says_unavailable(&whole) {
+            return Err(CmdError::Failed(crate::store_placeholder().into()));
+        }
         if whole.original.is_none() && self.mailbox.message(id).is_some_and(|m| m.original.is_some()) {
             return Err(CmdError::Failed("the message as it was kept can't be read just now, so it stays held".into()));
         }
@@ -4539,7 +4570,7 @@ impl Session {
             .into_iter()
             .filter_map(|m| {
                 // (A text that couldn't be read says so in its place: in memory, but not the text.)
-                if m.is_loaded() && m.header_block.is_loaded() && !m.kept.as_deref().is_some_and(|k| k.failed) {
+                if m.is_loaded() && m.header_block.is_loaded() && !m.kept.as_deref().is_some_and(|k| k.failed) && !crate::says_unavailable(&m) {
                     return Some(m);
                 }
                 match self.loaded_to_send(m.id) {

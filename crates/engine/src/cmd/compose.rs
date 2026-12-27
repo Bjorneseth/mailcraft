@@ -1265,8 +1265,18 @@ fn goes_along(name: &str) -> bool {
         )
 }
 
+/// Whether message `m` can be opened to be written again: not in a copy of a mailbox that has only
+/// what it says in place of its text (#3277), which would go as the owner's own.
+fn has_its_text(m: &Message) -> Result<(), CmdError> {
+    if crate::says_unavailable(m) {
+        return Err(failed!("the text of “{subject}” can't be read on this computer, so it can't be edited", subject = subject_of(m)));
+    }
+    Ok(())
+}
+
 fn edit_draft(s: &mut Session, v: &Value) -> CmdResult {
     let mut m = source_message(s, v)?;
+    has_its_text(&m)?;
     // A message waiting in the Outbox for its Send time is taken out of the queue to be changed
     // (#950): it goes only when Send is pressed again, with its time kept.
     if !m.draft && super::send_later::waits_in_outbox(s, &m) {
@@ -1328,6 +1338,7 @@ fn resend(s: &mut Session, v: &Value) -> CmdResult {
     if m.unfetched || m.incomplete || not_downloaded(&m) {
         return Err(fail("this message isn't downloaded: open it once you're online, then send it again"));
     }
+    has_its_text(&m)?;
     let c = reopened(s, &m)?;
     let account = composing_account(s, c.account);
     let compose = s.open_compose(Compose { mode: ComposeMode::New, dirty: true, account, ..c })?;

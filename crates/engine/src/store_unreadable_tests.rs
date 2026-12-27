@@ -9,7 +9,7 @@ use mailcraft_model::sync::{SendUp, ServerDraft, ServerMessage};
 use mailcraft_model::{AccountKind, FolderKind, Original};
 
 use super::*;
-use crate::cmd::graph_send::{KEPT_ENCRYPTED_HELD, UNREADABLE_HELD};
+use crate::cmd::graph_send::{KEPT_ENCRYPTED_HELD, UNREADABLE_COPY_HELD, UNREADABLE_HELD};
 
 const KINDS: [AccountKind; 4] = [AccountKind::Imap, AccountKind::Microsoft, AccountKind::Exchange, AccountKind::Jmap];
 
@@ -276,6 +276,101 @@ fn a_copy_of_the_mailbox_has_the_text_once_its_file_is_back() {
     assert_eq!(s.loaded_mailbox().unwrap().message(id).unwrap().body.text, letter().body.text);
 }
 
+/// File › Save As of `s`, opened again: what the copy's file keeps of the messages.
+fn copied(tmp: &Temp, s: &mut Session) -> Session {
+    let copy = tmp.0.join("copy.mailcraft");
+    s.run("file.saveAs", &json!({"path": copy.to_string_lossy()})).unwrap();
+    let mut s = Session::new(whole(&copy));
+    s.path = Some(copy);
+    s
+}
+
+/// No HTML beside the text: the text is all it says.
+fn plain(m: &mut Message) {
+    m.body.html = None;
+}
+
+#[test]
+fn a_copy_never_sends_what_a_message_says_in_place_of_its_text() {
+    let mut went = Vec::new();
+    for kind in KINDS {
+        for change in [plain as fn(&mut Message), |_| ()] {
+            for ran in [true, false] {
+                let tmp = Temp::new("unreadable-copy-sent");
+                let (mut s, a, id) = with_gone(&tmp, kind, FolderKind::Outbox, &[bytes_of(Gone::Text)], true, change);
+                let why = format!("{kind:?}, HTML: {}, held before: {ran}", s.mailbox.message(id).unwrap().body.html.is_some());
+                if ran {
+                    assert_eq!(s.send_hold_unanswered(a).as_deref(), Some(UNREADABLE_HELD), "{why}");
+                }
+                let mut s = copied(&tmp, &mut s);
+                // What a version from before this goes by, and Send Again of every version.
+                let m = s.mailbox.message(id).unwrap();
+                let marked = m.held == UNREADABLE_COPY_HELD && m.only_a_part_here();
+                s.send_hold_unanswered(a);
+                let again = s.run("mail.sendAgain", &json!({"id": id})).is_ok();
+                if !marked || again || !goes(&s, a).is_empty() {
+                    went.push(format!("{why}: marked: {marked}, Send Again: {again}"));
+                }
+            }
+        }
+    }
+    assert!(went.is_empty(), "sent all the same: {went:#?}");
+}
+
+/// A copy made by a version that marked nothing: its text alone says it.
+#[test]
+fn an_unmarked_copy_never_sends_it_either() {
+    for kind in KINDS {
+        let tmp = Temp::new("unreadable-copy-unmarked");
+        let (mut s, a, id) = with_gone(&tmp, kind, FolderKind::Outbox, &[], true, plain);
+        s.mailbox.message_mut(id).unwrap().body.text = UNAVAILABLE.into();
+        assert!(goes(&s, a).is_empty(), "{kind:?}");
+        assert_eq!(s.send_hold_unanswered(a).as_deref(), Some(UNREADABLE_HELD), "{kind:?}");
+        assert!(s.run("mail.sendAgain", &json!({"id": id})).is_err(), "{kind:?}");
+        assert!(goes(&s, a).is_empty(), "{kind:?}");
+    }
+}
+
+#[test]
+fn a_copys_draft_never_goes_up_as_what_it_says_in_place_of_its_text() {
+    for kind in [AccountKind::Microsoft, AccountKind::Exchange] {
+        let tmp = Temp::new("unreadable-copy-draft");
+        let (mut s, a, id) = with_gone(&tmp, kind, FolderKind::Drafts, &[bytes_of(Gone::Text)], true, |m| {
+            plain(m);
+            m.draft = true;
+            m.server = Some(ServerMessage { id: "D1".into(), folder: "F".into(), ..Default::default() });
+            m.server_draft = Some(ServerDraft { pending: true, marker: "marker".into(), ..Default::default() });
+        });
+        let mut s = copied(&tmp, &mut s);
+        let draft = s.mailbox.message(id).unwrap().server_draft.clone().unwrap();
+        assert_eq!((draft.pending, draft.marker.as_str()), (false, "marker"), "{kind:?}");
+        assert_eq!(crate::cmd::graph_drafts::draft_changes(&s, a, 10), (Vec::new(), 0), "{kind:?}");
+        assert!(s.run("mail.editDraft", &json!({"id": id})).is_err() && s.compose.is_none(), "{kind:?}");
+    }
+}
+
+/// The file is back before anything held the message, or by the time of Send Again: what Sent
+/// Items will keep is the message, not what it said meanwhile.
+#[test]
+fn a_message_whose_file_is_back_reads_as_itself_when_it_goes() {
+    for again in [false, true] {
+        let tmp = Temp::new("unreadable-back");
+        let (mut s, a, id) = with_gone(&tmp, AccountKind::Imap, FolderKind::Outbox, &[bytes_of(Gone::Text)], true, |_| ());
+        if again {
+            s.send_hold_unanswered(a);
+        }
+        put_back(&s, &bytes_of(Gone::Text));
+        if again {
+            s.run("mail.sendAgain", &json!({"id": id})).unwrap();
+        } else {
+            assert_eq!(s.send_hold_unanswered(a), None);
+        }
+        assert_eq!(goes(&s, a).len(), 1, "Send Again: {again}");
+        s.load_for_display(id).unwrap();
+        assert_eq!(s.mailbox.message(id).unwrap().body, letter().body, "Send Again: {again}");
+    }
+}
+
 /// A message kept Encrypted, or sent so, is in the bytes it is kept as alone: its text is a note.
 #[test]
 fn a_note_is_never_taken_for_the_message_whose_bytes_cannot_be_read() {
@@ -307,6 +402,11 @@ fn a_note_is_never_taken_for_the_message_whose_bytes_cannot_be_read() {
         assert!(goes(&s, a).is_empty(), "{kind:?}");
         assert_eq!(s.send_hold_unanswered(a).as_deref(), Some(UNREADABLE_HELD), "{kind:?}");
         assert_eq!(s.mailbox.message(id).unwrap().held, UNREADABLE_HELD, "{kind:?}");
+        // Nor from a copy of the mailbox, where the note is all there is of it.
+        let mut copy = copied(&tmp, &mut s);
+        copy.send_hold_unanswered(a);
+        assert_eq!(copy.mailbox.message(id).unwrap().held, UNREADABLE_COPY_HELD, "{kind:?}");
+        assert!(copy.run("mail.sendAgain", &json!({"id": id})).is_err() && goes(&copy, a).is_empty(), "{kind:?}");
         // Its bytes are back: it isn't sent still, and says why from the same run on.
         put_back(&s, &stored);
         assert_eq!(s.send_hold_unanswered(a).as_deref(), Some(KEPT_ENCRYPTED_HELD), "{kind:?}");
