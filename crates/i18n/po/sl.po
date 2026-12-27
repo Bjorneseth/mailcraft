@@ -24991,6 +24991,12 @@ msgstr "To sporočilo je šifrirano na način, ki ga MailCraft še ne more odpre
 msgid "This message is in Junk E-mail: delete it rather than unsubscribing."
 msgstr "To sporočilo je v mapi Neželena pošta: izbrišite ga, namesto da se odjavite."
 
+#. interface
+#: crates/ui-egui/src/reading.rs
+#, fuzzy
+msgid "This message is too large to download. Read it in another mail program or on the web."
+msgstr "To sporočilo je preveliko za prenos. Preberite ga v drugem poštnem programu ali v spletu."
+
 #. what a command says
 #: crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
@@ -35046,6 +35052,12 @@ msgstr "Sporočilo »{subject}« je šifrirano: kar piše v njem, se hrani samo 
 #, fuzzy
 msgid "“{subject}” is kept Encrypted and its Encrypted message isn't on this computer, so it can't be forwarded as an attachment"
 msgstr "„{subject}“ je shranjeno šifrirano in njegovega šifriranega sporočila ni v tem računalniku, zato ga ni mogoče posredovati kot priponko"
+
+#. what a command says
+#: crates/engine/src/cmd/ews_mail.rs
+#, fuzzy
+msgid "“{subject}” is larger than {most}, the most MailCraft downloads: only what its server lists of it is here, and the message stays on the server"
+msgstr "»{subject}« presega {most}, kolikor MailCraft največ prenese: tukaj je le to, kar o njem navaja strežnik, sporočilo pa ostane na strežniku"
 
 #. what a command says
 #: crates/engine/src/cmd/attach_item.rs crates/engine/src/cmd/compose.rs

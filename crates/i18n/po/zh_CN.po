@@ -24810,6 +24810,12 @@ msgstr "此邮件的加密方式 MailCraft 暂时还无法打开。"
 msgid "This message is in Junk E-mail: delete it rather than unsubscribing."
 msgstr "此邮件位于垃圾邮件中：请删除它，而不是退订。"
 
+#. interface
+#: crates/ui-egui/src/reading.rs
+#, fuzzy
+msgid "This message is too large to download. Read it in another mail program or on the web."
+msgstr "此邮件太大，无法下载。请在其他邮件程序或网页上阅读。"
+
 #. what a command says
 #: crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
@@ -34372,6 +34378,12 @@ msgstr "“{subject}”已加密：其内容仅保留在内存中，因此不会
 #, fuzzy
 msgid "“{subject}” is kept Encrypted and its Encrypted message isn't on this computer, so it can't be forwarded as an attachment"
 msgstr "“{subject}”以加密形式保存，且其加密邮件不在此计算机上，因此无法作为附件转发"
+
+#. what a command says
+#: crates/engine/src/cmd/ews_mail.rs
+#, fuzzy
+msgid "“{subject}” is larger than {most}, the most MailCraft downloads: only what its server lists of it is here, and the message stays on the server"
+msgstr "“{subject}”超过 {most}，这是 MailCraft 下载的上限：此处只有服务器列出的内容，邮件仍保留在服务器上"
 
 #. what a command says
 #: crates/engine/src/cmd/attach_item.rs crates/engine/src/cmd/compose.rs

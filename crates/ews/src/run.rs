@@ -51,7 +51,7 @@ use crate::client::Client;
 use crate::error::{Error, ResponseCode};
 use crate::folder::{DistinguishedFolder, FolderInfo, GetFolder, Store};
 use crate::hierarchy::SyncFolderHierarchy;
-use crate::http::{HttpExchange, RESPONSE_LIMIT, TransportError};
+use crate::http::{HttpExchange, MAX_RESPONSE_LIMIT, RESPONSE_LIMIT, TransportError};
 use crate::items::{
     GetItemConversations, GetItemListed, GetItemMime, GetItemRecipients, MAX_CONVERSATIONS, MAX_LISTED_ASKED, MAX_RECIPIENTS_ASKED, Shape,
     SyncFolderItems,
@@ -81,6 +81,13 @@ const MAX_FETCH: usize = 100;
 /// it stops asking when the next one, at the most an answer may weigh, could pass this (the same
 /// as a JMAP batch, and as the engine keeps of one).
 const MAX_BATCH_OCTETS: usize = 64 << 20;
+/// The largest message taken, in octets: as for a JMAP account, and as the engine keeps. One larger
+/// is named as such ([`GraphFetchResult::too_large`], #3129), never cut.
+pub const MAX_MESSAGE: usize = 50 << 20;
+// A batch has room for the largest message there is, and an answer for one in base64 with its lines
+// broken (four characters for three octets, and two more to a line of 76).
+const _: () = assert!(MAX_BATCH_OCTETS >= MAX_MESSAGE);
+const _: () = assert!(MAX_MESSAGE / 3 * 4 / 76 * 78 + (64 << 10) <= MAX_RESPONSE_LIMIT);
 /// After this many folders in a row that couldn't be read, the run ends.
 const MAX_IN_A_ROW: usize = 3;
 /// The most `GetItem`s for recipients one page asks: a page of the most changes the model takes in,
@@ -94,7 +101,8 @@ pub(crate) enum Asked {
     /// The answer wasn't one that could be read.
     Bad,
     /// A request that makes or sends something went out and its answer was lost (or was none the
-    /// server's service would give): it may have happened, and it was not sent again.
+    /// server's service would give): it may have happened, and it was not sent again. Or a message
+    /// asked for whole ([`Run::ask_whole`]) didn't come in the time it had.
     Lost,
     /// A page of a folder holds a change that can't be taken in: the folder stays where it was.
     Unreadable,
@@ -150,6 +158,17 @@ impl Outcome {
             Stop::Line(text) => self.line(text),
         }
     }
+}
+
+/// How a request is made.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Way {
+    /// A read, or a set of a property: it may be made again.
+    Again,
+    /// The same, for an answer that carries a message whole and may weigh this much.
+    Whole(usize),
+    /// It makes or sends something: never made twice.
+    Once,
 }
 
 /// How many items, all told, a run asks for one at a time when the batch they were in failed.
@@ -234,29 +253,44 @@ impl<'a, E: HttpExchange> Run<'a, E> {
 impl<E: HttpExchange> Run<'_, E> {
     /// Sends `operation` and reads the answer with `read`, again after a busy server's wait.
     pub(crate) async fn ask<T>(&mut self, operation: &Element, read: &dyn Fn(&Reply) -> Result<T, Error>) -> Result<T, Asked> {
-        self.ask_with(operation, read, false, BUSY_TRIES).await
+        self.ask_with(operation, read, Way::Again, BUSY_TRIES).await
+    }
+
+    /// [`Run::ask`] for an answer that carries a message whole and may weigh `room`: one past that
+    /// is [`Asked::TooLarge`], and one that didn't come in its time is [`Asked::Lost`]. Either is
+    /// that message's trouble, not the server's.
+    async fn ask_whole<T>(&mut self, operation: &Element, read: &dyn Fn(&Reply) -> Result<T, Error>, room: usize) -> Result<T, Asked> {
+        self.ask_with(operation, read, Way::Whole(room), BUSY_TRIES).await
     }
 
     /// [`Run::ask`] for a request that rests on what was read just before it: a busy server isn't
     /// waited for here but is [`Stop::Busy`] at once, so that the caller waits and reads that again.
     pub(crate) async fn ask_now<T>(&mut self, operation: &Element, read: &dyn Fn(&Reply) -> Result<T, Error>) -> Result<T, Asked> {
-        self.ask_with(operation, read, false, 0).await
+        self.ask_with(operation, read, Way::Again, 0).await
     }
 
     /// [`Run::ask`] for an operation that makes or sends something: never sent twice, and an answer
     /// that was lost, or that is none the service gives, is [`Asked::Lost`].
     pub(crate) async fn ask_once<T>(&mut self, operation: &Element, read: &dyn Fn(&Reply) -> Result<T, Error>) -> Result<T, Asked> {
-        self.ask_with(operation, read, true, BUSY_TRIES).await
+        self.ask_with(operation, read, Way::Once, BUSY_TRIES).await
     }
 
     /// `waits`: how many times a busy server is waited for before the request is given up.
-    async fn ask_with<T>(&mut self, operation: &Element, read: &dyn Fn(&Reply) -> Result<T, Error>, once: bool, waits: u32) -> Result<T, Asked> {
+    async fn ask_with<T>(&mut self, operation: &Element, read: &dyn Fn(&Reply) -> Result<T, Error>, way: Way, waits: u32) -> Result<T, Asked> {
+        let once = way == Way::Once;
+        // (Whose caller does something about an answer too heavy.)
+        let whole = matches!(way, Way::Whole(_));
+        let tells_heavy = whole || (!once && operation.name() == SyncFolderItems::NAME);
         let mut tries = 0u32;
         loop {
             if self.cancel.load(Ordering::Relaxed) {
                 return Err(Asked::Stop(Stop::Cancelled));
             }
-            let called = if once { self.client.call_once(self.exchange, operation).await } else { self.client.call(self.exchange, operation).await };
+            let called = match way {
+                Way::Again => self.client.call(self.exchange, operation).await,
+                Way::Whole(room) => self.client.call_whole(self.exchange, operation, room).await,
+                Way::Once => self.client.call_once(self.exchange, operation).await,
+            };
             let outcome = match called {
                 Ok(reply) => read(&reply),
                 Err(error) => Err(error),
@@ -291,10 +325,12 @@ impl<E: HttpExchange> Run<'_, E> {
                 Error::Transport(TransportError::Tls) => return Err(Asked::Stop(Stop::Tls)),
                 Error::Transport(TransportError::Unreachable) => return Err(Asked::Stop(Stop::Unreachable)),
                 // (An answer past the limit is that request's own trouble: the run goes on without
-                // it — a folder's page excepted (#1783): that is asked smaller, and asked again.
+                // it — a folder's page excepted (#1783): that is asked smaller, and asked again;
+                // and a message whole, which is told as too large (#3129).
                 // A mutation's answer stays main's: lost, outcome unknown, never a plain failure.)
-                Error::Transport(TransportError::BodyTooLarge) if !once && operation.name() != SyncFolderItems::NAME => return Err(Asked::Bad),
-                Error::Transport(TransportError::BodyTooLarge) if !once && operation.name() == SyncFolderItems::NAME => return Err(Asked::TooLarge),
+                Error::Transport(TransportError::BodyTooLarge) if tells_heavy => return Err(Asked::TooLarge),
+                Error::Transport(TransportError::BodyTooLarge) if !once => return Err(Asked::Bad),
+                Error::Transport(TransportError::TimedOut) if whole => return Err(Asked::Lost),
                 Error::Transport(_) if once => return Err(Asked::Lost),
                 Error::Transport(_) => return Err(Asked::Stop(Stop::Unreachable)),
                 Error::Server(code) => return Err(Asked::Code(code)),
@@ -303,7 +339,7 @@ impl<E: HttpExchange> Run<'_, E> {
                 Error::Unreadable => return Err(Asked::Unreadable),
                 // (The browser reader's own too-heavy answer: the page is asked smaller, and
                 // any other read is told as main tells it (#1783).)
-                Error::TooLarge if operation.name() == SyncFolderItems::NAME => return Err(Asked::TooLarge),
+                Error::TooLarge if tells_heavy => return Err(Asked::TooLarge),
                 _ => return Err(Asked::Bad),
             }
         }
@@ -1197,8 +1233,10 @@ pub fn failed_run(request: &EwsMailRequest, why: &str) -> EwsMailResult {
 }
 
 /// Fetches the messages `request` names whole (their MIME content), one request each, and says
-/// which the server no longer has (`missing`) and which it wouldn't give (`failed`). `cancel` is
-/// read before every request; `wait` is as for [`sync_mail`].
+/// which the server no longer has (`missing`) and which it wouldn't give (`failed`), those larger
+/// than is taken ([`MAX_MESSAGE`]) among them (`too_large`). One that doesn't come, whatever its
+/// size, doesn't stop those after it. `cancel` is read before every request; `wait` is as for
+/// [`sync_mail`].
 pub async fn fetch_messages<E: HttpExchange>(
     client: &Client,
     exchange: &E,
@@ -1210,7 +1248,9 @@ pub async fn fetch_messages<E: HttpExchange>(
 }
 
 /// [`fetch_messages`], stopping before a request when what is held, with `room` more (the most one
-/// answer may weigh), would pass `limit`. The ids not asked for are left for the next fetch: they
+/// ordinary answer may weigh), would pass `limit`; and at a message too heavy for what is left of
+/// it, which has all of the next batch's room. (The first of a batch always has: so each batch gets
+/// further.) The ids not asked for are left for the next fetch: they
 /// are in none of the answer's lists.
 pub(crate) async fn fetch_batch<E: HttpExchange>(
     client: &Client,
@@ -1225,6 +1265,8 @@ pub(crate) async fn fetch_batch<E: HttpExchange>(
     let mut out = GraphFetchResult { account: request.account, email: request.email.clone(), ..GraphFetchResult::default() };
     let mut outcome = Outcome::default();
     let mut held = 0usize;
+    // The message before this one didn't come in its time.
+    let mut late = false;
     log::info!("ews fetch: {} messages asked, one request each", request.ids.len().min(MAX_FETCH));
     for id in request.ids.iter().take(MAX_FETCH) {
         if held > 0 && held.saturating_add(room) > limit {
@@ -1232,13 +1274,28 @@ pub(crate) async fn fetch_batch<E: HttpExchange>(
             break;
         }
         let op = GetItemMime::new(id);
-        match run.ask(&op.element(), &|reply| op.answer(reply)).await {
+        let whole = held == 0 || held.saturating_add(MAX_MESSAGE) <= limit;
+        let asked = run.ask_whole(&op.element(), &|reply| op.answer(reply), if whole { MAX_RESPONSE_LIMIT } else { RESPONSE_LIMIT }).await;
+        if !whole && matches!(asked, Err(Asked::TooLarge | Asked::Lost)) {
+            log::info!("ews fetch: stopped at {} messages; the next needs more room or time than is left", out.fetched.len());
+            break;
+        }
+        // (One that didn't come in its time is that message's trouble; two in a row, the server's.)
+        let slow = matches!(asked, Err(Asked::Lost));
+        let asked = if slow && late { Err(Asked::Stop(Stop::Unreachable)) } else { asked };
+        late = slow;
+        match asked {
             Ok(mime) => {
                 held = held.saturating_add(mime.len());
                 out.fetched.push(GraphFetched { id: id.clone(), mime });
             }
             Err(Asked::Code(ResponseCode::ItemNotFound)) => out.missing.push(id.clone()),
-            Err(Asked::Code(_) | Asked::Bad | Asked::TooLarge | Asked::Lost | Asked::Unreadable) => out.failed.push(id.clone()),
+            Err(Asked::TooLarge) => {
+                log::info!("ews fetch: a message is larger than is taken; its headers stay here and it isn't asked for again");
+                out.too_large.push(id.clone());
+                out.failed.push(id.clone());
+            }
+            Err(Asked::Code(_) | Asked::Bad | Asked::Lost | Asked::Unreadable) => out.failed.push(id.clone()),
             Err(Asked::Stop(stop)) => {
                 if let Stop::Busy(seconds) = stop {
                     out.busy_for = Some(seconds.max(1));

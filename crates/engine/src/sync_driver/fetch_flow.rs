@@ -13,7 +13,7 @@ use mailcraft_model::{AccountKind, Id};
 use serde_json::{Value, json};
 
 use super::fetch::{Came, apply_fetch, forward_of, forwarded, needs_whole, still_to_fetch, to_fetch};
-use crate::cmd::compose;
+use crate::cmd::{compose, ews_mail};
 use crate::{CmdError, Session};
 
 /// A command that waits for messages to be fetched whole.
@@ -261,6 +261,9 @@ impl Session {
             }
         } else if waits.iter().all(|m| whole(self, m)) {
             NowNext::Run(Waiting { command, params, opening, tried: None, waits })
+        } else if let Some(m) = waits.iter().filter_map(|m| self.mailbox.message(*m)).find(|m| m.unfetched && m.not_downloaded > 0) {
+            // (It isn't coming, online or not, #3129.)
+            NowNext::Note(NowNote::Why(ews_mail::too_large_said(m, self.interface_language)))
         } else {
             NowNext::Note(NowNote::NotHere)
         };

@@ -875,15 +875,50 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
 ///
 /// A message the server said it no longer has stays as it is (the next read says whether it is
 /// gone), and the background doesn't ask for it again this session; nor for one the server
-/// wouldn't give, as for Graph.
+/// wouldn't give, as for Graph. One larger than is taken is marked so in the mailbox and never
+/// asked for again (#3129): the answer names it once, in words for the owner (`tooLarge`).
 pub fn apply_ews_fetch(s: &mut Session, result: GraphFetchResult) -> CmdResult {
     let account = result.account;
     receiving(&s.mailbox, account, &result.email, "", "")?;
     let result = ews_down::bounded_fetch(result);
     let missing: Vec<(Id, String)> = result.missing.iter().map(|id| (account, id.clone())).collect();
-    let answer = graph_mail::apply_graph_fetch(s, result)?;
+    let large = take_too_large(s, account, &result.too_large);
+    let mut answer = graph_mail::apply_graph_fetch(s, result)?;
     s.graph_unfetchable.extend(missing);
+    if let Some(answer) = answer.as_object_mut() {
+        answer.insert("tooLarge".into(), json!(large));
+    }
     Ok(answer)
+}
+
+/// Marks the messages `ids` as too large to download ([`graph_down::mark_too_large`]): what the
+/// owner is told of each that wasn't known to be.
+fn take_too_large(s: &mut Session, account: Id, ids: &[String]) -> Vec<String> {
+    if ids.is_empty() {
+        return Vec::new();
+    }
+    if s.file_is_current() {
+        s.note_saved();
+    }
+    let most = u64::try_from(ews_down::MAX_MESSAGE).unwrap_or(u64::MAX);
+    let mut index = std::mem::take(&mut s.graph_index);
+    let marked: Vec<Id> = ids.iter().filter_map(|id| graph_down::mark_too_large(&mut s.mailbox, &mut index, account, id, most)).collect();
+    s.graph_index = index;
+    if !marked.is_empty() {
+        s.mailbox_changed();
+    }
+    marked.iter().filter_map(|id| s.mailbox.message(*id)).map(|m| too_large_said(m, s.interface_language)).collect()
+}
+
+/// What the owner is told of a message that is larger than is taken.
+pub(crate) fn too_large_said(m: &mailcraft_model::Message, lang: mailcraft_i18n::Lang) -> String {
+    let most = mailcraft_model::size_label_in(lang, u64::try_from(ews_down::MAX_MESSAGE).unwrap_or(u64::MAX));
+    failed!(
+        "“{subject}” is larger than {most}, the most MailCraft downloads: only what its server lists of it is here, and the message stays on the server",
+        subject = super::compose::subject_of(m),
+        most
+    )
+    .in_lang(lang)
 }
 
 #[cfg(test)]
@@ -897,6 +932,10 @@ mod unchanged_mail_tests;
 #[cfg(test)]
 #[path = "ews_up_tests.rs"]
 pub(crate) mod up_tests;
+
+#[cfg(test)]
+#[path = "ews_large_message_tests.rs"]
+mod large_message_tests;
 
 #[cfg(test)]
 #[path = "ews_archive_join_tests.rs"]

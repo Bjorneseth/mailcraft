@@ -1096,14 +1096,14 @@ pub fn forward_check(s: &Session, ids: &[Id], fetched_first: bool) -> Result<(),
         if m.incomplete {
             return Err(failed!("only the headers of “{subject}” are here, so it can't be forwarded as an attachment", subject = subject_of(m)));
         }
+        if m.not_downloaded > 0 {
+            return Err(too_large_to_download(m));
+        }
         if m.unfetched && !fetched_first {
             return Err(failed!(
                 "“{subject}” isn't downloaded yet: open it once you're online, then forward it as an attachment",
                 subject = subject_of(m)
             ));
-        }
-        if m.not_downloaded > 0 {
-            return Err(too_large_to_download(m));
         }
         // Too large already as it is kept, or as its server said: written out it is no smaller.
         total = total.saturating_add(m.list_size().unwrap_or_else(|| m.size()));

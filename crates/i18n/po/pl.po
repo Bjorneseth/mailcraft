@@ -24933,6 +24933,12 @@ msgstr "Ta wiadomość jest zaszyfrowana w sposób, którego MailCraft jeszcze n
 msgid "This message is in Junk E-mail: delete it rather than unsubscribing."
 msgstr "Ta wiadomość jest w folderze Wiadomości-śmieci: usuń ją zamiast się wypisywać."
 
+#. interface
+#: crates/ui-egui/src/reading.rs
+#, fuzzy
+msgid "This message is too large to download. Read it in another mail program or on the web."
+msgstr "Ta wiadomość jest zbyt duża, aby ją pobrać. Przeczytaj ją w innym programie pocztowym lub w przeglądarce."
+
 #. what a command says
 #: crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
@@ -34825,6 +34831,12 @@ msgstr "„{subject}” jest zaszyfrowana: to, co zawiera, jest przechowywane ty
 #, fuzzy
 msgid "“{subject}” is kept Encrypted and its Encrypted message isn't on this computer, so it can't be forwarded as an attachment"
 msgstr "„{subject}” jest przechowywana w postaci zaszyfrowanej, a jej zaszyfrowanej wiadomości nie ma na tym komputerze, więc nie można jej przekazać dalej jako załącznika"
+
+#. what a command says
+#: crates/engine/src/cmd/ews_mail.rs
+#, fuzzy
+msgid "“{subject}” is larger than {most}, the most MailCraft downloads: only what its server lists of it is here, and the message stays on the server"
+msgstr "„{subject}” przekracza {most}, czyli najwięcej, ile pobiera MailCraft: jest tu tylko to, co podaje o niej serwer, a wiadomość pozostaje na serwerze"
 
 #. what a command says
 #: crates/engine/src/cmd/attach_item.rs crates/engine/src/cmd/compose.rs

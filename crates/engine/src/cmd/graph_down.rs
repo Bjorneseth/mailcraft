@@ -717,6 +717,8 @@ fn update(mb: &mut Mailbox, account: Id, id: Id, folder: Id, server_folder: &str
             m.from = there.from.clone();
         }
         m.stale = true;
+        // (Too large before; what it is now is found out by asking, #3129.)
+        m.not_downloaded = 0;
         m.attachments_on_server = there.has_attachments.unwrap_or(m.attachments_on_server);
         if let Some(sd) = m.server_draft.as_mut() {
             sd.synced = None;
@@ -954,6 +956,21 @@ pub fn take_fetched_as(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, i
     Some(here)
 }
 
+/// Marks the message `id` of `account` as larger than the `most` that is taken (#3129,
+/// [`Message::not_downloaded`]): its headers and preview stay, still not fetched, and it isn't
+/// asked for again. The message, when it was one still to fetch.
+// lean: a version that takes larger messages has to clear the marks its limit covers.
+pub(crate) fn mark_too_large(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, id: &str, most: u64) -> Option<Id> {
+    let here = index.find(mb, account, id).or_else(|| moving_out(mb, account, id))?;
+    if !still_to_fetch(mb, mb.message(here)?) {
+        return None;
+    }
+    let m = mb.message_mut(here).ok()?;
+    // (A server may list less than the message weighs written out.)
+    m.not_downloaded = m.server.as_ref().map_or(0, |s| s.size).max(most.saturating_add(1));
+    Some(here)
+}
+
 /// Message `here`, fetched whole as `mime` from the server of `account`: its text, attachments
 /// and headers from it, with what the mailbox keeps of it (where it is, its marks, its server
 /// state) as it was. An IMAP account's too (#653, [`super::imap_fetch`]). With `alone`, one that
@@ -1163,18 +1180,22 @@ pub(crate) fn wants_from_source(m: &Message) -> bool {
 }
 
 /// Whether `m` is one to fetch whole, and may take what was fetched: it is still only its headers
-/// here, has no change of the owner's waiting to go up, and isn't in an Outbox. Only such a message
+/// here, isn't known to be too large to take, has no change of the owner's waiting to go up, and
+/// isn't in an Outbox. Only such a message
 /// is asked for, so that one whose answer would be dropped is never asked for again and again.
 pub(crate) fn still_to_fetch(mb: &Mailbox, m: &Message) -> bool {
     // (The cheap tests first: the folder is looked up by a walk over the folders, and this is asked
     // of every message of the mailbox, most of them whole: tens of milliseconds for a large one.)
-    m.unfetched && !m.server_draft.as_ref().is_some_and(|d| d.pending) && !mb.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Outbox)
+    m.unfetched
+        && m.not_downloaded == 0
+        && !m.server_draft.as_ref().is_some_and(|d| d.pending)
+        && !mb.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Outbox)
 }
 
 /// [`still_to_fetch`] for a walk over many messages, `outboxes` being the mailbox's Outboxes,
 /// found once for all of them.
 fn waits_to_be_fetched(m: &Message, outboxes: &[Id]) -> bool {
-    m.unfetched && !m.server_draft.as_ref().is_some_and(|d| d.pending) && !outboxes.contains(&m.folder)
+    m.unfetched && m.not_downloaded == 0 && !m.server_draft.as_ref().is_some_and(|d| d.pending) && !outboxes.contains(&m.folder)
 }
 
 /// Back to its headers and `preview` (#143): what [`take_fetched_as`] brought in goes, and the

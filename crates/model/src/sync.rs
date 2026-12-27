@@ -673,7 +673,8 @@ pub struct GraphFetchResult {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub failed: Vec<String>,
     /// Of `failed`, those larger than the request's [`GraphFetchRequest::most_bytes`] (or the
-    /// host's own cap): they wait until the owner opens them on a device that takes them.
+    /// host's own cap): they wait until the owner opens them on a device that takes them. An
+    /// Exchange server account's are not asked for again ([`crate::Message::not_downloaded`]).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub too_large: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
