@@ -23,6 +23,11 @@ use crate::mail_view::MessageDrag;
 /// when the window closes ([`sweep`]).
 pub const KEEP: std::time::Duration = std::time::Duration::from_secs(60 * 60);
 
+/// How long to wait before a drag's files are tried again, when they couldn't be taken away at the
+/// end of [`KEEP`]: a program was holding one just then.
+#[cfg(not(target_arch = "wasm32"))]
+const AGAIN: std::time::Duration = std::time::Duration::from_secs(5 * 60);
+
 /// The number of this run's next drag out, for the name of its folder.
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
@@ -38,7 +43,7 @@ const PREFIX: &str = "mailcraft-drag-";
 
 /// A drag-out folder this old is a leftover of a run that ended without taking it away (a crash):
 /// a running copy's files stay for [`KEEP`] only, so nothing in one this old is still needed.
-const STALE: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
+const STALE: std::time::Duration = std::time::Duration::from_secs(2 * 60 * 60);
 
 /// The folder of this run's drag outs: one for each running copy of the program, so that two never
 /// take away each other's files. What a crash left in one (mail) goes with a later sweep once stale.
@@ -93,6 +98,10 @@ impl Outgoing {
     /// away now (a file the system still holds) goes with the sweep when the window closes, else
     /// with one at the next start once stale ([`sweep`]).
     pub fn remove(self) -> std::io::Result<()> {
+        self.take_away()
+    }
+
+    fn take_away(&self) -> std::io::Result<()> {
         // Through a link put where the run's folder was, it would be another folder's files.
         if self.folder.starts_with(folder()) && is_link(&folder()) {
             return Err(std::io::Error::other("a link stands where the drag-out folder was"));
@@ -102,13 +111,24 @@ impl Outgoing {
 
     /// Takes the folder away once `delay` has gone by, on a thread of its own: it needs neither
     /// another drag nor a frame (the window may be hidden), and a clock set forward or back
-    /// changes nothing.
+    /// changes nothing. While a program holds one of the files it is tried again, every [`AGAIN`].
     #[cfg(not(target_arch = "wasm32"))]
     pub fn remove_after(self, delay: std::time::Duration) {
+        self.remove_after_or_again(delay, AGAIN);
+    }
+
+    /// [`Self::remove_after`], tried again every `again` until the folder is gone.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn remove_after_or_again(self, delay: std::time::Duration, again: std::time::Duration) {
         let waiting = std::thread::Builder::new().name("drag-out".into()).spawn(move || {
             std::thread::sleep(delay);
-            if let Err(e) = self.remove() {
-                log::warn!("a drag out's files couldn't be taken away from the temporary folder now: {e}; they go when the window closes");
+            let mut said = false;
+            while let Err(e) = self.take_away() {
+                if !said {
+                    log::warn!("a drag out's files couldn't be taken away from the temporary folder now: {e}; they are tried again until they go");
+                    said = true;
+                }
+                std::thread::sleep(again);
             }
         });
         if let Err(e) = waiting {

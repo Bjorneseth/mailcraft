@@ -232,6 +232,43 @@ fn a_drags_files_go_by_themselves_once_their_time_is_over() {
     later.remove().unwrap();
 }
 
+#[cfg(any(unix, windows))]
+#[test]
+fn a_drags_files_in_use_when_their_time_is_over_go_once_they_are_let_go_of() {
+    let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    let (mut a, ctx) = (app(), egui::Context::default());
+    let id = a.session.mailbox.messages.values().find(|m| !m.draft && !m.subject.trim().is_empty()).map(|m| m.id).expect("sample mail");
+    let out = dragged_out(&mut a, &ctx, vec![id]).expect("written");
+    let (folder, file) = (out.folder.clone(), out.files[0].clone());
+    // Windows lets nobody take away a file a program holds for itself; elsewhere a folder that
+    // can't be written to stands for it.
+    #[cfg(windows)]
+    let held = {
+        use std::os::windows::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new().read(true).share_mode(0).open(&file).unwrap()
+    };
+    #[cfg(unix)]
+    let allow = |mode| {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(file.parent().unwrap(), std::fs::Permissions::from_mode(mode)).unwrap();
+    };
+    #[cfg(unix)]
+    allow(0o500);
+    let tick = std::time::Duration::from_millis(20);
+    out.remove_after_or_again(tick, tick);
+    std::thread::sleep(tick * 15);
+    assert!(file.exists(), "still in use: it stays");
+    #[cfg(windows)]
+    drop(held);
+    #[cfg(unix)]
+    allow(0o700);
+    let asked = std::time::Instant::now();
+    while folder.exists() && asked.elapsed() < std::time::Duration::from_secs(20) {
+        std::thread::sleep(tick);
+    }
+    assert!(!folder.exists(), "tried again until it was gone");
+}
+
 #[cfg(unix)]
 #[test]
 fn a_link_where_the_runs_folder_should_be_is_never_followed() {
