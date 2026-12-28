@@ -6184,7 +6184,7 @@ msgid "Double-click to download {name}"
 msgstr "Kattintson duplán a letöltéshez: {name}"
 
 #. interface
-#: crates/ui-egui/src/compose.rs
+#: crates/ui-egui/src/compose.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "Double-click to open {name}"
 msgstr "Kattintson duplán a megnyitáshoz: {name}"
@@ -14819,8 +14819,8 @@ msgstr "Csak Ön szüntetheti meg a bejelentkezések követését, az ablakban"
 msgid "Only you choose how this account signs, in the window"
 msgstr "Hogy ez a fiók hogyan írjon alá, csak Ön döntheti el, az ablakban"
 
-#. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attached_files.rs crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/reading/select.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attached_files.rs crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/reading/select.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Open"
 msgstr "Megnyitás"
@@ -17705,7 +17705,7 @@ msgstr ""
 "melléklet mentése"
 
 #. command label
-#: crates/engine/src/cmd/mail.rs
+#: crates/engine/src/cmd/mail.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Save All Attachments"
 msgstr "Minden melléklet mentése"
@@ -17722,8 +17722,8 @@ msgstr "Összes melléklet mentése…"
 msgid "Save All Files in This Message…"
 msgstr "Az üzenet összes fájljának mentése…"
 
-#. ribbon, ribbon location
-#: crates/engine/src/cmd/file.rs crates/ui-egui/src/ribbon.rs
+#. command label, ribbon, ribbon location
+#: crates/engine/src/cmd/file.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Save As"
 msgstr "Mentés"
@@ -22597,7 +22597,7 @@ msgid "The message has more parts than MailCraft reads: some files may be missin
 msgstr "Az üzenetnek több része van, mint amennyit a MailCraft beolvas: egyes fájlok hiányozhatnak."
 
 #. interface
-#: crates/ui-egui/src/attachment_open.rs
+#: crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/windows.rs
 #, fuzzy
 msgid "The message has no such attachment"
 msgstr "Az üzenetnek nincs ilyen mellékleta."
@@ -22655,6 +22655,12 @@ msgstr "Az üzenetet már áthelyezték vagy törölték"
 #, fuzzy
 msgid "The message wasn't filed"
 msgstr "Az üzenet nem érkezett meg."
+
+#. interface
+#: crates/ui-egui/src/windows.rs
+#, fuzzy
+msgid "The message windows open hold too much already: close one first"
+msgstr "A megnyitott üzenetablakok már túl sokat tartanak: előbb zárjon be egyet"
 
 #. interface
 #: crates/ui-egui/src/compose.rs
@@ -24380,6 +24386,12 @@ msgstr "Ennek a találkozónak a naptárkiszolgálóról származó dokumentuma 
 #, fuzzy
 msgid "This appointment's document on the calendar server holds more than MailCraft shows of it (more days, people, or more than one appointment), so it can't be changed or deleted from here: do that on the server."
 msgstr "Ennek a találkozónak a naptárkiszolgálón lévő dokumentuma többet tartalmaz, mint amennyit a MailCraft megjelenít belőle (további napok, személyek vagy egynél több találkozó), ezért innen nem módosítható és nem törölhető: tegye meg a kiszolgálón."
+
+#. interface
+#: crates/ui-egui/src/windows.rs
+#, fuzzy
+msgid "This attached message is inside too many others to open here: save it, then open the file"
+msgstr "Ez a csatolt üzenet túl sok másikon belül van ahhoz, hogy itt megnyíljon: mentse, majd nyissa meg a fájlt"
 
 #. interface
 #: crates/ui-egui/src/attachment_preview.rs
@@ -28651,6 +28663,12 @@ msgstr "a keresett és a helyettesítő szövegnek egy sorban kell lennie"
 #, fuzzy
 msgid "fifth"
 msgstr "ötödik"
+
+#. what a command says
+#: crates/engine/src/cmd/attached.rs
+#, fuzzy
+msgid "file {inner} of the attached message isn't a message"
+msgstr "a csatolt üzenet {inner}. fájlja nem üzenet"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs

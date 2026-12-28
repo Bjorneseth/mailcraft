@@ -5819,7 +5819,7 @@ msgid "Double-click to download {name}"
 msgstr "Double-cliquez pour télécharger {name}"
 
 #. interface
-#: crates/ui-egui/src/compose.rs
+#: crates/ui-egui/src/compose.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "Double-click to open {name}"
 msgstr "Double-cliquez pour ouvrir {name}"
@@ -14333,8 +14333,8 @@ msgstr "Vous seul pouvez cesser de suivre les connexions, dans la fenêtre"
 msgid "Only you choose how this account signs, in the window"
 msgstr "Vous seul choisissez, dans la fenêtre, comment ce compte signe"
 
-#. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attached_files.rs crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/reading/select.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attached_files.rs crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/reading/select.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 msgid "Open"
 msgstr "Ouvrir"
 
@@ -17173,7 +17173,7 @@ msgstr ""
 "les pièces jointes"
 
 #. command label
-#: crates/engine/src/cmd/mail.rs
+#: crates/engine/src/cmd/mail.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Save All Attachments"
 msgstr "Enregistrer toutes les pièces jointes"
@@ -17190,8 +17190,8 @@ msgstr "Enregistrer toutes les pièces jointes…"
 msgid "Save All Files in This Message…"
 msgstr "Enregistrer tous les fichiers de ce message…"
 
-#. ribbon, ribbon location
-#: crates/engine/src/cmd/file.rs crates/ui-egui/src/ribbon.rs
+#. command label, ribbon, ribbon location
+#: crates/engine/src/cmd/file.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Save As"
 msgstr "Enregistrer sous"
@@ -22024,7 +22024,7 @@ msgid "The message has more parts than MailCraft reads: some files may be missin
 msgstr "Le message a plus de parties que MailCraft n'en lit : certains fichiers peuvent manquer."
 
 #. interface
-#: crates/ui-egui/src/attachment_open.rs
+#: crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/windows.rs
 #, fuzzy
 msgid "The message has no such attachment"
 msgstr "Le message ne contient pas cette pièce jointe"
@@ -22082,6 +22082,12 @@ msgstr "Le message a déjà été déplacé ou supprimé"
 #, fuzzy
 msgid "The message wasn't filed"
 msgstr "Le message n'a pas été classé"
+
+#. interface
+#: crates/ui-egui/src/windows.rs
+#, fuzzy
+msgid "The message windows open hold too much already: close one first"
+msgstr "Les fenêtres de message ouvertes contiennent déjà trop : fermez-en une d'abord"
 
 #. interface
 #: crates/ui-egui/src/compose.rs
@@ -23803,6 +23809,12 @@ msgstr "Le document de ce rendez-vous provenant du serveur de calendrier n'est p
 #, fuzzy
 msgid "This appointment's document on the calendar server holds more than MailCraft shows of it (more days, people, or more than one appointment), so it can't be changed or deleted from here: do that on the server."
 msgstr "Le document de ce rendez-vous sur le serveur de calendrier contient plus que ce que MailCraft en affiche (d'autres jours, des personnes ou plus d'un rendez-vous) ; il ne peut donc être ni modifié ni supprimé d'ici : faites-le sur le serveur."
+
+#. interface
+#: crates/ui-egui/src/windows.rs
+#, fuzzy
+msgid "This attached message is inside too many others to open here: save it, then open the file"
+msgstr "Ce message joint est contenu dans trop d'autres pour l'ouvrir ici : enregistrez-le, puis ouvrez le fichier"
 
 #. interface
 #: crates/ui-egui/src/attachment_preview.rs
@@ -28031,6 +28043,12 @@ msgstr "le texte recherché et son remplacement doivent tenir sur une seule lign
 #, fuzzy
 msgid "fifth"
 msgstr "cinquième"
+
+#. what a command says
+#: crates/engine/src/cmd/attached.rs
+#, fuzzy
+msgid "file {inner} of the attached message isn't a message"
+msgstr "le fichier {inner} du message joint n'est pas un message"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs

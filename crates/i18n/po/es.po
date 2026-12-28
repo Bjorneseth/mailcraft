@@ -6188,7 +6188,7 @@ msgid "Double-click to download {name}"
 msgstr "Haga doble clic para descargar {name}"
 
 #. interface
-#: crates/ui-egui/src/compose.rs
+#: crates/ui-egui/src/compose.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "Double-click to open {name}"
 msgstr "Haga doble clic para abrir {name}"
@@ -14827,8 +14827,8 @@ msgstr "Solo usted puede dejar de hacer seguimiento de los inicios de sesión, e
 msgid "Only you choose how this account signs, in the window"
 msgstr "Solo usted elige, en la ventana, cómo firma esta cuenta"
 
-#. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attached_files.rs crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/reading/select.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attached_files.rs crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/reading/select.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Open"
 msgstr "Abrir"
@@ -17716,7 +17716,7 @@ msgstr ""
 "los adjuntos"
 
 #. command label
-#: crates/engine/src/cmd/mail.rs
+#: crates/engine/src/cmd/mail.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Save All Attachments"
 msgstr "Guardar todos los datos adjuntos"
@@ -17733,8 +17733,8 @@ msgstr "Guardar todos los datos adjuntos…"
 msgid "Save All Files in This Message…"
 msgstr "Guardar todos los archivos de este mensaje…"
 
-#. ribbon, ribbon location
-#: crates/engine/src/cmd/file.rs crates/ui-egui/src/ribbon.rs
+#. command label, ribbon, ribbon location
+#: crates/engine/src/cmd/file.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Save As"
 msgstr "Guardar como"
@@ -22604,7 +22604,7 @@ msgid "The message has more parts than MailCraft reads: some files may be missin
 msgstr "El mensaje tiene más partes de las que MailCraft lee: es posible que falten algunos archivos."
 
 #. interface
-#: crates/ui-egui/src/attachment_open.rs
+#: crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/windows.rs
 #, fuzzy
 msgid "The message has no such attachment"
 msgstr "El mensaje no tiene esos datos adjuntos"
@@ -22662,6 +22662,12 @@ msgstr "El mensaje ya se movió o se eliminó"
 #, fuzzy
 msgid "The message wasn't filed"
 msgstr "El mensaje no se archivó"
+
+#. interface
+#: crates/ui-egui/src/windows.rs
+#, fuzzy
+msgid "The message windows open hold too much already: close one first"
+msgstr "Las ventanas de mensaje abiertas ya contienen demasiado: cierre una primero"
 
 #. interface
 #: crates/ui-egui/src/compose.rs
@@ -24386,6 +24392,12 @@ msgstr "El documento de esta cita del servidor de calendario no está guardado e
 #, fuzzy
 msgid "This appointment's document on the calendar server holds more than MailCraft shows of it (more days, people, or more than one appointment), so it can't be changed or deleted from here: do that on the server."
 msgstr "El documento de esta cita en el servidor de calendario contiene más de lo que MailCraft muestra (más días, personas o más de una cita), así que no se puede cambiar ni eliminar desde aquí: hágalo en el servidor."
+
+#. interface
+#: crates/ui-egui/src/windows.rs
+#, fuzzy
+msgid "This attached message is inside too many others to open here: save it, then open the file"
+msgstr "Este mensaje adjunto está dentro de demasiados otros para abrirlo aquí: guárdelo y luego abra el archivo"
 
 #. interface
 #: crates/ui-egui/src/attachment_preview.rs
@@ -28657,6 +28669,12 @@ msgstr "el texto buscado y el de reemplazo deben estar en una sola línea"
 #, fuzzy
 msgid "fifth"
 msgstr "quinto"
+
+#. what a command says
+#: crates/engine/src/cmd/attached.rs
+#, fuzzy
+msgid "file {inner} of the attached message isn't a message"
+msgstr "el archivo {inner} del mensaje adjunto no es un mensaje"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
