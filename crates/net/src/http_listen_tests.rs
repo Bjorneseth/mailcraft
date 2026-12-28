@@ -308,6 +308,8 @@ fn a_stop_is_heard_while_the_request_is_written() {
     let setter = flag.clone();
     let server = std::thread::spawn(move || {
         let held = listener.accept().unwrap();
+        // (Looked at, not taken: the writing has begun, and soon there is no room for more.)
+        held.0.peek(&mut [0u8; 1]).unwrap();
         std::thread::sleep(Duration::from_millis(300));
         setter.store(true, Ordering::Relaxed);
         held
