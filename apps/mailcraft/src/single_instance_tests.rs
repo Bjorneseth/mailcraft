@@ -30,7 +30,7 @@ fn strings(list: &[&str]) -> Vec<String> {
 }
 
 fn opened(open: &[&str]) -> Handed {
-    Handed { open: strings(open), refused: 0 }
+    Handed { open: strings(open), refused: 0, token: None }
 }
 
 #[test]
@@ -156,10 +156,10 @@ fn only_the_key_holder_is_listened_to_and_only_within_bounds() {
     let missing = mailbox.parent().unwrap().join("missing.eml").to_string_lossy().into_owned();
     let junk = json!(["", 7, "x".repeat(MAX_ARG + 1), "relative.eml", missing, ok]);
     assert!(ask(format!("{}\n", json!({"key": key, "open": junk}))).contains("true"));
-    assert_eq!(first.handed_over(), Some(Handed { open: vec![ok], refused: 5 }));
+    assert_eq!(first.handed_over(), Some(Handed { open: vec![ok], refused: 5, token: None }));
     // Not a list at all: refused whole, and the window still comes forward.
     assert!(ask(format!("{}\n", json!({"key": key, "open": "mailto:x@lumen.example"}))).contains("true"));
-    assert_eq!(first.handed_over(), Some(Handed { open: vec![], refused: 1 }));
+    assert_eq!(first.handed_over(), Some(Handed { open: vec![], refused: 1, token: None }));
     drop(first);
     let _ = std::fs::remove_dir_all(mailbox.parent().unwrap());
 }
@@ -237,11 +237,11 @@ fn only_mail_links_and_readable_files_of_kinds_mailcraft_opens_pass() {
 #[test]
 fn what_is_handed_over_is_sorted_strictly() {
     assert_eq!(sorted(None), Handed::default());
-    assert_eq!(sorted(Some(&json!(null))), Handed { open: vec![], refused: 1 });
-    assert_eq!(sorted(Some(&json!({"a": 1}))), Handed { open: vec![], refused: 1 });
+    assert_eq!(sorted(Some(&json!(null))), Handed { open: vec![], refused: 1, token: None });
+    assert_eq!(sorted(Some(&json!({"a": 1}))), Handed { open: vec![], refused: 1, token: None });
     assert_eq!(
         sorted(Some(&json!(["mailto:a@lumen.example", [1], {"x": "y"}, null]))),
-        Handed { open: strings(&["mailto:a@lumen.example"]), refused: 3 }
+        Handed { open: strings(&["mailto:a@lumen.example"]), refused: 3, token: None }
     );
     let many: Vec<&str> = std::iter::repeat_n("mailto:a@lumen.example", MAX_ARGS + 3).collect();
     let h = sorted(Some(&json!(many)));
@@ -391,4 +391,51 @@ fn a_link_from_the_system_is_a_mailto_link_or_nothing() {
         assert_eq!(link_from_system(&url), None, "{url:?}");
     }
     let _ = std::fs::remove_dir_all(mailbox.parent().unwrap());
+}
+
+#[test]
+fn the_desktops_activation_token_is_handed_over_and_a_bad_one_is_dropped_with_the_link_kept() {
+    let mailbox = temp_mailbox("token");
+    let first = first_of(start(&mailbox, &[]));
+    let link = "mailto:a@lumen.example";
+    // A start with a token: the first gets it with the link.
+    assert!(matches!(start_with(&mailbox, &strings(&[link]), Duration::from_secs(5), Some("tok_123".into())), Start::Handed));
+    assert_eq!(first.handed_over(), Some(Handed { open: strings(&[link]), refused: 0, token: Some("tok_123".into()) }));
+    // No token: as before.
+    assert!(matches!(start_with(&mailbox, &strings(&[link]), Duration::from_secs(5), None), Start::Handed));
+    assert_eq!(first.handed_over(), Some(opened(&[link])));
+    // A token that is not fit to send is not sent; the link still opens.
+    for bad in ["", "a b", "a\nb", "a\u{0}b", &"x".repeat(MAX_TOKEN + 1)] {
+        assert!(matches!(start_with(&mailbox, &strings(&[link]), Duration::from_secs(5), Some(bad.into())), Start::Handed));
+        assert_eq!(first.handed_over(), Some(opened(&[link])), "{bad:?}");
+    }
+    // The same on arrival, from a sender that doesn't check: dropped, the link kept.
+    let info: Value = serde_json::from_slice(&std::fs::read(beside(&mailbox, "instance")).unwrap()).unwrap();
+    let port = u16::try_from(info["port"].as_u64().unwrap()).unwrap();
+    for (bad, kept) in
+        [(json!("a\u{7}b"), None), (json!("x".repeat(MAX_TOKEN + 1)), None), (json!(7), None), (json!("ok-1"), Some("ok-1".to_string()))]
+    {
+        let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        writeln!(s, "{}", json!({"key": info["key"], "open": [link], "token": bad})).unwrap();
+        let mut answer = String::new();
+        BufReader::new(s).read_line(&mut answer).unwrap();
+        assert!(answer.contains("true"));
+        assert_eq!(first.handed_over(), Some(Handed { open: strings(&[link]), refused: 0, token: kept }));
+    }
+    // The newest token of several starts is the one kept.
+    for t in ["one", "two"] {
+        assert!(matches!(start_with(&mailbox, &[], Duration::from_secs(5), Some(t.into())), Start::Handed));
+    }
+    assert_eq!(first.handed_over().and_then(|h| h.token), Some("two".to_string()));
+    drop(first);
+    let _ = std::fs::remove_dir_all(mailbox.parent().unwrap());
+}
+
+#[test]
+fn the_token_comes_from_the_wayland_name_then_the_x11_one() {
+    let env = |pairs: &'static [(&'static str, &'static str)]| move |name: &str| pairs.iter().find(|(k, _)| *k == name).map(|(_, v)| v.to_string());
+    assert_eq!(token_from(env(&[("XDG_ACTIVATION_TOKEN", "w"), ("DESKTOP_STARTUP_ID", "x")])), Some("w".into()));
+    assert_eq!(token_from(env(&[("DESKTOP_STARTUP_ID", "x")])), Some("x".into()));
+    assert_eq!(token_from(env(&[("XDG_ACTIVATION_TOKEN", "a\nb"), ("DESKTOP_STARTUP_ID", "x")])), Some("x".into()));
+    assert_eq!(token_from(env(&[])), None);
 }

@@ -232,6 +232,9 @@ impl eframe::App for App {
             ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
             // Where the system won't let a window step in front by itself, its button says so.
             ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(egui::UserAttentionType::Informational));
+            // With the desktop's token from the start that was handed over, the main window may
+            // come forward where Focus alone isn't allowed (Wayland, #1059).
+            activate(frame, asked.token);
         }
         // The menu bar's choices run before the frame's own work (macOS).
         #[cfg(target_os = "macos")]
