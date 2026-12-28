@@ -748,6 +748,12 @@ fn card(app: &mut MailApp, ui: &mut Ui, total: usize) {
         egui::Frame::NONE.inner_margin(egui::Margin { left: 28, right: 28, top: 24, bottom: 28 }).show(ui, |ui| {
             ui.set_max_width(ui.available_width().min(CARD_W));
             ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
+            // Where a list has more than one entry, the first is marked by a star before its
+            // icon, and every row leaves that room (#3041).
+            let several = c.emails.iter().filter(|e| !e.value.trim().is_empty()).count() > 1
+                || c.phones.iter().filter(|p| !p.value.trim().is_empty()).count() > 1
+                || c.addresses.iter().filter(|a| !a.is_empty()).count() > 1;
+            ui.data_mut(|d| d.insert_temp(star_room_id(), if several { STAR_ROOM } else { 0.0 }));
             card_header(app, ui, &c);
             ui.add_space(12.0);
             card_actions(app, ui, &c);
@@ -775,6 +781,8 @@ fn card(app: &mut MailApp, ui: &mut Ui, total: usize) {
                 ui.add(egui::Label::new(RichText::new(note).font(regular(12.0)).color(t.text_dim)).wrap());
             }
             card_recent(app, ui, &c);
+            // Other views' lines (`field`) have no star.
+            ui.data_mut(|d| d.remove::<f32>(star_room_id()));
         });
     });
 }
@@ -874,15 +882,41 @@ pub(crate) fn section(ui: &mut Ui, title: &str) {
 
 /// One line of a section: an icon, a value and its label. A `link` is a button.
 pub(crate) fn field(ui: &mut Ui, icon: &str, value: &str, label: &str, link: bool) -> egui::Response {
+    field_marked(ui, icon, value, label, link, false)
+}
+
+/// The width the card's rows leave before their icons for the Primary star.
+const STAR_ROOM: f32 = 20.0;
+
+fn star_room_id() -> egui::Id {
+    egui::Id::unique("contact card star room")
+}
+
+/// [`STAR_ROOM`] while a card with a list of several is being drawn, else nothing.
+fn star_room(ui: &Ui) -> f32 {
+    ui.data(|d| d.get_temp(star_room_id())).unwrap_or(0.0)
+}
+
+/// [`field`], with a small filled star before its icon, named Primary, where the line is the first
+/// of several (#3041): the one mail goes to.
+fn field_marked(ui: &mut Ui, icon: &str, value: &str, label: &str, link: bool, primary: bool) -> egui::Response {
     let t = Tokens::get(ui.ctx());
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), if link { Sense::click() } else { Sense::hover() });
     if link && resp.hovered() {
         ui.painter().rect_filled(r, 4.0, if resp.is_pointer_button_down_on() { t.pressed } else { t.hover });
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
-    icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + 12.0, r.center().y), vec2(16.0, 16.0)), icon, t.text_dim, t.accent);
+    let lead = star_room(ui);
+    icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + lead + 12.0, r.center().y), vec2(16.0, 16.0)), icon, t.text_dim, t.accent);
     let label_w = if label.is_empty() { 0.0 } else { text_width(ui, label, regular(11.5)) + 12.0 };
-    let x = r.min.x + 30.0;
+    let x = r.min.x + lead + 30.0;
+    if primary {
+        let star = Rect::from_center_size(pos2(r.min.x + 9.0, r.center().y), vec2(14.0, 14.0));
+        icons::paint(ui.painter(), star, "starOn", t.icon, t.accent);
+        let said = ui.interact(star, ui.scope_id().with(("primary", r.min.y.to_bits())), Sense::hover());
+        said.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, tlc!("a contact's address or number", "Primary")));
+        said.on_hover_text(tlc!("a contact's address or number", "Primary"));
+    }
     let used = paint_clipped(
         ui.painter(),
         pos2(x, r.center().y),
@@ -975,13 +1009,14 @@ fn card_kept_in(app: &MailApp, ui: &mut Ui, c: &Contact) {
         if change.unconfirmed != 0 {
             ui.horizontal_top(|ui| {
                 let t = Tokens::get(ui.ctx());
+                ui.add_space(star_room(ui));
                 let (icon, _) = ui.allocate_exact_size(vec2(24.0, 20.0), Sense::hover());
                 icons::paint(ui.painter(), Rect::from_center_size(icon.center(), vec2(16.0, 16.0)), "sync", t.text_dim, t.accent);
                 ui.add(egui::Label::new(RichText::new(tl!("Waiting for the server to confirm this contact")).font(regular(13.0))).wrap());
             });
             if change.base.as_deref().is_some_and(|sent| ContactField::ALL.into_iter().any(|f| f.differs(c, sent))) {
                 ui.horizontal_top(|ui| {
-                    ui.add_space(30.0);
+                    ui.add_space(30.0 + star_room(ui));
                     ui.add(egui::Label::new(RichText::new(tl!("Not sent yet")).font(regular(13.0))).wrap());
                 });
             }
@@ -995,7 +1030,7 @@ fn card_kept_in(app: &MailApp, ui: &mut Ui, c: &Contact) {
         if !why.is_empty() {
             let t = Tokens::get(ui.ctx());
             ui.horizontal(|ui| {
-                ui.add_space(30.0);
+                ui.add_space(30.0 + star_room(ui));
                 ui.add(egui::Label::new(RichText::new(why).font(regular(11.5)).color(t.text_dim)).wrap());
             });
         }
@@ -1030,7 +1065,8 @@ fn card_contact(app: &mut MailApp, ui: &mut Ui, c: &Contact) {
     }
     let local = local_only(app, c);
     section(ui, tl!("Contact"));
-    for (at, e) in emails {
+    let (several_emails, several_phones) = (emails.len() > 1, phones.len() > 1);
+    for (n, (at, e)) in emails.into_iter().enumerate() {
         let shown = one_line(&e.value, 300);
         let why = local
             .emails
@@ -1038,19 +1074,19 @@ fn card_contact(app: &mut MailApp, ui: &mut Ui, c: &Contact) {
             .is_ok()
             .then(|| tl!("Microsoft keeps three email addresses for a contact; this one stays on this computer."));
         let (label, tip) = marked(&label_text(&e.label), &crate::i18n::fmt(tl!("Write to {address}"), &[("address", &shown)]), why);
-        if field(ui, "mail", &shown, &label, true).on_hover_text(tip).clicked() {
+        if field_marked(ui, "mail", &shown, &label, true, several_emails && n == 0).on_hover_text(tip).clicked() {
             // The address as it is stored, not as it is shown.
             let _ = app.run("mail.new", json!({"to": recipient(c, &e.value)}));
         }
     }
-    for (at, p) in phones {
+    for (n, (at, p)) in phones.into_iter().enumerate() {
         let why = local
             .phones
             .binary_search(&at)
             .is_ok()
             .then(|| tl!("Microsoft keeps one mobile, two home and two business numbers for a contact; this one stays on this computer."));
         let (label, tip) = marked(&label_text(&p.label), "", why);
-        let line = field(ui, "phone", &one_line(&p.value, 200), &label, false);
+        let line = field_marked(ui, "phone", &one_line(&p.value, 200), &label, false, several_phones && n == 0);
         if !tip.is_empty() {
             line.on_hover_text(tip);
         }
@@ -1063,7 +1099,8 @@ fn card_places(app: &MailApp, ui: &mut Ui, c: &Contact) {
     let addresses: Vec<_> = c.addresses.iter().enumerate().filter(|(_, a)| !a.is_empty()).take(100).collect();
     if !addresses.is_empty() {
         section(ui, tl!("Address"));
-        for (at, a) in addresses {
+        let several_addresses = addresses.len() > 1;
+        for (n, (at, a)) in addresses.into_iter().enumerate() {
             let line = one_line(&a.one_line(), 500);
             let why = local
                 .addresses
@@ -1071,7 +1108,7 @@ fn card_places(app: &MailApp, ui: &mut Ui, c: &Contact) {
                 .is_ok()
                 .then(|| tl!("Microsoft keeps one home, one business and one other address for a contact; this one stays on this computer."));
             let (label, tip) = marked(&label_text(&a.label), &line, why);
-            field(ui, "address", &line, &label, false).on_hover_text(tip);
+            field_marked(ui, "address", &line, &label, false, several_addresses && n == 0).on_hover_text(tip);
         }
     }
     let sites: Vec<(usize, &str)> = c.websites.iter().map(|w| w.trim()).enumerate().filter(|(_, w)| !w.is_empty()).take(100).collect();
@@ -1130,6 +1167,7 @@ fn card_recent(app: &mut MailApp, ui: &mut Ui, c: &Contact) {
     section(ui, tl!("Recent mail"));
     for id in recent.iter() {
         let Some(m) = app.session.mailbox.messages.get(id).cloned() else { continue };
+        let lead = star_room(ui);
         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::click());
         app.hit.add("recentMail", *id, r);
         if resp.hovered() {
@@ -1140,7 +1178,7 @@ fn card_recent(app: &mut MailApp, ui: &mut Ui, c: &Contact) {
         let from_them = c.has_email(&m.from.email);
         icons::paint(
             p,
-            Rect::from_center_size(pos2(r.min.x + 12.0, r.center().y), vec2(16.0, 16.0)),
+            Rect::from_center_size(pos2(r.min.x + lead + 12.0, r.center().y), vec2(16.0, 16.0)),
             if from_them { "mail" } else { "sent" },
             t.text_dim,
             t.accent,
@@ -1152,7 +1190,7 @@ fn card_recent(app: &mut MailApp, ui: &mut Ui, c: &Contact) {
         let folder_x = r.max.x - 8.0 - date_w.max(64.0) - 14.0 - folder_w;
         paint_clipped(p, pos2(folder_x, r.center().y), folder_w + 1.0, &folder, regular(11.0), t.text_dim);
         let subject = if m.subject.trim().is_empty() { tl!("(no subject)").to_string() } else { one_line(&m.subject, 300) };
-        let x = r.min.x + 30.0;
+        let x = r.min.x + lead + 30.0;
         paint_clipped(
             p,
             pos2(x, r.center().y),

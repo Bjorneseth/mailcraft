@@ -10917,6 +10917,12 @@ msgid "Make it repeat…"
 msgstr "Serie erstellen…"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Make primary"
+msgstr "Als primär festlegen"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Make the signature from these details"
@@ -11717,7 +11723,7 @@ msgid "Move All…"
 msgstr "Alle verschieben…"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Move Down"
 msgstr "Nach unten"
@@ -11777,7 +11783,7 @@ msgid "Move These Appointments?"
 msgstr "Diese Termine verschieben?"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Move Up"
 msgstr "Nach oben"
@@ -11935,6 +11941,12 @@ msgid "Move {n} contact to:"
 msgid_plural "Move {n} contacts to:"
 msgstr[0] "{n} Kontakt verschieben nach:"
 msgstr[1] "{n} Kontakte verschieben nach:"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Move: drag, or press Up or Down"
+msgstr "Verschieben: ziehen oder Pfeil nach oben bzw. unten drücken"
 
 #. interface
 #: crates/ui-egui/src/people_view.rs
@@ -26492,6 +26504,13 @@ msgstr "ein Kontakt braucht einen Namen, eine Firma oder eine E-Mail-Adresse"
 msgctxt "a contact's address or number"
 msgid "Home"
 msgstr "Privat"
+
+#. interface
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/people_view.rs
+#, fuzzy
+msgctxt "a contact's address or number"
+msgid "Primary"
+msgstr "Primär"
 
 #. what a command says
 #: crates/engine/src/cmd/keys.rs

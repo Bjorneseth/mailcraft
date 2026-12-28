@@ -8,6 +8,9 @@
 //! The script is JSON lines: control-channel requests (`{"method": …, "params": …}`, see
 //! `docs/control-protocol.md`), `{"shot": "/abs/out.png"}` to save the window as PNG,
 //! `{"wheel": {"x": x, "y": y, "dx": dx, "dy": dy}}` to send a trackpad movement at a point,
+//! `{"pointer": {"label": "Move", "nth": 0, "dx": 0, "dy": 30, "down": true}}` to move the pointer
+//! to the centre of the `nth` thing with that label (or to `x`, `y`), plus `dx`, `dy`, and press
+//! (`"down": true`) or let go (`false`) the button there: `{"down": true}` then moves of it make a drag,
 //! `{"open": "/abs/file.ics"}` (or a `mailto:` link) as a later start would hand it over (#505),
 //! `{"trust": "/abs/ca.der"}` to trust a certification authority as the system's are (#30),
 //! `{"steps": n}` to run extra frames (a request with `"agent": {"allow": [...]}` comes as the MCP
@@ -1061,7 +1064,29 @@ fn main() {
             harness.event(egui::Event::Text(text.to_owned()));
             step_n(&mut harness, 2);
         }
-        if let Some(wheel) = l.get("wheel") {
+        if let Some(pointer) = l.get("pointer") {
+            use egui_kittest::kittest::Queryable;
+            let n = |key: &str| pointer.get(key).and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            let base = match pointer.get("label").and_then(|v| v.as_str()) {
+                Some(label) => {
+                    let nth = pointer.get("nth").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+                    harness.query_all_by_label(label).nth(nth).expect("something with that label").rect().center()
+                }
+                None => egui::pos2(n("x"), n("y")),
+            };
+            let at = base + egui::vec2(n("dx"), n("dy"));
+            harness.event(egui::Event::PointerMoved(at));
+            if let Some(pressed) = pointer.get("down").and_then(|v| v.as_bool()) {
+                harness.step();
+                harness.event(egui::Event::PointerButton {
+                    pos: at,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: egui::Modifiers::NONE,
+                });
+            }
+            step_n(&mut harness, 2);
+        } else if let Some(wheel) = l.get("wheel") {
             let n = |key: &str| wheel.get(key).and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
             harness.event(egui::Event::PointerMoved(egui::pos2(n("x"), n("y"))));
             step_n(&mut harness, 1);

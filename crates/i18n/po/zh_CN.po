@@ -11463,6 +11463,12 @@ msgid "Make it repeat…"
 msgstr "设置重复…"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Make primary"
+msgstr "设为首选"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Make the signature from these details"
@@ -12288,7 +12294,7 @@ msgid "Move All…"
 msgstr "全部移动…"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Move Down"
 msgstr "下移"
@@ -12348,7 +12354,7 @@ msgid "Move These Appointments?"
 msgstr "移动这些约会？"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Move Up"
 msgstr "上移"
@@ -12509,6 +12515,12 @@ msgstr "移动到…"
 msgid "Move {n} contact to:"
 msgid_plural "Move {n} contacts to:"
 msgstr[0] "将 {n} 个联系人移动到："
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Move: drag, or press Up or Down"
+msgstr "移动：拖动，或按向上键或向下键"
 
 #. interface
 #: crates/ui-egui/src/people_view.rs
@@ -27735,6 +27747,13 @@ msgstr "联系人至少需要姓名、公司或电子邮件地址"
 msgctxt "a contact's address or number"
 msgid "Home"
 msgstr "住宅"
+
+#. interface
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/people_view.rs
+#, fuzzy
+msgctxt "a contact's address or number"
+msgid "Primary"
+msgstr "首选"
 
 #. what a command says
 #: crates/engine/src/cmd/keys.rs

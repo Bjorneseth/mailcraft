@@ -246,6 +246,30 @@ fn recent_mail_is_the_newest_from_or_to_any_address() {
     assert!(recent_mail(&mb, &Contact::default(), 8).is_empty());
 }
 
+/// The card marks the first of several e-mail addresses, numbers or addresses with a small star
+/// named Primary, and a list of one has none (#3041).
+#[test]
+fn the_card_marks_the_primary_entry_of_a_list_of_several() {
+    use egui_kittest::kittest::Queryable;
+    let mut w = testing::window("view.people");
+    let id = people::sorted(&w.state().session, "")[0];
+    let set = |w: &mut egui_kittest::Harness<'_, MailApp>, emails: usize, phones: usize| {
+        let mails: Vec<_> = (0..emails).map(|n| serde_json::json!({"label": "work", "value": format!("n{n}@example.org")})).collect();
+        let numbers: Vec<_> = (0..phones).map(|n| serde_json::json!({"label": "work", "value": format!("0{n}")})).collect();
+        w.state_mut().run("people.edit", serde_json::json!({"id": id, "emails": mails, "phones": numbers, "addresses": []})).unwrap();
+        w.state_mut().run("people.select", serde_json::json!({"id": id})).unwrap();
+        w.run_steps(4);
+    };
+    set(&mut w, 1, 1);
+    assert_eq!(w.query_all_by_label("Primary").count(), 0);
+    set(&mut w, 3, 2);
+    assert_eq!(w.query_all_by_label("Primary").count(), 2);
+    // Before the line's icon, on the left of the card.
+    assert!(w.query_all_by_label("Primary").all(|star| star.rect().center().x < 640.0));
+    set(&mut w, 2, 0);
+    assert_eq!(w.query_all_by_label("Primary").count(), 1);
+}
+
 #[test]
 fn the_contact_forms_delete_asks_first() {
     // #186: Delete in a contact's form gives way to the question, and only its answer deletes.

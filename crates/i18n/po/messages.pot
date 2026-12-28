@@ -9536,6 +9536,11 @@ msgid "Make it repeat…"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Make primary"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 msgid "Make the signature from these details"
 msgstr ""
@@ -10218,7 +10223,7 @@ msgid "Move All…"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/nav.rs
 msgid "Move Down"
 msgstr ""
 
@@ -10268,7 +10273,7 @@ msgid "Move These Appointments?"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/nav.rs
 msgid "Move Up"
 msgstr ""
 
@@ -10403,6 +10408,11 @@ msgid "Move {n} contact to:"
 msgid_plural "Move {n} contacts to:"
 msgstr[0] ""
 msgstr[1] ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Move: drag, or press Up or Down"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/people_view.rs
@@ -23069,6 +23079,12 @@ msgstr ""
 #: crates/ui-egui/src/forms.rs crates/ui-egui/src/people_view.rs
 msgctxt "a contact's address or number"
 msgid "Home"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/people_view.rs
+msgctxt "a contact's address or number"
+msgid "Primary"
 msgstr ""
 
 #. what a command says

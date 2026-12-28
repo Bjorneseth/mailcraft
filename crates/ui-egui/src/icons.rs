@@ -47,6 +47,10 @@ impl<'a> Pen<'a> {
         let o = pos2((corner.x * ppp).round(), (corner.y * ppp).round());
         Some(Pen { p, ppp, o, k, w: k.round().max(1.0), c, a })
     }
+    /// The same pen with a stroke twice as thick, for a mark that has to stand out.
+    fn heavy(&self) -> Self {
+        Pen { p: self.p, ppp: self.ppp, o: self.o, k: self.k, w: (2.0 * self.k).ceil().max(2.0), c: self.c, a: self.a }
+    }
     /// One grid unit in points.
     fn s(&self) -> f32 {
         self.k / self.ppp
@@ -1060,6 +1064,12 @@ pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
             pen.line(&[(10.0, 16.0), (10.0, 4.5)]);
             pen.line(&[(5.5, 9.0), (10.0, 4.5), (14.5, 9.0)]);
         }
+        // A handle to drag a row by (#3041): two short lines.
+        "grip" => {
+            let pen = pen.heavy();
+            pen.line(&[(5.5, 7.5), (14.5, 7.5)]);
+            pen.line(&[(5.5, 12.5), (14.5, 12.5)]);
+        }
         "moveDown" => {
             pen.line(&[(10.0, 4.0), (10.0, 15.5)]);
             pen.line(&[(5.5, 11.0), (10.0, 15.5), (14.5, 11.0)]);
@@ -1070,6 +1080,8 @@ pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
             pen.line(&[(12.5, 8.0), (12.5, 12.5), (8.0, 12.5)]);
         }
         "plus" | "add" => pen.plus(10.0, 10.0, 6.0, c),
+        // The contact form's plus, which adds a row (#3041).
+        "plusBold" => pen.heavy().plus(10.0, 10.0, 6.0, c),
         "minus" => pen.line(&[(4.0, 10.0), (16.0, 10.0)]),
         // Settings: three sliders, each set somewhere else.
         "options" | "settings" => {
@@ -1516,10 +1528,12 @@ pub const NAMES: &[&str] = &[
     "dropdown",
     "expanded",
     "collapsed",
+    "grip",
     "moveUp",
     "moveDown",
     "launcher",
     "plus",
+    "plusBold",
     "add",
     "minus",
     "options",

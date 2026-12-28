@@ -11510,6 +11510,12 @@ msgid "Make it repeat…"
 msgstr "Faceți-o recurentă…"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Make primary"
+msgstr "Setează ca principal"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Make the signature from these details"
@@ -12337,7 +12343,7 @@ msgid "Move All…"
 msgstr "Mută tot…"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Move Down"
 msgstr "Mutare în jos"
@@ -12397,7 +12403,7 @@ msgid "Move These Appointments?"
 msgstr "Mutați aceste programări?"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Move Up"
 msgstr "Mutare în sus"
@@ -12560,6 +12566,12 @@ msgid_plural "Move {n} contacts to:"
 msgstr[0] "Mută {n} contact în:"
 msgstr[1] "Mută {n} contacte în:"
 msgstr[2] "Mută {n} de contacte în:"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Move: drag, or press Up or Down"
+msgstr "Mutare: trageți sau apăsați săgeată sus ori jos"
 
 #. interface
 #: crates/ui-egui/src/people_view.rs
@@ -27866,6 +27878,13 @@ msgstr "un contact are nevoie de un nume, o companie sau o adresă de e-mail"
 msgctxt "a contact's address or number"
 msgid "Home"
 msgstr "Acasă"
+
+#. interface
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/people_view.rs
+#, fuzzy
+msgctxt "a contact's address or number"
+msgid "Primary"
+msgstr "Principal"
 
 #. what a command says
 #: crates/engine/src/cmd/keys.rs

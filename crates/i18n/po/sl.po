@@ -11539,6 +11539,12 @@ msgid "Make it repeat…"
 msgstr "Naj se ponavlja…"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Make primary"
+msgstr "Nastavi kot glavno"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Make the signature from these details"
@@ -12367,7 +12373,7 @@ msgid "Move All…"
 msgstr "Premakni vse …"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Move Down"
 msgstr "Premakni navzdol"
@@ -12427,7 +12433,7 @@ msgid "Move These Appointments?"
 msgstr "Želite premakniti te sestanke?"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Move Up"
 msgstr "Premakni navzgor"
@@ -12591,6 +12597,12 @@ msgstr[0] "Premakni {n} stik v:"
 msgstr[1] "Premakni {n} stika v:"
 msgstr[2] "Premakni {n} stike v:"
 msgstr[3] "Premakni {n} stikov v:"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Move: drag, or press Up or Down"
+msgstr "Premakni: povlecite ali pritisnite puščico gor ali dol"
 
 #. interface
 #: crates/ui-egui/src/people_view.rs
@@ -27936,6 +27948,13 @@ msgstr "stik potrebuje ime, podjetje ali e-poštni naslov"
 msgctxt "a contact's address or number"
 msgid "Home"
 msgstr "Doma"
+
+#. interface
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/people_view.rs
+#, fuzzy
+msgctxt "a contact's address or number"
+msgid "Primary"
+msgstr "Glavno"
 
 #. what a command says
 #: crates/engine/src/cmd/keys.rs
