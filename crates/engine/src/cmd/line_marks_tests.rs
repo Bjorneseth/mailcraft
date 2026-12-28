@@ -167,6 +167,79 @@ fn a_change_of_a_text_with_marks_keeps_the_owners_words_and_loses_the_marks() {
     assert!(sent.contains("DESCRIPTION:Bring slides\\nand cake\\n\r\n"), "{sent}");
 }
 
+/// The server took an edited text, marks and all, and its answer was lost: what was sent stays as it
+/// was sent, so that the next read finds it there and what was changed after it still goes.
+#[test]
+fn what_was_sent_before_is_still_known_when_it_arrived() {
+    let mut d = desk("lost");
+    let e = d.event();
+    d.s.run("calendar.edit", &json!({"id": e, "description": "x"})).unwrap();
+    d.s.mailbox.event_mut(e).unwrap().description = "Bring slides\\r\nand cake\\r\n".into();
+    let sent = d.ask(false).updates[0].body.clone();
+    assert!(sent.contains("DESCRIPTION:Bring slides\\\\r\\nand cake\\\\r\\n\r\n"), "{sent}");
+    d.s.run("calendar.edit", &json!({"id": e, "title": "Plan B"})).unwrap();
+    d.open();
+    let said = d.read(false, "\"2\"", &sent);
+    assert_eq!(said["kept"], json!([]), "{said}");
+    assert_eq!(d.s.mailbox.event(e).unwrap().title, "Plan B");
+    let sent = d.ask(false).updates[0].body.clone();
+    assert!(sent.contains("SUMMARY:Plan B") && sent.contains("DESCRIPTION:Bring slides\\nand cake\\n\r\n"), "{sent}");
+}
+
+#[test]
+fn a_card_sent_before_is_still_known_when_it_arrived() {
+    let mut d = desk("card");
+    let c = d.contact();
+    d.s.run("people.edit", &json!({"id": c, "notes": "x"})).unwrap();
+    d.s.mailbox.contact_mut(c).unwrap().notes = "Rings twice\\r\nBack door\\r".into();
+    // An address beside the one that has marks, whose line goes as it is.
+    let more = mailcraft_model::PostalAddress { label: "home".into(), city: "Riverton".into(), ..Default::default() };
+    d.s.mailbox.contact_mut(c).unwrap().addresses.push(more);
+    d.s.mailbox.contact_changes[0].fields.insert(mailcraft_model::contact_sync::ContactField::Addresses);
+    assert_eq!(d.ask(true).writes.len(), 1);
+    // As an earlier version sent it and read it back: only the lines that changed were written.
+    let note = "NOTE:Rings twice\\\\r\\nBack door\\\\r\r\nADR;TYPE=HOME:;;;Riverton;;;\r\nEND:VCARD\r\n";
+    let raw = format!("{}{note}", &CARD[..CARD.find("NOTE:").unwrap()]);
+    let there = super::super::dav_contacts::person_of(&DavChange { raw: Some(raw), ..Default::default() }).unwrap().0;
+    let card = d.s.mailbox.contact_changes[0].unsure.as_deref_mut().unwrap().card.as_deref_mut().unwrap();
+    card.title = "Head\\r of stores".into();
+    assert_eq!(card.addresses[0].street, "1 Mill Lane\\r\nYard");
+    d.open();
+    let unsure = d.s.mailbox.contact_changes[0].unsure.clone().unwrap();
+    let card = unsure.card.as_deref().unwrap();
+    assert_eq!((&card.notes, &card.title, &card.addresses), (&there.notes, &there.title, &there.addresses));
+    assert_eq!(unsure.sent.unwrap().notes, d.s.mailbox.contact(c).unwrap().notes, "not changed since");
+}
+
+/// `\r` as the server itself has it, in words, isn't taken for a mark in what the owner changed.
+#[test]
+fn a_change_keeps_what_only_looks_like_a_mark() {
+    let mut d = desk("words-own");
+    let (c, e) = (d.contact(), d.event());
+    let (card, plan) = (CARD.replace("Rings twice", "Use \\\\r here"), PLAN.replace("Bring slides", "Use \\\\r here"));
+    d.read(true, "\"2\"", &card);
+    d.read(false, "\"2\"", &plan);
+    d.s.mailbox.contact_mut(c).unwrap().notes = "Use \\r here\\r\nKeys in C:\\reports\\r\nAsk for Ada\\r".into();
+    d.s.mailbox.event_mut(e).unwrap().description = "Use \\r here\\r\nand tea\\r\n".into();
+    d.s.run("people.edit", &json!({"id": c, "notes": "x"})).unwrap();
+    d.s.run("calendar.edit", &json!({"id": e, "description": "x"})).unwrap();
+    d.s.mailbox.contact_mut(c).unwrap().notes = "Use \\r here!\\r\nKeys in C:\\reports\\r\nAsk for Ada\\r".into();
+    d.s.mailbox.event_mut(e).unwrap().description = "Use \\r here!\\r\nand tea\\r\n".into();
+    d.open();
+    assert_eq!(d.s.mailbox.contact(c).unwrap().notes, "Use \\r here!\nKeys in C:\\reports\nAsk for Ada");
+    assert_eq!(d.s.mailbox.event(e).unwrap().description, "Use \\r here!\nand tea\n");
+}
+
+#[test]
+fn categories_the_owner_added_to_keep_no_marks() {
+    let mut d = desk("categories");
+    let e = d.event();
+    d.s.run("calendar.edit", &json!({"id": e, "title": "Plan B"})).unwrap();
+    d.s.mailbox.event_mut(e).unwrap().categories = vec!["Work\\r".into(), "Personal".into()];
+    d.open();
+    assert_eq!(d.s.mailbox.event(e).unwrap().categories, ["Work", "Personal"]);
+}
+
 /// Whoever took the marks out by hand while they were shown wrote what is shown now.
 #[test]
 fn marks_taken_out_by_hand_leave_nothing_to_send() {
@@ -246,4 +319,13 @@ fn a_subscribed_calendar_with_marks_is_fetched_whatever_its_server_says() {
     after_opening(&mut s);
     let etag = |id: Id| s.mailbox.calendar(id).unwrap().subscription.as_ref().unwrap().etag.clone();
     assert_eq!((etag(ids[0]).as_str(), etag(ids[1]).as_str()), ("", "\"1\""));
+}
+
+#[test]
+fn a_path_in_a_calendars_name_stays() {
+    let mut s = Session::empty();
+    let id = s.run("calendar.subscribe", &json!({"address": "https://a.example.org/x.ics"})).unwrap()["id"].as_u64().unwrap();
+    let plan = PLAN.replace("VERSION:2.0", "VERSION:2.0\r\nX-WR-CALNAME:C:\\reports");
+    s.run("sync.applySubscription", &json!({"calendar": id, "outcome": {"kind": "changed", "text": plan, "etag": "\"1\""}})).unwrap();
+    assert_eq!(s.mailbox.calendar(id).unwrap().name, "C:\\reports");
 }

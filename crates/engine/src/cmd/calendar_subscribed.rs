@@ -238,6 +238,7 @@ fn calendar_name(text: &str) -> Option<String> {
                     Some('n' | 'N') => out.push(' '),
                     // (A Windows line break as some write it: `\r\n`.)
                     Some('r') if matches!(chars.as_str().get(..2), Some("\\n" | "\\N")) => {}
+                    Some('r') => out.push_str("\\r"),
                     Some(other) => out.push(other),
                     None => {}
                 }
