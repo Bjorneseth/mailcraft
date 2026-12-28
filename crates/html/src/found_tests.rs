@@ -69,6 +69,23 @@ fn web_and_mail_addresses_in_the_text_are_links() {
     );
 }
 
+/// A footnote's mark is no part of the address before it, nor is what comes after the mark.
+#[test]
+fn an_address_ends_where_text_is_raised_or_lowered() {
+    let page = || vec![pair("https://example.org/page", "https://example.org/page")];
+    assert_eq!(found("<p>https://example.org/page<sup>1</sup></p>"), page());
+    assert_eq!(found("<p>https://example.org/page<sub>2</sub>/more</p>"), page());
+    assert_eq!(found("<p>https://example.org/<b>page</b><sup></sup><sup>3</sup>, and</p>"), page());
+    assert_eq!(found("<p>ada.lovelace@example.org<sup>1</sup></p>"), [pair("ada.lovelace@example.org", ADA)]);
+    // One that is raised itself is whole.
+    assert_eq!(found("<p>Notes<sup>1 https://example.org/page</sup></p>"), page());
+    assert_eq!(found("<p><sup>1</sup> https://example.org/page and <sup>2</sup>, ada.lovelace@example.org</p>").len(), 2);
+    // The end of a longer one is none.
+    assert_eq!(found("<p>ada<sup>.lovelace@example.org</sup></p>"), []);
+    assert_eq!(found("<p>ada.<sub>lovelace@example.org</sub></p>"), []);
+    assert_eq!(found("<p>x<sup>https://example.org/page</sup></p>"), []);
+}
+
 #[test]
 fn every_kind_of_text_block_is_read() {
     for html in [
@@ -460,6 +477,19 @@ fn the_end_of_a_longer_address_is_no_link() {
 }
 
 /// A sender's link that goes on with a domain leaves no link to a shorter one beside it.
+/// A letter with an accent of any of Unicode's blocks for them, or a titlecase letter, goes on with
+/// the address as an accented letter does. A script without case, marks and all, does not.
+#[test]
+fn an_accent_or_a_titlecase_letter_goes_on_with_an_address() {
+    for c in ["\u{301}", "\u{1ab0}", "\u{1dc4}", "\u{20d7}", "\u{fe26}", "\u{483}", "\u{1c5}", "\u{1f88}"] {
+        assert_eq!(mail(&format!("ada@shop.fr{c}.example")), [], "{c:?}");
+        assert_eq!(mail(&format!("jose{c}.garcia@example.org")), [], "{c:?}");
+    }
+    for before in ["\u{5199}", "\u{e17}\u{e35}\u{e48}", "\u{915}\u{93f}"] {
+        assert_eq!(mail(&format!("{before}ada.lovelace@example.org")), [pair("ada.lovelace@example.org", "ada.lovelace@example.org")], "{before}");
+    }
+}
+
 #[test]
 fn an_address_that_runs_into_a_link_is_no_link() {
     assert_eq!(found("<p>ada@shop.fr<a href=\"https://example.org/\">\u{e9}.example</a></p>"), []);

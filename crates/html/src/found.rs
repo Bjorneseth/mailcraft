@@ -33,7 +33,8 @@ const COPY_FLOOR: usize = 16 * 1024;
 ///
 /// - what the sender linked already, nor an address that runs into a link of the sender's: what
 ///   is read there as one address would lead to two places;
-/// - an address across a line break, a picture, a paragraph or a table cell;
+/// - an address across a line break, a picture, a paragraph or a table cell, or across the place
+///   where text is raised or lowered: one ends there, as a footnote's mark is no part of it;
 /// - an address with an invisible character in it, or with one between it and more of what looks
 ///   like the same address: what is shown would not be where it goes;
 /// - anything after a character that changes the direction of the text in its paragraph (an
@@ -94,8 +95,13 @@ impl Finder {
         // Where each span ends in the text, and where the sender's links are.
         let mut ends = Vec::with_capacity(spans.len());
         let mut senders: Vec<Range<usize>> = Vec::new();
+        // Where the text goes on higher or lower than before it, and the paragraph's end.
+        let (mut steps, mut rise) = (Vec::new(), None);
         for span in spans {
             let start = self.text.len();
+            if !span.text.is_empty() && rise.replace(span.rise).is_some_and(|before| before != span.rise) {
+                steps.push(start);
+            }
             self.text.push_str(&span.text);
             ends.push(self.text.len());
             if span.link.is_some() && !span.text.is_empty() {
@@ -107,7 +113,19 @@ impl Finder {
         let straight = text.find(turns).unwrap_or(text.len());
         let mut senders = senders.iter().peekable();
         let mut found = Vec::new();
-        for (at, url) in addresses(text) {
+        steps.push(text.len());
+        let mut from = 0;
+        let level = steps.into_iter().flat_map(|to| {
+            let start = std::mem::replace(&mut from, to);
+            let part = text.get(start..to).unwrap_or("");
+            // (One that only seems to start there, as what is before it runs into it, is no link.)
+            let runs_in = text.get(..start).is_some_and(|before| before.ends_with(runs_on));
+            let addresses = addresses(part)
+                .enumerate()
+                .filter(move |(n, (at, _))| !(*n == 0 && runs_in && part.get(..at.start).is_some_and(|before| before.chars().all(runs_on))));
+            addresses.map(move |(_, (at, url))| (at.start.saturating_add(start)..at.end.saturating_add(start), url))
+        });
+        for (at, url) in level {
             if self.links == 0 || at.end > straight {
                 break;
             }
@@ -139,8 +157,12 @@ fn shown_whole(text: &str, at: &Range<usize>) -> bool {
     }
     let left = before.trim_end_matches(invisible);
     let right = after.trim_start_matches(invisible);
-    let runs_on = |c: char| goes_on(c) || is_atext(c) || is_cased(c);
     !(left.len() < before.len() && left.ends_with(runs_on)) && !(right.len() < after.len() && right.starts_with(goes_on))
+}
+
+/// Whether an address right after the character `c` may be the end of a longer one.
+fn runs_on(c: char) -> bool {
+    matches!(c, '.' | '@') || is_atext(c) || is_cased(c)
 }
 
 /// Whether a character shows nothing and takes no room: a format character, a control character,
