@@ -845,7 +845,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
             let (command, params) = export_command(out, id)?;
             let r = s.run(command, &params)?;
             eprintln!("wrote {out}");
-            whole_copy(command, &r)
+            all_there(whole_copy(command, &r).into_iter().collect())
         }
         "convert" => {
             let pos = positionals("convert", &rest, &[])?;
