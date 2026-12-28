@@ -283,6 +283,10 @@ fn there_is_a_bound() {
         open(&mut h, "people");
     }
     assert!(h.state_mut().execute("view.newWindow", json!({})).is_err());
+    // Another mailbox lets go of them, also when no frame is drawn meanwhile.
+    h.state_mut().session.replace_mailbox(mailcraft_engine::sample::mailbox(NOW, 0), None);
+    h.state_mut().execute("view.newWindow", json!({"module": "people"})).expect("there is room");
+    assert_eq!(h.state().windows.len(), 1);
 }
 
 fn type_text(h: &mut Harness, text: &str) {
@@ -656,6 +660,21 @@ fn another_mailbox_leaves_a_form_with_changes() {
     h.state_mut().session.replace_mailbox(mailcraft_engine::sample::mailbox(NOW, 0), None);
     h.run_steps(3);
     assert!(h.state().windows.is_empty());
+    assert!(has_typed(&h), "the form stays");
+    assert_eq!(crate::windows::dialog_owner(h.state()), None, "in the main window");
+}
+
+/// So it does when a command runs before the next frame is drawn: that lets go of the window too.
+#[test]
+fn a_command_before_the_next_frame_leaves_a_form_with_changes() {
+    let mut h = window();
+    run(&mut h, "ui.dismissReminder", json!({"all": true}));
+    let w = open(&mut h, "people");
+    typed_form(&mut h, w);
+    h.state_mut().session.replace_mailbox(mailcraft_engine::sample::mailbox(NOW, 0), None);
+    h.state_mut().execute("view.calendar", json!({})).expect("it runs");
+    assert!(h.state().windows.is_empty());
+    h.run_steps(3);
     assert!(has_typed(&h), "the form stays");
     assert_eq!(crate::windows::dialog_owner(h.state()), None, "in the main window");
 }

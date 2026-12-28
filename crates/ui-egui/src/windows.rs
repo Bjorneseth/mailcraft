@@ -481,6 +481,7 @@ fn open_message(app: &mut MailApp, id: Id) -> Result<Value, String> {
         app.windows.raise(window);
         return Ok(json!({"window": window, "message": id, "already": true}));
     }
+    let_go_of_gone(app);
     if app.windows.full() {
         return Err(tl!("Too many windows are open: close one first").to_string());
     }
@@ -516,6 +517,7 @@ fn open_event(app: &mut MailApp, id: Id, p: &Value) -> Result<Value, String> {
         }
         return Ok(json!({"window": window, "event": id, "already": true}));
     }
+    let_go_of_gone(app);
     if app.windows.full() {
         return Err(tl!("Too many windows are open: close one first").to_string());
     }
@@ -546,6 +548,7 @@ fn take_proposal(app: &mut MailApp, window: u64, start: mailcraft_time::DateTime
 /// `p` says of it filled in: `title`, `start`, `end`, `allDay`, `calendar` and the other fields
 /// of `calendar.new`. Nothing is made until it is saved there.
 fn open_new(app: &mut MailApp, meeting: bool, p: &Value) -> Result<Value, String> {
+    let_go_of_gone(app);
     if app.windows.full() {
         return Err(tl!("Too many windows are open: close one first").to_string());
     }
@@ -639,12 +642,13 @@ fn save_opened(app: &mut MailApp, p: &Value) -> Result<Value, String> {
 
 fn close(app: &mut MailApp, p: &Value) -> Result<Value, String> {
     let closing = closing(&app.windows.open, p)?;
+    // Counted first: the commands that close a message being written let its window go too (#3206).
+    let closed = app.windows.open.iter().filter(|w| closing.contains(&w.id)).count();
     // A message being written closes with its window, saved to Drafts or not as it was told (#286).
     compose_window::close_by_command(app, &closing, p)?;
     let open = &mut app.windows.open;
-    let before = open.len();
     open.retain(|w| !closing.contains(&w.id));
-    Ok(json!({"closed": before.saturating_sub(open.len()), "open": open.len()}))
+    Ok(json!({"closed": closed, "open": open.len()}))
 }
 
 /// The windows that `ui.closeWindow` with `p` closes: every one (`all`), the one named
@@ -1121,6 +1125,40 @@ pub(crate) fn refocus_command(app: &MailApp, id: u64) -> Option<(egui::ViewportI
     app.windows.open.iter().any(|w| w.id == id).then(|| (viewport_of(id), egui::ViewportCommand::Focus))
 }
 
+/// Let go of the windows whose subject is gone. Each frame does ([`show`]), and so does whatever
+/// is about to count them against [`MAX_WINDOWS`]: while the main window is out of sight no frame
+/// is drawn, and the windows of messages sent meanwhile would leave no room for another.
+pub(crate) fn let_go_of_gone(app: &mut MailApp) {
+    // Another mailbox took a module's window (#287), which nobody was asked about: what was typed
+    // in its form stays, in the main window, as a form that was open there does.
+    if let Some(DialogOwner::Module(owner)) = dialog_owner(app)
+        && matches!(&app.dialog, Some(crate::dialogs::Dialog::Form(form)) if form.changed())
+        && app.windows.open.iter().any(|w| w.id == owner && matches!(&w.what, What::Module(m) if m.opening != app.session.openings()))
+    {
+        app.windows.dialog_for = None;
+    }
+    let session = &app.session;
+    // What a window shows may have gone since the last frame, or become something else.
+    app.windows.open.retain_mut(|w| match &mut w.what {
+        What::Message { message, seen } => match session.mailbox.messages.get(message) {
+            Some(now) if same_message(seen, now) => {
+                *seen = now.clone();
+                true
+            }
+            _ => false,
+        },
+        What::Event { event: Some((event, uid)), .. } => session.mailbox.event(*event).is_some_and(|e| e.uid == *uid),
+        // What is being made is there until it is saved or given up.
+        What::Event { event: None, .. } => true,
+        // A file's message is its own: nothing in the mailbox can take it away.
+        What::File { .. } => true,
+        // A message being written that was sent, closed or thrown away takes its window along.
+        What::Compose { compose, .. } => session.composing_by_id(*compose).is_some(),
+        // Where it is in a mailbox says nothing of another one.
+        What::Module(module) => module.opening == session.openings(),
+    });
+}
+
 /// Show the windows that are open, and close the ones whose subject is gone. Once a frame,
 /// before the main window's shortcuts: where the windows are inside the main one, the keys of
 /// the active one (Escape closes it) are not also the main window's.
@@ -1133,17 +1171,12 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
     note_focus(app, ctx);
     // The message being written in the window that has the keyboard is the current one (#286).
     compose_window::follow_focus(app, ctx);
+    let_go_of_gone(app);
     // A dialog acts on what its module's window shows: gone with it, it has nothing to act on.
-    if let Some(DialogOwner::Module(owner)) = dialog_owner(app) {
-        let window = app.windows.open.iter().find(|w| w.id == owner);
-        let stale = window.is_some_and(|w| !matches!(&w.what, What::Module(m) if m.opening == app.session.openings()));
-        if stale && matches!(&app.dialog, Some(crate::dialogs::Dialog::Form(form)) if form.changed()) {
-            // Another mailbox took the window, which nobody was asked about: what was typed stays,
-            // in the main window, as a form that was open there does.
-            app.windows.dialog_for = None;
-        } else if stale || window.is_none() {
-            app.set_dialog(None);
-        }
+    if let Some(DialogOwner::Module(owner)) = dialog_owner(app)
+        && !app.windows.open.iter().any(|w| w.id == owner)
+    {
+        app.set_dialog(None);
     }
     if app.windows.open.is_empty() {
         // Nothing is left to ask about: a main window that waited for the answers closes.
@@ -1153,27 +1186,8 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
         return;
     }
     let embedded = ctx.embed_viewports();
-    let mut open = std::mem::take(&mut app.windows.open);
+    let open = std::mem::take(&mut app.windows.open);
     app.windows.out = open.iter().map(Out::of).collect();
-    // What a window shows may have gone since the last frame, or become something else.
-    open.retain_mut(|w| match &mut w.what {
-        What::Message { message, seen } => match app.session.mailbox.messages.get(message) {
-            Some(now) if same_message(seen, now) => {
-                *seen = now.clone();
-                true
-            }
-            _ => false,
-        },
-        What::Event { event: Some((event, uid)), .. } => app.session.mailbox.event(*event).is_some_and(|e| e.uid == *uid),
-        // What is being made is there until it is saved or given up.
-        What::Event { event: None, .. } => true,
-        // A file's message is its own: nothing in the mailbox can take it away.
-        What::File { .. } => true,
-        // A message being written that was sent, closed or thrown away takes its window along.
-        What::Compose { compose, .. } => app.session.composing_by_id(*compose).is_some(),
-        // Where it is in a mailbox says nothing of another one.
-        What::Module(module) => module.opening == app.session.openings(),
-    });
     // Inside the main window the active one is the one of them that has the keyboard: the one
     // last clicked or typed in (#406), not the one in front.
     let active = crate::keys::active(ctx);
@@ -3427,7 +3441,9 @@ mod tests {
         // The window shows that day, and has no Recurrence of its own.
         let typed =
             |harness: &Harness, text: &str| harness.query_all_by_role(egui::accesskit::Role::TextInput).any(|n| n.value().as_deref() == Some(text));
-        assert!(typed(&harness, "2026-10-16") && says(&harness, "One of a series") && bar_rect(&harness, w, "recurrence").is_none());
+        // (A date field shows a day as the window writes numeric dates, #2517.)
+        let friday = crate::dates::numeric(mailcraft_time::Date::new(2026, 10, 16).unwrap());
+        assert!(typed(&harness, &friday) && says(&harness, "One of a series") && bar_rect(&harness, w, "recurrence").is_none());
         // Something other than its title is changed, and something else is selected meanwhile.
         bar(&mut harness, w, "private");
         run(&mut harness, "calendar.select", json!({"id": null}));
@@ -3447,7 +3463,7 @@ mod tests {
         harness.run_steps(3);
         click_label(&mut harness, "The Entire Series");
         let w = harness.state().windows.of_event(standup).expect("its window opened");
-        assert!(typed(&harness, &series.start.date.iso()) && bar_rect(&harness, w, "recurrence").is_some());
+        assert!(typed(&harness, &crate::dates::numeric(series.start.date)) && bar_rect(&harness, w, "recurrence").is_some());
         bar(&mut harness, w, "private");
         run(&mut harness, "calendar.select", json!({"id": null}));
         bar(&mut harness, w, "save");
