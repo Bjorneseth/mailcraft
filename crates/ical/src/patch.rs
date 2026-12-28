@@ -355,8 +355,10 @@ fn held(raw: &str) -> Option<bool> {
     let line = |name: &str| groups.iter().zip(&paths).find(|(g, p)| is_event(p) && g.name == name).map(|(g, _)| unfolded(g));
     let rule = line("RRULE")?;
     let rule = rule.get(value_at(&rule)?..)?;
-    let start = line("DTSTART").and_then(|l| When::parse(l.get(value_at(&l)?..)?).map(When::wall));
-    let (Some(read), Some(start)) = (crate::parse_rrule(rule), start) else { return Some(false) };
+    let Some(first) = line("DTSTART").and_then(|l| When::parse(l.get(value_at(&l)?..)?)) else { return Some(false) };
+    let start = first.wall();
+    let read = crate::rrule::parse_with(rule, Some((start, matches!(first, When::Date(_)))), None);
+    let Some(read) = read.filter(|read| !read.partly) else { return Some(false) };
     let parts = |rule: &str| -> Vec<(String, Vec<String>)> {
         let mut out = Vec::new();
         for part in rule.split(';').filter(|p| !p.trim().is_empty()) {
@@ -373,8 +375,8 @@ fn held(raw: &str) -> Option<bool> {
     let month = matches!(read.freq, mailcraft_model::Freq::Monthly | mailcraft_model::Freq::Yearly);
     let restates = |key: &str, values: &[String]| match key {
         "INTERVAL" => is(values, 1),
-        // (The first day of the week matters only to weeks that are left out.)
-        "WKST" => read.interval <= 1 || read.freq != mailcraft_model::Freq::Weekly || matches!(values, [v] if v == "MO"),
+        // (The first day of the week is kept where the days hang on it.)
+        "WKST" => read.week_start == mailcraft_time::Weekday::Mon,
         // (Without its month, a yearly rule means that day of every month.)
         "BYMONTHDAY" if read.freq == mailcraft_model::Freq::Yearly && !there.iter().any(|(k, _)| k == "BYMONTH") => false,
         "BYMONTHDAY" => month && read.nth.is_none() && is(values, start.date.day.into()),
