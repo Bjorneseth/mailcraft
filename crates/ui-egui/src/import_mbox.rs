@@ -110,7 +110,7 @@ impl ImportMbox {
             done
         });
         let said = match done {
-            Err(why) => why,
+            Err(why) => app.refusal_said(&why),
             Ok(v) if crate::files::left_out(&v).is_none() => return true,
             Ok(v) => crate::feedback("file.import", &v).unwrap_or_default(),
         };

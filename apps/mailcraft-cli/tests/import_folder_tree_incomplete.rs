@@ -70,3 +70,31 @@ fn a_failed_import_leaves_the_content_of_a_mailbox_file_moved_aside() {
     assert!(open.messages.values().next().unwrap().body.text.contains("A line of the letter."), "its content is there");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// An Encrypted message too large to be kept as it came could never be opened: it is left out, and
+/// the exit code says so (#3366), for `import`, `convert` and a folder alike.
+#[test]
+fn an_encrypted_message_with_no_room_is_left_out_and_is_an_error() {
+    let dir = scratch("sealed");
+    let root = dir.join("Mail");
+    std::fs::create_dir_all(&root).unwrap();
+    let line = format!("{}\n", "A".repeat(76));
+    let sealed = format!(
+        "From a@example.org Mon Oct 12 10:00:00 2026\nFrom: a@example.org\nSubject: Sealed\nMIME-Version: 1.0\nContent-Type: multipart/encrypted; protocol=\"application/pgp-encrypted\"; boundary=\"e\"\n\n--e\nContent-Type: application/pgp-encrypted\n\nVersion: 1\n--e\nContent-Type: application/octet-stream\n\n-----BEGIN PGP MESSAGE-----\n\n{}-----END PGP MESSAGE-----\n--e--\n\n",
+        line.repeat((64 << 20) / line.len() + 1)
+    );
+    let mail = root.join("old.mbox");
+    std::fs::write(&mail, format!("{MBOX}\n{sealed}")).unwrap();
+    let (file, copy) = (dir.join("m.mailcraft"), dir.join("copy.mbox"));
+    for (command, args) in [("import", [&file, &mail]), ("convert", [&mail, &copy])] {
+        let out = Command::new(env!("CARGO_BIN_EXE_mailcraft-cli")).arg(command).args(args).output().unwrap();
+        let said = String::from_utf8_lossy(&out.stderr);
+        assert!(!out.status.success() && said.contains("1 encrypted message(s) left out"), "{command}: {said}");
+    }
+    assert_eq!(mailcraft_engine::io::open_path(&file).unwrap().messages.len(), 1, "the other one is in");
+    assert!(std::fs::read_to_string(&copy).unwrap().contains("Subject: Hello"));
+    let tree = run(&root);
+    let said = String::from_utf8_lossy(&tree.stderr);
+    assert!(!tree.status.success() && said.contains("1 encrypted message(s) left out"), "{said}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

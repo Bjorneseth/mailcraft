@@ -23554,6 +23554,14 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "Ilyenkor az üzenet az itt látható egyszerű szövegként tartalmazza az aláírást, az eredeti formázás nélkül."
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "{n} üzenet aláírása nem ellenőrizhető: ebben a postafiókban nincs hely ahhoz, ami ehhez kell."
+msgstr[1] "{n} üzenet aláírása nem ellenőrizhető: ebben a postafiókban nincs hely ahhoz, ami ehhez kell."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -32114,7 +32122,7 @@ msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledF
 msgstr "a postafiók nem érhető el a Microsoft Graphon keresztül (MailboxNotEnabledForRESTAPI)"
 
 #. what a command says
-#: crates/model/src/mailbox.rs
+#: crates/engine/src/io.rs crates/model/src/mailbox.rs
 #, fuzzy
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "ebben a postafiókban nincs több hely újabb titkosított üzenet számára"
@@ -33354,6 +33362,14 @@ msgstr "{name}: nem üzenetfájl"
 #, fuzzy
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name}: nem üzenet, naptár vagy kapcsolat fájl MailCraft olvassa"
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "{n} titkosított üzenet kimaradt: ebben a postafiókban nincs hely a számára."
+msgstr[1] "{n} titkosított üzenet kimaradt: ebben a postafiókban nincs hely a számukra."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt

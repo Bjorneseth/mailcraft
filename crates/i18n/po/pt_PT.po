@@ -23587,6 +23587,14 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "A assinatura então é enviada como o texto mais simples mostrado aqui, não como foi desenhada"
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "A assinatura de {n} mensagem não pode ser verificada: esta caixa de correio não tem espaço para o que isso exige."
+msgstr[1] "As assinaturas de {n} mensagens não podem ser verificadas: esta caixa de correio não tem espaço para o que isso exige."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -32151,7 +32159,7 @@ msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledF
 msgstr "esta caixa não pode ser alcançada pelo Microsoft Graph (MailboxNotEnabledForRESTAPI)"
 
 #. what a command says
-#: crates/model/src/mailbox.rs
+#: crates/engine/src/io.rs crates/model/src/mailbox.rs
 #, fuzzy
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "esta caixa de correio não tem mais espaço para outra mensagem encriptada"
@@ -33391,6 +33399,14 @@ msgstr "{name}: não é um ficheiro de mensagem"
 #, fuzzy
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name}: não é ficheiro de mensagem, calendário ou contacto que o MailCraft lê"
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "{n} mensagem encriptada ficou de fora: esta caixa de correio não tem espaço para ela."
+msgstr[1] "{n} mensagens encriptadas ficaram de fora: esta caixa de correio não tem espaço para elas."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt

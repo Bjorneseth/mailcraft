@@ -501,6 +501,8 @@ mod import_fold_tests;
 #[cfg(test)]
 mod import_mbox_tests;
 #[cfg(test)]
+mod import_originals_tests;
+#[cfg(test)]
 mod import_pst_calendar_tests;
 #[cfg(test)]
 mod import_pst_memory_tests;

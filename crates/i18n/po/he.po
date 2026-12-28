@@ -23588,6 +23588,14 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "החתימה נשלחת אז כטקסט הפשוט יותר המוצג כאן, ולא כפי שעוצבה"
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "לא ניתן לבדוק את החתימה של הודעה {n}: אין בתיבת דואר זו מקום למה שנדרש לכך."
+msgstr[1] "לא ניתן לבדוק את החתימות של {n} הודעות: אין בתיבת דואר זו מקום למה שנדרש לכך."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -32156,7 +32164,7 @@ msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledF
 msgstr "לא ניתן לגשת לתיבת דואר זו דרך Microsoft Graph (MailboxNotEnabledForRESTAPI)"
 
 #. what a command says
-#: crates/model/src/mailbox.rs
+#: crates/engine/src/io.rs crates/model/src/mailbox.rs
 #, fuzzy
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "אין מקום בתיבת דואר זו להודעה מוצפנת נוספת"
@@ -33396,6 +33404,14 @@ msgstr "{name}: אינו קובץ הודעה"
 #, fuzzy
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name}: אינו קובץ הודעה, לוח שנה או איש קשר ש־MailCraft קורא"
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "הודעה מוצפנת {n} הושמטה: אין לה מקום בתיבת דואר זו."
+msgstr[1] "{n} הודעות מוצפנות הושמטו: אין להן מקום בתיבת דואר זו."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt

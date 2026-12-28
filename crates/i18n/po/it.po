@@ -23539,6 +23539,14 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "La firma viene quindi inviata come il testo più semplice mostrato qui, non come è stata progettata"
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "La firma di {n} messaggio non può essere verificata: questa casella di posta non ha spazio per ciò che serve."
+msgstr[1] "Le firme di {n} messaggi non possono essere verificate: questa casella di posta non ha spazio per ciò che serve."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -32093,7 +32101,7 @@ msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledF
 msgstr "questa cassetta postale non è raggiungibile tramite Microsoft Graph (MailboxNotEnabledForRESTAPI)"
 
 #. what a command says
-#: crates/model/src/mailbox.rs
+#: crates/engine/src/io.rs crates/model/src/mailbox.rs
 #, fuzzy
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "questa casella di posta non ha più spazio per un altro messaggio crittografato"
@@ -33332,6 +33340,14 @@ msgstr "{name}: non è un file di messaggio"
 #, fuzzy
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name}: non è un file di messaggio, calendario o contatto leggibile da MailCraft"
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "{n} messaggio crittografato è stato escluso: questa casella di posta non ha spazio per contenerlo."
+msgstr[1] "{n} messaggi crittografati sono stati esclusi: questa casella di posta non ha spazio per contenerli."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt

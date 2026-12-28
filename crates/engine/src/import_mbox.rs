@@ -95,6 +95,8 @@ pub struct Read {
     pub(crate) folder: Id,
     pub(crate) keep_at: Option<PathBuf>,
     pub(crate) messages: Vec<Arc<Message>>,
+    /// What each of them needs the bytes it came as for.
+    pub(crate) sealed: Vec<crate::io::Sealed>,
     /// Left out as they are in the folder already, or twice in the file.
     pub(crate) already: usize,
     /// What those are: one gone from the folder since must not be said to be there.
@@ -190,8 +192,18 @@ pub(crate) fn read_from(input: impl BufRead, job: Job, progress: &Progress) -> R
     let Job { path, name, folder, keep_at, mut have, keep_header, caps } = job;
     // (Before the messages, so that it is let go of after them.)
     let mut spill = Spill::new(keep_at.clone(), caps.held, caps.headers);
-    let mut out =
-        Read { name, folder, keep_at, messages: Vec::new(), already: 0, left_out: HashSet::new(), too_large: 0, not_read: 0, written: None };
+    let mut out = Read {
+        name,
+        folder,
+        keep_at,
+        messages: Vec::new(),
+        sealed: Vec::new(),
+        already: 0,
+        left_out: HashSet::new(),
+        too_large: 0,
+        not_read: 0,
+        written: None,
+    };
     let (mut batch, mut full) = (Batch::default(), false);
     let mut mbox = MboxReader::new(input, caps.message);
     while let Some(item) = mbox.next() {
@@ -208,8 +220,7 @@ pub(crate) fn read_from(input: impl BufRead, job: Job, progress: &Progress) -> R
             }
         };
         progress.messages.fetch_add(1, Ordering::Relaxed);
-        let mut m = mailcraft_mime_model::parse_fetched(&bytes);
-        crate::io::from_a_file(&mut m);
+        let (mut m, sealed) = crate::io::read_message(&bytes);
         if !keep_header {
             (m.read_header, m.read_header_cut) = (String::new(), false);
         }
@@ -226,6 +237,7 @@ pub(crate) fn read_from(input: impl BufRead, job: Job, progress: &Progress) -> R
         }
         have.add(&m);
         out.messages.push(Arc::new(m));
+        out.sealed.push(sealed);
         spill.added(&mut out.messages, &mut batch, bytes.len() as u64)?;
         drop(bytes);
         if spill.full {

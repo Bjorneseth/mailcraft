@@ -22981,6 +22981,14 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "La signature est alors envoyée sous la forme de texte plus simple affichée ici, et non telle qu'elle a été conçue"
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "La signature de {n} message ne peut pas être vérifiée : cette boîte aux lettres n’a pas de place pour ce qu’il faut."
+msgstr[1] "Les signatures de {n} messages ne peuvent pas être vérifiées : cette boîte aux lettres n’a pas de place pour ce qu’il faut."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -31481,7 +31489,7 @@ msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledF
 msgstr "cette boîte aux lettres n'est pas joignable via Microsoft Graph (MailboxNotEnabledForRESTAPI)"
 
 #. what a command says
-#: crates/model/src/mailbox.rs
+#: crates/engine/src/io.rs crates/model/src/mailbox.rs
 #, fuzzy
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "cette boîte aux lettres n’a plus de place pour un autre message chiffré"
@@ -32719,6 +32727,14 @@ msgstr "{name} : ce n'est pas un fichier de message"
 #, fuzzy
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name} : ce n'est pas un fichier de message, de calendrier ou de contact que MailCraft sait lire"
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "{n} message chiffré est laissé de côté : cette boîte aux lettres n’a pas de place pour lui."
+msgstr[1] "{n} messages chiffrés sont laissés de côté : cette boîte aux lettres n’a pas de place pour eux."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt

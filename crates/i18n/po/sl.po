@@ -23681,6 +23681,16 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "Podpis se nato pošlje kot preprostejše besedilo, prikazano tukaj, ne v zasnovani obliki"
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "Podpisa {n} sporočila ni mogoče preveriti: v tem poštnem predalu ni prostora za to, kar je potrebno."
+msgstr[1] "Podpisov {n} sporočil ni mogoče preveriti: v tem poštnem predalu ni prostora za to, kar je potrebno."
+msgstr[2] "Podpisov {n} sporočil ni mogoče preveriti: v tem poštnem predalu ni prostora za to, kar je potrebno."
+msgstr[3] "Podpisov {n} sporočil ni mogoče preveriti: v tem poštnem predalu ni prostora za to, kar je potrebno."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -32295,7 +32305,7 @@ msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledF
 msgstr "tega poštnega predala ni mogoče doseči prek Microsoft Graph (MailboxNotEnabledForRESTAPI)"
 
 #. what a command says
-#: crates/model/src/mailbox.rs
+#: crates/engine/src/io.rs crates/model/src/mailbox.rs
 #, fuzzy
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "v tem poštnem predalu ni več prostora za še eno šifrirano sporočilo"
@@ -33543,6 +33553,16 @@ msgstr "{name}: ni datoteka sporočila"
 #, fuzzy
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name}: ni datoteka sporočila, koledarja ali stikov, ki jo MailCraft bere"
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "{n} šifrirano sporočilo je izpuščeno: v tem poštnem predalu ni prostora zanj."
+msgstr[1] "{n} šifrirani sporočili sta izpuščeni: v tem poštnem predalu ni prostora zanju."
+msgstr[2] "{n} šifrirana sporočila so izpuščena: v tem poštnem predalu ni prostora zanje."
+msgstr[3] "{n} šifriranih sporočil je izpuščenih: v tem poštnem predalu ni prostora zanje."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt

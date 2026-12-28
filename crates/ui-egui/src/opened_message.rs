@@ -70,7 +70,7 @@ pub(crate) fn file_into(app: &mut MailApp, bytes: &[u8], folder: u64) -> Result<
         .and_then(Value::as_array)
         .and_then(|ids| ids.first())
         .and_then(Value::as_u64)
-        .ok_or_else(|| tl!("The message wasn't filed").to_string())
+        .ok_or_else(|| crate::files::left_out(&r).unwrap_or_else(|| tl!("The message wasn't filed").to_string()))
 }
 
 /// What the bar of the window asks.

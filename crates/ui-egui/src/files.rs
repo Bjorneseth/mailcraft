@@ -407,7 +407,7 @@ pub fn unread_import(size: u64) -> Option<crate::Unread> {
 }
 
 /// What of an imported file of mail didn't come in, though it isn't here (`file.import`'s answer
-/// `v`), and what to do about it.
+/// `v`), and what to do about it; and how many signatures can't be checked.
 pub(crate) fn left_out(v: &Value) -> Option<String> {
     let n = |k: &str| v.get(k).and_then(Value::as_u64).filter(|n| *n > 0);
     let mut said = Vec::new();
@@ -421,6 +421,10 @@ pub(crate) fn left_out(v: &Value) -> Option<String> {
     if let Some(c) = n("tooLarge") {
         said.push(too_large(c));
     }
+    if let Some(c) = n("noRoom") {
+        said.push(no_room(c));
+    }
+    said.extend(unchecked(v));
     (!said.is_empty()).then(|| said.join(" "))
 }
 
@@ -430,6 +434,25 @@ pub(crate) fn too_large(n: u64) -> String {
         &tln!(n, "{n} message is left out: it is larger than {mb} MB.", "{n} messages are left out: each is larger than {mb} MB."),
         &[("mb", &(mailcraft_engine::io::MAX_FILE >> 20).to_string())],
     )
+}
+
+/// That `n` Encrypted messages of a file have no room here.
+pub(crate) fn no_room(n: u64) -> String {
+    tln!(
+        n,
+        "{n} Encrypted message is left out: this mailbox has no room for it.",
+        "{n} Encrypted messages are left out: this mailbox has no room for them."
+    )
+}
+
+/// How many signed messages an import (its answer `v`) brought in without what a check needs.
+pub(crate) fn unchecked(v: &Value) -> Option<String> {
+    let n = v.get("unchecked").and_then(Value::as_u64).filter(|n| *n > 0)?;
+    Some(tln!(
+        n,
+        "The signature of {n} message can't be checked: this mailbox has no room for what that takes.",
+        "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+    ))
 }
 
 /// The most files attached from one pick: a person picks a handful, a stuck key a great many.

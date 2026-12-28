@@ -22448,6 +22448,14 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "Die Signatur wird dann als der hier angezeigte vereinfachte Text gesendet und nicht in ihrer ursprünglichen Gestaltung"
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "Die Signatur von {n} Nachricht kann nicht geprüft werden: In diesem Postfach ist kein Platz für das, was dazu nötig ist."
+msgstr[1] "Die Signaturen von {n} Nachrichten können nicht geprüft werden: In diesem Postfach ist kein Platz für das, was dazu nötig ist."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
 msgstr "Der öffentliche Schlüssel (das Zertifikat) des Unterzeichners ist weder in der Nachricht enthalten noch auf diesem Computer gespeichert."
@@ -30697,7 +30705,7 @@ msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledF
 msgstr "dieses Postfach ist über Microsoft Graph nicht erreichbar (MailboxNotEnabledForRESTAPI)"
 
 #. what a command says
-#: crates/model/src/mailbox.rs
+#: crates/engine/src/io.rs crates/model/src/mailbox.rs
 #, fuzzy
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "in diesem Postfach ist kein Platz mehr für eine weitere verschlüsselte Nachricht"
@@ -31880,6 +31888,14 @@ msgstr "{name}: keine Nachrichtendatei"
 #, fuzzy
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name}: keine Nachrichten-, Kalender- oder Kontaktdatei, die MailCraft lesen kann"
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "{n} verschlüsselte Nachricht ist ausgelassen: In diesem Postfach ist kein Platz für sie."
+msgstr[1] "{n} verschlüsselte Nachrichten sind ausgelassen: In diesem Postfach ist kein Platz für sie."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt

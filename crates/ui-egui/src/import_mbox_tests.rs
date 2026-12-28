@@ -160,6 +160,8 @@ fn a_file_that_goes_wrong_says_why_until_it_is_closed() {
     until(&mut h, "the answer", |app| !app.session.importing());
     h.run_steps(4);
     assert!(h.query_by_label_contains("has no messages").is_some());
+    let folder = file.0.parent().unwrap().to_string_lossy().into_owned();
+    assert!(h.query_by_label_contains(&folder).is_none(), "the file's name, not where it is");
     let drawn = format!("{:?}", h.output().shapes);
     let t = crate::theme::Tokens::get(&h.ctx);
     assert!(drawn.contains(&format!("{:?}", t.orange)), "a mark beside what went wrong, not only words");
@@ -197,7 +199,17 @@ fn what_did_not_come_in_is_said_wherever_the_mail_went() {
     }
     let nothing_new = json!({"messages": 0, "tooLarge": 1});
     assert!(crate::feedback("file.import", &nothing_new).unwrap().contains("1 message is left out"));
-    assert!(crate::files::left_out(&json!({"messages": 2, "notRead": 0, "tooLarge": 0})).is_none());
+    assert!(crate::files::left_out(&json!({"messages": 2, "notRead": 0, "tooLarge": 0, "noRoom": 0, "unchecked": 0})).is_none());
+}
+
+/// Encrypted mail left out, and signatures that can't be checked, in both imports' words.
+#[test]
+fn mail_with_no_room_for_the_bytes_it_came_as_is_said() {
+    let v = json!({"messages": 2, "noRoom": 3, "unchecked": 1, "name": "Mail", "stopped": true});
+    let file = crate::feedback("file.import", &v).unwrap();
+    assert!(file.contains("3 Encrypted messages are left out") && file.contains("The signature of 1 message can't be checked"), "{file}");
+    let folder = crate::feedback("file.importFolderTree", &v).unwrap();
+    assert!(folder.contains("not everything came in") && folder.contains("The signature of 1 message can't be checked"), "{folder}");
 }
 
 #[test]

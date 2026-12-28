@@ -119,7 +119,7 @@ impl ImportTree {
             self.progress = Arc::default();
         }
         match done {
-            Err(why) => self.phase = Phase::Preview(Err(why)),
+            Err(why) => self.phase = Phase::Preview(Err(app.refusal_said(&why))),
             Ok(parsed) if count_only => {
                 let preview = mailcraft_engine::import_tree::finish(&mut app.session, parsed, true).map_err(|e| e.to_string());
                 self.total = preview.as_ref().ok().and_then(|p| p.get("messages")).and_then(Value::as_u64).unwrap_or(0);
@@ -132,10 +132,10 @@ impl ImportTree {
                 let done = app.run("file.importFolderTree", json!({"staged": true}));
                 app.session.staged_tree = None;
                 match done {
-                    Err(why) => self.phase = Phase::Preview(Err(why)),
+                    Err(why) => self.phase = Phase::Preview(Err(app.refusal_said(&why))),
                     Ok(v) => {
                         app.ui.backstage = false;
-                        if v.get("stopped").and_then(Value::as_bool) == Some(true) {
+                        if v.get("stopped").and_then(Value::as_bool) == Some(true) || crate::files::unchecked(&v).is_some() {
                             self.phase = Phase::Done(v);
                         } else {
                             self.dropped = true;
@@ -386,6 +386,10 @@ fn done_page(ui: &mut Ui, v: &Value, t: &Tokens) {
         let large = n(f, "tooLarge");
         if large > 0 {
             line(f, &crate::files::too_large(large));
+        }
+        let no_room = n(f, "noRoom");
+        if no_room > 0 {
+            line(f, &crate::files::no_room(no_room));
         }
     }
     let mut named = 0u64;

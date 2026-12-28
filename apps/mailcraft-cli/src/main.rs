@@ -582,13 +582,29 @@ fn export_command(out: &str, id: Option<u64>) -> Result<(&'static str, Value), S
 /// the exit code says so too, as a script may delete the file next (#3366).
 fn left_out(r: &Value) -> Option<String> {
     let n = |k: &str| r.get(k).and_then(Value::as_u64).unwrap_or(0);
-    match (n("notRead"), n("tooLarge")) {
-        (0, 0) => None,
-        (0, large) => Some(format!("not all of it was imported: {large} message(s) over {} MB left out", mailcraft_engine::io::MAX_FILE >> 20)),
-        (rest, large) => Some(format!(
-            "not all of it was imported: {rest} more message(s) than one import takes (importing the file again may bring in more; mail with no Message-ID or date comes in twice), {large} over {} MB left out",
-            mailcraft_engine::io::MAX_FILE >> 20
+    let mut why = Vec::new();
+    match n("notRead") {
+        0 => {}
+        rest => why.push(format!(
+            "{rest} more message(s) than one import takes (importing the file again may bring in more; mail with no Message-ID or date comes in twice)"
         )),
+    }
+    match n("tooLarge") {
+        0 => {}
+        large => why.push(format!("{large} message(s) over {} MB left out", mailcraft_engine::io::MAX_FILE >> 20)),
+    }
+    match n("noRoom") {
+        0 => {}
+        sealed => why.push(format!("{sealed} encrypted message(s) left out: the mailbox has no room for them")),
+    }
+    (!why.is_empty()).then(|| format!("not all of it was imported: {}", why.join("; ")))
+}
+
+/// Say how many signed messages an import (its answer `r`) brought in without what a check of their
+/// signature needs: nothing is lost of what they say, so it is no failure.
+fn say_unchecked(r: &Value) {
+    if let Some(n) = r.get("unchecked").and_then(Value::as_u64).filter(|n| *n > 0) {
+        eprintln!("the signature of {n} message(s) can't be checked: the mailbox has no room for what that takes");
     }
 }
 
@@ -668,6 +684,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 for file in pos.iter().skip(1) {
                     let r = s.run("file.import", &json!({"path": file})).map_err(|e| format!("{file}: {e}"))?;
                     eprintln!("{file}: {r}");
+                    say_unchecked(&r);
                     left.extend(left_out(&r).map(|why| format!("{file}: {why}")));
                 }
                 s.run("file.save", &json!({"path": mailbox})).map_err(|e| e.to_string())?;
@@ -734,6 +751,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
         "convert" => {
             let pos = positionals("convert", &rest, &[])?;
             let (input, out) = (pos.first().ok_or_else(missing)?, pos.get(1).ok_or_else(missing)?);
+            let mut left = None;
             // A mailbox opens; anything else is imported into an empty one.
             let mut s = match mailcraft_engine::io::Format::from_extension(input) {
                 Some(mailcraft_engine::io::Format::Mailbox) => open(input)?,
@@ -744,6 +762,8 @@ fn run(args: &[String]) -> Result<(), Failure> {
                     for line in read.get("messages").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
                         eprintln!("{line}");
                     }
+                    say_unchecked(&read);
+                    left = left_out(&read);
                     s
                 }
             };
@@ -752,7 +772,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
             let (command, params) = export_command(out, only)?;
             s.run(command, &params)?;
             eprintln!("wrote {out}");
-            Ok(())
+            left.map_or(Ok(()), |why| Err(Failure::Error(format!("{input}: {why}"))))
         }
         "run" => {
             positionals("run", &rest, &[value("--file"), flag("--sample"), value("--cmd"), value("--save"), flag("--print")])?;
@@ -791,6 +811,9 @@ fn run(args: &[String]) -> Result<(), Failure> {
                     _ => None,
                 };
                 left.extend(why.map(|why| format!("{id}: {why}")));
+                if matches!(id.as_str(), "file.import" | "file.importFolderTree") {
+                    say_unchecked(&r);
+                }
                 if print {
                     print_json(&json!({"command": id, "result": r}))?;
                 }

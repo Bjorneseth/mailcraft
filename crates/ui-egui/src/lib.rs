@@ -8637,11 +8637,18 @@ fn feedback(id: &str, v: &Value) -> Option<String> {
             // Mail left out is said as such (the window's dialog says which, and why); files that
             // are no mail are only counted.
             let left = match (stopped, left) {
-                (true, _) => tl!("not everything came in").to_string(),
-                (false, 0) => return Some(said),
-                (false, left) => tln!(left, "{n} file left out", "{n} files left out"),
+                (true, _) => Some(tl!("not everything came in").to_string()),
+                (false, 0) => None,
+                (false, left) => Some(tln!(left, "{n} file left out", "{n} files left out")),
             };
-            Some(i18n::fmt(tl!("{said}; {left}"), &[("said", &said), ("left", &left)]))
+            let said = match left {
+                Some(left) => i18n::fmt(tl!("{said}; {left}"), &[("said", &said), ("left", &left)]),
+                None => said,
+            };
+            Some(match files::unchecked(v) {
+                Some(unchecked) => format!("{said}. {unchecked}"),
+                None => said,
+            })
         }
         // What didn't come in is said whatever else is (#3366).
         "file.import" => match (imported(v), files::left_out(v)) {

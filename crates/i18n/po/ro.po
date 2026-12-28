@@ -23629,6 +23629,15 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "Semnătura se trimite atunci ca textul mai simplu afișat aici, nu cum a fost concepută"
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "Semnătura a {n} mesaj nu poate fi verificată: această cutie poștală nu are loc pentru ce este necesar."
+msgstr[1] "Semnăturile a {n} mesaje nu pot fi verificate: această cutie poștală nu are loc pentru ce este necesar."
+msgstr[2] "Semnăturile a {n} de mesaje nu pot fi verificate: această cutie poștală nu are loc pentru ce este necesar."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -32217,7 +32226,7 @@ msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledF
 msgstr "această cutie poștală nu poate fi accesată prin Microsoft Graph (MailboxNotEnabledForRESTAPI)"
 
 #. what a command says
-#: crates/model/src/mailbox.rs
+#: crates/engine/src/io.rs crates/model/src/mailbox.rs
 #, fuzzy
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "această cutie poștală nu mai are loc pentru încă un mesaj criptat"
@@ -33461,6 +33470,15 @@ msgstr "{name}: nu este un fișier de mesaj"
 #, fuzzy
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name}: nu este un fișier de mesaj, calendar sau contact pe care îl citește MailCraft"
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "{n} mesaj criptat a fost omis: această cutie poștală nu are loc pentru el."
+msgstr[1] "{n} mesaje criptate au fost omise: această cutie poștală nu are loc pentru ele."
+msgstr[2] "{n} de mesaje criptate au fost omise: această cutie poștală nu are loc pentru ele."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt

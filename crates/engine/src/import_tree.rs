@@ -90,6 +90,8 @@ pub struct ParsedFile {
     /// The messages themselves; empty when only counting (a preview). Past [`HELD`] bytes of them
     /// their content is on disk, and these hold their headers.
     messages: Vec<std::sync::Arc<Message>>,
+    /// What each of them needs the bytes it came as for.
+    sealed: Vec<crate::io::Sealed>,
 }
 
 /// What the mailbox allows a tree import: where content may go, and how many messages may come in.
@@ -152,6 +154,8 @@ struct InPart {
     stopped_after: Option<usize>,
     /// Messages larger than one may be.
     too_large: usize,
+    /// Encrypted messages there was no room for.
+    no_room: usize,
 }
 
 /// Where a file's bytes are.
@@ -501,6 +505,7 @@ fn child(mb: &mut Mailbox, account: Id, parent: Option<Id>, name: &str, create: 
 struct FileRead {
     ids: Vec<Option<crate::cmd::imported_dupes::Key>>,
     messages: Vec<std::sync::Arc<Message>>,
+    sealed: Vec<crate::io::Sealed>,
     /// More messages than `limit` (or than the headers may hold): the rest were not read.
     more: bool,
     /// Messages over what one may be, left out.
@@ -535,11 +540,11 @@ fn stream(input: impl std::io::BufRead, limit: usize, count_only: bool, spill: &
             break;
         }
         progress.messages.fetch_add(1, Ordering::Relaxed);
-        let mut m = mailcraft_mime_model::parse_fetched(&bytes);
-        crate::io::from_a_file(&mut m);
+        let (m, sealed) = crate::io::read_message(&bytes);
         out.ids.push(crate::cmd::imported_dupes::identity(&m));
         if !count_only {
             out.messages.push(std::sync::Arc::new(m));
+            out.sealed.push(sealed);
             spill.added(&mut out.messages, &mut batch, bytes.len() as u64)?;
         }
     }
@@ -650,11 +655,11 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
             w.notes.push(format!("{shown}: {} message(s) over {} MB left out", got.too_large, crate::io::MAX_FILE >> 20));
         }
         if got.more || got.too_large > 0 {
-            in_part.push(InPart { path: shown, stopped_after: got.more.then_some(got.ids.len()), too_large: got.too_large });
+            in_part.push(InPart { path: shown, stopped_after: got.more.then_some(got.ids.len()), too_large: got.too_large, no_room: 0 });
         }
         messages_total += got.ids.len();
         folders.extend(new);
-        files.push(ParsedFile { dirs, name, ids: got.ids, messages: got.messages });
+        files.push(ParsedFile { dirs, name, ids: got.ids, messages: got.messages, sealed: got.sealed });
     }
     #[cfg(not(target_arch = "wasm32"))]
     let written = spill.into_written();
@@ -755,12 +760,13 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
     }
     // (`parsed.written` stays where it is, and is let go of last: what no message that came in names
     // goes from disk again, and all of it after an error.)
-    let Parsed { top, files, skipped, notes, mut stopped, in_part, .. } = parsed;
+    let Parsed { top, files, skipped, notes, mut stopped, mut in_part, .. } = parsed;
     let mut w = Walk { skipped, notes, ..Walk::default() };
     // Mail brought in from files lands in the local account, in folders of its own: never an
     // Outbox, never a folder a server keeps. A dry run only looks.
     let local = if dry { s.mailbox.accounts.iter().find(|a| a.kind == AccountKind::Local).map(|a| a.id) } else { Some(s.mailbox.local_account()) };
     let mut made = 0usize;
+    let mut unchecked = 0usize;
     let mut tallies: Vec<Tally> = Vec::new();
     let now = s.now();
     let top_id = match local {
@@ -816,14 +822,14 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
                 tallies.len() - 1
             }
         };
-        let (mut found_n, mut added, mut dups) = (0, 0, 0);
-        let mut messages = f.messages.into_iter();
+        let (mut found_n, mut added, mut dups, mut no_room) = (0, 0, 0, 0);
+        let mut messages = f.messages.into_iter().zip(f.sealed);
         for id in f.ids {
             found_n += 1;
             let m = messages.next();
             // Compared whole when the message is here; a preview keeps only what it is by key.
             let there = match (&m, &id) {
-                (Some(m), _) => ids.holds(m),
+                (Some((m, _)), _) => ids.holds(m),
                 (None, Some(key)) => ids.may_hold(key),
                 (None, None) => false,
             };
@@ -831,13 +837,19 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
                 dups += 1;
                 continue;
             }
+            if let Some((m, sealed)) = &m
+                && !crate::io::has_room(&mut s.mailbox, m, *sealed, &mut unchecked)
+            {
+                no_room += 1;
+                continue;
+            }
             match (&m, id) {
-                (Some(m), _) => ids.add(m),
+                (Some((m, _)), _) => ids.add(m),
                 (None, Some(key)) => ids.add_key(key),
                 (None, None) => {}
             }
             added += 1;
-            if let (false, Some(folder), Some(m)) = (dry, at, m) {
+            if let (false, Some(folder), Some((m, _))) = (dry, at, m) {
                 #[cfg(not(target_arch = "wasm32"))]
                 if let Some(written) = &parsed.written {
                     written.comes_in(&m);
@@ -858,6 +870,14 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
             t.found += found_n;
             t.added += added;
             t.duplicates += dups;
+            if no_room > 0 {
+                stopped = true;
+                w.notes.push(format!("{}: {no_room} encrypted message(s) left out: the mailbox has no room for them", t.path));
+                match in_part.iter_mut().find(|p| p.path == t.path) {
+                    Some(p) => p.no_room += no_room,
+                    None => in_part.push(InPart { path: t.path.clone(), stopped_after: None, too_large: 0, no_room }),
+                }
+            }
         }
     }
     #[cfg(not(target_arch = "wasm32"))]
@@ -891,8 +911,11 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
     w.skipped.sort_by_key(|(_, why)| !is_left_out(why));
     let listed: Vec<Value> =
         w.skipped.iter().take(MAX_LISTED).map(|(path, why)| json!({"path": path, "why": why, "leftOut": is_left_out(why)})).collect();
-    let in_part: Vec<Value> =
-        in_part.iter().take(MAX_LISTED).map(|f| json!({"path": f.path, "stoppedAfter": f.stopped_after, "tooLarge": f.too_large})).collect();
+    let in_part: Vec<Value> = in_part
+        .iter()
+        .take(MAX_LISTED)
+        .map(|f| json!({"path": f.path, "stoppedAfter": f.stopped_after, "tooLarge": f.too_large, "noRoom": f.no_room}))
+        .collect();
     let folders: Vec<Value> = tallies
         .iter()
         .map(|t| json!({"path": t.path, "files": t.files, "messages": t.found, "added": t.added, "duplicates": t.duplicates}))
@@ -910,5 +933,6 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
         "inPart": in_part,
         "notes": w.notes,
         "stopped": stopped,
+        "unchecked": unchecked,
     }))
 }

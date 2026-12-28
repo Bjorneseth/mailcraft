@@ -194,9 +194,9 @@ fn an_answer_after_the_mailbox_was_swapped_is_dropped() {
 fn a_look_that_fails_says_why_and_offers_no_import() {
     let (mut h, jobs) = window();
     open(&mut h);
-    jobs.lock().unwrap()[0].2.send(Err("/mail: not a folder".to_string())).unwrap();
+    jobs.lock().unwrap()[0].2.send(Err("/home/ada/mail: not a folder".to_string())).unwrap();
     h.run_steps(4);
-    assert!(says(&h, "not a folder"));
+    assert!(says(&h, "mail: not a folder") && !says(&h, "/home/ada"), "its name, not where it is");
     assert!(shown(&h));
 }
 
@@ -289,5 +289,29 @@ fn how_much_is_left_to_read_is_seen_in_light_and_dark() {
         for beside in [t.menu, t.accent] {
             assert!(crate::reading::colors::contrast(empty, beside) >= 1.5, "{theme}");
         }
+    }
+}
+
+/// No room left for the bytes signed and Encrypted mail came as (#3366): what is left out, and what
+/// came in with a signature that can't be checked, stay on screen too.
+#[test]
+fn mail_with_no_room_for_the_bytes_it_came_as_is_said_in_the_window() {
+    const FROM: &str = "From a@example.org Mon Oct 12 10:00:00 2026\nFrom: a@example.org\nMIME-Version: 1.0\n";
+    let signed = format!(
+        "{FROM}Subject: Signed\nContent-Type: multipart/signed; protocol=\"application/pgp-signature\"; boundary=\"s\"\n\n--s\nContent-Type: text/plain\n\nHi.\n--s\nContent-Type: application/pgp-signature\n\n-----BEGIN PGP SIGNATURE-----\n\nAAAA\n-----END PGP SIGNATURE-----\n--s--\n\n"
+    );
+    let sealed = format!(
+        "{FROM}Subject: Sealed\n\n-----BEGIN PGP MESSAGE-----\n\nwQ0DAQIDBAUGBwgBAAj/0ikBAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKA==\n-----END PGP MESSAGE-----\n\n"
+    );
+    for (mail, says_left) in [(signed.clone(), false), (format!("{signed}{sealed}"), true)] {
+        let (mut h, jobs) = window();
+        let mailbox = &mut h.state_mut().session.mailbox;
+        let len = mailcraft_model::MAX_ORIGINALS - mailbox.messages.originals_size();
+        let original = Some(mailcraft_model::Original { data: Arc::default(), kept: Some(mailcraft_model::ContentRef { sha256: [7; 32], len }) });
+        let folder = mailbox.inbox().unwrap();
+        mailbox.add_message(mailcraft_model::Message { folder, original, ..Default::default() }).unwrap();
+        import(&mut h, &jobs, &[json!({"path": "M/Inbox", "data": b64(&mail)})]);
+        assert!(shown(&h) && says(&h, "The signature of 1 message can't be checked"));
+        assert_eq!(says(&h, "Inbox: 1 Encrypted message is left out"), says_left);
     }
 }

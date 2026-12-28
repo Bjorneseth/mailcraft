@@ -23633,6 +23633,15 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "Podpis jest wtedy wysyłany jako prostszy tekst pokazany tutaj, a nie w zaprojektowanej postaci"
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "Nie można sprawdzić podpisu {n} wiadomości: w tej skrzynce pocztowej nie ma miejsca na to, co jest do tego potrzebne."
+msgstr[1] "Nie można sprawdzić podpisów {n} wiadomości: w tej skrzynce pocztowej nie ma miejsca na to, co jest do tego potrzebne."
+msgstr[2] "Nie można sprawdzić podpisów {n} wiadomości: w tej skrzynce pocztowej nie ma miejsca na to, co jest do tego potrzebne."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -32225,7 +32234,7 @@ msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledF
 msgstr "ta skrzynka pocztowa nie jest dostępna przez Microsoft Graph (MailboxNotEnabledForRESTAPI)"
 
 #. what a command says
-#: crates/model/src/mailbox.rs
+#: crates/engine/src/io.rs crates/model/src/mailbox.rs
 #, fuzzy
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "w tej skrzynce pocztowej nie ma już miejsca na kolejną zaszyfrowaną wiadomość"
@@ -33469,6 +33478,15 @@ msgstr "{name}: to nie jest plik wiadomości"
 #, fuzzy
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name}: to nie jest plik wiadomości, kalendarza ani kontaktów, który MailCraft odczytuje"
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "Pominięto {n} zaszyfrowaną wiadomość: w tej skrzynce pocztowej nie ma na nią miejsca."
+msgstr[1] "Pominięto {n} zaszyfrowane wiadomości: w tej skrzynce pocztowej nie ma na nie miejsca."
+msgstr[2] "Pominięto {n} zaszyfrowanych wiadomości: w tej skrzynce pocztowej nie ma na nie miejsca."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt

@@ -403,12 +403,7 @@ pub fn import_opened(s: &mut Session, name: &str, bytes: &[u8]) -> Result<Value,
         return Err(failed!("{name}: not a message file", name));
     }
     let folder = s.mailbox.imported_folder(false)?;
-    let mut m = mailcraft_mime_model::parse_fetched(bytes);
-    m.remove_header(OPENED_FROM);
-    // No server of the owner's read it: its hops may all be the file's giver's (#2059).
-    m.hops_kept = false;
-    m.results_ends_kept = false;
-    m.results_asides_kept = false;
+    let (mut m, sealed) = read_message(bytes);
     let hash = file_sha256(bytes);
     // The same Message-ID (none for both, too), and, when the copy there keeps the SHA-256 of the
     // file it came from, the same file; a copy without one (imported before) by its Message-ID
@@ -434,9 +429,13 @@ pub fn import_opened(s: &mut Session, name: &str, bytes: &[u8]) -> Result<Value,
     if m.received == 0 {
         m.received = if m.date != 0 { m.date } else { s.now() };
     }
+    let mut unchecked = 0;
+    if !has_room(&mut s.mailbox, &m, sealed, &mut unchecked) {
+        return Err(fail("this mailbox has no room left for another Encrypted message"));
+    }
     let id = s.mailbox.add_message(m)?;
     show_opened(s, id);
-    Ok(json!({"format": "eml", "messages": 1, "ids": [id], "folder": folder, "opened": id, "already": false}))
+    Ok(json!({"format": "eml", "messages": 1, "ids": [id], "folder": folder, "opened": id, "already": false, "unchecked": unchecked}))
 }
 
 /// A message file read to be looked at and not kept (#515): the message as `import_opened` would
@@ -567,9 +566,15 @@ pub fn import(s: &mut Session, name: &str, bytes: &[u8], folder: Option<Id>) -> 
     match format {
         Format::Mailbox => Err(bad(format!("{name} is a whole mailbox; open it with File › Open"))),
         Format::Eml | Format::Mbox => {
-            let one = (format == Format::Eml).then(|| mailcraft_mime_model::parse_fetched(bytes));
+            use mailcraft_mime_model::{MboxItem, MboxReader};
+            let one = (format == Format::Eml).then(|| read_message(bytes));
             let many = if one.is_some() { &[] } else { bytes };
-            let messages = one.into_iter().chain(mailcraft_mime_model::mbox_messages(many)).map(std::sync::Arc::new);
+            // (Bytes in memory give no error, and no message is over a cap of all of them.)
+            let many = MboxReader::new(many, usize::MAX).filter_map(|item| match item {
+                Ok(MboxItem::Message(bytes)) => Some(read_message(&bytes)),
+                _ => None,
+            });
+            let messages = one.into_iter().chain(many).map(|(m, sealed)| (std::sync::Arc::new(m), sealed));
             put_mail(s, name, format, folder, messages, NotIn::default(), |_| ())
         }
         Format::Ics => {
@@ -710,7 +715,7 @@ pub(crate) fn import_read(s: &mut Session, read: crate::import_mbox::Read) -> Re
     // (The folder is there still, and mail may still go to it.)
     let folder = mail_aimed_at(&s.mailbox, s.view.folder, Some(read.folder), true)?;
     // (`written` first, so that it is let go of last: an error takes back what the messages name.)
-    let crate::import_mbox::Read { written, name, messages, already, mut left_out, too_large, not_read, .. } = read;
+    let crate::import_mbox::Read { written, name, messages, sealed, already, mut left_out, too_large, not_read, .. } = read;
     let changed = || fail("the mailbox changed while the file was read, so nothing was imported: import it again");
     // (What was left out as it is here still is, or comes in now: a message the file holds twice.)
     if !left_out.is_empty() {
@@ -725,7 +730,7 @@ pub(crate) fn import_read(s: &mut Session, read: crate::import_mbox::Read) -> Re
         }
     }
     let comes_in = |m: &mailcraft_model::Message| written.iter().for_each(|written| written.comes_in(m));
-    let done = put_mail(s, &name, Format::Mbox, folder, messages.into_iter(), NotIn { already, too_large, not_read }, comes_in)?;
+    let done = put_mail(s, &name, Format::Mbox, folder, messages.into_iter().zip(sealed), NotIn { already, too_large, not_read }, comes_in)?;
     // (There was room for it all when the reading started.)
     if crate::store::items_of(&s.mailbox) > crate::store::max_json_items() {
         return Err(changed());
@@ -736,8 +741,46 @@ pub(crate) fn import_read(s: &mut Session, read: crate::import_mbox::Read) -> Re
     Ok(done)
 }
 
+/// What a message read from a file loses with the bytes it came as, when there is no room to keep
+/// them (`mailcraft_model::MAX_ORIGINAL`, `MAX_ORIGINALS`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Sealed {
+    /// Nothing: it is neither signed nor Encrypted.
+    No,
+    /// The check of its signature.
+    Signed,
+    /// All it says: an Encrypted message is only ever opened from those bytes, and no server has
+    /// them again.
+    Encrypted,
+}
+
+/// The message `bytes` of an mbox or message file that is imported, and what it needs those for.
+pub(crate) fn read_message(bytes: &[u8]) -> (mailcraft_model::Message, Sealed) {
+    let mut m = mailcraft_mime_model::parse_fetched(bytes);
+    from_a_file(&mut m);
+    // (A protected one keeps its bytes, unless they are too many in CRLF lines: at most twice these.)
+    let sealed = if !m.has_original() && bytes.len() <= mailcraft_model::MAX_ORIGINAL / 2 {
+        Sealed::No
+    } else if crate::decrypt::kind_of(bytes).is_some() {
+        Sealed::Encrypted
+    } else if mailcraft_mime::is_protected(bytes) {
+        Sealed::Signed
+    } else {
+        Sealed::No
+    };
+    (m, sealed)
+}
+
+/// Whether `m` may come in: not when it would be an Encrypted message without its bytes. One that
+/// comes in without the check of its signature is counted in `unchecked`.
+pub(crate) fn has_room(mb: &mut Mailbox, m: &mailcraft_model::Message, sealed: Sealed, unchecked: &mut usize) -> bool {
+    let kept = sealed == Sealed::No || m.original.as_ref().is_some_and(|o| mb.room_for_original(o.size()));
+    *unchecked += usize::from(!kept && sealed == Sealed::Signed);
+    kept || sealed == Sealed::Signed
+}
+
 /// Take off `m`, read from an mbox or message file that is imported, what a file may not say of it.
-pub(crate) fn from_a_file(m: &mut mailcraft_model::Message) {
+fn from_a_file(m: &mut mailcraft_model::Message) {
     // No server of the owner's read it: its hops may all be the file's giver's (#2059).
     m.hops_kept = false;
     m.results_ends_kept = false;
@@ -753,7 +796,7 @@ fn put_mail(
     name: &str,
     format: Format,
     aimed: Id,
-    messages: impl Iterator<Item = std::sync::Arc<mailcraft_model::Message>>,
+    messages: impl Iterator<Item = (std::sync::Arc<mailcraft_model::Message>, Sealed)>,
     not_in: NotIn,
     comes_in: impl Fn(&mailcraft_model::Message),
 ) -> Result<Value, CmdError> {
@@ -789,13 +832,18 @@ fn put_mail(
     let looked_in: Vec<Id> = if aimed == folder { vec![folder] } else { vec![folder, aimed] };
     let mut here = crate::cmd::imported_dupes::Twins::of(&s.mailbox, &looked_in);
     let mut ids = Vec::new();
-    for m in messages {
+    let (mut no_room, mut unchecked) = (0usize, 0usize);
+    for (m, sealed) in messages {
         if here.holds(&m) {
             already += 1;
             continue;
         }
         if ids.len() >= MAX_IMPORT_MESSAGES {
             not_read += 1;
+            continue;
+        }
+        if !has_room(&mut s.mailbox, &m, sealed, &mut unchecked) {
+            no_room += 1;
             continue;
         }
         here.add(&m);
@@ -806,7 +854,6 @@ fn put_mail(
         m.folder = folder;
         m.left_gmail_inbox();
         m.draft = drafts;
-        from_a_file(&mut m);
         if m.received == 0 {
             m.received = if m.date != 0 { m.date } else { now };
         }
@@ -836,5 +883,7 @@ fn put_mail(
         "stoppedAfter": (not_read > 0).then_some(ids.len()),
         "notRead": not_read,
         "tooLarge": too_large,
+        "noRoom": no_room,
+        "unchecked": unchecked,
     }))
 }

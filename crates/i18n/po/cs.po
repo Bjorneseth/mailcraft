@@ -23631,6 +23631,15 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "Podpis se pak odešle jako zde zobrazený jednodušší text, ne tak, jak byl navržen"
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "Podpis {n} zprávy nelze ověřit: v této poštovní schránce není místo pro to, co je k tomu potřeba."
+msgstr[1] "Podpisy {n} zpráv nelze ověřit: v této poštovní schránce není místo pro to, co je k tomu potřeba."
+msgstr[2] "Podpisy {n} zpráv nelze ověřit: v této poštovní schránce není místo pro to, co je k tomu potřeba."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -32223,7 +32232,7 @@ msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledF
 msgstr "tato poštovní schránka není přes Microsoft Graph dostupná (MailboxNotEnabledForRESTAPI)"
 
 #. what a command says
-#: crates/model/src/mailbox.rs
+#: crates/engine/src/io.rs crates/model/src/mailbox.rs
 #, fuzzy
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "v této poštovní schránce už není místo pro další zašifrovanou zprávu"
@@ -33467,6 +33476,15 @@ msgstr "{name}: není soubor zprávy"
 #, fuzzy
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name}: není soubor zprávy, kalendáře ani kontaktu, který MailCraft čte"
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "{n} zašifrovaná zpráva je vynechána: v této poštovní schránce pro ni není místo."
+msgstr[1] "{n} zašifrované zprávy jsou vynechány: v této poštovní schránce pro ně není místo."
+msgstr[2] "{n} zašifrovaných zpráv je vynecháno: v této poštovní schránce pro ně není místo."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
