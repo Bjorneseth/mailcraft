@@ -1191,6 +1191,12 @@ pub(crate) fn viewports(app: &MailApp) -> Vec<egui::ViewportId> {
 fn note_focus(app: &mut MailApp, ctx: &egui::Context) {
     if ctx.embed_viewports() {
         app.windows.refocus = None;
+        // Inside the main window it is the one last clicked or typed in; while that is the main
+        // window itself, the one in front stays it.
+        let active = crate::keys::active(ctx);
+        if let Some(id) = app.windows.open.iter().find(|w| embedded_layer(w.id) == active).map(|w| w.id) {
+            app.windows.in_front(id);
+        }
         return;
     }
     if let Some(id) = app.windows.refocus.take()

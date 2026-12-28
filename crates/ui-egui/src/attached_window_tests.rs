@@ -607,6 +607,31 @@ fn the_window_in_front_is_the_one_used_last() {
     assert_eq!(front(&app), second);
 }
 
+/// CodeRabbit on #3115: where the windows are inside the main one (a browser), the one in front is
+/// the one last clicked, and stays it when the main window is clicked.
+#[test]
+fn a_window_inside_the_main_one_is_in_front_once_it_is_clicked() {
+    use crate::people_view::testing::click;
+    let (app, id, _, first, _) = opened_plans();
+    let mut h = crate::testing::TestWindow::new(1280.0, 800.0).show(app);
+    let second = h.state_mut().run("mail.openAttachment", json!({"id": id, "index": 0})).unwrap()["window"].as_u64().unwrap();
+    h.run_steps(3);
+    let front = |h: &egui_kittest::Harness<'_, MailApp>| crate::windows::file_window(h.state(), &json!({})).unwrap().0;
+    assert_eq!(front(&h), second, "the one opened last");
+    let area = |h: &egui_kittest::Harness<'_, MailApp>, id: u64| h.ctx.memory(|m| m.area_rect(crate::windows::embedded_layer(id).id)).unwrap();
+    // (The second one lies a little below and to the right: the first one's title is in sight.)
+    let title = area(&h, first).min + egui::vec2(60.0, 10.0);
+    assert!(!area(&h, second).contains(title));
+    click(&mut h, title, egui::PointerButton::Primary, 1);
+    assert_eq!(crate::keys::active(&h.ctx), crate::windows::embedded_layer(first), "the click was on the first one");
+    assert_eq!(front(&h), first);
+    let main = egui::pos2(1270.0, 790.0);
+    assert!(![first, second].iter().any(|id| area(&h, *id).contains(main)));
+    click(&mut h, main, egui::PointerButton::Primary, 1);
+    assert!(![first, second].iter().any(|id| crate::keys::active(&h.ctx) == crate::windows::embedded_layer(*id)), "the main window is active");
+    assert_eq!(front(&h), first, "it stays in front of the other");
+}
+
 /// CodeRabbit on #3115: with no message-file window to save from (none is open, or the one named
 /// is closed), no folder is asked for: one opened before the answer would be taken for it.
 #[test]
