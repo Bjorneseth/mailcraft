@@ -1627,6 +1627,16 @@ pub(crate) struct Undo {
     mail: bool,
 }
 
+/// The owner's steps of a mailbox another one took the place of while a command runs
+/// ([`Session::steps_aside`]): see the session's fields of these names.
+pub(crate) struct StepsAside {
+    history: Vec<Undo>,
+    redo: Vec<Undo>,
+    steps_moved: u64,
+    undo_send: Option<Id>,
+    undo_send_step: Option<u64>,
+}
+
 /// What a mailbox's documents refused to be let go of ([`Session::take_refused_documents`]).
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct RefusedDocuments {
@@ -1825,6 +1835,9 @@ pub struct Session {
     pub(crate) redo: Vec<Undo>,
     /// Counts every change to the steps to undo and redo ([`Session::undo_steps_moved`]).
     steps_moved: u64,
+    /// The steps, and the message Undo Send waits on, of the mailbox the command under way has put
+    /// another in place of: they come back with it should the command fail (#3417). Never saved.
+    steps_aside: Option<Box<StepsAside>>,
     /// What the last undo or redo couldn't do there (a delete for good, a message sent).
     undo_said: Vec<String>,
     rev: u64,
@@ -2230,6 +2243,7 @@ impl Session {
             history: Vec::new(),
             redo: Vec::new(),
             steps_moved: 0,
+            steps_aside: None,
             undo_said: Vec::new(),
             rev: 0,
             calendar_settled: None,
@@ -5245,6 +5259,7 @@ impl Session {
     /// writes; a mailbox with no file of its own is one each time (File › New, a mailbox handed
     /// over as `data`).
     pub fn replace_mailbox(&mut self, mailbox: Mailbox, from: Option<std::path::PathBuf>) {
+        self.put_steps_aside();
         if from.is_none() || from != self.path {
             self.prefs.collapsed_groups.clear();
         }
@@ -6128,6 +6143,39 @@ impl Session {
         done
     }
 
+    /// Another mailbox takes this one's place: while a command runs, which may yet be refused, its
+    /// steps are put aside. (Those of the mailbox the command started with, should it do so twice.)
+    fn put_steps_aside(&mut self) {
+        if !self.in_command() || self.steps_aside.is_some() {
+            return;
+        }
+        self.steps_aside = Some(Box::new(StepsAside {
+            history: std::mem::take(&mut self.history),
+            redo: std::mem::take(&mut self.redo),
+            steps_moved: self.steps_moved,
+            undo_send: self.undo_send,
+            undo_send_step: self.undo_send_step,
+        }));
+    }
+
+    /// A command is done: the steps it put aside with the mailbox go back with it when it failed
+    /// (#3417). `outer`: those the command it ran inside had put aside before it, which may still
+    /// fail and is handed these otherwise.
+    fn settle_steps_aside(&mut self, outer: Option<Box<StepsAside>>, went_through: bool) {
+        let aside = std::mem::replace(&mut self.steps_aside, outer);
+        let Some(was) = aside else { return };
+        if !went_through {
+            self.history = was.history;
+            self.redo = was.redo;
+            // (The same steps, so the same count: what was asked or noted of them still holds.)
+            self.steps_moved = was.steps_moved;
+            self.undo_send = was.undo_send;
+            self.undo_send_step = was.undo_send_step;
+        } else if self.in_command() && self.steps_aside.is_none() {
+            self.steps_aside = Some(was);
+        }
+    }
+
     // ---- commands ----
 
     /// Whether a command is running: one it runs itself is run inside it.
@@ -6372,6 +6420,7 @@ impl Session {
             let from = if id == "edit.redo" { &self.redo } else { &self.history };
             (self.history.len(), self.redo.len(), from.last().cloned())
         });
+        let steps_outer = self.steps_aside.take();
         let run = spec.run;
         // Last-resort guard (never-crash): a panic in a command becomes an error and the state is restored.
         let outer = self.swaps.replace(Swaps::default());
@@ -6460,6 +6509,7 @@ impl Session {
         if result.is_ok() && self.agent.is_some() {
             crate::agent::mark_agent_contacts(&before.mailbox, &mut self.mailbox);
         }
+        self.settle_steps_aside(steps_outer, result.is_ok());
         match &result {
             Ok(_) => {
                 // Whatever put the caret there (a format, an account, a signature, an undo, an agent).
