@@ -159,8 +159,9 @@ msgstr "'{subject}' Şifrelenemediği için gönderilmedi: {why}. Giden Kutusu'n
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
+#, fuzzy
 msgid "'{subject}' isn't moved on its mail server, which has moved or removed it since: it's kept on this computer only."
-msgstr ""
+msgstr "'{subject}' posta sunucusunda taşınmadı, sunucu onu o zamandan beri taşıdı veya kaldırdı: yalnızca bu bilgisayarda tutuluyor."
 
 #. what a command says
 #: crates/engine/src/undo.rs
@@ -3632,8 +3633,9 @@ msgstr "“{folder}” bütünüyle dışa aktarılamıyor. Bu bilgisayarda tam 
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Can't export “{folder}” whole. Messages whose text or attachments can't be read on this computer: {n}. The first is “{subject}”."
-msgstr ""
+msgstr "“{folder}” bütünüyle dışa aktarılamıyor. Metni veya ekleri bu bilgisayarda okunamayan iletiler: {n}. İlki “{subject}”."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -14036,8 +14038,9 @@ msgstr "Kaydedilmedi"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Not saved: some of the mailbox can't be read, so this copy would not be complete, and “{name}” is already there. Save it under another name"
-msgstr ""
+msgstr "Kaydedilmedi: posta kutusunun bir bölümü okunamıyor, bu yüzden bu kopya eksik olurdu ve “{name}” zaten orada. Başka bir adla kaydedin"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonPlaces.kt crates/ui-egui/src/people_view.rs
@@ -19853,8 +19856,9 @@ msgstr "MailCraft'ın Outlook'ta Sık Kullanılanlar altında tuttuğunuz klasö
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Sign in with OAuth 2.0 instead"
-msgstr ""
+msgstr "Bunun yerine OAuth 2.0 ile oturum aç"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -20571,7 +20575,7 @@ msgid "Stopped before the end. Import the file again to bring the rest."
 msgstr "Sona ulaşmadan durduruldu. Kalanını getirmek için dosyayı yeniden içe aktarın."
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "Stopped; carries on from here next time"
 msgstr "Durduruldu; bir dahaki sefere buradan devam eder"
@@ -21776,8 +21780,9 @@ msgstr "{account} hesabının takvim sunucusu hatalarla yanıt verdi, bu yüzden
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server of {account} gives only part of a calendar at a time: some of its events are missing here."
-msgstr ""
+msgstr "{account} hesabının takvim sunucusu bir takvimin her seferinde yalnızca bir bölümünü veriyor: bazı etkinlikleri burada eksik."
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
@@ -22019,8 +22024,9 @@ msgstr "{account} hesabının kişi sunucusu hatalarla yanıt verdi, bu yüzden 
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
+#, fuzzy
 msgid "The contacts server of {account} gives only part of an address book at a time: some contacts are missing here."
-msgstr ""
+msgstr "{account} hesabının kişi sunucusu bir adres defterinin her seferinde yalnızca bir bölümünü veriyor: bazı kişiler burada eksik."
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
@@ -22048,10 +22054,11 @@ msgstr "Görüşmelerin diğer klasörlerdeki iletileri oldukları yerde kalır.
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "The copy is not complete: {n} file of the mailbox couldn't be read"
 msgid_plural "The copy is not complete: {n} files of the mailbox couldn't be read"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Kopya eksik: posta kutusunun {n} dosyası okunamadı"
+msgstr[1] "Kopya eksik: posta kutusunun {n} dosyası okunamadı"
 
 #. interface
 #: crates/ui-egui/src/spelling.rs
@@ -23333,8 +23340,9 @@ msgstr "Sunucu bu kuralın değiştirilmesine izin vermiyor"
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
 msgid "The server gives only part of a calendar or an address book at a time: some of it is missing here."
-msgstr ""
+msgstr "Sunucu bir takvimin veya adres defterinin her seferinde yalnızca bir bölümünü veriyor: bir bölümü burada eksik."
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
@@ -23457,7 +23465,7 @@ msgid "The server turned down the sign-in for {account}: type its password again
 msgstr "Sunucu {account} için oturum açmayı reddetti: parolasını yeniden yazın"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "The server turned down the sign-in for {name}: sign in again"
 msgstr "Sunucu {name} için oturum açmayı reddetti: yeniden oturum açın"
@@ -26208,10 +26216,11 @@ msgstr "Abonelik iptal ediliyor: {click} tek tıkla, {mail} e-postayla, {pages} 
 
 #. interface
 #: crates/ui-egui/src/senders.rs
+#, fuzzy
 msgid "Unsubscribing: {n} list left."
 msgid_plural "Unsubscribing: {n} lists left."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Abonelikten çıkılıyor: {n} liste kaldı."
+msgstr[1] "Abonelikten çıkılıyor: {n} liste kaldı."
 
 #. interface
 #: crates/ui-egui/src/reading/unsubscribe.rs
@@ -26244,7 +26253,7 @@ msgid "Up to 50 MB"
 msgstr "En fazla 50 MB"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/model/src/sync.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs crates/model/src/sync.rs
 #, fuzzy
 msgid "Up to date"
 msgstr "Güncel"
@@ -26323,8 +26332,9 @@ msgstr "{account} güncelleniyor"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Use Exchange instead"
-msgstr ""
+msgstr "Bunun yerine Exchange kullan"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -27476,8 +27486,9 @@ msgstr "Verileriniz kaldırıldı"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
-msgstr ""
+msgstr "Etki alanınız Exchange'in otomatik kurulumu için de bir sunucu belirtiyor. Exchange ile takviminiz ve kişileriniz de postanızla birlikte gelir."
 
 #. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs
@@ -27777,10 +27788,6 @@ msgstr "Zimbra hesapları test aşamasında: denemek için MailCraft'ı MAILCRAF
 #, fuzzy
 msgid "Zimbra accounts are sent and received through Zimbra's web service, not as an IMAP account is"
 msgstr "Zimbra hesapları, bir IMAP hesabındaki gibi değil, Zimbra'nın web hizmeti aracılığıyla gönderilir ve alınır"
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "Zimbra hesaplarında henüz gönderme ve alma yapılamıyor: bu bölüm henüz geliştirilmedi"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -28449,10 +28456,11 @@ msgstr[1] "ve {n} klasör daha"
 
 #. interface
 #: crates/ui-egui/src/senders.rs
+#, fuzzy
 msgid "and {n} more sender, with fewer messages"
 msgid_plural "and {n} more senders, with fewer messages"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "ve daha az iletisi olan {n} gönderen daha"
+msgstr[1] "ve daha az iletisi olan {n} gönderen daha"
 
 #. interface
 #: crates/ui-egui/src/merge_contacts.rs
@@ -28651,15 +28659,17 @@ msgstr "sil"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "delete the folder {folder} and the {n} message in it and request a recoverable deletion on Exchange"
 msgid_plural "delete the folder {folder} and the {n} messages in it and request a recoverable deletion on Exchange"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{folder} klasörünü ve içindeki {n} iletiyi silmek ve Exchange'den kurtarılabilir silme istemek"
+msgstr[1] "{folder} klasörünü ve içindeki {n} iletiyi silmek ve Exchange'den kurtarılabilir silme istemek"
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "discard"
-msgstr ""
+msgstr "at"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29319,10 +29329,11 @@ msgstr "{folder} - {who} klasörüne taşı"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "move the folder {folder} and the {n} message in it to Deleted Items"
 msgid_plural "move the folder {folder} and the {n} messages in it to Deleted Items"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{folder} klasörünü ve içindeki {n} iletiyi Silinen Öğeler'e taşımak"
+msgstr[1] "{folder} klasörünü ve içindeki {n} iletiyi Silinen Öğeler'e taşımak"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29589,7 +29600,7 @@ msgid "no message with id {id}"
 msgstr "{id} kimlikli ileti yok"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "no message with id {id} in {name}"
 msgstr "{name} içinde {id} kimlikli ileti yok"
@@ -29848,13 +29859,15 @@ msgstr "yalnızca sizin gönderdiğiniz bir ileti yeniden gönderilebilir"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be edited"
-msgstr ""
+msgstr "“{subject}” iletisinin yalnızca bir bölümü bu bilgisayarda, bu yüzden düzenlenemez"
 
 #. what a command says
 #: crates/engine/src/cmd/graph_send.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
-msgstr ""
+msgstr "“{subject}” iletisinin yalnızca bir bölümü bu bilgisayarda, bu yüzden gönderilemez"
 
 #. what a command says
 #: crates/model/src/archive.rs
@@ -29942,10 +29955,11 @@ msgstr "geçmiş"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "permanently delete the folder {folder} and the {n} message in it"
 msgid_plural "permanently delete the folder {folder} and the {n} messages in it"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{folder} klasörünü ve içindeki {n} iletiyi kalıcı olarak silmek"
+msgstr[1] "{folder} klasörünü ve içindeki {n} iletiyi kalıcı olarak silmek"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -30051,8 +30065,9 @@ msgstr "güvenli"
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "save"
-msgstr ""
+msgstr "kaydet"
 
 #. what a command says
 #: crates/engine/src/cmd/signature.rs
@@ -30116,8 +30131,9 @@ msgstr "önce bir randevu seçin"
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
+#, fuzzy
 msgid "send"
-msgstr ""
+msgstr "gönder"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31341,14 +31357,6 @@ msgstr "kaldırma bitmeden durdu"
 msgid "the request was lost"
 msgstr "istek kayboldu"
 
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "sonuç başka bir Zimbra sunucusuna ait"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "sonuç başka bir hesaba ait"
-
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
@@ -31567,8 +31575,9 @@ msgstr "sunucu bir IMAP sunucusu gibi karşılamadı"
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
+#, fuzzy
 msgid "the server didn't show the header of every message there"
-msgstr ""
+msgstr "sunucu oradaki her iletinin üst bilgisini göstermedi"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31884,8 +31893,9 @@ msgstr "değiştirilecek yerdeki metin değişmiş"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be edited"
-msgstr ""
+msgstr "“{subject}” iletisinin metni bu bilgisayarda okunamıyor, bu yüzden düzenlenemez"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -31895,8 +31905,9 @@ msgstr "“{subject}” iletisinin metni bu bilgisayarda okunamadığı için ek
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be quoted"
-msgstr ""
+msgstr "“{subject}” iletisinin metni bu bilgisayarda okunamıyor, bu yüzden alıntılanamaz"
 
 #. what a command says
 #: crates/engine/src/session.rs crates/engine/src/sync_driver/as_received.rs
@@ -32109,13 +32120,13 @@ msgid "this Exchange server account has no server settings"
 msgstr "bu Exchange sunucusu hesabının sunucu ayarları yok"
 
 #. what a command says
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "this Send/Receive was for another account, not for {name}"
 msgstr "bu Gönder/Al işlemi {name} için değil, başka bir hesap içindi"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "this Send/Receive was for the server {name} named before"
 msgstr "bu Gönder/Al işlemi daha önce belirtilen {name} sunucusu içindi"
@@ -33556,10 +33567,11 @@ msgstr "{n} MB"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
+#, fuzzy
 msgid "{n} Outbox message needs attention"
 msgid_plural "{n} Outbox messages need attention"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Giden Kutusu'ndaki {n} ileti ilgi bekliyor"
+msgstr[1] "Giden Kutusu'ndaki {n} ileti ilgi bekliyor"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -34169,10 +34181,11 @@ msgstr[1] "{n} ileti sunucusundan yeniden indiriliyor."
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
+#, fuzzy
 msgid "{n} message isn't moved on its mail server, which has moved or removed it since: it's kept on this computer only."
 msgid_plural "{n} messages aren't moved on their mail server, which has moved or removed them since: they're kept on this computer only."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} ileti posta sunucusunda taşınmadı, sunucu onu o zamandan beri taşıdı veya kaldırdı: yalnızca bu bilgisayarda tutuluyor."
+msgstr[1] "{n} ileti posta sunucusunda taşınmadı, sunucu onları o zamandan beri taşıdı veya kaldırdı: yalnızca bu bilgisayarda tutuluyor."
 
 #. what a command says
 #: crates/engine/src/undo.rs
@@ -34240,10 +34253,11 @@ msgstr[1] "{n} ileti taşındıkları yerde kalıyor: Dijital imzalı veya Şifr
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "{n} message still to be sent or uploaded is held back in the copy"
 msgid_plural "{n} messages still to be sent or uploaded are held back in the copy"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Henüz gönderilecek veya yüklenecek {n} ileti kopyada bekletiliyor"
+msgstr[1] "Henüz gönderilecek veya yüklenecek {n} ileti kopyada bekletiliyor"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -34941,13 +34955,15 @@ msgstr "{time} önce"
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on some of its days only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}: yalnızca bazı günlerinde gösteriliyor. Nasıl yinelendiği korunamıyor."
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on the first day only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}: yalnızca ilk günde gösteriliyor. Nasıl yinelendiği korunamıyor."
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -35132,6 +35148,18 @@ msgstr "−İkili"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Satır"
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Zimbra hesaplarında henüz gönderme ve alma yapılamıyor: bu bölüm henüz geliştirilmedi"
+
+#, fuzzy
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "sonuç başka bir Zimbra sunucusuna ait"
+
+#, fuzzy
+#~ msgid "the result is for another account"
+#~ msgstr "sonuç başka bir hesaba ait"
 
 #, fuzzy
 #~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
@@ -35469,3 +35497,4 @@ msgstr "−Satır"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "Bazı iletiler pencerenin dışına sürüklenemedi: tamamen indirilmemiş olanlar ve ilk 20’den sonrakiler. Bunları İletiyi Farklı Kaydet ile kaydedin."
+

@@ -3621,8 +3621,9 @@ msgstr "无法完整导出“{folder}”。此计算机上不完整的邮件：{
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Can't export “{folder}” whole. Messages whose text or attachments can't be read on this computer: {n}. The first is “{subject}”."
-msgstr ""
+msgstr "无法完整导出“{folder}”。在此计算机上无法读取正文或附件的邮件数：{n}。第一封是“{subject}”。"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -3916,8 +3917,9 @@ msgstr "更改自动回复"
 
 #. ribbon location
 #: crates/engine/src/cmd/picture.rs
+#, fuzzy
 msgid "Change Picture"
-msgstr ""
+msgstr "更改图片"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -14002,8 +14004,9 @@ msgstr "未保存"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Not saved: some of the mailbox can't be read, so this copy would not be complete, and “{name}” is already there. Save it under another name"
-msgstr ""
+msgstr "未保存：邮箱有一部分无法读取，因此此副本将不完整，而“{name}”已存在。请用其他名称保存"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonPlaces.kt crates/ui-egui/src/people_view.rs
@@ -17125,8 +17128,9 @@ msgstr "替换"
 
 #. command label
 #: crates/engine/src/cmd/picture.rs
+#, fuzzy
 msgid "Replace Picture"
-msgstr ""
+msgstr "替换图片"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
@@ -19805,8 +19809,9 @@ msgstr "请再次登录 Microsoft，允许 MailCraft 读取 Outlook 收藏夹下
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Sign in with OAuth 2.0 instead"
-msgstr ""
+msgstr "改用 OAuth 2.0 登录"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -20523,7 +20528,7 @@ msgid "Stopped before the end. Import the file again to bring the rest."
 msgstr "操作在完成前停止。请再次导入文件以获取剩余内容。"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "Stopped; carries on from here next time"
 msgstr "已停止；下次从此处继续"
@@ -21726,8 +21731,9 @@ msgstr "{account} 的日历服务器返回了错误，因此部分事件可能�
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server of {account} gives only part of a calendar at a time: some of its events are missing here."
-msgstr ""
+msgstr "{account} 的日历服务器一次只提供日历的一部分：此处缺少其中一些事件。"
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
@@ -21967,8 +21973,9 @@ msgstr "{account} 的联系人服务器返回了错误，因此部分联系人�
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
+#, fuzzy
 msgid "The contacts server of {account} gives only part of an address book at a time: some contacts are missing here."
-msgstr ""
+msgstr "{account} 的联系人服务器一次只提供通讯簿的一部分：此处缺少一些联系人。"
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
@@ -21996,9 +22003,10 @@ msgstr "这些会话在其他文件夹中的邮件仍保留在原处。"
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "The copy is not complete: {n} file of the mailbox couldn't be read"
 msgid_plural "The copy is not complete: {n} files of the mailbox couldn't be read"
-msgstr[0] ""
+msgstr[0] "副本不完整：邮箱的 {n} 个文件无法读取"
 
 #. interface
 #: crates/ui-egui/src/spelling.rs
@@ -23277,8 +23285,9 @@ msgstr "服务器不允许更改此规则"
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
 msgid "The server gives only part of a calendar or an address book at a time: some of it is missing here."
-msgstr ""
+msgstr "服务器一次只提供日历或通讯簿的一部分：此处缺少其中一些内容。"
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
@@ -23398,7 +23407,7 @@ msgid "The server turned down the sign-in for {account}: type its password again
 msgstr "服务器拒绝了 {account} 的登录请求：请重新输入其密码"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "The server turned down the sign-in for {name}: sign in again"
 msgstr "服务器拒绝了 {name} 的登录请求：请重新登录"
@@ -26169,7 +26178,7 @@ msgid "Up to 50 MB"
 msgstr "不超过 50 MB"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/model/src/sync.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs crates/model/src/sync.rs
 #, fuzzy
 msgid "Up to date"
 msgstr "已是最新"
@@ -26245,8 +26254,9 @@ msgstr "正在更新 {account}"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Use Exchange instead"
-msgstr ""
+msgstr "改用 Exchange"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -27400,8 +27410,9 @@ msgstr "您的数据已移除"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
-msgstr ""
+msgstr "您的域还指定了用于 Exchange 自动设置的服务器。使用 Exchange 时，您的日历和联系人会随邮件一起提供。"
 
 #. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs
@@ -27701,10 +27712,6 @@ msgstr "Zimbra 账户正在测试中：使用 MAILCRAFT_ZIMBRA=1 启动 MailCraf
 #, fuzzy
 msgid "Zimbra accounts are sent and received through Zimbra's web service, not as an IMAP account is"
 msgstr "Zimbra 账户通过 Zimbra 的 Web 服务发送和接收，而不是像 IMAP 账户那样"
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "Zimbra 账户尚不能收发邮件：该部分尚未构建"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -28572,14 +28579,16 @@ msgstr "删除"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "delete the folder {folder} and the {n} message in it and request a recoverable deletion on Exchange"
 msgid_plural "delete the folder {folder} and the {n} messages in it and request a recoverable deletion on Exchange"
-msgstr[0] ""
+msgstr[0] "删除文件夹 {folder} 及其中的 {n} 封邮件，并请求 Exchange 执行可恢复的删除"
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "discard"
-msgstr ""
+msgstr "放弃"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29239,9 +29248,10 @@ msgstr "移动到 {folder} - {who}"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "move the folder {folder} and the {n} message in it to Deleted Items"
 msgid_plural "move the folder {folder} and the {n} messages in it to Deleted Items"
-msgstr[0] ""
+msgstr[0] "将文件夹 {folder} 及其中的 {n} 封邮件移动到已删除邮件"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29508,7 +29518,7 @@ msgid "no message with id {id}"
 msgstr "没有 ID 为 {id} 的邮件"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "no message with id {id} in {name}"
 msgstr "{name} 中没有 ID 为 {id} 的邮件"
@@ -29767,13 +29777,15 @@ msgstr "只能重新发送您自己发出的邮件"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be edited"
-msgstr ""
+msgstr "此计算机上只有“{subject}”的一部分，因此无法编辑"
 
 #. what a command says
 #: crates/engine/src/cmd/graph_send.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
-msgstr ""
+msgstr "此计算机上只有“{subject}”的一部分，因此无法发送"
 
 #. what a command says
 #: crates/model/src/archive.rs
@@ -29861,9 +29873,10 @@ msgstr "过去"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "permanently delete the folder {folder} and the {n} message in it"
 msgid_plural "permanently delete the folder {folder} and the {n} messages in it"
-msgstr[0] ""
+msgstr[0] "永久删除文件夹 {folder} 及其中的 {n} 封邮件"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29969,8 +29982,9 @@ msgstr "安全"
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "save"
-msgstr ""
+msgstr "保存"
 
 #. what a command says
 #: crates/engine/src/cmd/signature.rs
@@ -30034,8 +30048,9 @@ msgstr "请先选择一项约会"
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
+#, fuzzy
 msgid "send"
-msgstr ""
+msgstr "发送"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31259,14 +31274,6 @@ msgstr "删除在完成前中止"
 msgid "the request was lost"
 msgstr "请求已丢失"
 
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "该结果属于另一台 Zimbra 服务器"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "该结果属于另一个账户"
-
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
@@ -31485,8 +31492,9 @@ msgstr "服务器未按 IMAP 协议发送问候响应"
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
+#, fuzzy
 msgid "the server didn't show the header of every message there"
-msgstr ""
+msgstr "服务器没有显示那里每封邮件的标头"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31802,8 +31810,9 @@ msgstr "要替换的文本已更改"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be edited"
-msgstr ""
+msgstr "无法在此计算机上读取“{subject}”的正文，因此无法编辑"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -31813,8 +31822,9 @@ msgstr "“{subject}”的文本在此计算机上无法读取，因此无法作
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be quoted"
-msgstr ""
+msgstr "无法在此计算机上读取“{subject}”的正文，因此无法引用"
 
 #. what a command says
 #: crates/engine/src/session.rs crates/engine/src/sync_driver/as_received.rs
@@ -32027,13 +32037,13 @@ msgid "this Exchange server account has no server settings"
 msgstr "此 Exchange 服务器账户没有服务器设置"
 
 #. what a command says
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "this Send/Receive was for another account, not for {name}"
 msgstr "此次发送/接收针对的是另一个账户，不是 {name}"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "this Send/Receive was for the server {name} named before"
 msgstr "此次发送/接收针对的是之前指定的服务器 {name}"
@@ -33470,9 +33480,10 @@ msgstr "{n} MB"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
+#, fuzzy
 msgid "{n} Outbox message needs attention"
 msgid_plural "{n} Outbox messages need attention"
-msgstr[0] ""
+msgstr[0] "发件箱中有 {n} 封邮件需要处理"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -34070,9 +34081,10 @@ msgstr[0] "有 {n} 封邮件仍保留在移入的位置：它们经过数字签�
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "{n} message still to be sent or uploaded is held back in the copy"
 msgid_plural "{n} messages still to be sent or uploaded are held back in the copy"
-msgstr[0] ""
+msgstr[0] "仍待发送或上传的 {n} 封邮件在副本中被保留不发"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -34708,13 +34720,15 @@ msgstr "{time} 前"
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on some of its days only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}：仅在其部分日期显示。无法保留其重复方式。"
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on the first day only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}：仅在第一天显示。无法保留其重复方式。"
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -34897,6 +34911,18 @@ msgstr "−二进制"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Zimbra 账户尚不能收发邮件：该部分尚未构建"
+
+#, fuzzy
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "该结果属于另一台 Zimbra 服务器"
+
+#, fuzzy
+#~ msgid "the result is for another account"
+#~ msgstr "该结果属于另一个账户"
 
 #, fuzzy
 #~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
@@ -35524,3 +35550,4 @@ msgstr "−行"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "有些邮件无法拖出窗口：尚未完整下载的邮件，以及前 20 封之后的所有邮件。请用“邮件另存为”保存这些邮件。"
+

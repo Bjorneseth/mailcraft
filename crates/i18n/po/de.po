@@ -3474,8 +3474,9 @@ msgstr "„{folder}“ kann nicht vollständig exportiert werden. Nicht vollstä
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Can't export “{folder}” whole. Messages whose text or attachments can't be read on this computer: {n}. The first is “{subject}”."
-msgstr ""
+msgstr "„{folder}“ kann nicht vollständig exportiert werden. Nachrichten, deren Text oder Anlagen auf diesem Computer nicht gelesen werden können: {n}. Die erste ist „{subject}“."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -3759,8 +3760,9 @@ msgstr "Automatische Antworten ändern"
 
 #. ribbon location
 #: crates/engine/src/cmd/picture.rs
+#, fuzzy
 msgid "Change Picture"
-msgstr ""
+msgstr "Bild ändern"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -13353,8 +13355,9 @@ msgstr "Nicht gespeichert"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Not saved: some of the mailbox can't be read, so this copy would not be complete, and “{name}” is already there. Save it under another name"
-msgstr ""
+msgstr "Nicht gespeichert: Ein Teil des Postfachs kann nicht gelesen werden, diese Kopie wäre also nicht vollständig, und „{name}“ gibt es dort bereits. Speichern Sie sie unter einem anderen Namen"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonPlaces.kt crates/ui-egui/src/people_view.rs
@@ -16312,8 +16315,9 @@ msgstr "Ersetzen"
 
 #. command label
 #: crates/engine/src/cmd/picture.rs
+#, fuzzy
 msgid "Replace Picture"
-msgstr ""
+msgstr "Bild ersetzen"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
@@ -18896,8 +18900,9 @@ msgstr "Melden Sie sich noch einmal bei Microsoft an, damit MailCraft die Ordner
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Sign in with OAuth 2.0 instead"
-msgstr ""
+msgstr "Stattdessen mit OAuth 2.0 anmelden"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -19592,7 +19597,7 @@ msgid "Stopped before the end. Import the file again to bring the rest."
 msgstr "Vorzeitig abgebrochen. Importiere die Datei erneut, um die restlichen Daten zu übernehmen."
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "Stopped; carries on from here next time"
 msgstr "Angehalten; geht beim nächsten Mal hier weiter"
@@ -20723,8 +20728,9 @@ msgstr "Der Kalenderserver von {account} hat mit Fehlern geantwortet, daher sind
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server of {account} gives only part of a calendar at a time: some of its events are missing here."
-msgstr ""
+msgstr "Der Kalenderserver von {account} gibt immer nur einen Teil eines Kalenders heraus: Einige seiner Ereignisse fehlen hier."
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
@@ -20955,8 +20961,9 @@ msgstr "Der Kontakteserver von {account} hat mit Fehlern geantwortet, daher sind
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
+#, fuzzy
 msgid "The contacts server of {account} gives only part of an address book at a time: some contacts are missing here."
-msgstr ""
+msgstr "Der Kontakteserver von {account} gibt immer nur einen Teil eines Adressbuchs heraus: Einige Kontakte fehlen hier."
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
@@ -20983,10 +20990,11 @@ msgstr "Die Nachrichten der Unterhaltungen in anderen Ordnern bleiben, wo sie si
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "The copy is not complete: {n} file of the mailbox couldn't be read"
 msgid_plural "The copy is not complete: {n} files of the mailbox couldn't be read"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Die Kopie ist nicht vollständig: {n} Datei des Postfachs konnte nicht gelesen werden"
+msgstr[1] "Die Kopie ist nicht vollständig: {n} Dateien des Postfachs konnten nicht gelesen werden"
 
 #. interface
 #: crates/ui-egui/src/spelling.rs
@@ -22221,8 +22229,9 @@ msgstr "Der Server lässt keine Änderung dieser Regel zu"
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
 msgid "The server gives only part of a calendar or an address book at a time: some of it is missing here."
-msgstr ""
+msgstr "Der Server gibt immer nur einen Teil eines Kalenders oder Adressbuchs heraus: Etwas davon fehlt hier."
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
@@ -22338,7 +22347,7 @@ msgid "The server turned down the sign-in for {account}: type its password again
 msgstr "Der Server hat die Anmeldung für {account} abgelehnt: Geben Sie das Kennwort erneut ein"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 msgid "The server turned down the sign-in for {name}: sign in again"
 msgstr "Der Server hat die Anmeldung für {name} abgelehnt: Melden Sie sich erneut an"
 
@@ -25007,7 +25016,7 @@ msgid "Up to 50 MB"
 msgstr "Bis 50 MB"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/model/src/sync.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs crates/model/src/sync.rs
 #, fuzzy
 msgid "Up to date"
 msgstr "Aktuell"
@@ -25082,8 +25091,9 @@ msgstr "{account} wird aktualisiert"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Use Exchange instead"
-msgstr ""
+msgstr "Stattdessen Exchange verwenden"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -26186,8 +26196,9 @@ msgstr "Ihre Daten wurden entfernt"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
-msgstr ""
+msgstr "Ihre Domäne nennt auch einen Server für die automatische Einrichtung von Exchange. Mit Exchange kommen Ihr Kalender und Ihre Kontakte zusammen mit Ihren E-Mails."
 
 #. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs
@@ -26469,10 +26480,6 @@ msgstr "Zimbra-Konten werden getestet: Starten Sie MailCraft mit MAILCRAFT_ZIMBR
 #, fuzzy
 msgid "Zimbra accounts are sent and received through Zimbra's web service, not as an IMAP account is"
 msgstr "Zimbra-Konten senden und empfangen über den Webdienst von Zimbra, nicht wie ein IMAP-Konto"
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "Mit Zimbra-Konten kann noch nicht gesendet und empfangen werden: Dieser Teil ist noch nicht gebaut"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -27319,8 +27326,9 @@ msgstr[1] "den Ordner {folder} und die {n} darin enthaltenen Nachrichten lösche
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "discard"
-msgstr ""
+msgstr "verwerfen"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -28208,7 +28216,7 @@ msgid "no message with id {id}"
 msgstr "keine Nachricht mit der ID {id}"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "no message with id {id} in {name}"
 msgstr "keine Nachricht mit der ID {id} in {name}"
@@ -28460,13 +28468,15 @@ msgstr "nur eine von Ihnen gesendete Nachricht kann erneut gesendet werden"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be edited"
-msgstr ""
+msgstr "nur ein Teil von „{subject}“ ist auf diesem Computer, daher kann die Nachricht nicht bearbeitet werden"
 
 #. what a command says
 #: crates/engine/src/cmd/graph_send.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
-msgstr ""
+msgstr "nur ein Teil von „{subject}“ ist auf diesem Computer, daher kann die Nachricht nicht gesendet werden"
 
 #. what a command says
 #: crates/model/src/archive.rs
@@ -28656,8 +28666,9 @@ msgstr "sicher"
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "save"
-msgstr ""
+msgstr "speichern"
 
 #. what a command says
 #: crates/engine/src/cmd/signature.rs
@@ -28721,8 +28732,9 @@ msgstr "wählen Sie zuerst einen Termin aus"
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
+#, fuzzy
 msgid "send"
-msgstr ""
+msgstr "senden"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29904,14 +29916,6 @@ msgstr "das Entfernen wurde vor dem Ende abgebrochen"
 msgid "the request was lost"
 msgstr "die Anfrage ist verloren gegangen"
 
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "Das Ergebnis gehört zu einem anderen Zimbra-Server"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "Das Ergebnis gehört zu einem anderen Konto"
-
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
@@ -30125,8 +30129,9 @@ msgstr "Der Server hat nicht wie ein IMAP-Server gegrüßt"
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
+#, fuzzy
 msgid "the server didn't show the header of every message there"
-msgstr ""
+msgstr "der Server hat nicht den Kopf jeder dortigen Nachricht gezeigt"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -30435,8 +30440,9 @@ msgstr "der zu ersetzende Text hat sich geändert"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be edited"
-msgstr ""
+msgstr "der Text von „{subject}“ kann auf diesem Computer nicht gelesen werden, daher kann die Nachricht nicht bearbeitet werden"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -30446,8 +30452,9 @@ msgstr "der Text von „{subject}“ kann auf diesem Computer nicht gelesen werd
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be quoted"
-msgstr ""
+msgstr "der Text von „{subject}“ kann auf diesem Computer nicht gelesen werden, daher kann er nicht zitiert werden"
 
 #. what a command says
 #: crates/engine/src/session.rs crates/engine/src/sync_driver/as_received.rs
@@ -30652,13 +30659,13 @@ msgid "this Exchange server account has no server settings"
 msgstr "für dieses Exchange-Server-Konto sind keine Servereinstellungen vorhanden"
 
 #. what a command says
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "this Send/Receive was for another account, not for {name}"
 msgstr "dieses Senden/Empfangen war für ein anderes Konto, nicht für {name}"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 msgid "this Send/Receive was for the server {name} named before"
 msgstr "dieses Senden/Empfangen war für den zuvor angegebenen Server {name}"
 
@@ -32038,10 +32045,11 @@ msgstr "{n} MB"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
+#, fuzzy
 msgid "{n} Outbox message needs attention"
 msgid_plural "{n} Outbox messages need attention"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} Nachricht im Postausgang erfordert Ihre Aufmerksamkeit"
+msgstr[1] "{n} Nachrichten im Postausgang erfordern Ihre Aufmerksamkeit"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -32693,10 +32701,11 @@ msgstr[1] "{n} Nachrichten bleiben an den Orten, an die sie verschoben wurden: S
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "{n} message still to be sent or uploaded is held back in the copy"
 msgid_plural "{n} messages still to be sent or uploaded are held back in the copy"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} noch zu sendende oder hochzuladende Nachricht wird in der Kopie zurückgehalten"
+msgstr[1] "{n} noch zu sendende oder hochzuladende Nachrichten werden in der Kopie zurückgehalten"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -33364,13 +33373,15 @@ msgstr "vor {time}"
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on some of its days only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}: nur an einigen der Tage angezeigt. Wie es sich wiederholt, kann nicht übernommen werden."
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on the first day only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}: nur am ersten Tag angezeigt. Wie es sich wiederholt, kann nicht übernommen werden."
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -33548,6 +33559,18 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Zeilen"
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Mit Zimbra-Konten kann noch nicht gesendet und empfangen werden: Dieser Teil ist noch nicht gebaut"
+
+#, fuzzy
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "Das Ergebnis gehört zu einem anderen Zimbra-Server"
+
+#, fuzzy
+#~ msgid "the result is for another account"
+#~ msgstr "Das Ergebnis gehört zu einem anderen Konto"
 
 #, fuzzy
 #~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
@@ -34314,3 +34337,4 @@ msgstr "−Zeilen"
 #, fuzzy
 #~ msgid "details is true or false"
 #~ msgstr "details ist true oder false"
+

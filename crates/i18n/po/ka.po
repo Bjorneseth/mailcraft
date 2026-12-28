@@ -3630,8 +3630,9 @@ msgstr "„{folder}“-ის სრულად ექსპორტირე�
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Can't export “{folder}” whole. Messages whose text or attachments can't be read on this computer: {n}. The first is “{subject}”."
-msgstr ""
+msgstr "„{folder}“ მთლიანად ვერ გაიტანება. წერილები, რომელთა ტექსტი ან დანართები ამ კომპიუტერზე არ იკითხება: {n}. პირველია „{subject}“."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -3925,8 +3926,9 @@ msgstr "ავტომატური პასუხების შეცვ�
 
 #. ribbon location
 #: crates/engine/src/cmd/picture.rs
+#, fuzzy
 msgid "Change Picture"
-msgstr ""
+msgstr "სურათის შეცვლა"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -14033,8 +14035,9 @@ msgstr "არ არის შენახული"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Not saved: some of the mailbox can't be read, so this copy would not be complete, and “{name}” is already there. Save it under another name"
-msgstr ""
+msgstr "არ შენახულა: საფოსტო ყუთის ნაწილი არ იკითხება, ამიტომ ეს ასლი სრული არ იქნებოდა, „{name}“ კი იქ უკვე არის. შეინახეთ სხვა სახელით"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonPlaces.kt crates/ui-egui/src/people_view.rs
@@ -17160,8 +17163,9 @@ msgstr "ჩანაცვლება"
 
 #. command label
 #: crates/engine/src/cmd/picture.rs
+#, fuzzy
 msgid "Replace Picture"
-msgstr ""
+msgstr "სურათის ჩანაცვლება"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
@@ -19849,8 +19853,9 @@ msgstr "კიდევ ერთხელ შედით Microsoft-ით, რ
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Sign in with OAuth 2.0 instead"
-msgstr ""
+msgstr "ამის ნაცვლად OAuth 2.0-ით შესვლა"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -20567,7 +20572,7 @@ msgid "Stopped before the end. Import the file again to bring the rest."
 msgstr "შეჩერდა ბოლომდე მისვლამდე. დანარჩენის შემოსატანად ფაილი ხელახლა შემოიტანეთ."
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "Stopped; carries on from here next time"
 msgstr "შეჩერდა; შემდეგ ჯერზე აქედან გაგრძელდება"
@@ -21772,8 +21777,9 @@ msgstr "ანგარიშის {account} კალენდრის სე
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server of {account} gives only part of a calendar at a time: some of its events are missing here."
-msgstr ""
+msgstr "{account}-ის კალენდრის სერვერი ერთ ჯერზე კალენდრის მხოლოდ ნაწილს იძლევა: მისი ზოგი მოვლენა აქ არ არის."
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
@@ -22015,8 +22021,9 @@ msgstr "ანგარიშის {account} კონტაქტების 
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
+#, fuzzy
 msgid "The contacts server of {account} gives only part of an address book at a time: some contacts are missing here."
-msgstr ""
+msgstr "{account}-ის კონტაქტების სერვერი ერთ ჯერზე მისამართების წიგნის მხოლოდ ნაწილს იძლევა: ზოგი კონტაქტი აქ არ არის."
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
@@ -22044,10 +22051,11 @@ msgstr "მიმოწერების წერილები სხვა 
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "The copy is not complete: {n} file of the mailbox couldn't be read"
 msgid_plural "The copy is not complete: {n} files of the mailbox couldn't be read"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "ასლი სრული არ არის: საფოსტო ყუთის {n} ფაილი ვერ წაიკითხა"
+msgstr[1] "ასლი სრული არ არის: საფოსტო ყუთის {n} ფაილი ვერ წაიკითხა"
 
 #. interface
 #: crates/ui-egui/src/spelling.rs
@@ -23328,8 +23336,9 @@ msgstr "სერვერი ამ წესის შეცვლის ს�
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
 msgid "The server gives only part of a calendar or an address book at a time: some of it is missing here."
-msgstr ""
+msgstr "სერვერი ერთ ჯერზე კალენდრის ან მისამართების წიგნის მხოლოდ ნაწილს იძლევა: მისი ნაწილი აქ არ არის."
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
@@ -23452,7 +23461,7 @@ msgid "The server turned down the sign-in for {account}: type its password again
 msgstr "სერვერმა ანგარიშით {account} შესვლა უარყო: ხელახლა შეიყვანეთ პაროლი"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "The server turned down the sign-in for {name}: sign in again"
 msgstr "სერვერმა ანგარიშით {name} შესვლა უარყო: ხელახლა შედით"
@@ -26240,7 +26249,7 @@ msgid "Up to 50 MB"
 msgstr "50 მბ-მდე"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/model/src/sync.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs crates/model/src/sync.rs
 #, fuzzy
 msgid "Up to date"
 msgstr "განახლებულია"
@@ -26319,8 +26328,9 @@ msgstr "{account} — განახლება"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Use Exchange instead"
-msgstr ""
+msgstr "ამის ნაცვლად Exchange-ის გამოყენება"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -27474,8 +27484,9 @@ msgstr "თქვენი მონაცემები წაიშალა"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
-msgstr ""
+msgstr "თქვენი დომენი Exchange-ის ავტომატური გამართვის სერვერსაც ასახელებს. Exchange-ით ფოსტასთან ერთად თქვენი კალენდარი და კონტაქტებიც მოდის."
 
 #. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs
@@ -27775,12 +27786,6 @@ msgstr "Zimbra-ის ანგარიშები მოწმდება: �
 #, fuzzy
 msgid "Zimbra accounts are sent and received through Zimbra's web service, not as an IMAP account is"
 msgstr "Zimbra ანგარიშები აგზავნის და იღებს Zimbra-ს ვებსერვისით და არა როგორც IMAP ანგარიში"
-
-#. what a command says
-#: crates/engine/src/cmd/zimbra_mail.rs
-#, fuzzy
-msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-msgstr "Zimbra-ის ანგარიშებით ჯერ ვერ იგზავნება და ვერ მიიღება: ეს ნაწილი ჯერ არ არის შექმნილი"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -28652,15 +28657,17 @@ msgstr "წაშლა"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "delete the folder {folder} and the {n} message in it and request a recoverable deletion on Exchange"
 msgid_plural "delete the folder {folder} and the {n} messages in it and request a recoverable deletion on Exchange"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "საქაღალდე {folder}-ისა და მასში არსებული {n} წერილის წაშლა და Exchange-ისთვის აღდგენადი წაშლის მოთხოვნა"
+msgstr[1] "საქაღალდე {folder}-ისა და მასში არსებული {n} წერილის წაშლა და Exchange-ისთვის აღდგენადი წაშლის მოთხოვნა"
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "discard"
-msgstr ""
+msgstr "გაუქმება"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29320,10 +29327,11 @@ msgstr "გადატანა: {folder} - {who}"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "move the folder {folder} and the {n} message in it to Deleted Items"
 msgid_plural "move the folder {folder} and the {n} messages in it to Deleted Items"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "საქაღალდე {folder}-ისა და მასში არსებული {n} წერილის წაშლილებში გადატანა"
+msgstr[1] "საქაღალდე {folder}-ისა და მასში არსებული {n} წერილის წაშლილებში გადატანა"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29590,7 +29598,7 @@ msgid "no message with id {id}"
 msgstr "წერილი id-ით {id} არ არსებობს"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "no message with id {id} in {name}"
 msgstr "{name}: წერილი id-ით {id} არ არსებობს"
@@ -29849,13 +29857,15 @@ msgstr "ხელახლა მხოლოდ თქვენ მიერ �
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be edited"
-msgstr ""
+msgstr "ამ კომპიუტერზე „{subject}“ მხოლოდ ნაწილობრივ არის, ამიტომ მისი რედაქტირება შეუძლებელია"
 
 #. what a command says
 #: crates/engine/src/cmd/graph_send.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
-msgstr ""
+msgstr "ამ კომპიუტერზე „{subject}“ მხოლოდ ნაწილობრივ არის, ამიტომ მისი გაგზავნა შეუძლებელია"
 
 #. what a command says
 #: crates/model/src/archive.rs
@@ -29943,10 +29953,11 @@ msgstr "წარსული"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "permanently delete the folder {folder} and the {n} message in it"
 msgid_plural "permanently delete the folder {folder} and the {n} messages in it"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "საქაღალდე {folder}-ისა და მასში არსებული {n} წერილის სამუდამოდ წაშლა"
+msgstr[1] "საქაღალდე {folder}-ისა და მასში არსებული {n} წერილის სამუდამოდ წაშლა"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -30052,8 +30063,9 @@ msgstr "უსაფრთხო"
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "save"
-msgstr ""
+msgstr "შენახვა"
 
 #. what a command says
 #: crates/engine/src/cmd/signature.rs
@@ -30117,8 +30129,9 @@ msgstr "ჯერ მონიშნეთ ჩანაწერი"
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
+#, fuzzy
 msgid "send"
-msgstr ""
+msgstr "გაგზავნა"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31342,14 +31355,6 @@ msgstr "წაშლა შეწყდა დასრულებამდე"
 msgid "the request was lost"
 msgstr "მოთხოვნა დაიკარგა"
 
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "შედეგი სხვა Zimbra სერვერს ეკუთვნის"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "შედეგი სხვა ანგარიშისთვისაა"
-
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
@@ -31568,8 +31573,9 @@ msgstr "სერვერი IMAP სერვერივით არ მო�
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
+#, fuzzy
 msgid "the server didn't show the header of every message there"
-msgstr ""
+msgstr "სერვერმა იქ არსებული ყველა წერილის სათაური არ აჩვენა"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31885,8 +31891,9 @@ msgstr "ჩასანაცვლებელ ადგილას ტექ�
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be edited"
-msgstr ""
+msgstr "„{subject}“-ის ტექსტი ამ კომპიუტერზე არ იკითხება, ამიტომ მისი რედაქტირება შეუძლებელია"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -31896,8 +31903,9 @@ msgstr "წერილის „{subject}“ ტექსტი ამ კო�
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be quoted"
-msgstr ""
+msgstr "„{subject}“-ის ტექსტი ამ კომპიუტერზე არ იკითხება, ამიტომ მისი ციტირება შეუძლებელია"
 
 #. what a command says
 #: crates/engine/src/session.rs crates/engine/src/sync_driver/as_received.rs
@@ -32110,13 +32118,13 @@ msgid "this Exchange server account has no server settings"
 msgstr "ამ Exchange სერვერის ანგარიშს სერვერის პარამეტრები არ აქვს"
 
 #. what a command says
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "this Send/Receive was for another account, not for {name}"
 msgstr "ეს „გაგზავნა/მიღება“ სხვა ანგარიშისთვის იყო და არა ანგარიშისთვის {name}"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "this Send/Receive was for the server {name} named before"
 msgstr "ეს „გაგზავნა/მიღება“ იყო სერვერისთვის, რომელსაც {name} ადრე ასახელებდა"
@@ -33557,10 +33565,11 @@ msgstr "{n} მბ"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
+#, fuzzy
 msgid "{n} Outbox message needs attention"
 msgid_plural "{n} Outbox messages need attention"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "გასაგზავნებში {n} წერილი ყურადღებას მოითხოვს"
+msgstr[1] "გასაგზავნებში {n} წერილი ყურადღებას მოითხოვს"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -34242,10 +34251,11 @@ msgstr[1] "წერილები ({n}) იქ რჩება, სადა�
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "{n} message still to be sent or uploaded is held back in the copy"
 msgid_plural "{n} messages still to be sent or uploaded are held back in the copy"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "ჯერ გასაგზავნი ან ასატვირთი {n} წერილი ასლში შეჩერებულია"
+msgstr[1] "ჯერ გასაგზავნი ან ასატვირთი {n} წერილი ასლში შეჩერებულია"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -34943,13 +34953,15 @@ msgstr "გავიდა {time}"
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on some of its days only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}: ნაჩვენებია მხოლოდ მის ზოგ დღეს. გამეორების წესის შენარჩუნება შეუძლებელია."
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on the first day only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}: ნაჩვენებია მხოლოდ პირველ დღეს. გამეორების წესის შენარჩუნება შეუძლებელია."
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -35134,6 +35146,18 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−სტრ."
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Zimbra-ის ანგარიშებით ჯერ ვერ იგზავნება და ვერ მიიღება: ეს ნაწილი ჯერ არ არის შექმნილი"
+
+#, fuzzy
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "შედეგი სხვა Zimbra სერვერს ეკუთვნის"
+
+#, fuzzy
+#~ msgid "the result is for another account"
+#~ msgstr "შედეგი სხვა ანგარიშისთვისაა"
 
 #, fuzzy
 #~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
@@ -35761,3 +35785,4 @@ msgstr "−სტრ."
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "ზოგიერთი შეტყობინების ფანჯრის გარეთ გადატანა ვერ მოხერხდა: ისინი, რომლებიც სრულად ჩამოტვირთული არ არის, და პირველ 20-ს მიღმა მყოფი ყველა. შეინახეთ ისინი ბრძანებით „შეტყობინების შენახვა როგორც“."
+

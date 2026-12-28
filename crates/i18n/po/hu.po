@@ -3629,8 +3629,9 @@ msgstr "A(z) „{folder}” nem exportálható teljes egészében. A számítóg
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Can't export “{folder}” whole. Messages whose text or attachments can't be read on this computer: {n}. The first is “{subject}”."
-msgstr ""
+msgstr "A(z) „{folder}” mappa nem exportálható teljes egészében. Üzenetek, amelyek szövege vagy mellékletei nem olvashatók ezen a számítógépen: {n}. Az első: „{subject}”."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -3922,8 +3923,9 @@ msgstr "Automatikus válasz módosítása"
 
 #. ribbon location
 #: crates/engine/src/cmd/picture.rs
+#, fuzzy
 msgid "Change Picture"
-msgstr ""
+msgstr "Kép módosítása"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -14010,8 +14012,9 @@ msgstr "Nem mentve"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Not saved: some of the mailbox can't be read, so this copy would not be complete, and “{name}” is already there. Save it under another name"
-msgstr ""
+msgstr "Nincs mentve: a postaláda egy része nem olvasható, így ez a másolat nem lenne teljes, és a(z) „{name}” már létezik ott. Mentse más néven"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonPlaces.kt crates/ui-egui/src/people_view.rs
@@ -17131,8 +17134,9 @@ msgstr "Lecserélés"
 
 #. command label
 #: crates/engine/src/cmd/picture.rs
+#, fuzzy
 msgid "Replace Picture"
-msgstr ""
+msgstr "Kép cseréje"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
@@ -19816,8 +19820,9 @@ msgstr "Jelentkezz be a Microsoft-nál még egyszer, hogy a MailCraft elolvashas
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Sign in with OAuth 2.0 instead"
-msgstr ""
+msgstr "Bejelentkezés inkább OAuth 2.0-val"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -20534,7 +20539,7 @@ msgid "Stopped before the end. Import the file again to bring the rest."
 msgstr "A fájl importálása újra, hogy a többit."
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "Stopped; carries on from here next time"
 msgstr "Megállt; legközelebb innen folytatjuk"
@@ -21739,8 +21744,9 @@ msgstr "{account} naptárkiszolgálója hibákkal válaszolt, ezért egyes esem�
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server of {account} gives only part of a calendar at a time: some of its events are missing here."
-msgstr ""
+msgstr "A(z) {account} naptárkiszolgálója egyszerre csak a naptár egy részét adja át: néhány eseménye itt hiányzik."
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
@@ -21982,8 +21988,9 @@ msgstr "{account} névjegykiszolgálója hibákkal válaszolt, ezért egyes név
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
+#, fuzzy
 msgid "The contacts server of {account} gives only part of an address book at a time: some contacts are missing here."
-msgstr ""
+msgstr "A(z) {account} névjegykiszolgálója egyszerre csak a címjegyzék egy részét adja át: néhány névjegy itt hiányzik."
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
@@ -22011,10 +22018,11 @@ msgstr "A beszélgetések üzenetei más mappákban maradnak, ahol vannak."
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "The copy is not complete: {n} file of the mailbox couldn't be read"
 msgid_plural "The copy is not complete: {n} files of the mailbox couldn't be read"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "A másolat nem teljes: a postaláda {n} fájlja nem olvasható"
+msgstr[1] "A másolat nem teljes: a postaláda {n} fájlja nem olvasható"
 
 #. interface
 #: crates/ui-egui/src/spelling.rs
@@ -23296,8 +23304,9 @@ msgstr "A szerver nem engedi, hogy ez a szabály megváltozzon."
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
 msgid "The server gives only part of a calendar or an address book at a time: some of it is missing here."
-msgstr ""
+msgstr "A kiszolgáló egyszerre csak egy naptár vagy címjegyzék egy részét adja át: egy része itt hiányzik."
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
@@ -23420,7 +23429,7 @@ msgid "The server turned down the sign-in for {account}: type its password again
 msgstr "A szerver elutasította a(z) {account} bejelentkezését: írja be újra a jelszót"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "The server turned down the sign-in for {name}: sign in again"
 msgstr "A szerver lehalkította a {name} bejelentkezését: jelentkezzen be újra"
@@ -26206,7 +26215,7 @@ msgid "Up to 50 MB"
 msgstr "Legfeljebb 50 MB"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/model/src/sync.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs crates/model/src/sync.rs
 #, fuzzy
 msgid "Up to date"
 msgstr "Naprakész"
@@ -26285,8 +26294,9 @@ msgstr "A {account} frissítése"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Use Exchange instead"
-msgstr ""
+msgstr "Exchange használata helyette"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -27434,8 +27444,9 @@ msgstr "Az adatai el lettek távolítva"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
-msgstr ""
+msgstr "A tartománya az Exchange automatikus beállításához is megad egy kiszolgálót. Az Exchange használatával a naptára és a névjegyei is a leveleivel együtt érkeznek."
 
 #. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs
@@ -27735,10 +27746,6 @@ msgstr "A Zimbra-fiókok tesztelés alatt állnak: indítsa a MailCraftot MAILCR
 #, fuzzy
 msgid "Zimbra accounts are sent and received through Zimbra's web service, not as an IMAP account is"
 msgstr "A Zimbra-fiókok a Zimbra webszolgáltatásán keresztül küldenek és fogadnak, nem úgy, mint egy IMAP-fiók"
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "A Zimbra-fiókokkal még nem lehet küldeni és fogadni: ez a rész még nincs elkészítve"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -28610,15 +28617,17 @@ msgstr "törlés"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "delete the folder {folder} and the {n} message in it and request a recoverable deletion on Exchange"
 msgid_plural "delete the folder {folder} and the {n} messages in it and request a recoverable deletion on Exchange"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "a(z) {folder} mappa és a benne lévő {n} üzenet törlése, helyreállítható törlés kérése az Exchange-től"
+msgstr[1] "a(z) {folder} mappa és a benne lévő {n} üzenet törlése, helyreállítható törlés kérése az Exchange-től"
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "discard"
-msgstr ""
+msgstr "elvetés"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29278,10 +29287,11 @@ msgstr "áthelyezés ide: {folder} - {who}"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "move the folder {folder} and the {n} message in it to Deleted Items"
 msgid_plural "move the folder {folder} and the {n} messages in it to Deleted Items"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "a(z) {folder} mappa és a benne lévő {n} üzenet áthelyezése a Törölt elemek közé"
+msgstr[1] "a(z) {folder} mappa és a benne lévő {n} üzenet áthelyezése a Törölt elemek közé"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29548,7 +29558,7 @@ msgid "no message with id {id}"
 msgstr "nincs ilyen azonosítójú üzenet: {id}"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "no message with id {id} in {name}"
 msgstr "a(z) „{name}” mappában nincs ilyen azonosítójú üzenet: {id}"
@@ -29807,13 +29817,15 @@ msgstr "Csak egy üzenet küldhető újra"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be edited"
-msgstr ""
+msgstr "a(z) „{subject}” csak részben van ezen a számítógépen, ezért nem szerkeszthető"
 
 #. what a command says
 #: crates/engine/src/cmd/graph_send.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
-msgstr ""
+msgstr "a(z) „{subject}” csak részben van ezen a számítógépen, ezért nem küldhető el"
 
 #. what a command says
 #: crates/model/src/archive.rs
@@ -29901,10 +29913,11 @@ msgstr "múlt"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "permanently delete the folder {folder} and the {n} message in it"
 msgid_plural "permanently delete the folder {folder} and the {n} messages in it"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "a(z) {folder} mappa és a benne lévő {n} üzenet végleges törlése"
+msgstr[1] "a(z) {folder} mappa és a benne lévő {n} üzenet végleges törlése"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -30010,8 +30023,9 @@ msgstr "biztonságos"
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "save"
-msgstr ""
+msgstr "mentés"
 
 #. what a command says
 #: crates/engine/src/cmd/signature.rs
@@ -30075,8 +30089,9 @@ msgstr "először kijelöl egy időpontot"
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
+#, fuzzy
 msgid "send"
-msgstr ""
+msgstr "küldés"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31300,14 +31315,6 @@ msgstr "az eltávolítás megszakadt, mielőtt végzett volna"
 msgid "the request was lost"
 msgstr "a kérés elveszett"
 
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "az eredmény egy másik Zimbra-kiszolgálóhoz tartozik"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "az eredmény egy másik fiókhoz tartozik"
-
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
@@ -31526,8 +31533,9 @@ msgstr "A szerver nem úgy köszönt, mint egy IMAP szerver."
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
+#, fuzzy
 msgid "the server didn't show the header of every message there"
-msgstr ""
+msgstr "a kiszolgáló nem mutatta meg minden ottani üzenet fejlécét"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31843,8 +31851,9 @@ msgstr "a cserélendő szöveg megváltozott"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be edited"
-msgstr ""
+msgstr "a(z) „{subject}” szövege nem olvasható ezen a számítógépen, ezért nem szerkeszthető"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -31854,8 +31863,9 @@ msgstr "a(z) „{subject}” üzenet szövege ezen a számítógépen nem olvash
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be quoted"
-msgstr ""
+msgstr "a(z) „{subject}” szövege nem olvasható ezen a számítógépen, ezért nem idézhető"
 
 #. what a command says
 #: crates/engine/src/session.rs crates/engine/src/sync_driver/as_received.rs
@@ -32068,13 +32078,13 @@ msgid "this Exchange server account has no server settings"
 msgstr "Ez a Exchange kiszolgáló fiók nem rendelkezik kiszolgáló beállítások"
 
 #. what a command says
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "this Send/Receive was for another account, not for {name}"
 msgstr "ez a küldés és fogadás másik fiókon futott. A jelenlegi fiók: {name}"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "this Send/Receive was for the server {name} named before"
 msgstr "Ez a Send/Receive a {name} nevű kiszolgálónak volt."
@@ -33515,10 +33525,11 @@ msgstr "{n} MB"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
+#, fuzzy
 msgid "{n} Outbox message needs attention"
 msgid_plural "{n} Outbox messages need attention"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} postázandó üzenet figyelmet igényel"
+msgstr[1] "{n} postázandó üzenet figyelmet igényel"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -34200,10 +34211,11 @@ msgstr[1] "{n} digitálisan aláírt vagy titkosított üzenet az új helyén ma
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "{n} message still to be sent or uploaded is held back in the copy"
 msgid_plural "{n} messages still to be sent or uploaded are held back in the copy"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} még elküldendő vagy feltöltendő üzenet vissza van tartva a másolatban"
+msgstr[1] "{n} még elküldendő vagy feltöltendő üzenet vissza van tartva a másolatban"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -34901,13 +34913,15 @@ msgstr "{time} ezelőtt"
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on some of its days only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}: csak néhány napján jelenik meg. Az ismétlődése nem őrizhető meg."
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on the first day only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}: csak az első napon jelenik meg. Az ismétlődése nem őrizhető meg."
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -35092,6 +35106,18 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Sorok"
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "A Zimbra-fiókokkal még nem lehet küldeni és fogadni: ez a rész még nincs elkészítve"
+
+#, fuzzy
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "az eredmény egy másik Zimbra-kiszolgálóhoz tartozik"
+
+#, fuzzy
+#~ msgid "the result is for another account"
+#~ msgstr "az eredmény egy másik fiókhoz tartozik"
 
 #, fuzzy
 #~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
@@ -35720,3 +35746,4 @@ msgstr "−Sorok"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "Néhány üzenetet nem lehetett kihúzni az ablakból: azokat, amelyek nincsenek teljesen letöltve, és az első 20 utániakat. Ezeket az Üzenet mentése másként paranccsal mentse."
+

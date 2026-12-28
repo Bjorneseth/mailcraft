@@ -3644,8 +3644,9 @@ msgstr "Mape „{folder}“ ni mogoče izvoziti v celoti. Sporočila, ki niso v 
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Can't export “{folder}” whole. Messages whose text or attachments can't be read on this computer: {n}. The first is “{subject}”."
-msgstr ""
+msgstr "Mape „{folder}“ ni mogoče izvoziti v celoti. Sporočila, katerih besedila ali prilog na tem računalniku ni mogoče prebrati: {n}. Prvo je „{subject}“."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -14086,8 +14087,9 @@ msgstr "Ni shranjeno"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Not saved: some of the mailbox can't be read, so this copy would not be complete, and “{name}” is already there. Save it under another name"
-msgstr ""
+msgstr "Ni shranjeno: dela nabiralnika ni mogoče prebrati, zato ta kopija ne bi bila popolna, „{name}“ pa tam že obstaja. Shranite jo pod drugim imenom"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonPlaces.kt crates/ui-egui/src/people_view.rs
@@ -19917,8 +19919,9 @@ msgstr "Še enkrat se prijavite z Microsoftom, da bo MailCraft lahko prebral map
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Sign in with OAuth 2.0 instead"
-msgstr ""
+msgstr "Namesto tega se prijavi z OAuth 2.0"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -20635,7 +20638,7 @@ msgid "Stopped before the end. Import the file again to bring the rest."
 msgstr "Ustavljeno pred koncem. Datoteko znova uvozite, da prenesete preostanek."
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "Stopped; carries on from here next time"
 msgstr "Ustavljeno; naslednjič se nadaljuje od tukaj"
@@ -21844,8 +21847,9 @@ msgstr "Koledarski strežnik računa {account} je odgovoril z napakami, zato so 
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server of {account} gives only part of a calendar at a time: some of its events are missing here."
-msgstr ""
+msgstr "Koledarski strežnik računa {account} naenkrat da le del koledarja: nekaterih dogodkov tu ni."
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
@@ -22091,8 +22095,9 @@ msgstr "Strežnik stikov računa {account} je odgovoril z napakami, zato so neka
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
+#, fuzzy
 msgid "The contacts server of {account} gives only part of an address book at a time: some contacts are missing here."
-msgstr ""
+msgstr "Strežnik stikov računa {account} naenkrat da le del imenika: nekaterih stikov tu ni."
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
@@ -22120,12 +22125,13 @@ msgstr "Sporočila pogovorov v drugih mapah ostanejo, kjer so."
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "The copy is not complete: {n} file of the mailbox couldn't be read"
 msgid_plural "The copy is not complete: {n} files of the mailbox couldn't be read"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "Kopija ni popolna: {n} datoteke nabiralnika ni bilo mogoče prebrati"
+msgstr[1] "Kopija ni popolna: {n} datotek nabiralnika ni bilo mogoče prebrati"
+msgstr[2] "Kopija ni popolna: {n} datotek nabiralnika ni bilo mogoče prebrati"
+msgstr[3] "Kopija ni popolna: {n} datotek nabiralnika ni bilo mogoče prebrati"
 
 #. interface
 #: crates/ui-egui/src/spelling.rs
@@ -23413,8 +23419,9 @@ msgstr "Strežnik ne dovoli spremembe tega pravila"
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
 msgid "The server gives only part of a calendar or an address book at a time: some of it is missing here."
-msgstr ""
+msgstr "Strežnik naenkrat da le del koledarja ali imenika: nekaj ga tu manjka."
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
@@ -23543,7 +23550,7 @@ msgid "The server turned down the sign-in for {account}: type its password again
 msgstr "Strežnik je zavrnil prijavo za {account}: znova vnesite geslo"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "The server turned down the sign-in for {name}: sign in again"
 msgstr "Strežnik je zavrnil prijavo za {name}: prijavite se znova"
@@ -26326,12 +26333,13 @@ msgstr "Odjava: {click} z enim klikom, {mail} po pošti, {pages} na njihovi stra
 
 #. interface
 #: crates/ui-egui/src/senders.rs
+#, fuzzy
 msgid "Unsubscribing: {n} list left."
 msgid_plural "Unsubscribing: {n} lists left."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "Odjavljanje: še {n} seznam."
+msgstr[1] "Odjavljanje: še {n} seznama."
+msgstr[2] "Odjavljanje: še {n} seznami."
+msgstr[3] "Odjavljanje: še {n} seznamov."
 
 #. interface
 #: crates/ui-egui/src/reading/unsubscribe.rs
@@ -26364,7 +26372,7 @@ msgid "Up to 50 MB"
 msgstr "Do 50 MB"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/model/src/sync.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs crates/model/src/sync.rs
 #, fuzzy
 msgid "Up to date"
 msgstr "Posodobljeno"
@@ -26449,8 +26457,9 @@ msgstr "Posodabljanje {account}"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Use Exchange instead"
-msgstr ""
+msgstr "Namesto tega uporabi Exchange"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -27604,8 +27613,9 @@ msgstr "Vaši podatki so bili odstranjeni"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
-msgstr ""
+msgstr "Vaša domena navaja tudi strežnik za samodejno nastavitev Exchange. Z Exchange pridejo skupaj s pošto tudi vaš koledar in stiki."
 
 #. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs
@@ -27905,10 +27915,6 @@ msgstr "Računi Zimbra so v preizkušanju: zaženite MailCraft z MAILCRAFT_ZIMBR
 #, fuzzy
 msgid "Zimbra accounts are sent and received through Zimbra's web service, not as an IMAP account is"
 msgstr "Računi Zimbra pošiljajo in prejemajo prek spletne storitve Zimbra, ne tako kot račun IMAP"
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "Za račune Zimbra pošiljanje in prejemanje še ni mogoče: ta del še ni izdelan"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -28581,12 +28587,13 @@ msgstr[3] "in še {n} map"
 
 #. interface
 #: crates/ui-egui/src/senders.rs
+#, fuzzy
 msgid "and {n} more sender, with fewer messages"
 msgid_plural "and {n} more senders, with fewer messages"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "in še {n} pošiljatelj z manj sporočili"
+msgstr[1] "in še {n} pošiljatelja z manj sporočili"
+msgstr[2] "in še {n} pošiljatelji z manj sporočili"
+msgstr[3] "in še {n} pošiljateljev z manj sporočili"
 
 #. interface
 #: crates/ui-egui/src/merge_contacts.rs
@@ -28787,17 +28794,19 @@ msgstr "izbriši jo"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "delete the folder {folder} and the {n} message in it and request a recoverable deletion on Exchange"
 msgid_plural "delete the folder {folder} and the {n} messages in it and request a recoverable deletion on Exchange"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "izbrisati mapo {folder} z {n} sporočilom in od Exchange zahtevati obnovljiv izbris"
+msgstr[1] "izbrisati mapo {folder} z {n} sporočiloma in od Exchange zahtevati obnovljiv izbris"
+msgstr[2] "izbrisati mapo {folder} s {n} sporočili in od Exchange zahtevati obnovljiv izbris"
+msgstr[3] "izbrisati mapo {folder} s {n} sporočili in od Exchange zahtevati obnovljiv izbris"
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "discard"
-msgstr ""
+msgstr "zavrzi"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29457,12 +29466,13 @@ msgstr "premakni jo v {folder} - {who}"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "move the folder {folder} and the {n} message in it to Deleted Items"
 msgid_plural "move the folder {folder} and the {n} messages in it to Deleted Items"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "premakniti mapo {folder} z {n} sporočilom v Izbrisano"
+msgstr[1] "premakniti mapo {folder} z {n} sporočiloma v Izbrisano"
+msgstr[2] "premakniti mapo {folder} s {n} sporočili v Izbrisano"
+msgstr[3] "premakniti mapo {folder} s {n} sporočili v Izbrisano"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29729,7 +29739,7 @@ msgid "no message with id {id}"
 msgstr "ni sporočila z identifikatorjem {id}"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "no message with id {id} in {name}"
 msgstr "ni sporočila z identifikatorjem {id} v {name}"
@@ -29988,13 +29998,15 @@ msgstr "ponovno je mogoče poslati samo sporočilo, ki je šlo od vas"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be edited"
-msgstr ""
+msgstr "na tem računalniku je le del sporočila „{subject}“, zato ga ni mogoče urejati"
 
 #. what a command says
 #: crates/engine/src/cmd/graph_send.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
-msgstr ""
+msgstr "na tem računalniku je le del sporočila „{subject}“, zato ga ni mogoče poslati"
 
 #. what a command says
 #: crates/model/src/archive.rs
@@ -30082,12 +30094,13 @@ msgstr "minulo"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "permanently delete the folder {folder} and the {n} message in it"
 msgid_plural "permanently delete the folder {folder} and the {n} messages in it"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "trajno izbrisati mapo {folder} z {n} sporočilom"
+msgstr[1] "trajno izbrisati mapo {folder} z {n} sporočiloma"
+msgstr[2] "trajno izbrisati mapo {folder} s {n} sporočili"
+msgstr[3] "trajno izbrisati mapo {folder} s {n} sporočili"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -30193,8 +30206,9 @@ msgstr "varno"
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "save"
-msgstr ""
+msgstr "shrani"
 
 #. what a command says
 #: crates/engine/src/cmd/signature.rs
@@ -30258,8 +30272,9 @@ msgstr "najprej izberite sestanek"
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
+#, fuzzy
 msgid "send"
-msgstr ""
+msgstr "pošlji"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31483,14 +31498,6 @@ msgstr "odstranjevanje se je ustavilo, preden je bilo končano"
 msgid "the request was lost"
 msgstr "zahteva se je izgubila"
 
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "rezultat je za drug strežnik Zimbra"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "rezultat je za drug račun"
-
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
@@ -31709,8 +31716,9 @@ msgstr "strežnik se ni oglasil kot strežnik IMAP"
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
+#, fuzzy
 msgid "the server didn't show the header of every message there"
-msgstr ""
+msgstr "strežnik ni pokazal glave vsakega sporočila tam"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -32026,8 +32034,9 @@ msgstr "besedilo na mestu zamenjave se je spremenilo"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be edited"
-msgstr ""
+msgstr "besedila sporočila „{subject}“ na tem računalniku ni mogoče prebrati, zato ga ni mogoče urejati"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -32037,8 +32046,9 @@ msgstr "besedila sporočila „{subject}“ na tem računalniku ni mogoče prebr
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be quoted"
-msgstr ""
+msgstr "besedila sporočila „{subject}“ na tem računalniku ni mogoče prebrati, zato ga ni mogoče navesti"
 
 #. what a command says
 #: crates/engine/src/session.rs crates/engine/src/sync_driver/as_received.rs
@@ -32251,13 +32261,13 @@ msgid "this Exchange server account has no server settings"
 msgstr "ta račun strežnika Exchange nima nastavitev strežnika"
 
 #. what a command says
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "this Send/Receive was for another account, not for {name}"
 msgstr "to Pošlji/prejmi je bilo za drug račun, ne za {name}"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "this Send/Receive was for the server {name} named before"
 msgstr "to Pošlji/prejmi je bilo za prej navedeni strežnik {name}"
@@ -33706,12 +33716,13 @@ msgstr "{n} MB"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
+#, fuzzy
 msgid "{n} Outbox message needs attention"
 msgid_plural "{n} Outbox messages need attention"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "{n} sporočilo v mapi Odpošlji zahteva pozornost"
+msgstr[1] "{n} sporočili v mapi Odpošlji zahtevata pozornost"
+msgstr[2] "{n} sporočila v mapi Odpošlji zahtevajo pozornost"
+msgstr[3] "{n} sporočil v mapi Odpošlji zahteva pozornost"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -34561,12 +34572,13 @@ msgstr[3] "{n} sporočil ostane tam, kamor so bila premaknjena: digitalno so pod
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "{n} message still to be sent or uploaded is held back in the copy"
 msgid_plural "{n} messages still to be sent or uploaded are held back in the copy"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "{n} sporočilo, ki ga je treba še poslati ali naložiti, je v kopiji zadržano"
+msgstr[1] "{n} sporočili, ki ju je treba še poslati ali naložiti, sta v kopiji zadržani"
+msgstr[2] "{n} sporočila, ki jih je treba še poslati ali naložiti, so v kopiji zadržana"
+msgstr[3] "{n} sporočil, ki jih je treba še poslati ali naložiti, je v kopiji zadržanih"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -35388,13 +35400,15 @@ msgstr "{time} nazaj"
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on some of its days only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}: prikazano le v nekaterih dneh. Načina ponavljanja ni mogoče ohraniti."
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on the first day only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}: prikazano le prvi dan. Načina ponavljanja ni mogoče ohraniti."
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -35583,6 +35597,18 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Vrstice"
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Za račune Zimbra pošiljanje in prejemanje še ni mogoče: ta del še ni izdelan"
+
+#, fuzzy
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "rezultat je za drug strežnik Zimbra"
+
+#, fuzzy
+#~ msgid "the result is for another account"
+#~ msgstr "rezultat je za drug račun"
 
 #, fuzzy
 #~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
@@ -36172,3 +36198,4 @@ msgstr "−Vrstice"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "Nekaterih sporočil ni bilo mogoče povleči iz okna: tistih, ki niso v celoti prenesena, in vseh po prvih 20. Shranite jih z ukazom Shrani sporočilo kot."
+

@@ -3623,8 +3623,9 @@ msgstr "「{folder}」全体をエクスポートできません。このコン�
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Can't export “{folder}” whole. Messages whose text or attachments can't be read on this computer: {n}. The first is “{subject}”."
-msgstr ""
+msgstr "「{folder}」全体をエクスポートできません。このコンピューターで本文または添付ファイルを読み取れないメッセージ: {n} 件。最初のものは「{subject}」です。"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -14008,8 +14009,9 @@ msgstr "未保存"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Not saved: some of the mailbox can't be read, so this copy would not be complete, and “{name}” is already there. Save it under another name"
-msgstr ""
+msgstr "保存していません: メールボックスの一部を読み取れないためこのコピーは不完全になり、「{name}」は既に存在します。別の名前で保存してください"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonPlaces.kt crates/ui-egui/src/people_view.rs
@@ -19818,8 +19820,9 @@ msgstr "MailCraft が Outlook のお気に入りに入れているフォルダ�
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Sign in with OAuth 2.0 instead"
-msgstr ""
+msgstr "代わりに OAuth 2.0 でサインイン"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -20536,7 +20539,7 @@ msgid "Stopped before the end. Import the file again to bring the rest."
 msgstr "最後までは処理されませんでした。残りを取り込むには、ファイルをもう一度インポートしてください。"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "Stopped; carries on from here next time"
 msgstr "停止しました。次回はここから続行します"
@@ -21739,8 +21742,9 @@ msgstr "{account}の予定表サーバーからエラーが返されたため、
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server of {account} gives only part of a calendar at a time: some of its events are missing here."
-msgstr ""
+msgstr "{account} の予定表サーバーは予定表の一部しか一度に渡しません。ここには一部の予定がありません。"
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
@@ -21980,8 +21984,9 @@ msgstr "{account}の連絡先サーバーからエラーが返されたため、
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
+#, fuzzy
 msgid "The contacts server of {account} gives only part of an address book at a time: some contacts are missing here."
-msgstr ""
+msgstr "{account} の連絡先サーバーはアドレス帳の一部しか一度に渡しません。ここには一部の連絡先がありません。"
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
@@ -22009,9 +22014,10 @@ msgstr "スレッドの他のフォルダーにあるメッセージはそのま
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "The copy is not complete: {n} file of the mailbox couldn't be read"
 msgid_plural "The copy is not complete: {n} files of the mailbox couldn't be read"
-msgstr[0] ""
+msgstr[0] "コピーは不完全です: メールボックスのファイル {n} 個を読み取れませんでした"
 
 #. interface
 #: crates/ui-egui/src/spelling.rs
@@ -23290,8 +23296,9 @@ msgstr "サーバーはこのルールの変更を許可していません"
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
 msgid "The server gives only part of a calendar or an address book at a time: some of it is missing here."
-msgstr ""
+msgstr "サーバーは予定表やアドレス帳の一部しか一度に渡しません。ここには一部がありません。"
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
@@ -23411,7 +23418,7 @@ msgid "The server turned down the sign-in for {account}: type its password again
 msgstr "サーバーが {account} のサインインを拒否しました。パスワードをもう一度入力してください"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "The server turned down the sign-in for {name}: sign in again"
 msgstr "サーバーが {name}のサインインを拒否しました。もう一度サインインしてください"
@@ -26146,9 +26153,10 @@ msgstr "配信停止中: ワンクリックで {click} 件、メールで {mail}
 
 #. interface
 #: crates/ui-egui/src/senders.rs
+#, fuzzy
 msgid "Unsubscribing: {n} list left."
 msgid_plural "Unsubscribing: {n} lists left."
-msgstr[0] ""
+msgstr[0] "配信停止中: 残り {n} 件のリスト。"
 
 #. interface
 #: crates/ui-egui/src/reading/unsubscribe.rs
@@ -26181,7 +26189,7 @@ msgid "Up to 50 MB"
 msgstr "最大 50 MB"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/model/src/sync.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs crates/model/src/sync.rs
 #, fuzzy
 msgid "Up to date"
 msgstr "最新の状態です"
@@ -26257,8 +26265,9 @@ msgstr "{account}を更新しています"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Use Exchange instead"
-msgstr ""
+msgstr "代わりに Exchange を使用"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -27406,8 +27415,9 @@ msgstr "データが削除されました"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
-msgstr ""
+msgstr "お使いのドメインは Exchange の自動セットアップ用のサーバーも示しています。Exchange を使うと、メールと一緒に予定表と連絡先も取り込まれます。"
 
 #. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs
@@ -27707,10 +27717,6 @@ msgstr "Zimbra アカウントはテスト中です。試すには MAILCRAFT_ZIM
 #, fuzzy
 msgid "Zimbra accounts are sent and received through Zimbra's web service, not as an IMAP account is"
 msgstr "Zimbra アカウントは IMAP アカウントとは異なり、Zimbra の Web サービスを通じて送受信されます"
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "Zimbra アカウントではまだ送受信できません。この部分はまだ作られていません"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -28377,9 +28383,10 @@ msgstr[0] "他 {n} 個のフォルダー"
 
 #. interface
 #: crates/ui-egui/src/senders.rs
+#, fuzzy
 msgid "and {n} more sender, with fewer messages"
 msgid_plural "and {n} more senders, with fewer messages"
-msgstr[0] ""
+msgstr[0] "ほか {n} 件の差出人 (メッセージ数はこれより少ない)"
 
 #. interface
 #: crates/ui-egui/src/merge_contacts.rs
@@ -28577,14 +28584,16 @@ msgstr "削除する"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "delete the folder {folder} and the {n} message in it and request a recoverable deletion on Exchange"
 msgid_plural "delete the folder {folder} and the {n} messages in it and request a recoverable deletion on Exchange"
-msgstr[0] ""
+msgstr[0] "フォルダー {folder} とその中の {n} 件のメッセージを削除し、Exchange に回復可能な削除を要求する"
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "discard"
-msgstr ""
+msgstr "破棄"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29244,9 +29253,10 @@ msgstr "{folder} - {who}に移動する"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "move the folder {folder} and the {n} message in it to Deleted Items"
 msgid_plural "move the folder {folder} and the {n} messages in it to Deleted Items"
-msgstr[0] ""
+msgstr[0] "フォルダー {folder} とその中の {n} 件のメッセージを削除済みアイテムに移動する"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29513,7 +29523,7 @@ msgid "no message with id {id}"
 msgstr "ID {id}のメッセージはありません"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "no message with id {id} in {name}"
 msgstr "{name}に ID {id}のメッセージはありません"
@@ -29772,13 +29782,15 @@ msgstr "再送信できるのは、自分が送信したメッセージのみで
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be edited"
-msgstr ""
+msgstr "「{subject}」は一部しかこのコンピューターにないため、編集できません"
 
 #. what a command says
 #: crates/engine/src/cmd/graph_send.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
-msgstr ""
+msgstr "「{subject}」は一部しかこのコンピューターにないため、送信できません"
 
 #. what a command says
 #: crates/model/src/archive.rs
@@ -29866,9 +29878,10 @@ msgstr "過去"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "permanently delete the folder {folder} and the {n} message in it"
 msgid_plural "permanently delete the folder {folder} and the {n} messages in it"
-msgstr[0] ""
+msgstr[0] "フォルダー {folder} とその中の {n} 件のメッセージを完全に削除する"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29974,8 +29987,9 @@ msgstr "安全"
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "save"
-msgstr ""
+msgstr "保存"
 
 #. what a command says
 #: crates/engine/src/cmd/signature.rs
@@ -30039,8 +30053,9 @@ msgstr "先に予定を選択してください"
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
+#, fuzzy
 msgid "send"
-msgstr ""
+msgstr "送信"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31264,14 +31279,6 @@ msgstr "削除が完了する前に止まりました"
 msgid "the request was lost"
 msgstr "要求が失われました"
 
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "この結果は別の Zimbra サーバーのものです"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "この結果は別のアカウントのものです"
-
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
@@ -31490,8 +31497,9 @@ msgstr "サーバーが IMAP サーバーとして挨拶を返しませんでし
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
+#, fuzzy
 msgid "the server didn't show the header of every message there"
-msgstr ""
+msgstr "サーバーがそこにあるすべてのメッセージのヘッダーを示しませんでした"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31807,8 +31815,9 @@ msgstr "置換する位置のテキストが変更されています"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be edited"
-msgstr ""
+msgstr "「{subject}」の本文をこのコンピューターで読み取れないため、編集できません"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -31818,8 +31827,9 @@ msgstr "「{subject}」のテキストをこのコンピューターで読み取
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be quoted"
-msgstr ""
+msgstr "「{subject}」の本文をこのコンピューターで読み取れないため、引用できません"
 
 #. what a command says
 #: crates/engine/src/session.rs crates/engine/src/sync_driver/as_received.rs
@@ -32032,13 +32042,13 @@ msgid "this Exchange server account has no server settings"
 msgstr "この Exchange サーバー アカウントにはサーバー設定がありません"
 
 #. what a command says
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "this Send/Receive was for another account, not for {name}"
 msgstr "この送受信は{name}ではなく別のアカウントのものでした"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "this Send/Receive was for the server {name} named before"
 msgstr "この送受信は、以前に指定された {name}のサーバーのものでした"
@@ -33475,9 +33485,10 @@ msgstr "{n} MB"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
+#, fuzzy
 msgid "{n} Outbox message needs attention"
 msgid_plural "{n} Outbox messages need attention"
-msgstr[0] ""
+msgstr[0] "送信トレイの {n} 件のメッセージを確認してください"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -34075,9 +34086,10 @@ msgstr[0] "デジタル署名または暗号化されたメッセージ {n} 通�
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "{n} message still to be sent or uploaded is held back in the copy"
 msgid_plural "{n} messages still to be sent or uploaded are held back in the copy"
-msgstr[0] ""
+msgstr[0] "まだ送信またはアップロードされていない {n} 件のメッセージは、コピーでは保留されています"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -34713,13 +34725,15 @@ msgstr "{time} 前"
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on some of its days only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}: 一部の日にのみ表示されます。繰り返し方は保持できません。"
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on the first day only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}: 最初の日にのみ表示されます。繰り返し方は保持できません。"
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -34902,6 +34916,18 @@ msgstr "−バイナリ"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Zimbra アカウントではまだ送受信できません。この部分はまだ作られていません"
+
+#, fuzzy
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "この結果は別の Zimbra サーバーのものです"
+
+#, fuzzy
+#~ msgid "the result is for another account"
+#~ msgstr "この結果は別のアカウントのものです"
 
 #, fuzzy
 #~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
@@ -35232,3 +35258,4 @@ msgstr "−行"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "一部のメッセージはウィンドウの外へドラッグできませんでした。完全にダウンロードされていないものと、最初の 20 件を超えるものです。それらは「メッセージを名前を付けて保存」で保存してください。"
+

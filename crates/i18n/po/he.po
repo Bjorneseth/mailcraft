@@ -3629,8 +3629,9 @@ msgstr "לא ניתן לייצא את \"{folder}\" במלואה. הודעות ש
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Can't export “{folder}” whole. Messages whose text or attachments can't be read on this computer: {n}. The first is “{subject}”."
-msgstr ""
+msgstr "לא ניתן לייצא את “{folder}” בשלמותה. הודעות שלא ניתן לקרוא במחשב זה את הטקסט או הקבצים המצורפים שלהן: {n}. הראשונה היא “{subject}”."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -14033,8 +14034,9 @@ msgstr "לא נשמר"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "Not saved: some of the mailbox can't be read, so this copy would not be complete, and “{name}” is already there. Save it under another name"
-msgstr ""
+msgstr "לא נשמר: לא ניתן לקרוא חלק מתיבת הדואר, ולכן העותק הזה לא יהיה שלם, ו“{name}” כבר קיים שם. יש לשמור אותו בשם אחר"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonPlaces.kt crates/ui-egui/src/people_view.rs
@@ -19850,8 +19852,9 @@ msgstr "יש להתחבר פעם נוספת אל Microsoft כדי לאפשר ל�
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Sign in with OAuth 2.0 instead"
-msgstr ""
+msgstr "כניסה באמצעות OAuth 2.0 במקום זאת"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -20568,7 +20571,7 @@ msgid "Stopped before the end. Import the file again to bring the rest."
 msgstr "הייבוא הופסק לפני שהסתיים. יש לייבא שוב את הקובץ כדי להוסיף את השאר."
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "Stopped; carries on from here next time"
 msgstr "הופסק; ימשיך מכאן בפעם הבאה"
@@ -21773,8 +21776,9 @@ msgstr "שרת לוח השנה של {account} החזיר שגיאות, ולכן 
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server of {account} gives only part of a calendar at a time: some of its events are missing here."
-msgstr ""
+msgstr "שרת לוח השנה של {account} מוסר רק חלק מלוח השנה בכל פעם: חלק מהאירועים שלו חסרים כאן."
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
@@ -22016,8 +22020,9 @@ msgstr "שרת אנשי הקשר של {account} החזיר שגיאות, ולכ�
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
+#, fuzzy
 msgid "The contacts server of {account} gives only part of an address book at a time: some contacts are missing here."
-msgstr ""
+msgstr "שרת אנשי הקשר של {account} מוסר רק חלק מפנקס הכתובות בכל פעם: חלק מאנשי הקשר חסרים כאן."
 
 #. interface
 #: crates/ui-egui/src/dav_contacts_job.rs
@@ -22045,10 +22050,11 @@ msgstr "הודעות השיחות בתיקיות אחרות נשארות במק�
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "The copy is not complete: {n} file of the mailbox couldn't be read"
 msgid_plural "The copy is not complete: {n} files of the mailbox couldn't be read"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "העותק אינו שלם: לא ניתן היה לקרוא קובץ {n} של תיבת הדואר"
+msgstr[1] "העותק אינו שלם: לא ניתן היה לקרוא {n} קבצים של תיבת הדואר"
 
 #. interface
 #: crates/ui-egui/src/spelling.rs
@@ -23330,8 +23336,9 @@ msgstr "השרת אינו מאפשר לשנות כלל זה"
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
 msgid "The server gives only part of a calendar or an address book at a time: some of it is missing here."
-msgstr ""
+msgstr "השרת מוסר רק חלק מלוח שנה או מפנקס כתובות בכל פעם: חלק ממנו חסר כאן."
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
@@ -23454,7 +23461,7 @@ msgid "The server turned down the sign-in for {account}: type its password again
 msgstr "השרת דחה את הכניסה עבור {account}: יש להקליד שוב את הסיסמה"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "The server turned down the sign-in for {name}: sign in again"
 msgstr "השרת דחה את הכניסה עבור {name}: יש להיכנס שוב"
@@ -26242,7 +26249,7 @@ msgid "Up to 50 MB"
 msgstr "עד 50 MB"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/model/src/sync.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs crates/model/src/sync.rs
 #, fuzzy
 msgid "Up to date"
 msgstr "מעודכן"
@@ -26321,8 +26328,9 @@ msgstr "עדכון {account}"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Use Exchange instead"
-msgstr ""
+msgstr "שימוש ב-Exchange במקום זאת"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -27476,8 +27484,9 @@ msgstr "הנתונים הוסרו"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
-msgstr ""
+msgstr "הדומיין שלך מציין גם שרת להגדרה האוטומטית של Exchange. עם Exchange, לוח השנה ואנשי הקשר שלך מגיעים יחד עם הדואר."
 
 #. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs
@@ -27777,10 +27786,6 @@ msgstr "חשבונות Zimbra נמצאים בבדיקה: יש להפעיל את 
 #, fuzzy
 msgid "Zimbra accounts are sent and received through Zimbra's web service, not as an IMAP account is"
 msgstr "חשבונות Zimbra שולחים ומקבלים דרך שירות האינטרנט של Zimbra, ולא כמו חשבון IMAP"
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "עדיין לא ניתן לשלוח ולקבל בחשבונות Zimbra: חלק זה עדיין לא נבנה"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -28652,15 +28657,17 @@ msgstr "מחיקה"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "delete the folder {folder} and the {n} message in it and request a recoverable deletion on Exchange"
 msgid_plural "delete the folder {folder} and the {n} messages in it and request a recoverable deletion on Exchange"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "למחוק את התיקייה {folder} ואת ההודעה ה-{n} שבה ולבקש מ-Exchange מחיקה הניתנת לשחזור"
+msgstr[1] "למחוק את התיקייה {folder} ואת {n} ההודעות שבה ולבקש מ-Exchange מחיקה הניתנת לשחזור"
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "discard"
-msgstr ""
+msgstr "ביטול"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29320,10 +29327,11 @@ msgstr "העברה אל {folder} - {who}"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "move the folder {folder} and the {n} message in it to Deleted Items"
 msgid_plural "move the folder {folder} and the {n} messages in it to Deleted Items"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "להעביר את התיקייה {folder} ואת ההודעה ה-{n} שבה אל פריטים שנמחקו"
+msgstr[1] "להעביר את התיקייה {folder} ואת {n} ההודעות שבה אל פריטים שנמחקו"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29590,7 +29598,7 @@ msgid "no message with id {id}"
 msgstr "אין הודעה עם המזהה {id}"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "no message with id {id} in {name}"
 msgstr "אין הודעה עם המזהה {id} ב־{name}"
@@ -29849,13 +29857,15 @@ msgstr "רק הודעה שנשלחה בעבר ניתנת לשליחה חוזרת
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be edited"
-msgstr ""
+msgstr "רק חלק מ“{subject}” נמצא במחשב זה, ולכן לא ניתן לערוך את ההודעה"
 
 #. what a command says
 #: crates/engine/src/cmd/graph_send.rs
+#, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
-msgstr ""
+msgstr "רק חלק מ“{subject}” נמצא במחשב זה, ולכן לא ניתן לשלוח את ההודעה"
 
 #. what a command says
 #: crates/model/src/archive.rs
@@ -29943,10 +29953,11 @@ msgstr "בעבר"
 
 #. what a command says
 #: crates/engine/src/agent.rs
+#, fuzzy
 msgid "permanently delete the folder {folder} and the {n} message in it"
 msgid_plural "permanently delete the folder {folder} and the {n} messages in it"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "למחוק לצמיתות את התיקייה {folder} ואת ההודעה ה-{n} שבה"
+msgstr[1] "למחוק לצמיתות את התיקייה {folder} ואת {n} ההודעות שבה"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -30052,8 +30063,9 @@ msgstr "בטוח"
 
 #. interface
 #: crates/ui-egui/src/compose_window.rs
+#, fuzzy
 msgid "save"
-msgstr ""
+msgstr "שמירה"
 
 #. what a command says
 #: crates/engine/src/cmd/signature.rs
@@ -30117,8 +30129,9 @@ msgstr "יש לבחור תחילה פעילות"
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
+#, fuzzy
 msgid "send"
-msgstr ""
+msgstr "שליחה"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31342,14 +31355,6 @@ msgstr "ההסרה נעצרה לפני שהסתיימה"
 msgid "the request was lost"
 msgstr "הבקשה אבדה"
 
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "התוצאה היא עבור שרת Zimbra אחר"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "התוצאה היא עבור חשבון אחר"
-
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
@@ -31568,8 +31573,9 @@ msgstr "השרת לא בירך כשרת IMAP"
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
+#, fuzzy
 msgid "the server didn't show the header of every message there"
-msgstr ""
+msgstr "השרת לא הציג את הכותרת של כל ההודעות שם"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31885,8 +31891,9 @@ msgstr "הטקסט השתנה במקום ההחלפה"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be edited"
-msgstr ""
+msgstr "לא ניתן לקרוא את הטקסט של “{subject}” במחשב זה, ולכן לא ניתן לערוך את ההודעה"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -31896,8 +31903,9 @@ msgstr "לא ניתן לקרוא את הטקסט של \"{subject}\" במחשב �
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be quoted"
-msgstr ""
+msgstr "לא ניתן לקרוא את הטקסט של “{subject}” במחשב זה, ולכן לא ניתן לצטט אותו"
 
 #. what a command says
 #: crates/engine/src/session.rs crates/engine/src/sync_driver/as_received.rs
@@ -32110,13 +32118,13 @@ msgid "this Exchange server account has no server settings"
 msgstr "לחשבון שרת Exchange זה אין הגדרות שרת"
 
 #. what a command says
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "this Send/Receive was for another account, not for {name}"
 msgstr "פעולת ״שליחה/קבלה״ זו הייתה עבור חשבון אחר, לא עבור {name}"
 
 #. what a command says
-#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
+#: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "this Send/Receive was for the server {name} named before"
 msgstr "פעולת ״שליחה/קבלה״ זו הייתה עבור השרת {name} שצוין קודם לכן"
@@ -33557,10 +33565,11 @@ msgstr "{n} MB"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
+#, fuzzy
 msgid "{n} Outbox message needs attention"
 msgid_plural "{n} Outbox messages need attention"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "הודעה {n} בדואר יוצא דורשת טיפול"
+msgstr[1] "{n} הודעות בדואר יוצא דורשות טיפול"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -34242,10 +34251,11 @@ msgstr[1] "{n} הודעות נשארות במקום שאליו הועברו: ה�
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "{n} message still to be sent or uploaded is held back in the copy"
 msgid_plural "{n} messages still to be sent or uploaded are held back in the copy"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "הודעה {n} שעדיין יש לשלוח או להעלות מוחזקת בעותק"
+msgstr[1] "{n} הודעות שעדיין יש לשלוח או להעלות מוחזקות בעותק"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -34943,13 +34953,15 @@ msgstr "לפני {time}"
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on some of its days only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}: מוצג רק בחלק מהימים שלו. לא ניתן לשמור את אופן החזרה."
 
 #. what a command says
 #: crates/engine/src/cmd/repeats.rs
+#, fuzzy
 msgid "{titles}: shown on the first day only. How it repeats can't be kept."
-msgstr ""
+msgstr "{titles}: מוצג רק ביום הראשון. לא ניתן לשמור את אופן החזרה."
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -35134,6 +35146,18 @@ msgstr "−בינארי"
 #, fuzzy
 msgid "−Lines"
 msgstr "−שורות"
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "עדיין לא ניתן לשלוח ולקבל בחשבונות Zimbra: חלק זה עדיין לא נבנה"
+
+#, fuzzy
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "התוצאה היא עבור שרת Zimbra אחר"
+
+#, fuzzy
+#~ msgid "the result is for another account"
+#~ msgstr "התוצאה היא עבור חשבון אחר"
 
 #, fuzzy
 #~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
@@ -35489,3 +35513,4 @@ msgstr "−שורות"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "לא ניתן היה לגרור חלק מההודעות אל מחוץ לחלון: אלה שלא הורדו במלואן וכל מה שמעבר ל-20 הראשונות. שמרו אותן באמצעות שמירת הודעה בשם."
+
