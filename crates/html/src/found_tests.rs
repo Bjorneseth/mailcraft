@@ -361,3 +361,108 @@ fn a_percent_sign_in_a_mail_address_stays_itself() {
     // A web address is as it is written.
     assert_eq!(found("<p>https://example.org/a%41</p>"), [pair("https://example.org/a%41", "https://example.org/a%41")]);
 }
+
+/// The mail addresses made into links in `text`, as an HTML message and as a plain-text one
+/// (which must agree), without their `mailto:`.
+fn mail(text: &str) -> Vec<(String, String)> {
+    let html = found(&format!("<p>{}</p>", super::escape(text)));
+    let plain: Vec<_> = links(&text_blocks(text)).into_iter().map(|(text, url, _)| (text, url)).collect();
+    assert_eq!(html, plain, "{text}");
+    html.into_iter().map(|(text, url)| (text, url.strip_prefix("mailto:").unwrap_or(&url).to_string())).collect()
+}
+
+/// A name may have more in it than letters, digits and dots: its address is linked whole, never
+/// from the last such character on, which is somebody else's.
+#[test]
+fn a_name_with_other_characters_in_it_is_linked_whole() {
+    for (address, to) in [
+        ("o'brien@example.org", "o'brien@example.org"),
+        ("Pat.O'Brien-Lind+mail@example.org", "Pat.O'Brien-Lind+mail@example.org"),
+        ("r&d@example.org", "r%26d@example.org"),
+        ("c#dev@example.org", "c%23dev@example.org"),
+        ("a!b@example.org", "a!b@example.org"),
+        ("a$b@example.org", "a$b@example.org"),
+        ("a^b@example.org", "a%5Eb@example.org"),
+        ("a~b@example.org", "a~b@example.org"),
+        ("rock'n'roll@example.org", "rock'n'roll@example.org"),
+        ("_o'brien@example.org", "_o'brien@example.org"),
+    ] {
+        for text in [address.to_string(), format!("to {address}, now"), format!("<{address}>"), format!("'{address}'"), format!("{address}'s mail")] {
+            assert_eq!(mail(&text), [pair(address, to)], "{text}");
+        }
+        assert_eq!(super::to_text(&super::from_text(address)), address);
+    }
+    assert_eq!(found("<p>to o'<b>brien</b>@example.org</p>"), [pair("o'brien@example.org", "mailto:o'brien@example.org")]);
+}
+
+/// What only stands around an address, or before it, is no part of it.
+#[test]
+fn quotes_and_marks_around_an_address_are_not_in_it() {
+    let ada = [pair("ada@example.org", "ada@example.org")];
+    for text in [
+        "'ada@example.org'",
+        "'ada@example.org",
+        "*ada@example.org*",
+        "**ada@example.org**",
+        "`ada@example.org`",
+        "{ada@example.org}",
+        "|ada@example.org|",
+        "/ada@example.org",
+        "=ada@example.org",
+        "~ada@example.org",
+        "#ada@example.org",
+        "- 'ada@example.org'",
+        "to='ada@example.org'",
+        "to=`ada@example.org`",
+        "ada@example.org's",
+        // Written without spaces between the words, as these scripts are.
+        "\u{8bf7}\u{8054}\u{7cfb}ada@example.org",
+    ] {
+        assert_eq!(mail(text), ada, "{text}");
+    }
+    assert_eq!(mail("ada@example.org/bo@example.org"), [ada[0].clone(), pair("bo@example.org", "bo@example.org")]);
+    assert_eq!(mail("'ada@example.org'&'bo@example.org'").len(), 2);
+}
+
+/// Where what stands before an address may be part of it or not, there is no link: one from there
+/// on would be to somebody else.
+#[test]
+fn the_end_of_a_longer_address_is_no_link() {
+    let long = format!("{}_ada@example.org", "a".repeat(64));
+    for text in [
+        "ada=example.net@example.org",
+        "sales/ada@example.org",
+        "a|b@example.org",
+        "a?b@example.org",
+        "a*b@example.org",
+        "a`b@example.org",
+        "a{b@example.org",
+        "a}b@example.org",
+        "{ada,bo}@example.org",
+        "write'ada@example.org'",
+        "'Ada'ada@example.org",
+        "jos\u{e9}.garcia@example.org",
+        "jose\u{301}.garcia@example.org",
+        "zo\u{eb}'s@example.org",
+        "o'\u{200b}brien@example.org",
+        long.as_str(),
+    ] {
+        assert_eq!(found(&format!("<p>{}</p>", super::escape(text))), [], "{text}");
+    }
+}
+
+/// A sender's link whose text reads as an address, and whose own address is read as another, says
+/// where it goes where links are written out.
+#[test]
+fn text_says_where_a_link_goes_when_its_text_does_not() {
+    for (html, text) in [
+        ("<a href=\"mailto:ada%41b@example.org\">ada%41b@example.org</a>", "ada%41b@example.org <mailto:ada%41b@example.org>"),
+        ("<a href=\"mailto:ada#b@example.org\">ada#b@example.org</a>", "ada#b@example.org <mailto:ada#b@example.org>"),
+        ("<a href=\"mailto:ada%2541b@example.org\">ada%41b@example.org</a>", "ada%41b@example.org"),
+        ("<a href=\"mailto:o'brien@example.org\">o'brien@example.org</a>", "o'brien@example.org"),
+        ("<a href=\"mailto:r&amp;d@example.org\">r&amp;d@example.org</a>", "r&d@example.org"),
+        ("<a href=\"https://example.org/a%41\">https://example.org/a%41</a>", "https://example.org/a%41"),
+    ] {
+        assert_eq!(super::to_text(html), text);
+    }
+}

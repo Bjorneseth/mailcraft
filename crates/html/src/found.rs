@@ -10,7 +10,7 @@
 use std::ops::Range;
 use std::sync::Arc;
 
-use crate::text::addresses;
+use crate::text::{addresses, is_atext, is_cased};
 use crate::{Block, BlockKind, Span, is_format};
 
 /// Most links [`link_addresses`] makes in one message; the addresses after them stay text.
@@ -139,7 +139,8 @@ fn shown_whole(text: &str, at: &Range<usize>) -> bool {
     }
     let left = before.trim_end_matches(invisible);
     let right = after.trim_start_matches(invisible);
-    !(left.len() < before.len() && left.ends_with(goes_on)) && !(right.len() < after.len() && right.starts_with(goes_on))
+    let runs_on = |c: char| goes_on(c) || is_atext(c) || is_cased(c);
+    !(left.len() < before.len() && left.ends_with(runs_on)) && !(right.len() < after.len() && right.starts_with(goes_on))
 }
 
 /// Whether a character shows nothing and takes no room: a format character, a control character,

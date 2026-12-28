@@ -202,26 +202,89 @@ fn url_at(text: &str, start: usize) -> Hit {
     Hit::Link { start, end: start + url.len(), url: href }
 }
 
+/// Longest name before the `@` of an address (RFC 5321).
+const MAX_LOCAL: usize = 64;
+
+/// Whether `c` may stand in the name before the `@` of an address: RFC 5322's `atext`.
+pub(crate) fn is_atext(c: char) -> bool {
+    c.is_ascii_alphanumeric() || "!#$%&'*+-/=?^_`{|}~".contains(c)
+}
+
+/// Whether `c` before an address says that the address goes on to the left of what ASCII has of
+/// it: a letter that has a case, or an accent (of that range, U+034F shows nothing). Scripts
+/// without case are often written without a space before an address.
+pub(crate) fn is_cased(c: char) -> bool {
+    !c.is_ascii() && (c.is_lowercase() || c.is_uppercase() || matches!(c, '\u{300}'..='\u{34e}' | '\u{350}'..='\u{36f}'))
+}
+
+/// Where the name before the `@` at byte `at` starts, no earlier than `floor`; `end` is where the
+/// address ends. `None` when it is no name, or when it can't be told where it starts: from any
+/// other place the address would be somebody else's.
+fn local_start(text: &str, at: usize, floor: usize, end: usize) -> Option<usize> {
+    let b = text.as_bytes();
+    let plain = |c: &u8| c.is_ascii_alphanumeric() || b"._%+-".contains(c);
+    // Back over what is in most names, then over all that may be in one.
+    let back = |mut from: usize, takes: &dyn Fn(&u8) -> bool| {
+        while from > floor && at - from <= MAX_LOCAL && b.get(from - 1).is_some_and(takes) {
+            from -= 1;
+        }
+        from
+    };
+    let start = back(at, &plain);
+    let whole = back(start, &|c| *c == b'.' || is_atext(char::from(*c)));
+    if start == at || at - whole > MAX_LOCAL || text.get(..whole)?.chars().next_back().is_some_and(is_cased) {
+        return None;
+    }
+    // Marks with no word before them stand around the address: `'ada@example.org'`.
+    let Some(word) = b.get(whole..start)?.iter().position(u8::is_ascii_alphanumeric) else { return Some(start) };
+    let word = whole + word;
+    // So does a pair of them that opens after another mark: `to='ada@example.org'`.
+    let mark = *b.get(start - 1)?;
+    let closes = b.get(end) == Some(&if mark == b'{' { b'}' } else { mark }) && !b.get(end + 1).is_some_and(u8::is_ascii_alphanumeric);
+    if closes && !b.get(start - 2)?.is_ascii_alphanumeric() {
+        return Some(start);
+    }
+    // The word goes with the rest (`o'brien`), but not where the mark may as well part the two
+    // (`email=ada`, `sales/ada`), nor where a quote opens or closes in between.
+    let joined = b.get(word..start)?;
+    let quoted = |marks: &[u8]| marks.contains(&b'\'');
+    let closed = b.get(end) == Some(&b'\'') && !b.get(end + 1).is_some_and(u8::is_ascii_alphanumeric);
+    if joined.iter().any(|c| b"*/=?`{|}".contains(c)) || (quoted(joined) && quoted(b.get(whole..word)?) != closed) {
+        return None;
+    }
+    Some(word - b.get(whole..word)?.iter().rev().take_while(|c| plain(c)).count())
+}
+
+/// An address as the rest of a `mailto:` link: what a link reads as something else is escaped
+/// (RFC 6068).
+fn mailto_rest(address: &str) -> String {
+    let mut out = String::with_capacity(address.len());
+    for c in address.chars() {
+        match c {
+            '%' => out.push_str("%25"),
+            '#' => out.push_str("%23"),
+            '&' => out.push_str("%26"),
+            '^' => out.push_str("%5E"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
 /// An e-mail address around the `@` at byte `at`, starting no earlier than `floor`.
 fn email_at(text: &str, at: usize, floor: usize) -> Hit {
     let b = text.as_bytes();
-    let mut start = at;
-    while start > floor && at - start < 64 && b.get(start - 1).is_some_and(|c| c.is_ascii_alphanumeric() || b"._%+-".contains(c)) {
-        start -= 1;
-    }
-    // The local part must not run on to the left, and does not begin with a dot.
-    if start > floor && b.get(start - 1).is_some_and(u8::is_ascii_alphanumeric) {
-        return Hit::None;
-    }
-    while start < at && b.get(start) == Some(&b'.') {
-        start += 1;
-    }
     let mut end = at + 1;
     while end - at <= 255 && b.get(end).is_some_and(|c| c.is_ascii_alphanumeric() || matches!(*c, b'-' | b'.')) {
         end += 1;
     }
     while end > at + 1 && b.get(end - 1).is_some_and(|c| matches!(*c, b'-' | b'.')) {
         end -= 1;
+    }
+    let Some(mut start) = local_start(text, at, floor, end) else { return Hit::None };
+    // It does not begin with a dot.
+    while start < at && b.get(start) == Some(&b'.') {
+        start += 1;
     }
     let (Some(local), Some(domain)) = (text.get(start..at), text.get(at + 1..end)) else { return Hit::None };
     let top = domain.rsplit('.').next().unwrap_or("");
@@ -235,8 +298,7 @@ fn email_at(text: &str, at: usize, floor: usize) -> Hit {
     if !valid {
         return Hit::None;
     }
-    // A percent sign in the name is itself, where a `mailto:` link reads an escape (RFC 6068).
-    Hit::Link { start, end, url: format!("mailto:{}@{domain}", local.replace('%', "%25")) }
+    Hit::Link { start, end, url: format!("mailto:{}@{domain}", mailto_rest(local)) }
 }
 
 /// Readable plain text from HTML, for search and replying in plain text (a message list shows
@@ -507,9 +569,11 @@ fn says_where(text: &str, url: &str) -> bool {
             .unwrap_or(s);
         s.trim_end_matches('/')
     }
-    // (A mail address is linked with its percent signs escaped, see `email_at`.)
-    let mail = starts_with_ignore_case(url, "mailto:") && text.contains('%');
-    bare(text).eq_ignore_ascii_case(bare(url)) || (mail && bare(text).replace('%', "%25").eq_ignore_ascii_case(bare(url)))
+    let (text, mail) = (bare(text), starts_with_ignore_case(url, "mailto:"));
+    let url = bare(url);
+    // A mail link reads a percent sign and a `#` as something else, so an address that has one is
+    // where the link goes only when the link has it escaped.
+    (text.eq_ignore_ascii_case(url) && !(mail && text.contains(['%', '#']))) || (mail && mailto_rest(text).eq_ignore_ascii_case(url))
 }
 
 /// A plain-text body as an HTML fragment.
