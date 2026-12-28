@@ -206,20 +206,21 @@ can be avoided, no `TODO`); each file carries the SPDX lines (`cargo xtask spdx`
     says that a conversion began: which files it is between (an encrypted one by its id, one in the
     clear by its length and hash), on which computer, and, once the rename is made, that it was. **Only the run that has just
     written and checked the new form removes the old one by itself**, and of it only what it copied,
-    and only for as long as the mailbox file is the one it wrote: that is looked at before and while the
-    old form goes, as a cloud drive may put the earlier file back at any moment, and what is left then stays.
+    and only for as long as the mailbox file is the one it wrote: that is looked at right before each file of
+    the old form goes, as a cloud drive may put the earlier file back at any moment, and what is left then stays
+    (a file put back between the look and the removal can still cost that one piece).
     What a later opening finds stays where it is: a file put back or begun anew at that path, or a
     folder kept in step with another computer, can make any guess at what is spare wrong. File › Info
     lists it, and its owner has it removed (still only when the marker and the mailbox file agree on
     which form is the mailbox's, and all that the file names is in its own folder; once the marker didn't
-    fit a mailbox that was opened it says so, and nothing is removed by it any more) or moved aside,
+    fit a mailbox that was opened it says so, and nothing is removed by it any more; with nothing else beside the mailbox it goes by itself) or moved aside,
     which renames the folders to `….aside-<time>`, listed in File › Info for as long as they are there;
     until then the encryption isn't changed again. A mailbox whose file name isn't text isn't encrypted. The
     marker is read a line at a time, within limits. `<file>.encryption` remembers what doesn't fit, that a
     mailbox is encrypted (one with little mail has no folder to tell by) or in the clear by its owner's
     choice, the ids it was encrypted by, and the links it was opened through. A file in the clear, or
     none, where an encrypted mailbox was isn't opened or begun anew until its owner says so; that yes
-    ends when an encrypted one is opened there again, or, where it can't be written down (a full disk),
+    ends when encryption is turned on, or an encrypted one is opened there again, or, where it can't be written down (a full disk),
     with the program.
     Turning it on also removes the older plain copies MailCraft kept beside it
     (`.format*`, `.before-*`, `.damaged-*`, `(backup …)`) and the reports of imports, which its owner

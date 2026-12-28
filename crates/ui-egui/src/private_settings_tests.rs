@@ -196,6 +196,7 @@ fn a_store_left_locked_is_not_asked_at_every_start() {
     assert!(start(&shut, &text, true).0, "its sign-ins are read from there all the same");
     let (asked, sealed, text) = start(&store, &text, false);
     assert!(asked && sealed && !text.contains("news@shop.example"));
+    assert!(!serde_json::from_str::<UiState>(&text).unwrap().settings_key_declined, "that it was left locked is over");
     // What is sealed can't be read without it.
     assert!(start(&shut, &text, false).0);
 }

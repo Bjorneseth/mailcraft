@@ -9936,6 +9936,12 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "件名: 「{subject}」。本文: 「{body}」。"
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Its text and attachments are in a folder with “{name}” in its name. If there are several, try one at a time, the highest number at the end first. If there is a folder with the old name already, rename that one first, and give both their names back if the mail is still missing."
+msgstr "本文と添付ファイルは、名前に「{name}」が含まれるフォルダーにあります。複数ある場合は、末尾の数字が最も大きいものから 1 つずつ試してください。元の名前のフォルダーが既にある場合は、先にそのフォルダーの名前を変更し、それでもメールが見つからなければ両方の名前を元に戻してください。"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"

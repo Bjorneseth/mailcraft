@@ -9939,6 +9939,12 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "Tárgya: „{subject}”. Szövege: „{body}”."
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Its text and attachments are in a folder with “{name}” in its name. If there are several, try one at a time, the highest number at the end first. If there is a folder with the old name already, rename that one first, and give both their names back if the mail is still missing."
+msgstr "A szövegek és a mellékletek egy olyan mappában vannak, amelynek nevében szerepel a(z) „{name}”. Ha több ilyen van, egyenként próbálja ki őket, először azt, amelynek a végén a legnagyobb szám áll. Ha már van mappa a régi néven, előbb azt nevezze át, és ha a levelek továbbra is hiányoznak, adja vissza mindkettő nevét."
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"

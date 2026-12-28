@@ -545,7 +545,7 @@ Watches or changes traffic between MailCraft and its servers.
   is `http`: it is asked for over `https` first, and over `http` only when no encrypted
   connection to its server can be made and the owner says so for that message; with that yes too, each
   server a redirect leads to is asked over `https` first, and one that had less than ten seconds left to
-  answer there isn't taken to have none; nothing of the owner's travels with it.
+  answer there, once its name was looked up, isn't taken to have none; nothing of the owner's travels with it.
 - On Android the system fetches the revocation lists of Google Trust Services and Let's Encrypt over
   plain `http`, the only way they are published: their certificates name no other check, and without
   the list they were refused as revoked. A list is signed by its authority, so one changed on the way
