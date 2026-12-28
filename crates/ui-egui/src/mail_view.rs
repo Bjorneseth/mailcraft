@@ -1471,9 +1471,11 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     if resp.hovered() && !selected {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(400));
     }
-    // Dragging a row carries it to a folder: the whole selection when the row is part of it,
-    // otherwise just what the row stands for.
-    if resp.drag_started() {
+    // A row captures drags before the scroll area does. A finger moves the list; a mouse
+    // carries the row (or its selection) to a folder.
+    if resp.dragged() && ui.input(|i| i.any_touches()) {
+        ui.scroll_with_delta_animation(vec2(0.0, resp.drag_delta().y), egui::style::ScrollAnimation::none());
+    } else if resp.drag_started() {
         let mut ids: Vec<Id> = if selected { app.session.acting_on() } else { row.members.clone() };
         // The row grabbed first: what a drop on the module bar opens (#873).
         if let Some(at) = ids.iter().position(|id| *id == row.id) {
