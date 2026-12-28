@@ -82,3 +82,24 @@ fn a_run_that_read_only_some_takes_no_line_away() {
     bring(&mut a, &pipes, ada, vec![kept(ada, ADA), piece(ada, ADA), EwsMailResult { partial: false, ..piece(ada, ADA) }]);
     assert_eq!((a.account_problem_lines(ada).len(), says_it(&a, ada)), (2, 1), "{:?}", a.account_problem_lines(ada));
 }
+
+/// A run that only goes up and was refused a deletion says so; the whole run after it, which reads
+/// the folder back and has nothing new to say, keeps that line, and the one after it takes it away.
+#[test]
+fn a_line_from_a_run_that_only_went_up_stays_through_the_whole_run_after_it() {
+    let (mut a, jobs, pipes) = app();
+    let ada = account(&mut a, ADA, "M1");
+    a.session.driver.round.queue.push_back((ada, true));
+    a.session.driver.round.push_only_next.insert(ada);
+    a.auto_sync();
+    assert_eq!(*jobs.lock().unwrap(), [(ada, true)], "a run that only goes up");
+    bring(&mut a, &pipes, ada, vec![EwsMailResult { partial: false, ..kept(ada, ADA) }]);
+    assert_eq!(says_it(&a, ada), 1, "{:?}", a.account_problem_lines(ada));
+    a.execute("ui.sync", json!({"account": ada})).unwrap();
+    bring(&mut a, &pipes, ada, vec![whole(ada, ADA)]);
+    assert_eq!(says_it(&a, ada), 1, "{:?}", a.account_problem_lines(ada));
+    assert!(a.has_sync_problems());
+    a.execute("ui.sync", json!({"account": ada})).unwrap();
+    bring(&mut a, &pipes, ada, vec![whole(ada, ADA)]);
+    assert_eq!(a.account_problem_lines(ada), [""; 0]);
+}
