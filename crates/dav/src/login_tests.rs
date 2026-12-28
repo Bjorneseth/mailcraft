@@ -116,6 +116,7 @@ fn a_nonce_that_is_too_old_is_replaced_and_a_refused_password_is_not_sent_again(
         "realm=\"BaikalDAV\", nonce=\"new\", stale=false",
         "realm=\"BaikalDAV\", nonce=\"5f1e\", stale=true",
         "realm=\"Another\", nonce=\"new\", stale=true",
+        "realm=\"BaikalDAV\", nonce=\"n\u{fffd}w\", stale=true",
     ] {
         assert!(again(refused).is_none(), "{refused}");
         let response = asks(&[&format!("Digest qop=\"auth\", {refused}")]);

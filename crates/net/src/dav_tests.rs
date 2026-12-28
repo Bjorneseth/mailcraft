@@ -2499,15 +2499,19 @@ fn a_digest_password_that_is_refused_is_sent_once_and_a_nonce_replaced_once() {
     assert_eq!((out.problem, x.seen.borrow().len()), (DavProblem::WrongPassword, 2));
     assert_eq!(out.refused, [ORIGIN]);
     // One that finds every nonce too old has nothing against the password.
-    let nonces = std::cell::Cell::new(0);
-    let x = Scripted::new(move |_| {
-        nonces.set(nonces.get() + 1);
-        HttpResponse::new(401, Vec::new())
-            .with_field("www-authenticate", &format!("{}, stale=true", FIRST.replace("\"a\"", &format!("\"{}\"", nonces.get()))))
-    });
-    let out = run(&collection_ask(), &held.lookup(), &x, NOW, &Limits::default());
-    assert_eq!((out.problem, x.seen.borrow().len()), (DavProblem::ServerErrors, 3));
-    assert!(out.refused.is_empty());
+    // (Nor when what it gives instead can't be used.)
+    for (more, sent) in [("", 3), ("\u{fffd}", 2)] {
+        let nonces = std::cell::Cell::new(0);
+        let x = Scripted::new(move |_| {
+            let nonce = if nonces.get() == 0 { "0".to_string() } else { format!("{}{more}", nonces.get()) };
+            nonces.set(nonces.get() + 1);
+            HttpResponse::new(401, Vec::new())
+                .with_field("www-authenticate", &format!("{}, stale=true", FIRST.replace("\"a\"", &format!("\"{nonce}\""))))
+        });
+        let out = run(&collection_ask(), &held.lookup(), &x, NOW, &Limits::default());
+        assert_eq!((out.problem, x.seen.borrow().len()), (DavProblem::ServerErrors, sent));
+        assert!(out.refused.is_empty());
+    }
 }
 
 /// A nonce good for one request, and calendars that have moved: each step of the way may need a new one.

@@ -115,9 +115,9 @@ impl Auth {
     }
 
     /// Whether this 401 to a request signed in with `self` says that the nonce was too old, and so
-    /// nothing against the password.
+    /// nothing against the password. (Also when the new one can't be used.)
     pub fn too_old(&self, response: &HttpResponse) -> bool {
-        matches!(self.0, Way::Digest(_)) && Asked::of(response).is_some_and(|asked| asked.stale)
+        matches!(self.0, Way::Digest(_)) && response.headers_named("www-authenticate").flat_map(challenges).any(|c| c.is_digest() && c.stale())
     }
 }
 
@@ -171,20 +171,14 @@ impl Asked {
 
     /// Reads `challenge` when it is a Digest one that is answered here (see the [module](self)).
     fn read(challenge: &Challenge) -> Option<Self> {
-        if !challenge.scheme.eq_ignore_ascii_case("digest") {
+        if !challenge.is_digest() {
             return None;
         }
-        let get = |name: &str| challenge.params.iter().find(|(have, _)| have.eq_ignore_ascii_case(name)).map(|(_, value)| value.clone());
+        let get = |name: &str| challenge.get(name).map(str::to_owned);
         let algorithm = get("algorithm");
         let known = algorithm.as_ref().is_none_or(|a| a.eq_ignore_ascii_case("md5"));
         let auth = get("qop")?.split(',').any(|q| q.trim().eq_ignore_ascii_case("auth"));
-        let asked = Self {
-            realm: get("realm")?,
-            nonce: get("nonce")?,
-            opaque: get("opaque"),
-            named: algorithm.is_some(),
-            stale: get("stale").is_some_and(|s| s.eq_ignore_ascii_case("true")),
-        };
+        let asked = Self { realm: get("realm")?, nonce: get("nonce")?, opaque: get("opaque"), named: algorithm.is_some(), stale: challenge.stale() };
         // (U+FFFD: it was no UTF-8, and what is made with it would look like a wrong password.)
         let fits = |v: &str| v.len() <= MAX_VALUE && !v.chars().any(|c| c.is_control() || c == char::REPLACEMENT_CHARACTER);
         (known && auth && !asked.nonce.is_empty() && fits(&asked.realm) && fits(&asked.nonce) && asked.opaque.as_deref().is_none_or(fits))
@@ -197,6 +191,20 @@ impl Asked {
 pub(crate) struct Challenge {
     scheme: String,
     pub(crate) params: Vec<(String, String)>,
+}
+
+impl Challenge {
+    pub(crate) fn is_digest(&self) -> bool {
+        self.scheme.eq_ignore_ascii_case("digest")
+    }
+
+    fn get(&self, name: &str) -> Option<&str> {
+        self.params.iter().find(|(have, _)| have.eq_ignore_ascii_case(name)).map(|(_, value)| value.as_str())
+    }
+
+    fn stale(&self) -> bool {
+        self.get("stale").is_some_and(|s| s.eq_ignore_ascii_case("true"))
+    }
 }
 
 /// The challenges of one `WWW-Authenticate` value (RFC 9110 §11.6.1): a word followed by `=` is a

@@ -330,13 +330,21 @@ fn nonce(s: &State, uses: usize) -> String {
 fn digest(s: &mut State, uses: usize, request: &HttpRequest) -> Signed {
     use crate::login::{challenges, md5};
     let sent = challenges(request.field("authorization").unwrap_or(""));
-    let get = |name: &str| sent.first().and_then(|c| c.params.iter().find(|(have, _)| have == name)).map_or("", |(_, value)| value.as_str());
+    let get = |name: &str| {
+        sent.first().filter(|c| c.is_digest()).and_then(|c| c.params.iter().find(|(have, _)| have == name)).map_or("", |(_, value)| value.as_str())
+    };
     let target = request.url().strip_prefix(s.host.as_str()).unwrap_or("");
     let who = md5(&format!("{}:dav:{}", s.user, s.password));
     let what = md5(&format!("{}:{target}", request.method().as_str()));
     let right = md5(&format!("{who}:{}:{}:{}:auth:{what}", get("nonce"), get("nc"), get("cnonce")));
     let count = ["nonce", "cnonce", "nc"].map(|name| get(name).to_owned());
-    if get("response") != right || get("uri") != target || get("username") != s.user || get("realm") != "dav" || get("opaque") != "o" {
+    if get("response") != right
+        || get("qop") != "auth"
+        || get("uri") != target
+        || get("username") != s.user
+        || get("realm") != "dav"
+        || get("opaque") != "o"
+    {
         Signed::No
     } else if get("nonce") != nonce(s, uses) {
         Signed::TooOld
