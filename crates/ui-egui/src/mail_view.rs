@@ -1707,15 +1707,14 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // In a single line the time comes before the marks, and the quick actions take its place
     // while the pointer is over the row.
     let mut one_date_w = 0.0;
-    if (one && quick.is_none()) || compact {
+    if one && quick.is_none() {
         // The whole date (#2868) leaves the sender's name its least room; where it can't, the
         // date is as short as Automatic says it, if that is shorter.
-        let gap = if one { 10.0 } else { TIME_GAP };
         let importance = m.importance != Importance::Normal;
         let marks = [warned, seal.is_some(), meeting.is_some(), files, importance, m.pinned, m.answered || m.forwarded];
         let marks_w = marks.into_iter().filter(|&on| on).count() as f32 * MARK_STEP;
         let date_w = p.layout_no_wrap(date.clone(), date_font.clone(), date_color).size().x;
-        if sender_line_end - date_w - gap - marks_w - 4.0 < left + ONE_LINE_SENDER_MIN {
+        if sender_line_end - date_w - 10.0 - marks_w - 4.0 < left + ONE_LINE_SENDER_MIN {
             // (A day of the past week with its time can be the longer of the two.)
             let short = crate::dates::mail_label(&app.session, m.account, mailcraft_engine::list::when(&m));
             if p.layout_no_wrap(short.clone(), date_font.clone(), date_color).size().x < date_w {
@@ -1724,10 +1723,13 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         }
         let at = p.text(pos2(sender_line_end, line1), Align2::RIGHT_CENTER, &date, date_font.clone(), date_color);
         app.hit.add("messageTime", row.id, at);
-        if one {
-            one_date_w = at.width();
-        }
-        x = sender_line_end - at.width() - gap;
+        one_date_w = at.width();
+        x = sender_line_end - one_date_w - 10.0;
+    }
+    if compact {
+        let at = p.text(pos2(time_end, line1), Align2::RIGHT_CENTER, &date, date_font.clone(), date_color);
+        app.hit.add("messageTime", row.id, at);
+        x = time_end - at.width() - TIME_GAP;
     }
     if warned {
         app.hit.add("messageWarning", row.id, Rect::from_center_size(pos2(x - 6.0, line1), vec2(12.0, 12.0)));
