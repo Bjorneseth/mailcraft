@@ -1741,6 +1741,9 @@ pub fn sign_in_identity(a: &Account) -> String {
         snoozed_folder: _,
         sign_in_needed: _,
         sign_in_waits: _,
+        keep_categories: _,
+        server_addresses: _,
+        server_addresses_looked_up: _,
     } = a;
     let lower = |text: &str| text.trim().to_lowercase();
     // (A server may tell `Ada` from `ada`; the address itself is one, whatever its case.)
