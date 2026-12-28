@@ -13251,6 +13251,11 @@ msgstr "Noch nicht gelesen."
 msgid "Not saved"
 msgstr "Nicht gespeichert"
 
+#. what a command says
+#: crates/engine/src/cmd/file.rs
+msgid "Not saved: some of the mailbox can't be read, so this copy would not be complete, and “{name}” is already there. Save it under another name"
+msgstr ""
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonPlaces.kt crates/ui-egui/src/people_view.rs
 #, fuzzy
@@ -20871,7 +20876,7 @@ msgid "The conversations' messages in other folders stay where they are."
 msgstr "Die Nachrichten der Unterhaltungen in anderen Ordnern bleiben, wo sie sind."
 
 #. interface
-#: crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/files.rs
 msgid "The copy is not complete: {n} file of the mailbox couldn't be read"
 msgid_plural "The copy is not complete: {n} files of the mailbox couldn't be read"
 msgstr[0] ""
@@ -32478,6 +32483,13 @@ msgid "{n} message stays where it was moved: it is Digitally signed or Encrypted
 msgid_plural "{n} messages stay where they were moved: they are Digitally signed or Encrypted, and their copies in the mailbox they came from were removed while the copies they were first moved out of keep the bytes they came as. Move them back to put them there again."
 msgstr[0] "{n} Nachricht bleibt an den Ort verschoben, an den sie verschoben wurde: Sie ist digital signiert oder verschlüsselt, und ihre Kopie im ursprünglichen Postfach wurde entfernt, während die Kopie am Ort, von dem sie zuerst verschoben wurde, die ursprünglichen Datenbytes beibehält. Verschieben Sie sie zurück, um sie dort wieder abzulegen."
 msgstr[1] "{n} Nachrichten bleiben an den Orten, an die sie verschoben wurden: Sie sind digital signiert oder verschlüsselt, und ihre Kopien in den ursprünglichen Postfächern wurden entfernt, während die Kopien an den Orten, von denen sie zuerst verschoben wurden, die ursprünglichen Datenbytes beibehalten. Verschieben Sie sie zurück, um sie dort wieder abzulegen."
+
+#. interface
+#: crates/ui-egui/src/files.rs
+msgid "{n} message still to be sent or uploaded is held back in the copy"
+msgid_plural "{n} messages still to be sent or uploaded are held back in the copy"
+msgstr[0] ""
+msgstr[1] ""
 
 #. interface
 #: crates/ui-egui/src/lib.rs

@@ -3693,12 +3693,19 @@ fn save_locked(mut st: MutexGuard<'_, State>, shared: &Shared, path: &Path, mail
 /// Save `mailbox` to `path` as one self-contained file (an export, a copy to carry somewhere),
 /// written whole and atomically. Returns the bytes written.
 pub fn save_single(path: &Path, mailbox: &Mailbox) -> Result<u64, String> {
-    save_single_with(path, mailbox, |id| mailbox.messages.get(&id).cloned().ok_or_else(|| format!("no message with id {id}")))
+    save_single_with(path, mailbox, |id| mailbox.messages.get(&id).cloned().ok_or_else(|| format!("no message with id {id}")), |_| Ok(()))
 }
 
 /// [`save_single`], fetching content only while its message is being written. The caller keeps
 /// the source mailbox alive throughout the write; no fully loaded copy or whole-file buffer.
-pub(crate) fn save_single_with(path: &Path, mailbox: &Mailbox, load: impl Fn(Id) -> Result<Arc<Message>, String>) -> Result<u64, String> {
+/// `replaces` has the last word once everything is written, before the file comes to stand at the
+/// path it is given: an error leaves what is there as it was.
+pub(crate) fn save_single_with(
+    path: &Path,
+    mailbox: &Mailbox,
+    load: impl Fn(Id) -> Result<Arc<Message>, String>,
+    replaces: impl FnOnce(&Path) -> Result<(), String>,
+) -> Result<u64, String> {
     let shared = shared(path);
     // (A copy of the mailbox holds nothing of its online archives either, #1818.)
     let on_disk = mailbox.for_disk();
@@ -3724,6 +3731,7 @@ pub(crate) fn save_single_with(path: &Path, mailbox: &Mailbox, load: impl Fn(Id)
         }
     };
     let bytes = export::write(&mut file, &on_disk, placed, MAX_MAILBOX_JSON).map_err(|e| format!("{}: {e}", path.display()))?;
+    replaces(&resolve(path)).map_err(|e| format!("{}: {e}", path.display()))?;
     file.commit().map_err(|e| format!("{}: {e}", path.display()))?;
     // The file is another one now: nothing known about the old one holds, and a state of it
     // still waiting to be written has had its turn.

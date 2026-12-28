@@ -1656,6 +1656,17 @@ pub struct RefusedDocument {
     pub said: String,
 }
 
+/// What a copy of the whole mailbox is without, counted while it is written
+/// ([`Session::message_for_copy`]).
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Default)]
+pub(crate) struct CopyGaps {
+    /// The files that couldn't be read.
+    pub files: std::cell::Cell<usize>,
+    /// The messages that were still to be sent or uploaded, and never go from the copy.
+    pub held: std::cell::Cell<usize>,
+}
+
 pub struct Session {
     /// Trusted host settings only, never loaded from a mailbox or exposed as command parameters.
     /// Called afresh when a message chooses its account's default signature.
@@ -3775,7 +3786,8 @@ impl Session {
     /// was to be sent, or to go up as a draft, is marked in what the file keeps, which every
     /// version goes by. In an Outbox it is held, with only a part of it here
     /// ([`Message::only_a_part_here`]), so that Send Again refuses it too; a draft no longer waits
-    /// to go up.
+    /// to go up; one moved or copied out of another account is only a part too, so that it is put on
+    /// no server and its original stays where it is.
     pub(crate) fn loaded_for_copy(&self, id: Id) -> Result<Arc<Message>, CmdError> {
         let m = self.mailbox.message(id).ok_or_else(|| failed!("no message with id {id}", id))?;
         let goes = self.goes(m);
@@ -3796,9 +3808,19 @@ impl Session {
         Ok(Arc::new(copy))
     }
 
-    /// Whether `m` is to be sent, or to go up as a draft.
+    /// Whether `m` is to be sent, to go up as a draft, or to take the place of another copy of it
+    /// ([`Session::replaces_another`]).
     fn goes(&self, m: &Message) -> bool {
-        self.in_outbox(m) || m.server_draft.as_ref().is_some_and(|d| d.pending)
+        self.in_outbox(m) || m.server_draft.as_ref().is_some_and(|d| d.pending) || self.replaces_another(m)
+    }
+
+    /// Whether `m` waits to be put on its account's server, or its original on another account's
+    /// server goes once it is safe here (#451).
+    fn replaces_another(&self, m: &Message) -> bool {
+        use mailcraft_model::{Pending, Queued};
+        m.moving_out.is_some()
+            || self.mailbox.queued.iter().any(|q| matches!(q, Queued::PlaceMessage { message, .. } if *message == m.id))
+            || self.mailbox.pending.iter().any(|p| matches!(p, Pending::Move { account, message, .. } if *message == m.id && *account != m.account))
     }
 
     fn in_outbox(&self, m: &Message) -> bool {
@@ -3806,8 +3828,10 @@ impl Session {
     }
 
     /// Mark `copy`, a message that goes ([`Session::goes`]) in a copy of the mailbox that hasn't all
-    /// of it, as [`Session::loaded_for_copy`] says.
-    fn mark_part_in_copy(&self, copy: &mut Message) {
+    /// of it, as [`Session::loaded_for_copy`] says. Whether that holds back something that would go.
+    fn mark_part_in_copy(&self, copy: &mut Message) -> bool {
+        let state = |m: &Message| (m.incomplete, m.held.is_empty(), m.server_draft.as_ref().is_some_and(|d| d.pending));
+        let was = state(copy);
         if self.in_outbox(copy) {
             copy.incomplete = true;
             // (One handed to a server already is held by the next run, which says that it may have
@@ -3815,9 +3839,13 @@ impl Session {
             if !copy.sending && (copy.held.is_empty() || copy.held == crate::cmd::graph_send::UNREADABLE_HELD) {
                 copy.held = crate::cmd::graph_send::UNREADABLE_COPY_HELD.to_string();
             }
-        } else if let Some(draft) = copy.server_draft.as_mut() {
-            draft.pending = false;
+        } else {
+            copy.incomplete |= self.replaces_another(copy);
+            if let Some(draft) = copy.server_draft.as_mut() {
+                draft.pending = false;
+            }
         }
+        state(copy) != was
     }
 
     /// Message `m` with what can be read of its body, for a copy: a text that can't says so in its
@@ -3928,21 +3956,20 @@ impl Session {
 
     /// [`Session::loaded_message`] for a copy of the whole mailbox (File › Save Mailbox As): what
     /// can't be read is no reason to have no copy. Each part that couldn't be is counted in
-    /// `missing`, for the copy to say so, and reads there as at opening: the notice in place of the
+    /// `gaps`, for the copy to say so, and reads there as at opening: the notice in place of the
     /// text, an attachment by its name with nothing in it, and a message its server still has whole
     /// is downloaded again by whoever opens the copy. One that goes ([`Session::goes`]) is marked as
     /// [`Session::loaded_for_copy`] marks it. The mailbox itself is as it was. Never for
     /// saving the mailbox where it is kept: there what can't be read stays named.
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) fn message_for_copy(&self, id: Id, missing: &std::cell::Cell<usize>) -> Result<Arc<Message>, CmdError> {
+    pub(crate) fn message_for_copy(&self, id: Id, gaps: &CopyGaps) -> Result<Arc<Message>, CmdError> {
         let m = self.mailbox.messages.get(&id).ok_or_else(|| failed!("no message with id {id}", id))?;
         let failed = m.kept.as_deref().is_some_and(|k| k.failed);
-        let goes = self.goes(m);
         // (One that says what stands in place of its text, from a copy of another mailbox, isn't whole.)
-        if m.is_loaded() && !failed && m.header_block.is_loaded() && !(goes && crate::says_unavailable(m)) {
+        if m.is_loaded() && !failed && m.header_block.is_loaded() && !(crate::says_unavailable(m) && self.goes(m)) {
             return Ok(m.clone());
         }
-        let missed = || missing.set(missing.get().saturating_add(1));
+        let missed = || gaps.files.set(gaps.files.get().saturating_add(1));
         let read = |r: &ContentRef| self.fetch(r).inspect_err(|_| missed()).ok();
         let mut copy = Message::clone(m);
         let mut lost = false;
@@ -3983,13 +4010,15 @@ impl Session {
             missed();
         }
         // (What goes may be all in the bytes it is kept as, #30, as [`Session::loaded_to_send`] has it.)
-        let part = goes && (lost || crate::says_unavailable(&copy) || (copy.original.is_none() && m.original.is_some()));
+        let part = (lost || crate::says_unavailable(&copy) || (copy.original.is_none() && m.original.is_some())) && self.goes(m);
         if !lost && !part {
             return Ok(copy);
         }
         let mut copy = Arc::unwrap_or_clone(copy);
         if part {
-            self.mark_part_in_copy(&mut copy);
+            if self.mark_part_in_copy(&mut copy) {
+                gaps.held.set(gaps.held.get().saturating_add(1));
+            }
             return Ok(Arc::new(copy));
         }
         let kind = self.mailbox.account(copy.account).map(|a| a.kind);
