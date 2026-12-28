@@ -139,3 +139,126 @@ fn a_disk_that_cannot_take_the_content_fails_the_tree_and_changes_nothing() {
     assert!(s.mailbox.messages.is_empty());
     assert!(s.mailbox.folders.iter().all(|f| f.name != "Mail"));
 }
+
+/// A folder of its own for each file, one more than may be made: the mail of the last has nowhere
+/// to go.
+#[test]
+fn mail_whose_folder_could_not_be_made_is_said_as_left_out() {
+    let dir = Temp::new("tree-folders");
+    let root = dir.0.join("Mail");
+    std::fs::create_dir_all(&root).unwrap();
+    for i in 0..crate::import_tree::MAX_TREE_FOLDERS {
+        std::fs::write(root.join(format!("F{i:04}")), format!("From a@example.org Mon Oct 12 10:00:00 2026\nSubject: {i}\n\nBody\n")).unwrap();
+    }
+    let mut s = kept_session(&dir);
+    let r = s.run("file.importFolderTree", &json!({"path": root})).unwrap();
+    assert_eq!((r["messages"].as_u64(), r["skippedCount"].as_u64()), (Some(4_999), Some(1)));
+    assert_eq!(r["stopped"], true, "{}", r["notes"]);
+    assert!(r["notes"].as_array().unwrap().iter().any(|n| n.as_str().unwrap().contains("not everything came in")), "{}", r["notes"]);
+}
+
+#[test]
+fn a_file_called_a_mailbox_that_does_not_read_as_one_is_said_as_left_out() {
+    let dir = Temp::new("tree-odd");
+    let root = tree(&dir, &[("A", 2)]);
+    let at = std::path::Path::new(&root);
+    // Neither a file that says nothing of being mail, nor one with nothing in it, is mail left out.
+    std::fs::write(at.join("A.msf"), b"an index").unwrap();
+    std::fs::write(at.join("Empty.mbox"), b"").unwrap();
+    let mut s = plain_session();
+    let r = s.run("file.importFolderTree", &json!({"path": root, "dryRun": true})).unwrap();
+    assert_eq!((r["messages"].as_u64(), r["stopped"].as_bool()), (Some(2), Some(false)), "{r}");
+    std::fs::write(at.join("Odd.mbox"), b"Subject: no separator\n\nBody\n").unwrap();
+    let r = s.run("file.importFolderTree", &json!({"path": root})).unwrap();
+    assert_eq!((r["messages"].as_u64(), r["stopped"].as_bool()), (Some(2), Some(true)), "{r}");
+}
+
+/// Blank lines or a byte order mark before the first `From ` line, as the import of one file takes.
+#[test]
+fn a_file_that_starts_with_blank_lines_or_a_byte_order_mark_comes_in() {
+    let dir = Temp::new("tree-bom");
+    let root = tree(&dir, &[("A", 2)]);
+    let at = std::path::Path::new(&root);
+    std::fs::write(at.join("Blank"), [b"\r\n\n".as_slice(), &mbox(2, "blank")].concat()).unwrap();
+    std::fs::write(at.join("Mark"), ["\u{feff}".as_bytes(), &mbox(2, "mark")].concat()).unwrap();
+    let mut s = plain_session();
+    let r = s.run("file.importFolderTree", &json!({"path": root})).unwrap();
+    assert_eq!((r["messages"].as_u64(), r["skippedCount"].as_u64()), (Some(6), Some(0)), "{r}");
+    assert!(s.mailbox.messages.values().all(|m| m.from.email == "a@example.org" && m.attachments.len() == 1));
+}
+
+#[test]
+fn a_file_written_to_while_it_is_read_is_left_out_and_said() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let dir = Temp::new("tree-grows");
+    let root = tree(&dir, &[("A", 2_000)]);
+    let mut s = kept_session(&dir);
+    let room = crate::import_tree::Room::of(&s).unwrap();
+    let progress = std::sync::Arc::new(crate::import_tree::Progress::default());
+    let done = std::sync::Arc::new(AtomicBool::new(false));
+    let (seen, over, to) = (progress.clone(), done.clone(), std::path::Path::new(&root).join("A"));
+    // Mail that goes on arriving, from when the first message is read.
+    let writer = std::thread::spawn(move || {
+        use std::io::Write;
+        let mut file = std::fs::OpenOptions::new().append(true).open(to).unwrap();
+        while !over.load(Ordering::Relaxed) {
+            if seen.counts().2 > 0 {
+                file.write_all(&mbox(1, "late")).unwrap();
+            }
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    });
+    let parsed = crate::import_tree::load_path(&root, None, false, &room, &progress);
+    done.store(true, Ordering::Relaxed);
+    writer.join().unwrap();
+    let r = crate::import_tree::finish(&mut s, parsed.unwrap(), false).unwrap();
+    assert_eq!((r["messages"].as_u64(), r["stopped"].as_bool()), (Some(0), Some(true)), "{r}");
+    assert!(r["skipped"][0]["why"].as_str().unwrap().contains("changed while it was read"), "{r}");
+}
+
+/// Whether a file under `dir` holds `bytes`.
+fn anywhere_in(dir: &std::path::Path, bytes: &[u8]) -> bool {
+    std::fs::read_dir(dir).unwrap().flatten().any(|e| match e.file_type().unwrap().is_dir() {
+        true => anywhere_in(&e.path(), bytes),
+        false => std::fs::read(e.path()).unwrap().windows(bytes.len()).any(|w| w == bytes),
+    })
+}
+
+/// Content written while a folder is read outlives a save, a sweep and an undo until a redo wants it,
+/// goes along with Save As, and is never in the clear beside an encrypted mailbox.
+#[test]
+fn what_went_to_disk_is_there_after_undo_a_sweep_and_save_as_and_encrypted_with_the_mailbox() {
+    use crate::store::{self, convert, seal};
+    let whole = |s: &mut Session| {
+        let ids: Vec<_> = s.mailbox.messages.keys().copied().collect();
+        ids.len() == 40 && ids.into_iter().all(|id| s.loaded_message(id).is_ok_and(|m| m.attachments[0].data.len() == 3_000))
+    };
+    let sweep = |path: &std::path::Path| store::sweep(path, std::time::Duration::ZERO).unwrap();
+    for encrypted in [false, true] {
+        let dir = Temp::new(if encrypted { "tree-sealed" } else { "tree-swept" });
+        let root = tree(&dir, &[("A", 40)]);
+        let mut s = kept_session(&dir);
+        if encrypted {
+            let (id, key) = (seal::MailboxId::random().unwrap(), seal::MailboxKey::random().unwrap());
+            convert::encrypt(&dir.mailbox(), id, &key, &convert::Agreed::default(), &convert::ConvertProgress::default()).unwrap();
+            s = Session::at(store::open(&dir.mailbox()).unwrap().mailbox, now(), 0);
+            s.path = Some(dir.mailbox());
+        }
+        s.run("file.importFolderTree", &json!({"path": root})).unwrap();
+        assert!(dir.blobs() > 0, "content is on disk already");
+        // (Its beginning as it is in the clear: the first of the messages' attachments.)
+        let plain = noise(1, 3_000);
+        assert_eq!(anywhere_in(&dir.0, &plain[..64]), !encrypted, "in the clear on disk");
+        sweep(&dir.mailbox());
+        s.run("file.save", &json!({"path": dir.mailbox()})).unwrap();
+        s.run("edit.undo", &json!({})).unwrap();
+        s.run("file.save", &json!({"path": dir.mailbox()})).unwrap();
+        sweep(&dir.mailbox());
+        s.run("edit.redo", &json!({})).unwrap();
+        assert!(whole(&mut s), "encrypted: {encrypted}");
+        if !encrypted {
+            s.run("file.saveAs", &json!({"path": dir.0.join("copy.mailcraft")})).unwrap();
+            assert_eq!(crate::io::open_path(&dir.0.join("copy.mailcraft")).unwrap().messages.len(), 40);
+        }
+    }
+}

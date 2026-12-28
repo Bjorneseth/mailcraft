@@ -151,3 +151,14 @@ fn a_great_many_empty_messages_are_never_held() {
     let mbox = [SEPARATOR, b"x\n\n"].concat().repeat(100_000);
     assert_eq!(MboxReader::new(&mbox[..], 1 << 20).filter(|i| matches!(i, Ok(MboxItem::Message(_)))).count(), 100_000);
 }
+
+#[test]
+fn a_byte_order_mark_before_the_first_separator_is_no_part_of_a_message() {
+    let text =
+        "From a@example.org Mon Oct 12 10:00:00 2026\nSubject: One\n\nBody\n\nFrom b@example.org Mon Oct 12 10:00:00 2026\nSubject: Two\n\nBody\n";
+    let marked = format!("\u{feff}{text}");
+    assert_eq!(streamed(marked.as_bytes(), 1), whole(text.as_bytes()));
+    let subjects: Vec<String> = crate::parse_mbox(marked.as_bytes()).into_iter().map(|m| m.subject).collect();
+    assert_eq!(subjects, ["One", "Two"]);
+    assert_eq!(crate::count_mbox(marked.as_bytes()), 2);
+}

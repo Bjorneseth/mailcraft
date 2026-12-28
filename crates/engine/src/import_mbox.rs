@@ -97,11 +97,9 @@ pub struct Read {
     pub(crate) not_read: usize,
 }
 
-/// Whether the file at `path`, called `name`, is an mbox: by its extension, else by its first bytes.
+/// Whether the file at `path`, called `name`, is an mbox, as [`Format::detect`] says (a mailbox is
+/// none, whatever it is called).
 pub fn is_mbox(path: &Path, name: &str) -> bool {
-    if let Some(format) = Format::from_extension(name) {
-        return format == Format::Mbox;
-    }
     let mut head = Vec::new();
     crate::io::regular_file(path).is_ok_and(|f| f.take(512).read_to_end(&mut head).is_ok()) && Format::detect(name, &head) == Some(Format::Mbox)
 }

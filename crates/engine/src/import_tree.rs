@@ -181,6 +181,12 @@ fn is_left_out(why: &str) -> bool {
     !matches!(why, "not a mailbox file" | "a link, not followed" | "not a file" | "has no name" | "has no content")
 }
 
+/// Why the file `name`, which doesn't start like an mbox, is left out: one that is called a mailbox
+/// and isn't empty may be mail all the same, and counts as left out.
+fn not_mbox(name: &str, empty: bool) -> &'static str {
+    if empty || file_stem(name) == name { "not a mailbox file" } else { "called a mailbox, but doesn't start like one" }
+}
+
 impl Walk {
     fn skip(&mut self, path: String, why: &'static str) {
         self.skipped.push((path, why));
@@ -188,7 +194,10 @@ impl Walk {
 }
 
 /// Whether `head` (the first bytes of a file) starts like an mbox: a `From ` line, then a header.
+/// (A byte order mark and blank lines before it are nothing to the reader either.)
 pub fn looks_like_mbox(head: &[u8]) -> bool {
+    let head = head.strip_prefix("\u{feff}".as_bytes()).unwrap_or(head);
+    let head = head.get(head.iter().position(|b| !matches!(b, b'\r' | b'\n')).unwrap_or(0)..).unwrap_or_default();
     if !head.starts_with(b"From ") {
         return false;
     }
@@ -321,7 +330,7 @@ fn walk_dir(root: &std::path::Path, w: &mut Walk, progress: &Progress) -> Result
         progress.folders.fetch_add(1, Ordering::Relaxed);
         let above = dirs.iter().map(|d| dir_name(d)).collect::<Vec<_>>().join("/");
         let mut names: Vec<std::ffi::OsString> = match std::fs::read_dir(&dir) {
-            Ok(rd) => rd.filter_map(|e| e.ok()).map(|e| e.file_name()).collect(),
+            Ok(rd) => rd.filter_map(|e| e.map(|e| e.file_name()).map_err(|_| w.skip(above.clone(), "can't be read to its end")).ok()).collect(),
             Err(_) => {
                 w.skip(above, "can't be read");
                 continue;
@@ -366,7 +375,7 @@ fn walk_dir(root: &std::path::Path, w: &mut Walk, progress: &Progress) -> Result
                 if sniffed.is_err() {
                     w.skip(shown, "can't be read");
                 } else if !looks_like_mbox(&head) {
-                    w.skip(shown, "not a mailbox file");
+                    w.skip(shown, not_mbox(&name, head.is_empty()));
                 } else if w.bytes.saturating_add(meta.len()) > w.max_bytes {
                     w.skip(shown, "over the size one import takes: save the mailbox to a file first");
                 } else {
@@ -412,7 +421,7 @@ fn from_entries(list: &[Value], w: &mut Walk, progress: &Progress) -> Result<(),
             continue;
         };
         if !looks_like_mbox(bytes.get(..2048).unwrap_or(&bytes)) {
-            w.skip(raw.chars().take(80).collect(), "not a mailbox file");
+            w.skip(raw.chars().take(80).collect(), not_mbox(name, bytes.is_empty()));
         } else if w.bytes.saturating_add(bytes.len() as u64) > MAX_TREE_BYTES || bytes.len() as u64 > crate::io::MAX_FILE {
             w.skip(raw.chars().take(80).collect(), "over the size one import takes");
         } else {
@@ -507,10 +516,7 @@ fn stream(input: impl std::io::BufRead, limit: usize, count_only: bool, spill: &
         }
         progress.messages.fetch_add(1, Ordering::Relaxed);
         let mut m = mailcraft_mime_model::parse_fetched(&bytes);
-        // No server of the owner's read it: its hops may all be the file's giver's (#2059).
-        m.hops_kept = false;
-        m.results_ends_kept = false;
-        m.results_asides_kept = false;
+        crate::io::from_a_file(&mut m);
         out.ids.push(crate::cmd::imported_dupes::identity(&m));
         if !count_only {
             out.messages.push(std::sync::Arc::new(m));
@@ -557,7 +563,12 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
                     continue;
                 };
                 // (Never past the end it had: a file that keeps growing ends too.)
-                let len = file.metadata().map_or(0, |m| m.len());
+                let stamp = || file.metadata().map(|m| (m.len(), m.modified().ok())).ok();
+                let Some(before) = stamp() else {
+                    w.skip(shown, "can't be read");
+                    continue;
+                };
+                let len = before.0;
                 let seen = std::cell::Cell::new(0u64);
                 let stop = || progress.is_cancelled();
                 let count = |n: u64| seen.set(seen.get().saturating_add(n));
@@ -566,8 +577,9 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
                     crate::spill::Watched { inner: std::io::Read::take(&file, len), stop: &stop, count: &count },
                 );
                 let got = stream(input, limit, count_only, &mut spill, progress);
-                // A file cut short while it was read has fewer messages than it had.
-                let whole = seen.get() == len || got_more(&got);
+                // A file cut short while it was read has fewer messages than it had, and one
+                // written to may have had a message cut in two.
+                let whole = stamp() == Some(before) && (seen.get() == len || got_more(&got));
                 (got, whole)
             }
         };
@@ -680,12 +692,6 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
     #[cfg(target_arch = "wasm32")]
     let _ = &keep_at;
     let mut w = Walk { skipped, notes, ..Walk::default() };
-    // What a cap or a failure left out, said as a whole.
-    let left: usize = w.skipped.iter().filter(|(_, why)| is_left_out(why)).count();
-    if left > 0 {
-        stopped = true;
-        w.notes.push(format!("not everything came in: {left} file(s) or folder(s) left out, listed in `skipped` with the reason"));
-    }
     // Mail brought in from files lands in the local account, in folders of its own: never an
     // Outbox, never a folder a server keeps. A dry run only looks.
     let local = if dry { s.mailbox.accounts.iter().find(|a| a.kind == AccountKind::Local).map(|a| a.id) } else { Some(s.mailbox.local_account()) };
@@ -789,6 +795,12 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
             t.added += added;
             t.duplicates += dups;
         }
+    }
+    // What a cap or a failure left out, said as a whole.
+    let left: usize = w.skipped.iter().filter(|(_, why)| is_left_out(why)).count();
+    if left > 0 {
+        stopped = true;
+        w.notes.push(format!("not everything came in: {left} file(s) or folder(s) left out, listed in `skipped` with the reason"));
     }
     if let (false, Some(id)) = (dry, top_id) {
         s.view.folder = id;

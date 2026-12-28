@@ -57,6 +57,9 @@ pub enum MboxItem {
 /// whatever it says.
 const LINE_HEAD: u64 = 64 << 10;
 
+/// The UTF-8 byte order mark some programs begin a file with.
+const BOM: &[u8] = "\u{feff}".as_bytes();
+
 /// Cuts an mbox file (RFC 4155) into its messages as a stream: what is held is one message, never
 /// more of it than the cap, so the file may be of any size. The separators are [`parse_mbox`]'s.
 /// An error of the input ends it.
@@ -66,6 +69,8 @@ pub struct MboxReader<R> {
     line: Vec<u8>,
     current: Option<Cut>,
     previous_blank: bool,
+    /// Nothing is read yet: a byte order mark here is no part of the first line.
+    first: bool,
     done: bool,
 }
 
@@ -105,7 +110,7 @@ impl Cut {
 impl<R: BufRead> MboxReader<R> {
     /// The messages of `input`, each of at most `cap` bytes.
     pub fn new(input: R, cap: usize) -> MboxReader<R> {
-        MboxReader { input, cap, line: Vec::new(), current: None, previous_blank: true, done: false }
+        MboxReader { input, cap, line: Vec::new(), current: None, previous_blank: true, first: true, done: false }
     }
 
     /// From here on messages are only told apart, not held: each is [`MboxItem::TooLarge`].
@@ -119,7 +124,11 @@ impl<R: BufRead> MboxReader<R> {
     /// The next line, or as much of it as [`LINE_HEAD`], into `self.line`.
     fn piece(&mut self) -> std::io::Result<()> {
         self.line.clear();
-        (&mut self.input).take(LINE_HEAD).read_until(b'\n', &mut self.line).map(|_| ())
+        (&mut self.input).take(LINE_HEAD).read_until(b'\n', &mut self.line)?;
+        if std::mem::take(&mut self.first) && self.line.starts_with(BOM) {
+            self.line.drain(..BOM.len());
+        }
+        Ok(())
     }
 
     fn cut_next(&mut self) -> std::io::Result<Option<MboxItem>> {
@@ -177,6 +186,7 @@ impl<R: BufRead> Iterator for MboxReader<R> {
 /// without reading any of them (one that turns out empty is counted too): for a question asked
 /// before an import (#1401).
 pub fn count_mbox(bytes: &[u8]) -> usize {
+    let bytes = bytes.strip_prefix(BOM).unwrap_or(bytes);
     let (mut pos, mut previous_blank, mut n, mut before) = (0usize, true, 0usize, false);
     while pos < bytes.len() {
         let (line, next) = header::line_at(bytes, pos);

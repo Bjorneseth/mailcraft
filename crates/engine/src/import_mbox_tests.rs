@@ -291,3 +291,15 @@ fn a_disk_that_cannot_take_the_content_fails_the_import_and_changes_nothing() {
     assert!(staged(&mut s, job).is_err());
     assert!(s.mailbox.messages.is_empty());
 }
+
+/// A mailbox is told by its first bytes whatever it is called: never read as an mbox file.
+#[test]
+fn a_mailbox_file_called_mbox_is_not_imported_as_mail() {
+    let dir = Temp::new("mbox-mailbox");
+    let mut s = kept(&dir);
+    let named = dir.0.join("mailbox.mbox");
+    std::fs::copy(dir.mailbox(), &named).unwrap();
+    let e = s.run("file.import", &json!({"path": named})).unwrap_err().to_string();
+    assert!(e.contains("whole mailbox"), "{e}");
+    assert!(s.mailbox.messages.is_empty());
+}
