@@ -140,6 +140,26 @@ fn a_refused_file_new_or_open_leaves_the_groups_collapsed() {
     }
 }
 
+/// With a group collapsed, the message selected in another group is still the one read, and the
+/// next command takes it, before anything asks for the list again.
+#[test]
+fn after_a_refused_file_new_or_open_the_next_command_takes_the_message_selected() {
+    for (id, params, allow) in refused() {
+        let mut d = desk();
+        let folder = d.s.mailbox.folder_of_kind(d.account, FolderKind::Inbox).unwrap();
+        let today = d.s.mailbox.add_message(Message { account: d.account, folder, received: T0, ..Default::default() }).unwrap();
+        d.s.run("mail.flag", &json!({"ids": [today]})).unwrap();
+        d.s.run("folder.select", &json!({"id": folder})).unwrap();
+        let group = d.s.rows().iter().find(|row| row.id == d.message).and_then(|row| row.group.clone()).unwrap();
+        d.s.run("mail.select", &json!({"ids": [today]})).unwrap();
+        d.s.run("view.collapseGroup", &json!({"group": group})).unwrap();
+        assert_eq!(d.s.reading(), Some(today), "{id}");
+        assert!(d.as_agent(id, &params, &allow).is_err(), "{id}");
+        assert_eq!(d.s.reading(), Some(today), "{id}");
+        d.s.run("mail.reply", &json!({})).unwrap_or_else(|e| panic!("{id}: {e}"));
+    }
+}
+
 /// The other mailbox starts without the old one's steps, whoever opened it, and nothing of them is
 /// kept behind it.
 #[test]

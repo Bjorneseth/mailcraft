@@ -6673,6 +6673,12 @@ impl Session {
                 self.composing = composing;
                 self.signature_edit = signature_edit;
                 self.view = view;
+                // While a group is collapsed, what is read is known from the list's rows
+                // ([`Session::reading`]): built again here, as `normalize` does after a command
+                // that goes through, so that the next command finds the message selected.
+                if self.folds_now() {
+                    self.groups_changed();
+                }
             }
         }
         result
