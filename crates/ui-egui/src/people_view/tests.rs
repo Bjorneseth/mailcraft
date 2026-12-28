@@ -477,6 +477,31 @@ fn the_card_says_when_a_contact_is_the_agents() {
     }
 }
 
+/// Email is drawn as the buttons beside it are, an icon and a text, and comes first (#3457).
+#[test]
+fn the_cards_email_button_is_as_the_others_in_its_row() {
+    use egui_kittest::kittest::Queryable;
+    let mut w = testing::window("view.people");
+    w.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
+    let id =
+        people::sorted(&w.state().session, "").into_iter().find(|id| w.state().session.mailbox.contact(*id).unwrap().address().is_some()).unwrap();
+    w.state_mut().execute("people.select", json!({"id": id})).unwrap();
+    w.run();
+    let favorite = w.get_all_by_label("Favorite").map(|n| n.rect()).max_by(|a, b| a.min.y.total_cmp(&b.min.y)).unwrap();
+    let in_row = |label: &str| w.get_all_by_label(label).map(|n| n.rect()).find(|r| r.y_range().contains(favorite.center().y)).unwrap();
+    let (email, edit) = (in_row("Email"), in_row("Edit"));
+    assert_eq!(email.y_range(), edit.y_range(), "as high as the others");
+    assert!(email.max.x < edit.min.x && edit.max.x < favorite.min.x, "{email:?} {edit:?} {favorite:?}");
+    // Around its text, the room the others have: the icon's.
+    let room =
+        |text: &str, r: egui::Rect| r.width() - w.ctx.fonts_mut(|f| f.layout_no_wrap(text.into(), regular(12.0), egui::Color32::WHITE).size().x);
+    assert!((room("Email", email) - room("Edit", edit)).abs() < 1.0, "{email:?} {edit:?}");
+    // And it writes to the contact.
+    testing::click(&mut w, email.center(), egui::PointerButton::Primary, 1);
+    let to = w.state().session.mailbox.contact(id).unwrap().address().unwrap().email.clone();
+    assert!(w.state().session.compose.as_ref().is_some_and(|c| c.to.contains(&to)));
+}
+
 #[test]
 fn a_home_number_reads_as_home_not_as_the_ribbon_tab() {
     let _restore = crate::i18n::RestoreLanguage::hold();

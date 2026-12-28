@@ -348,7 +348,9 @@ fn people_shows_the_address_list_and_a_click_shows_the_card() {
     }
     h.run_steps(3);
     assert_eq!(h.state().address_book.as_ref().and_then(|b| b.chosen()).map(|p| p.name.clone()).as_deref(), Some("Ada Byron"));
-    h.get_by_label("Email");
+    // Drawn as the button beside it is, an icon and a text (#3457).
+    let (email, add) = (h.get_by_label("Email").rect(), h.get_by_label("Add to Contacts").rect());
+    assert_eq!(email.y_range(), add.y_range());
     // Back to the contacts, through the choice at the top of the list.
     h.state_mut().run("view.peopleAccount", json!({"value": "all"})).unwrap();
     h.run_steps(3);
