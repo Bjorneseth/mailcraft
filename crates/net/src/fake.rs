@@ -45,7 +45,7 @@ pub fn refusing_port() -> (u16, (TcpStream, TcpStream)) {
 /// Two sockets that listen on one port of this machine, at 127.0.0.1 and at ::1, for a server that
 /// is asked for as `localhost`: on Windows that name is ::1 first, and a port nobody listens on
 /// there takes two seconds to say so, at every connection. (Where there is no IPv6, 127.0.0.1 alone.)
-pub(crate) fn listen_as_localhost() -> (u16, Vec<TcpListener>) {
+pub fn listen_as_localhost() -> (u16, Vec<TcpListener>) {
     for _ in 0..50 {
         let four = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = four.local_addr().unwrap().port();
