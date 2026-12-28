@@ -53,7 +53,7 @@ fn the_second_start_hands_over_to_the_first_and_the_next_first_starts_afresh() {
     assert!(file.is_absolute() && file.ends_with("note.eml"), "{file:?}");
     assert_eq!(got.refused, 0);
     // A later start with nothing still asks for the window.
-    assert!(matches!(start(&mailbox, &[]), Start::Handed));
+    assert!(matches!(start_within(&mailbox, &[], REACH), Start::Handed));
     assert_eq!(first.handed_over(), Some(Handed::default()));
     assert_eq!(first.handed_over(), None);
 
@@ -65,7 +65,7 @@ fn the_second_start_hands_over_to_the_first_and_the_next_first_starts_afresh() {
     std::fs::write(beside(&mailbox, "instance"), json!({"port": 1, "key": "stale"}).to_string()).unwrap();
     let again = first_of(start(&mailbox, &[]));
     let ics = file_beside(&mailbox, "a.ics");
-    assert!(matches!(start(&mailbox, std::slice::from_ref(&ics)), Start::Handed));
+    assert!(matches!(start_within(&mailbox, std::slice::from_ref(&ics), REACH), Start::Handed));
     assert_eq!(again.handed_over(), Some(opened(&[&ics])));
     drop(again);
     let _ = std::fs::remove_dir_all(mailbox.parent().unwrap());
@@ -438,4 +438,18 @@ fn the_token_comes_from_the_wayland_name_then_the_x11_one() {
     assert_eq!(token_from(env(&[("DESKTOP_STARTUP_ID", "x")])), Some("x".into()));
     assert_eq!(token_from(env(&[("XDG_ACTIVATION_TOKEN", "a\nb"), ("DESKTOP_STARTUP_ID", "x")])), Some("x".into()));
     assert_eq!(token_from(env(&[])), None);
+}
+
+/// As many links as fit a hand-over still go when the token would make it too long to be read.
+#[test]
+fn a_token_that_would_make_the_hand_over_too_long_is_left_out() {
+    let mailbox = temp_mailbox("long");
+    let first = first_of(start_within(&mailbox, &[], REACH));
+    let link = format!("mailto:maya@lumen.example?body={}", "a".repeat(32_669));
+    let links = vec![link; 32];
+    assert!(matches!(start_with(&mailbox, &links, Duration::from_secs(2), Some("t".repeat(MAX_TOKEN))), Start::Handed));
+    let got = first.handed_over().unwrap();
+    assert_eq!((got.open.len(), got.token), (32, None));
+    drop(first);
+    let _ = std::fs::remove_dir_all(mailbox.parent().unwrap());
 }
