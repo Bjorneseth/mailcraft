@@ -11614,6 +11614,12 @@ msgid "Make it repeat…"
 msgstr "Ustaw powtarzanie…"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Make primary"
+msgstr "Ustaw jako główny"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Make the signature from these details"
@@ -12441,7 +12447,7 @@ msgid "Move All…"
 msgstr "Przenieś wszystko…"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Move Down"
 msgstr "Przenieś w dół"
@@ -12501,7 +12507,7 @@ msgid "Move These Appointments?"
 msgstr "Przenieść te terminy?"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Move Up"
 msgstr "Przenieś w górę"
@@ -12664,6 +12670,12 @@ msgid_plural "Move {n} contacts to:"
 msgstr[0] "Przenieś {n} kontakt do:"
 msgstr[1] "Przenieś {n} kontakty do:"
 msgstr[2] "Przenieś {n} kontaktów do:"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Move: drag, or press Up or Down"
+msgstr "Przenieś: przeciągnij lub naciśnij strzałkę w górę albo w dół"
 
 #. interface
 #: crates/ui-egui/src/people_view.rs
@@ -28091,6 +28103,13 @@ msgstr "kontakt wymaga imienia i nazwiska, firmy lub adresu e-mail"
 msgctxt "a contact's address or number"
 msgid "Home"
 msgstr "Dom"
+
+#. interface
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/people_view.rs
+#, fuzzy
+msgctxt "a contact's address or number"
+msgid "Primary"
+msgstr "Główny"
 
 #. what a command says
 #: crates/engine/src/cmd/keys.rs
