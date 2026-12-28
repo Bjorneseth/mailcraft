@@ -131,6 +131,13 @@ pub fn carries_place(header: &[u8], marker: &str) -> bool {
 pub fn carries_field(header: &[u8], name: &str, value: &str) -> bool {
     !value.is_empty() && header::split(header, true).0.0.iter().any(|f| f.name.eq_ignore_ascii_case(name) && f.value.trim() == value)
 }
+
+/// The value of the first field `name` (any case) in the header block `header`, as it is written
+/// there, spaces around it aside. `None` when it has none, or an empty one.
+pub fn field_value(header: &[u8], name: &str) -> Option<String> {
+    let fields = header::split(header, true).0.0;
+    fields.iter().find(|f| f.name.eq_ignore_ascii_case(name)).map(|f| f.value.trim().to_string()).filter(|value| !value.is_empty())
+}
 pub use encrypting::{NOT_ENCRYPTED, entity_to_encrypt, is_encrypted, multipart_encrypted, smime_enveloped};
 pub use mbox::{MboxMessages, count_mbox, mbox_messages, parse_mbox, write_mbox};
 pub use media::media_type_for;

@@ -308,6 +308,8 @@ impl FakeMailbox {
 pub trait MailIo: Read + Write {}
 impl<T: Read + Write> MailIo for T {}
 type StartTls = Arc<dyn Fn(Box<dyn MailIo>) -> Box<dyn MailIo> + Send + Sync>;
+/// What another program does on the server while a client's session goes on.
+type Meanwhile = Box<dyn FnOnce(&mut ImapWorld) + Send>;
 
 #[derive(Default)]
 pub struct ImapWorld {
@@ -380,6 +382,12 @@ pub struct ImapWorld {
     /// Header fields (by name, any case) taken out of every message put in a mailbox by an
     /// APPEND, as a server that rewrites what it keeps would.
     pub strip_on_append: Vec<String>,
+    /// Header fields (by name, any case) a search doesn't look at: it finds nothing by them and
+    /// says OK, as a server that searches an index without them does.
+    pub search_blind_to: Vec<String>,
+    /// What is done on the server just before a command whose line has the text in it is
+    /// answered: each once, and in this order (the next waits until the one before was done).
+    pub meanwhile: Vec<(String, Meanwhile)>,
     /// Hang up half way through the download of any of these UIDs.
     pub cut_at_uids: Vec<u32>,
     /// Say nothing more, and keep the connection open, from a command whose line has this in it.
@@ -765,6 +773,10 @@ fn serve_imap(stream: TcpStream, shared: Arc<Mutex<ImapWorld>>) {
         let (tag, rest) = line.split_once(' ').unwrap_or((&line, ""));
         let (verb, args) = rest.split_once(' ').unwrap_or((rest, ""));
         let mut reply = Vec::new();
+        if world.meanwhile.first().is_some_and(|(text, _)| line.contains(text.as_str())) {
+            let (_, done) = world.meanwhile.remove(0);
+            done(&mut world);
+        }
         if world.hang_up_on.as_ref().is_some_and(|text| line.contains(text.as_str())) {
             return;
         }
@@ -1155,6 +1167,32 @@ fn serve_imap(stream: TcpStream, shared: Arc<Mutex<ImapWorld>>) {
                 }
                 None => reply.extend(format!("{tag} NO [READ-ONLY] nothing is open to be changed\r\n").bytes()),
             },
+            // `FETCH <n>:* (UID FLAGS BODY.PEEK[HEADER.FIELDS (...)])`: messages by their place, each
+            // with those lines of its header.
+            "FETCH" if args.contains("BODY.PEEK[HEADER.FIELDS (") => {
+                let (set, items) = args.split_once(' ').unwrap_or((args, ""));
+                let names = items.split_once("FIELDS (").and_then(|(_, rest)| rest.split_once(')')).map_or("", |(names, _)| names);
+                let messages = open.and_then(|i| world.mailboxes.get(i)).map_or(&[][..], |m| &m.messages[..]);
+                for (seq, message) in (1..).zip(messages).filter(|(seq, _)| in_set(set, *seq)) {
+                    let head = String::from_utf8_lossy(&message.body);
+                    let (mut fields, mut asked) = (String::new(), false);
+                    for line in head.split("\r\n").take_while(|line| !line.is_empty()) {
+                        // (A line that starts with a space goes on with the field before it.)
+                        if !line.starts_with([' ', '\t']) {
+                            asked = line.split_once(':').is_some_and(|(name, _)| names.split(' ').any(|n| n.eq_ignore_ascii_case(name)));
+                        }
+                        if asked {
+                            fields.extend([line, "\r\n"]);
+                        }
+                    }
+                    fields.push_str("\r\n");
+                    let (uid, flags, length) = (message.uid, &message.flags, fields.len());
+                    reply.extend(
+                        format!("* {seq} FETCH (UID {uid} FLAGS ({flags}) BODY[HEADER.FIELDS ({names})] {{{length}}}\r\n{fields})\r\n").bytes(),
+                    );
+                }
+                reply.extend(format!("{tag} OK done\r\n").bytes());
+            }
             // `UID SEARCH UNDELETED HEADER <field> <text>`, and Gmail's `UID SEARCH UID <set>
             // UNDELETED X-GM-RAW "category:…"`: the searches asked of a server.
             "UID" if args.to_ascii_uppercase().starts_with("SEARCH ") => {
@@ -1182,6 +1220,7 @@ fn serve_imap(stream: TcpStream, shared: Arc<Mutex<ImapWorld>>) {
                         let found: String = mailbox
                             .messages
                             .iter()
+                            .filter(|_| !world.search_blind_to.iter().any(|field| field.eq_ignore_ascii_case(&said[3])))
                             .filter(|m| !m.has("\\Deleted") && header_has(&m.body, &said[3], &said[4]))
                             .map(|m| format!(" {}", m.uid))
                             .collect();

@@ -2100,7 +2100,8 @@ fn place_ops(s: &Session, account: Id, limit: usize) -> (Vec<ImapPlace>, usize) 
             Ok(Some(whole)) => {
                 spent = spent.saturating_add(m.size());
                 let (to, create) = destination(mb, folder);
-                out.push(ImapPlace { message: whole.as_ref().clone(), to, to_folder: folder.id, create, marker: marker.to_string() });
+                let tries = if let Queued::PlaceMessage { tries, .. } = queued { *tries } else { 0 };
+                out.push(ImapPlace { message: whole.as_ref().clone(), to, to_folder: folder.id, create, marker: marker.to_string(), tries });
             }
             Err(e) => log::warn!("message {} waits to go to the server: {e}", m.id),
         }
@@ -2536,6 +2537,7 @@ fn take_in_news(s: &mut Session, account: Id, result: &mut SyncResult) -> (Count
     places_finished(mb, account, &mut on_server, &result.placed, &result.unplaced);
     // A copy of a sent message waits a few runs at most (#2657; the rules: above
     // `nowhere_for_sent_copies`); given up on, the owner is told at once.
+    places_waited(mb, account, &result.deferred, &result.maybe_placed);
     sent_copies_maybe_placed(mb, account, &result.maybe_placed);
     let tried: Vec<Id> = result.deferred.iter().take(MAX_PLACES).copied().filter(|id| sent_copy_tried(mb, account, *id)).collect();
     give_up_sent_copies(mb, account, &tried, false, lang, &mut result.errors);
@@ -2590,7 +2592,8 @@ fn take_in_news(s: &mut Session, account: Id, result: &mut SyncResult) -> (Count
     if let Some(had) = on_server.had.take() {
         s.run_had.insert(account, had);
     }
-    if told {
+    // (A message whose copy came down is on this server for good, as one the server took is.)
+    if told || on_server.placed {
         s.forget_history();
     }
     // Counted against the memory budget, as a background download is (#2616).
@@ -2639,6 +2642,12 @@ struct OnServer {
     /// Messages known to be in their folder's mailbox whose UID there isn't known yet
     /// ([`Message::synced`] with `uid` 0), by folder.
     expected: HashMap<Id, Vec<Id>>,
+    /// Messages moved or copied into the account that wait to be put on the server, by their folder
+    /// and the marker their copy carries: one an earlier run put there can come down before the
+    /// server says that it has it (#3392 review).
+    placing: HashMap<(Id, String), Id>,
+    /// Whether the copy of one of `placing` came down.
+    placed: bool,
     /// Server copies a move or deletion made here is still waiting to be pushed for: they are
     /// not new mail, whatever a download says.
     leaving: HashSet<(Id, u32)>,
@@ -2655,7 +2664,7 @@ impl OnServer {
         let by_uid = mb.messages.values().filter(|m| m.account == account && m.uid != 0).map(|m| ((m.folder, m.uid), m.id)).collect();
         let by_remote = mb.folders.iter().filter(|f| f.account == account && !f.remote.is_empty()).map(|f| (f.remote.clone(), f.id)).collect();
         let returned = mb.messages.values().filter(|m| m.account == account && m.returned > 0).map(|m| m.id).collect();
-        OnServer { by_uid, by_remote, expected: HashMap::new(), leaving: HashSet::new(), returned, had: None }
+        OnServer { by_uid, by_remote, expected: HashMap::new(), placing: HashMap::new(), placed: false, leaving: HashSet::new(), returned, had: None }
     }
 
     /// Whether the account had a message by the Message-ID `id` in one of its folders: mail new
@@ -2667,7 +2676,7 @@ impl OnServer {
         !id.is_empty() && self.had.get_or_insert_with(|| message_ids(mb, account)).contains(id)
     }
 
-    /// Work out `expected` and `leaving`, once the finished changes are taken in.
+    /// Work out `expected`, `placing` and `leaving`, once the finished changes are taken in.
     fn expect(&mut self, mb: &Mailbox, account: Id) {
         for m in mb.messages.values().filter(|m| m.account == account && m.uid == 0 && m.synced.is_some()) {
             self.expected.entry(m.folder).or_default().push(m.id);
@@ -2681,6 +2690,15 @@ impl OnServer {
                 if mb.message(id).is_some_and(|m| m.account == account && m.uid == 0) && !expected.contains(&id) {
                     expected.push(id);
                 }
+            }
+        }
+        for q in &mb.queued {
+            if let Queued::PlaceMessage { account: a, message, marker, .. } = q
+                && *a == account
+                && !sent_copy(marker)
+                && let Some(m) = mb.message(*message).filter(|m| m.account == account && m.uid == 0)
+            {
+                self.placing.insert((m.folder, marker.clone()), m.id);
             }
         }
         for pending in mb.pending.iter().filter(|p| p.account() == account) {
@@ -2995,6 +3013,29 @@ fn sent_copies_maybe_placed(mb: &mut Mailbox, account: Id, ids: &[Id]) {
 /// Whether a try of the waiting copy of the sent message `id` may have put it there.
 fn sent_copy_maybe_there(mb: &Mailbox, account: Id, id: Id) -> bool {
     mb.queued.iter().any(|q| matches!(q, Queued::PlaceMessage { account: a, message, marker, stored: true, .. } if *a == account && *message == id && sent_copy(marker)))
+}
+
+/// Messages moved or copied into the account that wait still, for the server wouldn't say whether an
+/// earlier run put them there (`deferred`): counted, for they wait through [`MAX_TRIES`] runs at most
+/// ([`ImapPlace::tries`]). One the server may have kept (`maybe_placed`) waits as many again: it
+/// comes down meanwhile, and is known by its marker ([`matched`]).
+fn places_waited(mb: &mut Mailbox, account: Id, deferred: &[Id], maybe_placed: &[Id]) {
+    if deferred.is_empty() && maybe_placed.is_empty() {
+        return;
+    }
+    for q in &mut mb.queued {
+        if let Queued::PlaceMessage { account: a, message, marker, tries, .. } = q
+            && *a == account
+            && !sent_copy(marker)
+        {
+            if maybe_placed.contains(message) {
+                *tries = 0;
+            } else if deferred.contains(message) {
+                // (Past it when even the search ended the run's work on it.)
+                *tries = tries.saturating_add(1).min(MAX_TRIES.saturating_add(1));
+            }
+        }
+    }
 }
 
 /// The copy of the sent message `id` went with a run and waits still: counted. Returns whether
@@ -3507,6 +3548,16 @@ fn matched(mb: &mut Mailbox, on_server: &mut OnServer, folder: Id, theirs: &Mess
         return None;
     }
     let (account, remote) = mb.folder(folder).map(|f| (f.account, f.remote.clone()))?;
+    let place = theirs.header_values(mailcraft_mime::PLACE_HEADER).find_map(|marker| on_server.placing.remove(&(folder, marker.to_string())));
+    if let Some(id) = place.filter(|id| mb.message(*id).is_some_and(|m| m.account == account && m.folder == folder && m.uid == 0)) {
+        // It waited to be put there, and is there: what changed here since goes up next.
+        mb.queued.retain(|q| !matches!(q, Queued::PlaceMessage { account: a, message, .. } if *a == account && *message == id));
+        on_server.placed = true;
+        let m = mb.message_mut(id).ok()?;
+        // (What the copy was written from isn't known: not said to be the bytes it came as, #30.)
+        (m.synced, m.original_placed) = (Some(RemoteFlags::of(theirs, theirs.uid)), 0);
+        return came_down(mb, on_server, folder, id, theirs);
+    }
     let in_sent_items = mb.folder_of_kind(account, FolderKind::Sent) == Some(folder);
     let expected = on_server.expected.get_mut(&folder)?;
     let original = original_id(theirs);
@@ -3553,6 +3604,13 @@ fn matched(mb: &mut Mailbox, on_server: &mut OnServer, folder: Id, theirs: &Mess
         on_server.leaving.insert((folder, theirs.uid));
         return Some(id);
     }
+    came_down(mb, on_server, folder, id, theirs)
+}
+
+/// Message `id` of `folder` is `theirs`, just come down: it takes the UID and the name the server
+/// knows it by, and its flags merge with the server's.
+fn came_down(mb: &mut Mailbox, on_server: &mut OnServer, folder: Id, id: Id, theirs: &Message) -> Option<Id> {
+    let m = mb.message_mut(id).ok()?;
     m.uid = theirs.uid;
     m.placed.clear();
     m.vanished = false;

@@ -245,6 +245,12 @@ pub struct ImapPlace {
     /// taken for this one only when it carries it.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub marker: String,
+    /// How many runs it has waited through because a copy put there before couldn't be looked for
+    /// ([`SyncResult::deferred`]). From [`MAX_TRIES`] on, one that isn't the copy of a sent message
+    /// goes there when the server's search finds none, whatever the server won't say of its newest
+    /// messages: a second copy is better than a move that is never made. Past it, when even that
+    /// search broke the connection, it goes there without being looked for.
+    pub tries: u8,
 }
 
 /// The signed bytes a sent message went as ([`SyncResult::signed_filing`], #2657).
@@ -1065,14 +1071,16 @@ pub struct SyncResult {
     /// Messages the server wouldn't take (see `errors`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub unplaced: Vec<Id>,
-    /// Copies of sent messages tried and not put there, for now (see `errors`): the server
-    /// couldn't take them just then (`[UNAVAILABLE]`, `[OVERQUOTA]`…), or they couldn't be looked
-    /// for first. Each waits for the next run, a few runs at most (#2657).
+    /// Messages not put there, for now (see `errors`): a copy put there before couldn't be looked
+    /// for; or, of the copy of a sent message, the server couldn't take it just then
+    /// (`[UNAVAILABLE]`, `[OVERQUOTA]`…). Each waits for the next run, a few runs at most (#2657):
+    /// then the copy of a sent message is given up on, and any other goes there without that look
+    /// ([`ImapPlace::tries`]).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub deferred: Vec<Id>,
-    /// Copies of sent messages whose try ended where the server may have kept them all the same:
-    /// the line went during or after the APPEND (#2657 review). Each is also in `deferred`, or
-    /// waits from the run that sent it.
+    /// Messages whose try ended where the server may have kept them all the same: the line went
+    /// during the APPEND (#2657 review). The copy of a sent message is also in `deferred`, or waits
+    /// from the run that sent it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub maybe_placed: Vec<Id>,
     /// What became of [`SyncRequest::gmail_moves`]: the moves Gmail took (#911). One that isn't

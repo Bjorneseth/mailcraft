@@ -1469,8 +1469,9 @@ pub enum Queued {
         copy: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         from: Option<Id>,
-        /// Of the copy of a sent message: how many runs it went with and still waits, by which
-        /// it is given up on before it can wait, or go up again, for ever (#2657).
+        /// How many runs it went with and still waits. By it the copy of a sent message is given
+        /// up on before it can wait, or go up again, for ever (#2657), and any other goes up though
+        /// a copy put there before can't be looked for ([`crate::sync::ImapPlace::tries`]).
         #[serde(default, skip_serializing_if = "is_zero_u8")]
         tries: u8,
         /// Of the copy of a sent message: a try of it ended where the server may have kept it

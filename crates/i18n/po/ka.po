@@ -31387,6 +31387,11 @@ msgstr "სერვერმა IDLE სწორად არ დაასრ�
 msgid "the server didn't greet like an IMAP server"
 msgstr "სერვერი IMAP სერვერივით არ მოგვესალმა"
 
+#. why a mail server couldn't be used
+#: crates/net/src/push.rs
+msgid "the server didn't show the header of every message there"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy

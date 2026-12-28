@@ -348,6 +348,8 @@ impl<'a> Command<'a> {
 enum Section {
     Whole,
     Header,
+    /// The header fields asked for.
+    Fields,
     /// Its first bytes, at most this many.
     Start(usize),
 }
@@ -361,6 +363,8 @@ struct Item {
     body: Option<Vec<u8>>,
     /// The header alone (`BODY[HEADER]`).
     header: Option<Vec<u8>>,
+    /// The header fields asked for (`BODY[HEADER.FIELDS (...)]`).
+    fields: Option<Vec<u8>>,
     /// The first bytes of the message (`BODY[]<0>`).
     start: Option<Vec<u8>>,
     size: Option<u64>,
@@ -396,6 +400,8 @@ impl Item {
                 // The start of a message, from its first byte (`BODY[]<0>`): what was asked for.
                 ("BODY[]<0>", Value::Str(start)) => item.start = Some(start),
                 ("BODY[HEADER]" | "RFC822.HEADER", Value::Str(header)) => item.header = Some(header),
+                // (Only ever one choice of fields is asked for, and servers write it back in their own way.)
+                (name, Value::Str(fields)) if name.starts_with("BODY[HEADER.FIELDS ") => item.fields = Some(fields),
                 _ => {}
             }
         }
@@ -780,6 +786,7 @@ fn include_body(message: &mut Fetched, item: Item, section: Section) {
     let requested = match section {
         Section::Whole => item.body,
         Section::Header => item.header,
+        Section::Fields => item.fields,
         // A server that sends the whole of a short message without the `<0>` is
         // taken at its word; more than was asked for, in either, is cut to what was
         // (the bytes have come, but are not kept).
@@ -1322,6 +1329,61 @@ impl<S: Read + Write> Imap<S> {
         self.fetch_one(uid, "(UID FLAGS INTERNALDATE BODY.PEEK[HEADER])", Section::Header)
     }
 
+    /// How many messages the open mailbox holds, as the server last said.
+    pub fn exists(&self) -> u32 {
+        self.selected.exists
+    }
+
+    /// FETCH <n>:* (UID FLAGS BODY.PEEK[HEADER.FIELDS (fields)]): the newest `count` messages of
+    /// the open mailbox (by their place in it, however far apart their UIDs are), in UID order, each
+    /// with its flags and, in [`Fetched::body`], the lines of its header that `fields` name (`None`
+    /// when the server showed nothing for it, which isn't an empty header). Fails
+    /// past `bytes` of those, all messages together, and past `count` messages; what the server says
+    /// of any other message isn't taken in.
+    pub fn fetch_newest_fields(&mut self, count: u32, fields: &[&str], bytes: usize) -> Result<Vec<Fetched>, ProtoError> {
+        if fields.is_empty() || !fields.iter().all(|f| !f.is_empty() && f.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')) {
+            return Err(ProtoError::Protocol(said!("not a set of messages")));
+        }
+        let last = self.selected.exists;
+        if last == 0 {
+            return Ok(Vec::new());
+        }
+        let first = last.saturating_sub(count).saturating_add(1);
+        let command = Command::new("FETCH").arg(&format!("{first}:*")).arg(&format!("(UID FLAGS BODY.PEEK[HEADER.FIELDS ({})])", fields.join(" ")));
+        let mut wanted = Wanted::new("1:*", &self.selected).ok_or_else(|| ProtoError::Protocol(said!("not a set of messages")))?;
+        wanted.cap = wanted.cap.min(usize::try_from(count).unwrap_or(usize::MAX));
+        let mut found: BTreeMap<u32, Fetched> = BTreeMap::new();
+        let budget = bytes.min(MAX_LITERAL);
+        let mut kept = 0usize;
+        self.body_batch_left = Some(budget);
+        let answered = self.run(command, &mut |values| {
+            // (`n FETCH (...)`: its place in the mailbox.)
+            let asked = values.first().and_then(Value::number).is_some_and(|place| (first..=last).contains(&place));
+            if asked
+                && kept <= budget
+                && let Some(item) = Item::from(values)
+                && wanted.wants(item.uid)
+                && (found.contains_key(&item.uid) || wanted.room(found.len()))
+            {
+                // A server can quote the lines instead of sending them as a literal: every one that
+                // arrives counts, also one that replaces an earlier one.
+                kept = kept.saturating_add(item.fields.as_ref().map_or(0, Vec::len));
+                if kept > budget {
+                    return;
+                }
+                let message = found.entry(item.uid).or_insert_with(|| Fetched { uid: item.uid, ..Default::default() });
+                include_body(message, item, Section::Fields);
+            }
+        });
+        self.body_batch_left = None;
+        answered?;
+        if kept > budget {
+            return Err(ProtoError::Rejected(said!("the server sent too much in answer to one command")));
+        }
+        wanted.check()?;
+        Ok(found.into_values().collect())
+    }
+
     /// UID FETCH <uid> (UID FLAGS INTERNALDATE BODY.PEEK[]<0.bytes>): the first `bytes` bytes of a
     /// message (its header and the start of its text, #653), in [`Fetched::body`]; all of it when
     /// it is shorter, and never more than `bytes` of it, whatever the server sends. `\Seen` is not set. `None` when the UID is gone.
@@ -1767,6 +1829,12 @@ impl<S: Read + Write> Imap<S> {
     fn note_data(&mut self, values: &[Value]) {
         match (values.first().and_then(Value::atom), values.get(1).and_then(Value::atom)) {
             (Some(count), Some(word)) if word.eq_ignore_ascii_case("EXISTS") => self.selected.exists = count.parse().unwrap_or(0),
+            // One of those there went (no place beyond the last is one of them), and the ones after it move up.
+            (Some(place), Some(word)) if word.eq_ignore_ascii_case("EXPUNGE") => {
+                if place.parse().is_ok_and(|place: u32| (1..=self.selected.exists).contains(&place)) {
+                    self.selected.exists = self.selected.exists.saturating_sub(1);
+                }
+            }
             (Some(word), _) if word.eq_ignore_ascii_case("CAPABILITY") => {
                 self.capabilities = Some(values.iter().skip(1).filter_map(Value::atom).take(MAX_CAPABILITIES).map(str::to_ascii_uppercase).collect());
             }

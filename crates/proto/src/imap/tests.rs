@@ -1052,6 +1052,7 @@ fn drive(server: &[u8]) {
         let _ = imap.uid_fetch_sizes("1:*");
         let _ = imap.uid_fetch_message(1);
         let _ = imap.uid_fetch_header(1);
+        let _ = imap.fetch_newest_fields(10, &["Message-ID"], 1_000);
         let _ = imap.uid_store(1, true, &["\\Seen"]);
         let _ = imap.uid_store_set("1:3,7", false, &["\\Flagged"]);
         let _ = imap.uid_move("1:3", "Archive");
@@ -1257,6 +1258,78 @@ A0001 OK done
 ",
     );
     assert_eq!(Imap::resume(&mut s).uid_fetch_start(3, 4).unwrap().unwrap().body, Some(b"0123".to_vec()));
+}
+
+/// #3391: of the newest messages, by their place in the mailbox and not by their UIDs, only the
+/// header lines asked for.
+#[test]
+fn the_newest_messages_give_the_header_lines_asked_for() {
+    let answer = "* 3 FETCH (UID 900 FLAGS () BODY[HEADER.FIELDS (\"MESSAGE-ID\" \"X-MARK\")] {25}\r\nMessage-ID: <b@x.org>\r\n\r\n)\r\n\
+        * 2 FETCH (BODY[HEADER.FIELDS (Message-ID X-Mark)] \"\" UID 7 FLAGS (\\Seen))\r\n\
+        * 1 FETCH (UID 4 FLAGS (\\Deleted))\r\n\
+        * 4 FETCH (UID 1000 FLAGS ())\r\nA0001 OK done\r\n";
+    let fetch = |exists: u32, count: u32, bytes: usize| {
+        let mut s = Script::new(answer);
+        let mut imap = Imap::resume(&mut s);
+        imap.selected = Selected { exists, uid_validity: 1, uid_next: 1_000 };
+        let got = imap.fetch_newest_fields(count, &["Message-ID", "X-Mark"], bytes);
+        (got, s.sent())
+    };
+    let (got, sent) = fetch(3, 2_000, 100);
+    assert_eq!(sent, "A0001 FETCH 1:* (UID FLAGS BODY.PEEK[HEADER.FIELDS (Message-ID X-Mark)])\r\n");
+    // In UID order; one that came since the mailbox was opened isn't among them.
+    let told: Vec<(u32, bool, Option<Vec<u8>>)> = got.unwrap().into_iter().map(|m| (m.uid, m.flags == ["\\Seen"], m.body)).collect();
+    assert_eq!(told, [(4, false, None), (7, true, Some(Vec::new())), (900, false, Some(b"Message-ID: <b@x.org>\r\n\r\n".to_vec()))]);
+    // However many the mailbox has, no more than was asked for.
+    assert!(fetch(100_000, 2_000, 100).1.starts_with("A0001 FETCH 98001:* "));
+    // More of them than the answer may bring.
+    assert!(matches!(fetch(3, 2_000, 10).0, Err(ProtoError::Protocol(_))));
+    // Quoted ones count as those sent as literals do, a repeated one too (#3392 review).
+    let quoted = |answer: &str, bytes: usize| {
+        let mut s = Script::new(answer);
+        let mut imap = Imap::resume(&mut s);
+        imap.selected = Selected { exists: 3, uid_validity: 1, uid_next: 10 };
+        let got = imap.fetch_newest_fields(2, &["Message-ID"], bytes);
+        got.map(|found| found.into_iter().map(|m| (m.uid, m.body.unwrap_or_default())).collect::<Vec<_>>())
+    };
+    let two = "* 3 FETCH (UID 9 BODY[HEADER.FIELDS (Message-ID)] \"abc\")\r\n\
+        * 3 FETCH (UID 9 BODY[HEADER.FIELDS (Message-ID)] \"def\")\r\nA0001 OK done\r\n";
+    assert_eq!(quoted(two, 6), Ok(vec![(9, b"def".to_vec())]));
+    assert!(matches!(quoted(two, 5), Err(ProtoError::Rejected(_))));
+    // Of three messages the newest two were asked for: another isn't taken in, wherever it says it is.
+    let more = "* 1 FETCH (UID 4 FLAGS ())\r\n* 2 FETCH (UID 5 FLAGS ())\r\n* 3 FETCH (UID 9 FLAGS ())\r\n\
+        * 4 FETCH (UID 8 FLAGS ())\r\nA0001 OK done\r\n";
+    assert_eq!(quoted(more, 6), Ok(vec![(5, Vec::new()), (9, Vec::new())]));
+    let same = "* 3 FETCH (UID 7 FLAGS ())\r\n* 3 FETCH (UID 8 FLAGS ())\r\n* 3 FETCH (UID 9 FLAGS ())\r\nA0001 OK done\r\n";
+    assert!(matches!(quoted(same, 6), Err(ProtoError::Protocol(_))));
+    // Nothing but names of header fields goes into the command.
+    for fields in [&[][..], &[""][..], &["Message-ID)] BODY[]"][..]] {
+        let mut s = Script::new("");
+        assert!(Imap::resume(&mut s).fetch_newest_fields(1, fields, 100).is_err());
+        assert_eq!(s.sent(), "");
+    }
+}
+
+/// #3392 review: messages that go while the mailbox is open leave fewer, and the newest are counted
+/// from there. An answer that tells of more than there are takes none away.
+#[test]
+fn the_newest_messages_are_counted_without_those_that_went_meanwhile() {
+    let newest = |gone: &str| {
+        let mut s = Script::new(format!(
+            "* 5 EXISTS\r\n* OK [UIDVALIDITY 1] ok\r\n* OK [UIDNEXT 9] ok\r\nA0001 OK done\r\n{gone}* SEARCH\r\nA0002 OK done\r\nA0003 OK done\r\n"
+        ));
+        let mut imap = Imap::resume(&mut s);
+        assert_eq!(imap.select("INBOX", true).unwrap().exists, 5);
+        assert_eq!(imap.uid_search_header("Message-ID", "a@x.org"), Ok(Vec::new()));
+        assert_eq!(imap.fetch_newest_fields(2, &["Message-ID"], 100), Ok(Vec::new()));
+        s.sent().lines().nth(2).map(|line| line.split(' ').take(3).collect::<Vec<_>>().join(" "))
+    };
+    assert_eq!(newest("").as_deref(), Some("A0003 FETCH 4:*"));
+    assert_eq!(newest("* 1 EXPUNGE\r\n").as_deref(), Some("A0003 FETCH 3:*"));
+    assert_eq!(newest("* 1 EXPUNGE\r\n* 4 expunge\r\n* 6 EXISTS\r\n* 6 EXPUNGE\r\n").as_deref(), Some("A0003 FETCH 4:*"));
+    assert_eq!(newest("* 0 EXPUNGE\r\n* 6 EXPUNGE\r\n* 99999999999 EXPUNGE\r\n").as_deref(), Some("A0003 FETCH 4:*"));
+    // None left: there is nothing to ask for.
+    assert_eq!(newest(&"* 1 EXPUNGE\r\n".repeat(7)), None);
 }
 
 #[test]

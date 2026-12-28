@@ -31388,6 +31388,11 @@ msgstr "sunucu IDLE durumunu düzgün sonlandırmadı"
 msgid "the server didn't greet like an IMAP server"
 msgstr "sunucu bir IMAP sunucusu gibi karşılamadı"
 
+#. why a mail server couldn't be used
+#: crates/net/src/push.rs
+msgid "the server didn't show the header of every message there"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
