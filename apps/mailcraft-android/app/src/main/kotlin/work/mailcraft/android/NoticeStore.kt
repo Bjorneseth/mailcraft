@@ -32,13 +32,20 @@ internal class NoticeStore(private val dir: File) {
     private val kept = File(dir, "kept")
     private val sweeps = File(dir, "sweeps")
 
+    /** The last two states of each account (now, before it), whether or not they could be written. */
+    private val recent = mutableMapOf<ULong, Pair<String, String?>>()
+
+    /** The kept files of earlier runs that the core has taken back: they go when a newer state is kept. */
+    private val given = mutableSetOf<File>()
+
     /** The groups of earlier runs (at most [MOST_KEPT]) that have not been given back: gone once [restored]. */
     @Synchronized
     fun load(): List<Kept> {
         for (file in groups.listFiles().orEmpty()) {
             val account = file.name.toULongOrNull()
             val room = kept.isDirectory || kept.mkdirs()
-            if (account == null || !room || !file.renameTo(File(kept, "$account-${UUID.randomUUID()}"))) file.delete()
+            // (One that cannot be moved aside stays where it is, for the next start.)
+            if (account == null) file.delete() else if (room) file.renameTo(File(kept, "$account-${UUID.randomUUID()}"))
         }
         val all = kept.listFiles().orEmpty().sortedByDescending { it.lastModified() }
         all.drop(MOST_KEPT).forEach { it.delete() }
@@ -54,15 +61,28 @@ internal class NoticeStore(private val dir: File) {
         }
     }
 
-    /** [group] was given back to the core, or let go of. */
+    /** [group] was given back to the core: its file stays until a newer state of its account is kept. */
     @Synchronized
     fun restored(group: Kept) {
+        given += group.file
+    }
+
+    /** [group] is let go of: nobody shows it. */
+    @Synchronized
+    fun discard(group: Kept) {
         group.file.delete()
     }
 
     /** Whether a group of [account] from an earlier run is not yet given back. */
     @Synchronized
-    fun hasKept(account: ULong): Boolean = keptOf(account).isNotEmpty()
+    fun hasKept(account: ULong): Boolean = keptOf(account).any { it !in given }
+
+    private fun dropGiven(account: ULong) {
+        keptOf(account).filter { it in given }.forEach {
+            it.delete()
+            given -= it
+        }
+    }
 
     private fun keptOf(account: ULong): List<File> =
         kept.listFiles().orEmpty().filter { it.name.substringBefore('-') == account.toString() }
@@ -75,9 +95,16 @@ internal class NoticeStore(private val dir: File) {
     @Synchronized
     fun save(account: ULong, state: String): Boolean {
         if (state.length > MAX_STATE || !plain(state)) return false
-        val now = current(account)
-        if (now != null && now != state) write(File(before, account.toString()), now)
-        return write(File(groups, account.toString()), state)
+        val now = recent[account]?.first ?: current(account)
+        if (now != null && now != state) {
+            recent[account] = state to now
+            write(File(before, account.toString()), now)
+        } else if (now == null) {
+            recent[account] = state to null
+        }
+        val written = write(File(groups, account.toString()), state)
+        if (written) dropGiven(account)
+        return written
     }
 
     /** [account]'s group is over: what is kept of it goes, but not a group of an earlier run still to be given back. */
@@ -85,6 +112,8 @@ internal class NoticeStore(private val dir: File) {
     fun remove(account: ULong) {
         File(groups, account.toString()).delete()
         File(before, account.toString()).delete()
+        recent -= account
+        dropGiven(account)
     }
 
     /**
@@ -97,11 +126,12 @@ internal class NoticeStore(private val dir: File) {
         var state = ""
         if (message == null) {
             val files = listOf(File(groups, account.toString()), File(before, account.toString())) + keptOf(account)
-            state = files.firstNotNullOfOrNull { f -> read(f)?.takeIf { shown(it, stood) } } ?: return null
+            val known = recent[account]?.toList().orEmpty().filterNotNull() + files.mapNotNull { read(it) }
+            state = known.firstOrNull { stoodFor(it, stood) } ?: return null
         }
         val sweep = Sweep(account, message, state)
         val written = write(sweeps, fitSweeps((pending() + sweep).map(::sweepLine)))
-        if (written && message == null && current(account) == state) remove(account)
+        if (written && message == null && (recent[account]?.first ?: current(account)) == state) remove(account)
         return sweep
     }
 
@@ -117,9 +147,6 @@ internal class NoticeStore(private val dir: File) {
         if (!rest.remove(sweep)) return
         if (rest.isEmpty()) sweeps.delete() else write(sweeps, fitSweeps(rest.map(::sweepLine)))
     }
-
-    private fun shown(state: String, stood: Int): Boolean =
-        state.isNotEmpty() && plain(state) && stateMark(state) == stood
 
     private fun read(file: File, most: Int = MAX_STATE): String? =
         try {
@@ -164,7 +191,11 @@ internal suspend fun restoreNoticeGroups(
     wait: suspend (Long) -> Unit,
 ) {
     for (group in store.load()) {
-        if (!onScreen(group.account) || giveBack(group.account, group.state, resume, wait)) store.restored(group)
+        if (!onScreen(group.account)) {
+            store.discard(group)
+        } else if (giveBack(group.account, group.state, resume, wait)) {
+            store.restored(group)
+        }
     }
 }
 
