@@ -2115,7 +2115,7 @@ pub(crate) fn sweep(s: &Session, account: Id, file: Option<&std::path::Path>) {
 /// The events of one resource under the keys they are kept by: the first that is not a changed
 /// occurrence under the resource's address (the series, or the event), the others under it and
 /// `#` and their own uid. At most [`MAX_PER_RESOURCE`], none twice, none whose key is too long.
-fn keyed(href: &str, events: Vec<Event>) -> Vec<(String, Event)> {
+pub(super) fn keyed(href: &str, events: Vec<Event>) -> Vec<(String, Event)> {
     let uids: HashSet<String> = events.iter().map(|e| e.uid.clone()).collect();
     let (mut main, mut others): (Vec<Event>, Vec<Event>) =
         events.into_iter().take(MAX_PER_RESOURCE).partition(|e| !e.uid.split_once('#').is_some_and(|(base, _)| uids.contains(base)));
@@ -2134,7 +2134,7 @@ fn keyed(href: &str, events: Vec<Event>) -> Vec<(String, Event)> {
 /// A server's event cut to what the mailbox keeps: no control or format character (a
 /// right-to-left override makes a title read as something else), every text capped, as for a
 /// subscribed calendar.
-fn tidy(event: &mut Event) {
+pub(super) fn tidy(event: &mut Event) {
     let line = |text: &str| mailcraft_names::incoming(text, MAX_LINE).unwrap_or_default();
     let plain =
         |text: &str, max: usize| -> String { text.chars().filter(|c| !c.is_control() && !mailcraft_names::is_format(*c)).take(max).collect() };

@@ -181,6 +181,8 @@ impl AfterOpening {
 ///   run couldn't let go of are let go of again, when they were already on their way out
 ///   ([`crate::dav_raw`]).
 /// - IMAP accounts from before their mail kept to a window keep all of it (#653).
+/// - Contacts and events of a contacts or calendar server that were read with a `\r` at the end of
+///   their lines lose it ([`super::line_marks`], #3439).
 pub fn after_opening(s: &mut Session) -> AfterOpening {
     let favorites_now_graph = s.mailbox.take_retired_favorites_choices();
     let unreadable = super::graph_down::refetch_unreadable(&mut s.mailbox).saturating_add(super::imap_again::mark_unreadable(&mut s.mailbox));
@@ -191,8 +193,9 @@ pub fn after_opening(s: &mut Session) -> AfterOpening {
     if let Some(place) = s.mailbox_place() {
         crate::dav_raw::retry_removals(&place);
     }
+    let put_right = super::line_marks::put_right(s);
     let after = AfterOpening { favorites_now_graph, unreadable, hollow };
-    if after.favorites_now_graph > 0 || after.fetched_again() > 0 || windowed > 0 {
+    if after.favorites_now_graph > 0 || after.fetched_again() > 0 || windowed > 0 || put_right > 0 {
         s.mailbox_changed();
     }
     after
