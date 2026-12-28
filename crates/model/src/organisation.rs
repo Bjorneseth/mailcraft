@@ -5,7 +5,7 @@
 //!
 //! It is the domains of every address the owner takes mail at, other than a public mail
 //! provider's: each account's own address, an IMAP account's aliases ([`crate::senders`]; a
-//! send-as address is somebody else's), and the addresses its server says the mailbox takes mail at
+//! send-as address is somebody else's), a JMAP account's identities (the same list), and the addresses its server says the mailbox takes mail at
 //! ([`Account::server_addresses`]: for an Exchange server account, the proxy addresses of its own
 //! entry in the organisation's Offline Address Book); and with them the domains the owner adds
 //! by hand ([`Mailbox::organisation_domains`]). The server's addresses are the owner's own as
