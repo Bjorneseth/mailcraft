@@ -672,7 +672,7 @@ fn rules_for_every_account_are_listed_apart_under_all_accounts() {
     h.run_steps(4);
     assert!(h.query_by_label("Mine").is_none());
     assert!(h.query_by_label("Old").is_some() && h.query_by_label("Older").is_some());
-    assert!(h.query_by_label_contains("They run on the mail of every account").is_some());
+    assert!(h.query_by_label_contains("They run on the mail of every account: after a server's rules, before an account's own").is_some());
     // New Rule makes nothing here.
     h.get_by_label("New Rule").click();
     h.run_steps(3);
