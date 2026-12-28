@@ -1701,7 +1701,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // first of the marks, where it is seen.
     let warned = crate::reading::warning_mark(app, &m);
     // What checking its Digital signature found (#30): its seal, after the warning.
-    let seal = crate::reading::signature_seal(app, &m);
+    let seal = crate::reading::signature_seal(app, ui.ctx(), &m);
     // A meeting that came by mail wears its mark; its calendar part is not one of its files.
     let (meeting, files) = crate::reading::row_marks(&app.session, &m);
     // In a single line the time comes before the marks, and the quick actions take its place

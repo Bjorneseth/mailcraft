@@ -710,7 +710,7 @@ pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
         // A Digital signature (#30): a seal, a ring on two ribbon tails, with what its check
         // found inside: a tick (verified), a question (signer not verified), a cross (changed
         // after signing) or a bar (can't be checked).
-        "sealVerified" | "sealNotVerified" | "sealChanged" | "sealUnchecked" => {
+        "sealVerified" | "sealNotVerified" | "sealChanged" | "sealUnchecked" | "sealChecking" => {
             let (ring, mark) = match name {
                 "sealVerified" => (c, green),
                 "sealNotVerified" => (c, yellow),
@@ -733,6 +733,8 @@ pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
                     pen.line_c(&[(7.75, 5.75), (12.25, 10.25)], mark);
                     pen.line_c(&[(12.25, 5.75), (7.75, 10.25)], mark);
                 }
+                // (No mark: nothing is known yet.)
+                "sealChecking" => {}
                 _ => pen.line_c(&[(7.5, 8.0), (12.5, 8.0)], mark),
             }
         }
@@ -1497,6 +1499,7 @@ pub const NAMES: &[&str] = &[
     "sealNotVerified",
     "sealChanged",
     "sealUnchecked",
+    "sealChecking",
     "digitalSign",
     "recurrence",
     "repeat",
