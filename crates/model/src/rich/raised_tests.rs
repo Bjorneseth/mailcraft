@@ -78,3 +78,16 @@ fn typing_after_a_subscript_in_a_cell_goes_on_in_the_line() {
     let low_linked = Style { link: linked.link.clone(), ..low.clone() };
     assert_eq!(typed(&[("a", &linked), ("1", &low_linked), ("b", &linked)], "a1xb"), [of("a", &linked), of("1", &low_linked), of("xb", &linked)]);
 }
+
+/// Text put in as a whole (an agent's edit, a dictated word) stands on the line after a raised
+/// number, as typed text does, and the number stays raised.
+#[test]
+fn text_set_after_a_raised_number_is_on_the_line() {
+    let raised = Style { raised: Some(Raised::Super), size: Some(8), ..Style::default() };
+    let line = Style { bold: true, size: Some(12), ..Style::default() };
+    let mut text =
+        RichText::from_paragraphs(vec![Paragraph::new(vec![Run::new("the 5", line.clone()), Run::new("th", raised.clone())], ListKind::None)]);
+    text.set_text("the 5th of May").unwrap();
+    let runs: Vec<(&str, &Style)> = text.paragraphs()[0].runs.iter().map(|r| (r.text.as_str(), &r.style)).collect();
+    assert_eq!(runs, [("the 5", &line), ("th", &raised), (" of May", &line)]);
+}
