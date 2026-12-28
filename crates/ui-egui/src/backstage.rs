@@ -108,6 +108,9 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
                     if resp.hovered() {
                         ui.painter().rect_filled(r.shrink2(vec2(8.0, 2.0)), 5.0, ink.linear_multiply(0.14));
                     }
+                    if resp.has_focus() {
+                        ui.painter().rect_stroke(r.shrink2(vec2(8.0, 2.0)), 5.0, Stroke::new(2.0, t.focus_ring), egui::StrokeKind::Inside);
+                    }
                     icons::paint(
                         ui.painter(),
                         Rect::from_center_size(pos2(crate::rtl::x_at(r, 28.0), r.center().y), vec2(16.0, 16.0)),

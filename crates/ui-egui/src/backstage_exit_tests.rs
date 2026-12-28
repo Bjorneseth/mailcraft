@@ -69,6 +69,32 @@ mod desktop {
         assert!(harness.state().quit_requested, "Exit quits MailCraft");
     }
 
+    /// The keyboard shows where it is: Tab from Back, over the five pages, comes to Exit, which has a
+    /// ring around it only then, and Enter quits.
+    #[test]
+    fn exit_shows_that_the_keyboard_is_on_it() {
+        let mut harness = window(app());
+        harness.state_mut().execute("ui.backstage", json!({"value": true})).unwrap();
+        harness.run_steps(2);
+        let row = exit_rect(&harness).expect("the File column has an Exit item");
+        let ring = crate::theme::Tokens::get(&harness.ctx).focus_ring;
+        let ringed = |harness: &egui_kittest::Harness<'static, MailApp>| {
+            harness.output().shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Rect(r) if r.stroke.color == ring && row.contains_rect(r.rect)))
+        };
+        assert!(!ringed(&harness), "no ring without the keyboard");
+        for _ in 0..20 {
+            if ringed(&harness) {
+                break;
+            }
+            harness.key_press(egui::Key::Tab);
+            harness.run_steps(2);
+        }
+        assert!(ringed(&harness), "Tab comes to Exit, and it shows");
+        harness.key_press(egui::Key::Enter);
+        harness.run_steps(2);
+        assert!(harness.state().quit_requested, "Enter quits");
+    }
+
     /// The Exit item stands at the foot of the column on every page, and quitting works from the
     /// Options page too — where the "Close to system tray" switch is, the page the issue was
     /// raised on (#3375).
