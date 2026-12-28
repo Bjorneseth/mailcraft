@@ -46,7 +46,7 @@ impl Login {
 
     /// Whether any user name and password can answer this 401 of `origin`.
     pub fn can_answer(response: &HttpResponse, origin: &Origin) -> bool {
-        status::basic_may_answer(response, origin) || Asked::of(response).is_some()
+        status::basic_may_answer(response, origin) || Asked::all(response).next().is_some()
     }
 
     /// What answers this 401 of `origin`: Basic when it may ([`status::basic_may_answer`]), else
@@ -56,7 +56,7 @@ impl Login {
         if status::basic_may_answer(response, origin) {
             return Some(self.basic.clone().into());
         }
-        let asked = Asked::of(response)?;
+        let asked = Asked::all(response).next()?;
         Some(Auth(Way::Digest(Arc::new(Digest { asked, login: self.clone(), count: AtomicU32::new(0) }))))
     }
 }
@@ -109,9 +109,8 @@ impl Auth {
     /// when the password was refused, or the nonce is no other one.
     pub fn renewed(&self, response: &HttpResponse) -> Option<Auth> {
         let Way::Digest(old) = &self.0 else { return None };
-        let asked = Asked::of(response)?;
-        (asked.stale && asked.realm == old.asked.realm && asked.nonce != old.asked.nonce)
-            .then(|| Auth(Way::Digest(Arc::new(Digest { asked, login: old.login.clone(), count: AtomicU32::new(0) }))))
+        let asked = Asked::all(response).find(|a| a.stale && a.realm == old.asked.realm && a.nonce != old.asked.nonce)?;
+        Some(Auth(Way::Digest(Arc::new(Digest { asked, login: old.login.clone(), count: AtomicU32::new(0) }))))
     }
 
     /// Whether this 401 to a request signed in with `self` says that the nonce was too old, and so
@@ -164,9 +163,9 @@ struct Asked {
 }
 
 impl Asked {
-    /// The first Digest challenge of `response` that is answered here.
-    fn of(response: &HttpResponse) -> Option<Self> {
-        response.headers_named("www-authenticate").flat_map(challenges).find_map(|c| Self::read(&c))
+    /// The Digest challenges of `response` that are answered here.
+    fn all(response: &HttpResponse) -> impl Iterator<Item = Self> {
+        response.headers_named("www-authenticate").flat_map(challenges).filter_map(|c| Self::read(&c))
     }
 
     /// Reads `challenge` when it is a Digest one that is answered here (see the [module](self)).

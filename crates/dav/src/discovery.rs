@@ -550,8 +550,11 @@ pub struct Discovery {
     /// the owner typed, behind a proxy that asks for a sign-in first): until an answer is a DAV
     /// multistatus, nothing else is believed of them.
     unproven: Vec<String>,
-    /// Origins that were sent the password in the listing phase without having said what they are,
-    /// and refused it or gave no DAV answer, with what came of it: they are sent it no more.
+    /// Origins that have taken the password (a DAV multistatus in answer to it, or only the nonce
+    /// too old): a 401 of theirs is about that one place, not about the password.
+    took: Vec<String>,
+    /// Origins that were sent the password in the listing phase, have never taken it, and refused
+    /// it (401), or gave no DAV answer without having said what they are, with what came of it: they are sent it no more.
     refused: Vec<(String, Failure)>,
     /// The kinds still to search for, the first being the one in hand.
     todo: VecDeque<Kind>,
@@ -613,6 +616,7 @@ impl Discovery {
             via_loopback: false,
             listing: None,
             unproven: Vec::new(),
+            took: Vec::new(),
             refused: Vec::new(),
             todo,
             job: None,
@@ -870,7 +874,15 @@ impl Discovery {
         let Some((_, auth)) = self.signed_in.iter_mut().find(|(have, _)| *have == ask.origin) else { return false };
         let Some(new) = auth.renewed(response) else { return false };
         *auth = new;
+        self.has_taken(&ask.origin);
         true
+    }
+
+    /// `origin` has taken the password.
+    fn has_taken(&mut self, origin: &str) {
+        if !self.took.iter().any(|have| have == origin) && self.took.len() < MAX_TRUSTED {
+            self.took.push(origin.to_owned());
+        }
     }
 
     /// What a 401 to a request with the password means: a server that finds the new nonce too old
@@ -1022,11 +1034,11 @@ impl Discovery {
     }
 
     /// A home refused the password, or gave no DAV answer to it: that home fails, the others and
-    /// the other kind go on, and the origin, if it never said what it is, is sent the password no
-    /// more (it had it once).
+    /// the other kind go on, and the origin, if it never took the password, is sent it no more (it
+    /// had it once: more tries could lock the account).
     fn home_failed(&mut self, ask: &Ask, why: Failure) {
-        // (A host that has answered as DAV, and refuses one home, is still asked for the others.)
-        if self.unproven.contains(&ask.origin) {
+        // (A host that has taken the password, and refuses one home, is still asked for the others.)
+        if !self.took.contains(&ask.origin) {
             self.signed_in.retain(|(origin, _)| *origin != ask.origin);
             if !self.refused.iter().any(|(origin, _)| *origin == ask.origin) && self.refused.len() < MAX_TRUSTED {
                 self.refused.push((ask.origin.clone(), why));
@@ -1169,6 +1181,9 @@ impl Discovery {
         let kind = self.kind();
         // (A DAV multistatus is the proof a host that was never asked what it is lacked.)
         self.unproven.retain(|origin| *origin != ask.origin);
+        if ask.authed {
+            self.has_taken(&ask.origin);
+        }
         // (Each question that is answered starts the redirects over.)
         if let Some(job) = self.job.as_mut() {
             job.chain = 0;

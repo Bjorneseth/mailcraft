@@ -1549,6 +1549,73 @@ fn a_home_that_is_microsoft_s_or_google_s_or_refuses_the_password_fails_only_its
     }
 }
 
+/// A server that says it is DAV but never took the password is sent it once, however many homes it
+/// has; one that took it is still asked for its other homes.
+#[test]
+fn a_dav_host_that_never_took_the_password_is_sent_it_once_for_all_its_homes() {
+    let homes = |kind: &str| {
+        ["https://shard.example.net/h1/", "https://shard.example.net/h2/", "https://dav.example.net/refuses/", "https://dav.example.net/h/"]
+            .iter()
+            .fold(String::new(), |all, home| all + "<d:href>" + home + "</d:href>")
+            .replace("/h/", &format!("/{kind}/"))
+    };
+    let homes = format!(
+        "<c:calendar-home-set>{}</c:calendar-home-set><card:addressbook-home-set>{}</card:addressbook-home-set>",
+        homes("cal"),
+        homes("card")
+    );
+    let world = hosts_world(move |host, path| match (host, path) {
+        ("dav.example.net", "/dav/") => Some(item("/dav/", "<d:current-user-principal><d:href>/p/</d:href></d:current-user-principal>")),
+        ("dav.example.net", "/p/") => Some(item("/p/", &homes)),
+        ("dav.example.net", "/cal/") => Some(item("/cal/", PLAIN) + &item("/cal/a/", &format!("{CAL}<d:displayname>A</d:displayname>"))),
+        ("dav.example.net", "/card/") => Some(item("/card/", PLAIN) + &item("/card/b/", &format!("{BOOK}<d:displayname>B</d:displayname>"))),
+        _ => None,
+    })
+    .with(|r| {
+        ((r.url().starts_with("https://shard.example.net") || r.url().ends_with("/refuses/")) && r.field("authorization").is_some())
+            .then(|| Ok(challenge(&[("DAV", DAV_HEADER)])))
+    });
+    let outcome = search(USER, true, true)
+        .typed(Kind::Calendar, "https://dav.example.net/dav/")
+        .unwrap()
+        .typed(Kind::AddressBook, "https://dav.example.net/dav/")
+        .unwrap()
+        .run(&world, no_srv, |_| true);
+    let done = found(outcome);
+    assert_eq!(names(done.calendars().unwrap()), ["A"]);
+    assert_eq!(done.contacts().unwrap().collections().address_books.len(), 1);
+    assert_eq!(world.to("shard.example.net").iter().filter(|s| s.credential).count(), 1);
+}
+
+/// A server that finds only its nonce too old has taken the password: when one home goes on saying
+/// so, the server is still asked for the next.
+#[test]
+fn a_host_that_only_finds_its_nonce_too_old_is_still_asked_for_its_other_homes() {
+    let homes =
+        "<c:calendar-home-set><d:href>https://shard.example.net/old/</d:href><d:href>https://shard.example.net/h2/</d:href></c:calendar-home-set>";
+    let nonce = std::cell::Cell::new(0);
+    let world = hosts_world(move |host, path| match (host, path) {
+        ("dav.example.net", "/dav/") => Some(item("/dav/", "<d:current-user-principal><d:href>/p/</d:href></d:current-user-principal>")),
+        ("dav.example.net", "/p/") => Some(item("/p/", homes)),
+        ("shard.example.net", "/h2/") => Some(item("/h2/", PLAIN) + &item("/h2/b/", &format!("{CAL}<d:displayname>B</d:displayname>"))),
+        _ => None,
+    });
+    // (Before hosts_world's own answer to an anonymous request.)
+    let shard = move |r: &HttpRequest| {
+        let signed = r.field("authorization").is_some();
+        (r.url().starts_with("https://shard.example.net") && (!signed || r.url().ends_with("/old/"))).then(|| {
+            nonce.set(nonce.get() + 1);
+            let scheme = format!("Digest realm=\"x\", qop=\"auth\", nonce=\"{}\", stale={signed}", nonce.get());
+            Ok(HttpResponse::new(401, Vec::new()).with_field("WWW-Authenticate", &scheme).with_field("DAV", DAV_HEADER))
+        })
+    };
+    let world = World { over: [Box::new(shard) as Override].into_iter().chain(world.over).collect(), ..world };
+    let done = found(typed(Kind::Calendar, "https://dav.example.net/dav/").run(&world, no_srv, |_| true));
+    assert_eq!(names(done.calendars().unwrap()), ["B"]);
+    // Once with the first nonce, once with the new one, and once for the other home.
+    assert_eq!(world.to("shard.example.net").iter().filter(|s| s.credential).count(), 3);
+}
+
 #[test]
 fn an_unproven_home_that_refuses_the_password_fails_only_itself_and_is_sent_it_no_more() {
     // web.example.net is typed for contacts behind a proxy that answers 401 to all; the calendar
