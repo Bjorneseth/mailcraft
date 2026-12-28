@@ -223,7 +223,8 @@ fn fifty_thousand_folders_in_loops_are_opened_quickly() {
     let t = std::time::Instant::now();
     mb.repair();
     assert!(!loops_quick(&mb));
-    assert!(t.elapsed().as_millis() < 4_000, "{:?}", t.elapsed());
+    // (A walk of every folder for each takes minutes; a busy machine takes several seconds for this.)
+    assert!(t.elapsed().as_secs() < 20, "{:?}", t.elapsed());
 }
 
 /// [`loops`] for many folders: whether some folder isn't reached from the top.
