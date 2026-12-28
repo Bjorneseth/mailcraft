@@ -124,23 +124,29 @@ fn a_rows_marks_keep_their_place_and_only_shorten_their_own_line() {
 
 /// Delete comes up clear of the words the row shows without the pointer, so that a click on the
 /// end of a long subject or preview opens the message; the text and the time stay as they were.
+/// So too in closer rows, whose lines are further up: Tighter Spacing, and Classic Light's.
 #[test]
 fn delete_never_comes_up_over_the_rows_text() {
-    let (app, plain, _) = with_long_messages(false);
-    let mut harness = window(app);
-    set(&mut harness, "view.compactRows", json!(true));
-    let (rect, time) = (at(&harness, "message", plain), at(&harness, "messageTime", plain));
-    let texts = long_texts(&harness, rect);
-    harness.event(egui::Event::PointerMoved(rect.center()));
-    harness.run_steps(3);
-    let (delete, flag) = (at(&harness, "messageDelete", plain), at(&harness, "messageFlag", plain));
-    assert_eq!(long_texts(&harness, rect), texts);
-    let (subject, preview) = (texts[0], texts[1]);
-    assert!(subject.max.x <= delete.min.x + 0.5, "the subject {subject:?} is under {delete:?}");
-    assert!(delete.max.y <= preview.min.y + 0.5, "the preview {preview:?} is under {delete:?}");
-    assert!(delete.height() >= 15.0, "still tall enough to hit: {delete:?}");
-    assert_eq!(at(&harness, "messageTime", plain), time);
-    assert!(time.max.x <= flag.min.x, "{time:?} {flag:?}");
+    for (theme, tight) in [("light", false), ("light", true), ("classicLight", false), ("classicLight", true)] {
+        let what = format!("{theme}, tight {tight}");
+        let (app, plain, _) = with_long_messages(false);
+        let mut harness = window(app);
+        set(&mut harness, "ui.theme", json!(theme));
+        set(&mut harness, "view.density", json!(tight));
+        set(&mut harness, "view.compactRows", json!(true));
+        let (rect, time) = (at(&harness, "message", plain), at(&harness, "messageTime", plain));
+        let texts = long_texts(&harness, rect);
+        harness.event(egui::Event::PointerMoved(rect.center()));
+        harness.run_steps(3);
+        let (delete, flag) = (at(&harness, "messageDelete", plain), at(&harness, "messageFlag", plain));
+        assert_eq!(long_texts(&harness, rect), texts, "{what}");
+        let (subject, preview) = (texts[0], texts[1]);
+        assert!(subject.max.x <= delete.min.x + 0.5, "{what}: the subject {subject:?} is under {delete:?}");
+        assert!(delete.max.y <= preview.min.y + 0.5, "{what}: the preview {preview:?} is under {delete:?}");
+        assert!(delete.height() >= 15.0, "{what}: still tall enough to hit: {delete:?}");
+        assert_eq!(at(&harness, "messageTime", plain), time, "{what}");
+        assert!(time.max.x <= flag.min.x, "{what}: {time:?} {flag:?}");
+    }
 }
 
 /// A row of one line has its time on the sender's line already: nothing of it changes, and its

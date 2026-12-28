@@ -1301,9 +1301,10 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     // time on the subject's line.
     let flag_target = Rect::from_center_size(pos2(rect.max.x - quick_inset(app, t.row_bar) - QUICK_TARGET.x / 2.0, line1), QUICK_TARGET);
     let time_end = time_end(app, rect);
-    // With View › Compact Rows the preview runs under Delete, which stays above it.
+    // With View › Compact Rows the preview runs under Delete, which stays above it, wherever the
+    // row's spacing puts it.
     let over_preview = app.session.prefs.compact_rows && lines > 0 && !nothing_said;
-    let quick_bottom = if over_preview { (rect.min.y + PREVIEW_TOP).max(line2) } else { rect.max.y };
+    let quick_bottom = if over_preview { rect.min.y - lift + PREVIEW_TOP } else { rect.max.y };
     let (flag_target, delete_rect) = quick_targets(flag_target, one, line1, line2, time_end, quick_bottom);
     let flagged = m.flag == FlagStatus::Flagged;
     // A completed message keeps its check mark under the pointer, and a click clears it rather
