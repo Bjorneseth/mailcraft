@@ -178,6 +178,9 @@ pub(crate) struct Open {
     /// A window of the system: the size it opened at and where, once that is settled
     /// ([`window_places::place_new`]).
     start: Option<window_places::Opening>,
+    /// A window of the system: the least size it can be given ([`held_to_screen`]), settled with
+    /// `start`, while the monitors are listed.
+    least: Vec2,
     /// It waited a frame for the host's list of monitors before it opened.
     waited: bool,
     /// Open, it was put at its place by its own scale.
@@ -434,6 +437,7 @@ impl Windows {
             asking: false,
             ask: None,
             start: None,
+            least: Vec2::ZERO,
             waited: false,
             positioned: false,
             asked: false,
@@ -1684,6 +1688,18 @@ fn least_size(what: &What) -> [f32; 2] {
     }
 }
 
+/// `least` held to the smallest of `monitors`, in points at `zoom`, with room left for a title bar
+/// and a taskbar, and never under [`MIN_SIZE`]: a window can't be made to stick out of a small or
+/// much enlarged screen. (The smallest, as a window can be moved there.)
+fn held_to_screen(least: [f32; 2], monitors: &[window_places::Monitor], zoom: f32) -> Vec2 {
+    let room = monitors
+        .iter()
+        .map(|m| m.rect.size() / (m.scale * zoom) - vec2(40.0, 80.0))
+        .filter(|r| r.x.is_finite() && r.y.is_finite())
+        .fold(Vec2::INFINITY, Vec2::min);
+    Vec2::from(least).min(room).max(Vec2::from(MIN_SIZE))
+}
+
 /// A window of the system. `last`: where the last other window of its kind that is open is, for
 /// it to cascade from when it opens. `true` when it is to close.
 fn show_native(app: &mut MailApp, ctx: &egui::Context, window: &mut Open, last: Option<egui::Rect>) -> bool {
@@ -1715,13 +1731,13 @@ fn show_native(app: &mut MailApp, ctx: &egui::Context, window: &mut Open, last: 
             Some(form) => [form.window_width(), FORM_HEIGHT],
         };
         let monitors = app.windows.monitors.as_deref().unwrap_or(&[]);
-        let min = Vec2::from(least_size(&window.what));
+        let min = held_to_screen(least_size(&window.what), monitors, ctx.zoom_factor());
+        window.least = min;
         let saved = app.ui.window_places.get(kind);
         window.start = Some(window_places::place_new(saved, default.into(), min, last, monitors, ctx.zoom_factor()));
     }
     let Some(start) = window.start else { return false };
-    let builder =
-        egui::ViewportBuilder::default().with_title(window.title.clone()).with_inner_size(start.size).with_min_inner_size(least_size(&window.what));
+    let builder = egui::ViewportBuilder::default().with_title(window.title.clone()).with_inner_size(start.size).with_min_inner_size(window.least);
     // Near its place to begin with (the system takes a place in points by a scale of its choice),
     // then put there exactly, by its own scale, once it is open.
     let builder = match start.at {
@@ -3682,6 +3698,9 @@ mod tests {
     }
 }
 
+#[cfg(test)]
+#[path = "window_least_size_tests.rs"]
+mod window_least_size_tests;
 #[cfg(test)]
 #[path = "window_minimized_tests.rs"]
 mod window_minimized_tests;

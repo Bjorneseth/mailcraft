@@ -603,6 +603,33 @@ fn a_copy_of_the_mailbox_is_written_without_what_is_missing_and_says_how_much() 
     assert_eq!(files(&tmp.0), kept);
 }
 
+/// A draft its server still has, unchanged here: whoever opens the copy downloads it again.
+#[test]
+fn a_draft_its_server_has_is_downloaded_again_in_a_copy() {
+    for kind in [AccountKind::Microsoft, AccountKind::Exchange] {
+        let mut mb = on_server(24, kind);
+        let (text, file) = text_and_file(&mb);
+        for id in [text, file] {
+            let m = mb.message_mut(id).unwrap();
+            m.draft = true;
+            m.server_draft = Some(mailcraft_model::sync::ServerDraft { marker: format!("mark-{id}"), saves: 1, ..Default::default() });
+        }
+        let tmp = Temp::new("copy-draft");
+        let path = tmp.file();
+        save(&path, &mb).unwrap();
+        clear_cache();
+        let mut s = session_at(&path);
+        lose(&path, &mb, text, file);
+        let copy = tmp.0.join("copy.mailcraft");
+        s.run("file.saveAs", &json!({"path": copy})).unwrap();
+        let read = crate::io::read_mailbox(&fs::read(&copy).unwrap()).unwrap();
+        for id in [text, file] {
+            let m = read.message(id).unwrap();
+            assert!(m.draft && m.unfetched && !m.incomplete, "{kind:?} {id}");
+        }
+    }
+}
+
 /// The last whole copy may be the only place that has what is missing here.
 #[test]
 fn a_copy_that_is_not_whole_never_replaces_a_file() {

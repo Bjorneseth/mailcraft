@@ -143,7 +143,7 @@ fn delete_rule_asks_first() {
     assert_eq!(names(&h), ["Beta"]);
 }
 
-/// The question's Delete is the red button of a delete that is for good, and Cancel stays plain.
+/// The question's Delete is red (#3440's button), and Cancel stays plain.
 #[test]
 fn delete_rules_question_has_the_red_button() {
     fn fills(shape: &egui::epaint::Shape, out: &mut Vec<(egui::Rect, egui::Color32)>) {

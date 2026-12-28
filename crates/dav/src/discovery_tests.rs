@@ -1691,6 +1691,38 @@ fn an_unproven_home_that_refuses_the_password_fails_only_itself_and_is_sent_it_n
     assert_eq!(world.to("web.example.net").iter().filter(|s| s.credential).count(), 1);
 }
 
+/// A host that never said what it is finds only its nonce too old: unlike a DAV server's, that is
+/// no reason to send it the password for another of its homes.
+#[test]
+fn an_unproven_host_that_finds_its_nonce_too_old_is_not_sent_the_password_for_another_home() {
+    let homes = "<c:calendar-home-set><d:href>https://web.example.net/h/</d:href><d:href>https://web.example.net/h2/</d:href></c:calendar-home-set>";
+    let world = hosts_world(move |host, path| match (host, path) {
+        ("dav.example.net", "/dav/") => Some(item("/dav/", "<d:current-user-principal><d:href>/p/</d:href></d:current-user-principal>")),
+        ("dav.example.net", "/p/") => Some(item("/p/", homes)),
+        _ => None,
+    });
+    let nonce = std::cell::Cell::new(0);
+    // (A proxy's bare challenge, naming no DAV service.)
+    let proxy = move |r: &HttpRequest| {
+        let signed = r.field("authorization").is_some();
+        r.url().starts_with("https://web.example.net").then(|| {
+            nonce.set(nonce.get() + 1);
+            let scheme = format!("Digest realm=\"x\", qop=\"auth\", nonce=\"{}\", stale={signed}", nonce.get());
+            Ok(HttpResponse::new(401, Vec::new()).with_field("WWW-Authenticate", &scheme))
+        })
+    };
+    let world = World { over: [Box::new(proxy) as Override].into_iter().chain(world.over).collect(), ..world };
+    let _ = search(USER, true, true)
+        .typed(Kind::Calendar, "https://dav.example.net/dav/")
+        .unwrap()
+        .typed(Kind::AddressBook, "https://web.example.net/")
+        .unwrap()
+        .run(&world, no_srv, |_| true);
+    // Once with the first nonce, once with the new one, and never for the other home.
+    let sent: Vec<_> = world.to("web.example.net").into_iter().filter(|s| s.credential).map(|s| s.path).collect();
+    assert_eq!(sent, ["/h/", "/h/"], "{:?}", world.sent());
+}
+
 /// A Nextcloud as it answers: its root is no DAV resource (405), `/.well-known/caldav` sends on
 /// to the DAV root, and that asks for a sign-in with a bare Basic 401 (no `DAV` header).
 fn nextcloud_like() -> World {

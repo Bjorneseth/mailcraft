@@ -6500,9 +6500,8 @@ pub(crate) mod rules {
 
         /// Delete Rule's question, over the lists, about rule `id`: `Some(true)` for Delete,
         /// `Some(false)` for Cancel or Escape, and for a rule gone meanwhile, so that what goes
-        /// is the rule it named or nothing. Delete is a deliberate click, as in the main
-        /// window's questions about a delete that isn't for good: no key presses it, a held
-        /// one that opened it included.
+        /// is the rule it named or nothing. Delete is a deliberate click: no key presses it, a
+        /// held one that opened it included.
         fn delete_question(app: &mut MailApp, ctx: &egui::Context, id: Id) -> Option<bool> {
             let Some(said) = Self::delete_said(app, id) else { return Some(false) };
             let t = Tokens::get(ctx);
@@ -6519,7 +6518,7 @@ pub(crate) mod rules {
                 ui.add_space(6.0);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let cancel = ui.add(egui::Button::new(tl!("Cancel")).min_size(vec2(72.0, 26.0)));
-                    // (Red: the rule is gone for good, #3440.)
+                    // (Red as the maintainer asked, though Undo brings the rule back.)
                     let delete = crate::widgets::danger_button(ui, tl!("Delete"), vec2(72.0, 26.0));
                     app.hit.add("questionCancel", 0, cancel.rect);
                     app.hit.add("questionAction", 0, delete.rect);

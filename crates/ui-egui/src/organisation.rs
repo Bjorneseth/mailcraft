@@ -24,9 +24,9 @@ use crate::{MailApp, icons};
 fn exchange_accounts(app: &MailApp) -> Vec<Id> {
     let mailbox = &app.session.mailbox;
     mailbox
-        .accounts
+        .account_rows()
         .iter()
-        .filter(|a| a.kind == AccountKind::Exchange && !a.is_archive() && !a.is_shared())
+        .filter(|a| a.kind == AccountKind::Exchange && !a.is_shared())
         .filter(|a| mailcraft_engine::cmd::ews_mail::has_address_list(mailbox, a.id))
         .map(|a| a.id)
         .collect()
@@ -41,7 +41,7 @@ fn domains(app: &mut MailApp) -> (BTreeMap<String, Vec<String>>, Vec<String>) {
     let added = texts(&answer["domains"]);
     let organisation = texts(&answer["organisation"]);
     let mut from_addresses: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for account in &app.session.mailbox.accounts {
+    for account in app.session.mailbox.account_rows() {
         for address in account.takes_mail_at() {
             let address = address.trim().to_lowercase();
             // (A public mail provider's domain is no organisation's.)

@@ -148,6 +148,16 @@ impl Account {
 }
 
 impl Mailbox {
+    /// Every domain that counts as the owner's organisation's, from the accounts' addresses and
+    /// those the owner added: what [`crate::sender_warnings::Facts`] measures by.
+    pub fn organisation(&self) -> std::collections::BTreeSet<String> {
+        let facts = crate::sender_warnings::FactsBuilder::default()
+            .accounts(&self.accounts)
+            .organisation_domains(self.organisation_domains.iter().map(String::as_str))
+            .build();
+        facts.organisation().map(str::to_string).collect()
+    }
+
     /// Whether `domain` ([`crate::sender_warnings::sender_domain`]) is one of the owner's
     /// organisation's, as [`crate::sender_warnings::Facts::is_inside`] has it: the domain of an
     /// address the owner takes mail at, a public mail provider's never, or one the owner added;

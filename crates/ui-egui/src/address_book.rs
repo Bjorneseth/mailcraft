@@ -277,9 +277,9 @@ impl MailApp {
     fn wanted_for_organisation(&self) -> Vec<(Id, bool)> {
         let mailbox = &self.session.mailbox;
         mailbox
-            .accounts
+            .account_rows()
             .iter()
-            .filter(|a| a.kind == mailcraft_model::AccountKind::Exchange && !a.is_archive() && !a.is_shared())
+            .filter(|a| a.kind == mailcraft_model::AccountKind::Exchange && !a.is_shared())
             .filter(|a| mailcraft_engine::cmd::ews_mail::has_address_list(mailbox, a.id))
             .filter_map(|a| {
                 let asked = self.organisation_asked.iter().any(|q| q.account == a.id);

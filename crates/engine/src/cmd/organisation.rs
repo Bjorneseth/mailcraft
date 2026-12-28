@@ -5,8 +5,6 @@
 //! an account's server said its mailbox takes mail at; `mail.setOrganisationDomains` keeps the
 //! domains the owner adds by hand.
 
-use std::collections::BTreeSet;
-
 use mailcraft_model::organisation::{
     DomainProblem, MAX_ORGANISATION_DOMAINS, MAX_SERVER_ADDRESSES, clean_organisation_domains, clean_server_addresses,
 };
@@ -39,15 +37,11 @@ pub fn specs() -> Vec<CommandSpec> {
 fn shown(s: &Session) -> Value {
     let accounts: Vec<Value> = s
         .mailbox
-        .accounts
+        .account_rows()
         .iter()
         .map(|a| json!({"id": a.id, "email": a.email, "serverAddresses": a.server_addresses.as_ref().map(|_| a.server_addresses().collect::<Vec<_>>())}))
         .collect();
-    let facts = mailcraft_model::sender_warnings::FactsBuilder::default()
-        .accounts(&s.mailbox.accounts)
-        .organisation_domains(s.mailbox.organisation_domains.iter().map(String::as_str))
-        .build();
-    let organisation: BTreeSet<&str> = facts.organisation().collect();
+    let organisation = s.mailbox.organisation();
     json!({"domains": s.mailbox.organisation_domains, "accounts": accounts, "organisation": organisation})
 }
 

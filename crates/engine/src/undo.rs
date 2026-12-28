@@ -607,14 +607,26 @@ fn server_addresses_stay(accounts: &mut [Account], now: &Mailbox) {
     }
 }
 
+/// Whether an account's categories go to its server is the owner's answer to a question, and no
+/// change: an undo neither takes back a no nor brings back a yes.
+fn categories_answer_stays(accounts: &mut [mailcraft_model::Account], now: &Mailbox) {
+    for a in accounts {
+        if let Some(is) = now.account(a.id) {
+            a.keep_categories.clone_from(&is.keep_categories);
+        }
+    }
+}
+
 /// Whether the accounts an undo (or redo) to `to` brings back differ from `now`'s, besides what
-/// their servers said they take mail at, which the undo leaves ([`server_addresses_stay`]).
+/// their servers said they take mail at ([`server_addresses_stay`]) and the owner's answer about
+/// categories ([`categories_answer_stays`]), both of which the undo leaves.
 pub(crate) fn accounts_change(to: &Mailbox, now: &Mailbox) -> bool {
     if to.accounts == now.accounts {
         return false;
     }
     let mut restored = to.accounts.clone();
     server_addresses_stay(&mut restored, now);
+    categories_answer_stays(&mut restored, now);
     restored != now.accounts
 }
 
@@ -625,13 +637,7 @@ pub(crate) fn keep_in_step(mut out: Mailbox, touched: &Touched, now: &Mailbox, l
     // Ids are never given out twice, whatever the undo brings back.
     out.ids_after(now);
     servers_word_stays(&mut out, now);
-    // Whether an account's categories go to its server is the owner's answer to a question, and no
-    // change: an undo neither takes back a no nor brings back a yes.
-    for a in &mut out.accounts {
-        if let Some(is) = now.account(a.id) {
-            a.keep_categories.clone_from(&is.keep_categories);
-        }
-    }
+    categories_answer_stays(&mut out.accounts, now);
     server_addresses_stay(&mut out.accounts, now);
     // The certificates Digital signatures brought are what was learnt, not what the owner did
     // (#30): an undo leaves them, and puts back only the keys the change imported, removed or

@@ -4028,7 +4028,8 @@ impl Session {
     /// `gaps`, for the copy to say so, and reads there as at opening: the notice in place of the
     /// text, an attachment by its name with nothing in it, and a message its server still has whole
     /// is downloaded again by whoever opens the copy. One that goes ([`Session::goes`]) is marked as
-    /// [`Session::loaded_for_copy`] marks it, and any other draft as only a part. The mailbox itself is as it was. Never for
+    /// [`Session::loaded_for_copy`] marks it. A draft its server has as it is here is downloaded
+    /// again too (#3282), any other draft marked as only a part. The mailbox itself is as it was. Never for
     /// saving the mailbox where it is kept: there what can't be read stays named.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn message_for_copy(&self, id: Id, gaps: &CopyGaps) -> Result<Arc<Message>, CmdError> {
