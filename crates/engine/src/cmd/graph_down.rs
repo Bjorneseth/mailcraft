@@ -729,8 +729,9 @@ fn update(mb: &mut Mailbox, account: Id, id: Id, folder: Id, server_folder: &str
         }
     }
     // Where replies go, while the listing is all that is known of it (#2835): a message downloaded has
-    // it from its own header.
+    // it from its own header, and a draft that waits for its words alone has the owner's (#3255).
     if m.unfetched
+        && !check_again::wants_words(m)
         && let Some(reply_to) = &there.reply_to
     {
         m.reply_to.clone_from(reply_to);

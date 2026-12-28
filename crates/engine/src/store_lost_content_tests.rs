@@ -262,6 +262,32 @@ fn a_changed_draft_whose_text_is_gone_keeps_its_subject_its_recipients_and_its_f
     }
 }
 
+/// Its server lists it again meanwhile, in the version it had: that says nothing of what was changed
+/// here, where its replies go (#2835) included.
+#[test]
+fn a_listing_changes_nothing_of_a_changed_draft_that_waits_for_its_text() {
+    use mailcraft_model::Address;
+    use mailcraft_model::sync::{GraphMessage, MessagePage, ServerDraft};
+    let mut mb = on_server(4, AccountKind::Exchange);
+    let id = *mb.messages.keys().next().unwrap();
+    let m = mb.message_mut(id).unwrap();
+    (m.draft, m.unfetched, m.subject) = (true, true, "Mine".into());
+    (m.to, m.reply_to) = (vec![Address::new("Cy", "cy@example.org")], vec![Address::new("Di", "di@example.org")]);
+    m.server_draft = Some(ServerDraft { pending: true, earlier: true, marker: "mark".into(), ..Default::default() });
+    let server = m.server.as_mut().unwrap();
+    server.change_key = "1".into();
+    let (server, folder, account) = (server.clone(), m.folder, m.account);
+    mb.folder_mut(folder).unwrap().server = Some(mailcraft_model::ServerFolder { id: "F".into(), ..Default::default() });
+    let theirs = Some(vec![Address::new("Ed", "ed@example.org")]);
+    let there = GraphMessage { server, subject: "Theirs".into(), draft: Some(true), reply_to: theirs, ..Default::default() };
+    let page = MessagePage { folder: "F".into(), messages: vec![there], ..Default::default() };
+    crate::cmd::graph_down::take_page(&mut mb, &mut Default::default(), account, &page, &mut Default::default());
+    let m = mb.message(id).unwrap();
+    let who = |list: &[Address]| list.iter().map(|a| a.email.clone()).collect::<Vec<_>>();
+    assert_eq!((m.subject.as_str(), who(&m.to), who(&m.reply_to)), ("Mine", vec!["cy@example.org".into()], vec!["di@example.org".into()]));
+    assert!(asked(&mb, id), "it waits for its text still");
+}
+
 /// A draft changed on its server too while its text was awaited is kept beside the server's (S26),
 /// and waits for nothing that can't come any more.
 #[test]
