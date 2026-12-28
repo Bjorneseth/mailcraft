@@ -360,6 +360,52 @@ fn a_draft_whose_changes_are_lost_comes_again_and_says_it_is_an_earlier_version(
     }
 }
 
+/// The content files that hold `words`, under `dir`.
+fn files_with(dir: &Path, words: &str) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            found.extend(files_with(&path, words));
+        } else if String::from_utf8_lossy(&std::fs::read(&path).unwrap()).contains(words) {
+            found.push(path);
+        }
+    }
+    found
+}
+
+/// Its folder, or the file of its text alone, was only away: there again by the time its server
+/// answers, what its owner wrote stays, and is there after a restart.
+#[test]
+fn a_draft_whose_text_is_back_before_its_server_answers_keeps_it() {
+    for folder in [true, false] {
+        for mut r in both(if folder { "draft-back" } else { "draft-file-back" }) {
+            let mine = "What I wrote since. ".repeat(100);
+            write_on(&mut r, &mine);
+            let away = if folder { vec![r.folder()] } else { files_with(&r.folder(), "What I wrote since.") };
+            assert!(!away.is_empty());
+            let aside = |n: usize| r.tmp.0.join(format!("aside-{n}"));
+            let there: Vec<(PathBuf, PathBuf)> = away.into_iter().enumerate().map(|(n, from)| (from, aside(n))).collect();
+            for (from, to) in &there {
+                moved(from, to);
+            }
+            r.open();
+            let id = r.note(COUNT).id;
+            assert_eq!(r.show(COUNT), Some(id));
+            for (from, to) in &there {
+                moved(to, from);
+            }
+            assert_eq!(r.fetch(Some(id)), 0, "its server's text isn't taken");
+            assert!(r.s.loaded_message(id).unwrap().body.text.contains(mine.trim()));
+            assert!(!r.note(COUNT).unfetched && !earlier(r.note(COUNT)));
+            store::save(&r.tmp.file(), &r.s.mailbox).unwrap();
+            r.open();
+            assert!(r.s.loaded_message(id).unwrap().body.text.contains(mine.trim()));
+            assert_eq!((r.show(COUNT), r.waiting()), (None, 0));
+        }
+    }
+}
+
 /// Who it goes to and what it is about are in the mailbox file: only the text comes from the server.
 #[test]
 fn a_draft_whose_text_is_lost_keeps_the_subject_and_recipients_given_to_it_here() {

@@ -23723,8 +23723,9 @@ msgstr "A teszt időpont már megint eltűnt, és a naptárban semmi mást nem o
 
 #. interface
 #: crates/ui-egui/src/reading.rs
+#, fuzzy
 msgid "The text of this draft is an earlier version, from the server: what was written since was lost."
-msgstr ""
+msgstr "Ennek a piszkozatnak a szövege egy korábbi verzió a kiszolgálóról: az azóta írtak elvesztek."
 
 #. interface
 #: crates/ui-egui/src/find_replace.rs

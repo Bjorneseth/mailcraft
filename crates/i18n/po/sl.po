@@ -23850,8 +23850,9 @@ msgstr "Preizkusnega sestanka spet ni. V koledarju ni bilo prebrano ali spremenj
 
 #. interface
 #: crates/ui-egui/src/reading.rs
+#, fuzzy
 msgid "The text of this draft is an earlier version, from the server: what was written since was lost."
-msgstr ""
+msgstr "Besedilo tega osnutka je starejša različica s strežnika: kar je bilo napisano pozneje, je izgubljeno."
 
 #. interface
 #: crates/ui-egui/src/find_replace.rs

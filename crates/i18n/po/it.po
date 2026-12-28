@@ -23708,8 +23708,9 @@ msgstr "L'appuntamento di prova è stato rimosso. Nient'altro nel calendario è 
 
 #. interface
 #: crates/ui-egui/src/reading.rs
+#, fuzzy
 msgid "The text of this draft is an earlier version, from the server: what was written since was lost."
-msgstr ""
+msgstr "Il testo di questa bozza è una versione precedente, dal server: ciò che è stato scritto dopo è andato perso."
 
 #. interface
 #: crates/ui-egui/src/find_replace.rs

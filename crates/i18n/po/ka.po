@@ -23755,8 +23755,9 @@ msgstr "სატესტო ჩანაწერი ისევ წაიშ
 
 #. interface
 #: crates/ui-egui/src/reading.rs
+#, fuzzy
 msgid "The text of this draft is an earlier version, from the server: what was written since was lost."
-msgstr ""
+msgstr "ამ მონახაზის ტექსტი სერვერიდან მიღებული წინა ვერსიაა: მას შემდეგ დაწერილი დაიკარგა."
 
 #. interface
 #: crates/ui-egui/src/find_replace.rs

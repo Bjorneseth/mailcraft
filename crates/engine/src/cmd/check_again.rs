@@ -169,15 +169,20 @@ pub(crate) fn take_words(m: &mut Message, read: Message) {
     (m.unfetched, m.not_downloaded, m.stale, m.attachments_on_server) = (false, 0, false, false);
 }
 
-/// The server has the draft `m` no more, or another version that is kept beside it: no words come
-/// for it ([`wants_words`]).
+/// No words come for the draft `m` ([`wants_words`]): its server has it no more, or another version
+/// that is kept beside it, or its own can be read again ([`Session::words_back`]).
 pub(crate) fn no_words_come(m: &mut Message) {
     if wants_words(m) {
-        (m.unfetched, m.not_downloaded) = (false, 0);
+        (m.unfetched, m.not_downloaded, m.attachments_on_server) = (false, 0, false);
         if let Some(sd) = m.server_draft.as_mut() {
             sd.earlier = false;
         }
     }
+}
+
+/// Whether `m` has its text or its HTML in memory.
+pub(crate) fn words_here(m: &Message) -> bool {
+    m.body.html.is_some() || !(m.body.text.is_empty() || m.body.text == crate::store_placeholder())
 }
 
 /// Whether nothing of what `m` says can be read any more: its text and its HTML are gone, or the one

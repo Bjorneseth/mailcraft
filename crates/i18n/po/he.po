@@ -23757,8 +23757,9 @@ msgstr "פעילות הבדיקה הוסרה שוב. דבר אחר בלוח הש
 
 #. interface
 #: crates/ui-egui/src/reading.rs
+#, fuzzy
 msgid "The text of this draft is an earlier version, from the server: what was written since was lost."
-msgstr ""
+msgstr "הטקסט של טיוטה זו הוא גרסה קודמת, מהשרת: מה שנכתב מאז אבד."
 
 #. interface
 #: crates/ui-egui/src/find_replace.rs

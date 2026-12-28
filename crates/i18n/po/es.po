@@ -23729,8 +23729,9 @@ msgstr "La cita de prueba ya se ha vuelto a quitar. No se leyó ni se cambió na
 
 #. interface
 #: crates/ui-egui/src/reading.rs
+#, fuzzy
 msgid "The text of this draft is an earlier version, from the server: what was written since was lost."
-msgstr ""
+msgstr "El texto de este borrador es una versión anterior, del servidor: lo escrito desde entonces se ha perdido."
 
 #. interface
 #: crates/ui-egui/src/find_replace.rs

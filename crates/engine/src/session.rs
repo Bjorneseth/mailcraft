@@ -4275,9 +4275,11 @@ impl Session {
 
     /// The messages whose text, HTML or a file is surely `gone` from the content folder (#3100,
     /// `store::check_parts`) are fetched whole again where a server still has them
-    /// ([`crate::cmd::mail::check_again::content_lost`]); the rest stay unavailable. Outside the
-    /// history: nothing the owner did. Returns how many were asked for again.
+    /// ([`crate::cmd::mail::check_again::content_lost`]); the rest stay unavailable. A draft that
+    /// was asked for before and can be read again isn't any more ([`Session::words_back`]). Outside
+    /// the history: nothing the owner did. Returns how many were asked for again.
     pub fn ask_for_lost_content(&mut self, gone: &[ContentRef]) -> usize {
+        self.words_back(None);
         let gone: HashSet<ContentRef> = gone.iter().copied().collect();
         if gone.is_empty() {
             return 0;
@@ -4306,6 +4308,68 @@ impl Session {
             self.dirty = true;
         }
         asked
+    }
+
+    /// The drafts (of `account`, or of all) that wait for their server's words, their own being gone
+    /// ([`crate::cmd::mail::check_again::wants_words`]), are looked at once more, before an answer is
+    /// taken in and once the mailbox is open: one whose own text or HTML can be read after all (the
+    /// folder is there again, a virus scanner gave the file back) keeps it, and waits for nothing. It
+    /// is in memory then, so that the next save writes it should its file go again. Outside the
+    /// history. Returns how many there were.
+    pub(crate) fn words_back(&mut self, account: Option<Id>) -> usize {
+        use crate::cmd::mail::check_again::{no_words_come, wants_words, words_here};
+        let waits = |m: &Message| account.is_none_or(|a| a == m.account) && wants_words(m);
+        let waiting: Vec<Id> = self.mailbox.messages.iter().filter(|(_, m)| waits(m)).map(|(id, _)| *id).collect();
+        let mut back = 0;
+        for id in waiting {
+            let Some(m) = self.mailbox.message(id) else { continue };
+            let mut copy = Message::clone(m);
+            self.read_words(&mut copy);
+            if !words_here(&copy) {
+                continue;
+            }
+            no_words_come(&mut copy);
+            let brought = in_memory(&copy).saturating_sub(in_memory(m));
+            log::info!("message {id}: its text can be read again; its server's isn't taken");
+            self.put_message(id, copy);
+            self.display_failed.remove(&id);
+            self.loads += 1;
+            self.used(id, brought);
+            back += 1;
+        }
+        if back > 0 {
+            self.rev += 1;
+            self.dirty = true;
+        }
+        back
+    }
+
+    /// Bring the text and HTML of `m` into it as far as they can be read now, whether or not they
+    /// could be before. What can't be stays named.
+    fn read_words(&self, m: &mut Message) {
+        let Some(mut kept) = m.kept.as_deref().copied() else { return };
+        let read = |r: Option<ContentRef>| r.and_then(|r| self.fetch(&r).ok()).map(|bytes| text_of(&bytes));
+        if (m.body.text.is_empty() || m.body.text == crate::store_placeholder())
+            && let Some(text) = read(kept.text)
+        {
+            (m.body.text, kept.text) = (text, None);
+        }
+        if m.body.html.is_none()
+            && let Some(html) = read(kept.html)
+        {
+            (m.body.html, kept.html) = (Some(html), None);
+        }
+        if m.hidden_text.is_empty()
+            && let Some(hidden) = read(kept.hidden)
+        {
+            (m.hidden_text, kept.hidden) = (hidden, None);
+        }
+        kept.failed = kept.text.is_some() || kept.html.is_some();
+        if kept.text.is_some() && m.body.text.is_empty() {
+            m.body.text = crate::store_placeholder().to_string();
+        }
+        kept.text_hash = mailcraft_model::text_hash(&m.body.text);
+        m.kept = (!kept.is_empty()).then(|| Box::new(kept));
     }
 
     /// Message `id`, which the owner opened, is fetched whole again when its text, HTML or a file is

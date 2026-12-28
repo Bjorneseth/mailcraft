@@ -23802,8 +23802,9 @@ msgstr "Testowy termin został już usunięty. Nic innego w kalendarzu nie zosta
 
 #. interface
 #: crates/ui-egui/src/reading.rs
+#, fuzzy
 msgid "The text of this draft is an earlier version, from the server: what was written since was lost."
-msgstr ""
+msgstr "Treść tej wersji roboczej to wcześniejsza wersja z serwera: to, co napisano później, zostało utracone."
 
 #. interface
 #: crates/ui-egui/src/find_replace.rs

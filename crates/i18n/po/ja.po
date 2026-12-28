@@ -23712,8 +23712,9 @@ msgstr "テスト用の予定は再び削除されました。予定表のそれ
 
 #. interface
 #: crates/ui-egui/src/reading.rs
+#, fuzzy
 msgid "The text of this draft is an earlier version, from the server: what was written since was lost."
-msgstr ""
+msgstr "この下書きの本文は、サーバーにある以前のバージョンです。その後に書いた内容は失われました。"
 
 #. interface
 #: crates/ui-egui/src/find_replace.rs

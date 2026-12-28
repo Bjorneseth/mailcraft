@@ -262,6 +262,101 @@ fn a_changed_draft_whose_text_is_gone_keeps_its_subject_its_recipients_and_its_f
     }
 }
 
+/// A draft changed here, its text in a file of its own beside the mailbox at `path`, saved; its id.
+fn changed_draft(path: &Path, kind: AccountKind) -> Id {
+    let mut mb = on_server(4, kind);
+    let id = *mb.messages.keys().next().unwrap();
+    let m = mb.message_mut(id).unwrap();
+    (m.draft, m.body.text, m.body.html, m.attachments) = (true, long_text(78), None, Vec::new());
+    m.server_draft = Some(mailcraft_model::sync::ServerDraft { marker: "mark".into(), pending: true, saves: 2, ..Default::default() });
+    save(path, &mb).unwrap();
+    clear_cache();
+    id
+}
+
+/// Draft `id` says what its owner wrote ([`changed_draft`]), waits for nothing and still goes up.
+fn is_its_owners(s: &Session, id: Id, why: &str) {
+    let m = s.loaded_message(id).unwrap();
+    assert!(m.body.text == long_text(78), "{why}: {:?}", m.body.text.get(..60));
+    let sd = m.server_draft.as_ref().unwrap();
+    assert_eq!((m.unfetched, m.attachments_on_server, sd.earlier, sd.pending), (false, false, false, true), "{why}");
+}
+
+/// The file of a draft's text is there again (a virus scanner gave it back) before its server's
+/// answer comes: what its owner wrote stays, and so does the file.
+#[test]
+fn a_draft_whose_text_is_back_before_the_servers_comes_keeps_it() {
+    use mailcraft_model::sync::{GraphFetchResult, GraphFetched};
+    for kind in [AccountKind::Microsoft, AccountKind::Exchange] {
+        for later in [false, true] {
+            let why = format!("{kind:?}, later: {later}");
+            let tmp = Temp::new("lost-draft-back");
+            let path = tmp.file();
+            let id = changed_draft(&path, kind);
+            let (file, aside) = (blob_file(&path, long_text(78).as_bytes()), path.with_file_name("aside"));
+            fs::rename(&file, &aside).unwrap();
+            let launch = if later { Launch { checks_later: true, rows: Some(1) } } else { Launch::default() };
+            let mut s = Session::new(opened_as(&path, launch).mailbox);
+            s.path = Some(path.clone());
+            if later {
+                let (missing, _) = content_later(&path);
+                s.mark_unavailable(&missing.refs);
+                s.ask_for_lost_content(&missing.gone);
+            }
+            assert!(asked(&s.mailbox, id), "{why}");
+            fs::rename(&aside, &file).unwrap();
+            let m = s.mailbox.message(id).unwrap();
+            let mime = b"Subject: Plans\r\nMIME-Version: 1.0\r\nContent-Type: text/plain\r\n\r\nAs the server has it.\r\n".to_vec();
+            let fetched = vec![GraphFetched { id: m.server.as_ref().unwrap().id.clone(), mime }];
+            let answer = GraphFetchResult { account: m.account, fetched, ..Default::default() };
+            let said = crate::cmd::graph_mail::apply_graph_fetch(&mut s, answer).unwrap();
+            assert_eq!(said["fetched"], 0, "{why}");
+            is_its_owners(&s, id, &why);
+            assert!(s.dirty, "{why}");
+            save(&path, &s.mailbox).unwrap();
+            assert!(lock(&shared(&path).state).live.contains_key(&Digest::of(long_text(78).as_bytes())), "{why}: named still");
+            clear_cache();
+            let mut s = Session::new(opened_as(&path, Launch::default()).mailbox);
+            s.path = Some(path.clone());
+            is_its_owners(&s, id, &why);
+        }
+    }
+}
+
+/// Saved while it waited for its server's text, and its own is there again when the mailbox is
+/// opened: it waits for nothing.
+#[test]
+fn a_draft_whose_text_is_back_when_the_mailbox_is_opened_keeps_it() {
+    for kind in [AccountKind::Microsoft, AccountKind::Imap] {
+        for launch in [Launch::default(), Launch { checks_later: true, rows: Some(0) }] {
+            let why = format!("{kind:?}, later: {}", launch.checks_later);
+            let tmp = Temp::new("lost-draft-back-opened");
+            let path = tmp.file();
+            let id = changed_draft(&path, kind);
+            let (file, aside) = (blob_file(&path, long_text(78).as_bytes()), path.with_file_name("aside"));
+            fs::rename(&file, &aside).unwrap();
+            let mut waiting = opened_as(&path, Launch::default()).mailbox;
+            assert!(asked(&waiting, id), "{why}");
+            let other = *waiting.messages.keys().find(|k| **k != id).unwrap();
+            // (Written with it: a save goes by the message, not by where it was opened from.)
+            waiting.message_mut(id).unwrap().read = true;
+            save_changed(&path, &mut waiting, other);
+            fs::rename(&aside, &file).unwrap();
+            clear_cache();
+            let mut s = Session::new(opened_as(&path, launch).mailbox);
+            s.path = Some(path.clone());
+            if launch.checks_later {
+                assert!(asked(&s.mailbox, id), "{why}: as it was saved");
+                let (missing, _) = content_later(&path);
+                assert!(missing.gone.is_empty(), "{why}");
+                s.mark_unavailable(&missing.refs);
+                assert_eq!(s.ask_for_lost_content(&missing.gone), 0, "{why}");
+            }
+            is_its_owners(&s, id, &why);
+        }
+    }
+}
+
 /// Its server lists it again meanwhile, in the version it had: that says nothing of what was changed
 /// here, where its replies go (#2835) included.
 #[test]

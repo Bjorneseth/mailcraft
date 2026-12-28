@@ -3390,6 +3390,10 @@ fn fill(st: &mut State, dir: &Path, mailbox: &mut Mailbox, head: Head, mut parts
                 filled.again = filled.again.saturating_add(1);
             }
         }
+        // A draft that waited for its server's words, and has its own here again (#3255).
+        if crate::cmd::mail::check_again::words_here(m) {
+            crate::cmd::mail::check_again::no_words_come(m);
+        }
         if let (Some(parts), Some(held)) = (parts.as_deref_mut(), held) {
             parts.insert(id, held);
         }
