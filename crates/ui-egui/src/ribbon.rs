@@ -1404,7 +1404,7 @@ fn view(app: &MailApp) -> Tab {
 fn view_of_any(app: &MailApp) -> Tab {
     let v = &app.session.view;
     let (tight, shade) = (app.session.prefs.tight_spacing, app.session.prefs.shade_rows);
-    let highlight_unread = app.session.prefs.highlight_unread;
+    let (highlight_unread, compact) = (app.session.prefs.highlight_unread, app.session.prefs.compact_rows);
     let mut layout = vec![
         Item::big("folderPane", "Folder\nPane", "view.folderPane", no()).checked(v.folder_pane || v.folder_list).at(0, 1),
         Item::big_menu("readingPane", "readingPane", "Reading\nPane", "Reading Pane", Menu::ReadingPane).at(0, 2),
@@ -1433,6 +1433,7 @@ fn view_of_any(app: &MailApp) -> Tab {
             vec![
                 Item::big_menu("arrangeBy", "sort", "Arrange\nBy", "Arrange By", Menu::ArrangeBy).at(2, 2),
                 Item::big("reverseSort", "Reverse\nSort", "view.reverseSort", no()).at(2, 3),
+                Item::big("compactRows", "Compact\nRows", "view.compactRows", no()).checked(compact).at(2, 4),
             ],
         ),
         g("Search", vec![Item::big_menu("recentSearches", "recentSearches", "Recent\nSearches", "Recent Searches", Menu::RecentSearches).at(2, 4)]),

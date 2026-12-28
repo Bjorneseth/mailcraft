@@ -1,0 +1,182 @@
+// SPDX-FileCopyrightText: MailCraft contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! View › Compact Rows (#2313): the time is on the sender's line, and the subject and the preview
+//! run to the row's end, short of the marks the row has. Off from the start, so that the measured
+//! layout is what the list has until the owner turns it on.
+
+use serde_json::json;
+
+use super::overlay_scroll_tests::{Window, app, drawn, window, with_server_results};
+use super::*;
+
+/// Words enough to fill any row, so that a line of them ends where the row makes it end.
+const LONG: &str = "Quarterly figures for every region with the notes from the meeting and what was agreed there about the next one ";
+
+/// The list with a long unmarked message on top, then one with a category; both with a preview.
+/// Answers their ids.
+fn with_long_messages(overlay: bool) -> (MailApp, Id, Id) {
+    let mut app = app(overlay);
+    let inbox = app.session.view.folder;
+    let mut add = |minutes: i64, categories: Vec<String>| {
+        let date = app.session.now() - 60 * minutes;
+        let m = Message {
+            folder: inbox,
+            subject: LONG.repeat(3),
+            from: mailcraft_model::Address::new("Ann Example".to_string(), "ann@example.org".to_string()),
+            body: mailcraft_model::Body { text: LONG.repeat(12), html: None },
+            date,
+            received: date,
+            read: true,
+            categories,
+            ..Default::default()
+        };
+        app.session.mailbox.add_message(m).unwrap()
+    };
+    let (plain, marked) = (add(1, Vec::new()), add(2, vec!["Red category".to_string()]));
+    app.session.mailbox_changed();
+    (app, plain, marked)
+}
+
+fn set(harness: &mut Window, command: &str, value: serde_json::Value) {
+    harness.state_mut().execute(command, json!({"value": value})).unwrap();
+    harness.run_steps(3);
+}
+
+fn at(harness: &Window, kind: &str, id: Id) -> Rect {
+    harness.state().hit.rect(kind, id).unwrap_or_else(|| panic!("no {kind} {id} on screen"))
+}
+
+/// Where the subject and the preview of a row of [`LONG`] end: the texts painted on the row that
+/// start with its words, the higher first.
+fn long_text_ends(harness: &Window, rect: Rect) -> (f32, f32) {
+    let mut lines: Vec<Rect> = harness
+        .output()
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::Shape::Text(t) if t.galley.text().starts_with("Quarterly") => Some(t.galley.rect.translate(t.pos.to_vec2())),
+            _ => None,
+        })
+        .filter(|r| rect.contains(r.left_center()))
+        .collect();
+    lines.sort_by(|a, b| a.min.y.total_cmp(&b.min.y));
+    assert_eq!(lines.len(), 2, "a subject and a preview in {rect:?}: {lines:?}");
+    (lines[0].max.x, lines[1].max.x)
+}
+
+/// A line of whole words ends at most a long word short of where it may.
+const WORD: f32 = 60.0;
+
+#[test]
+fn off_the_rows_are_the_measured_ones() {
+    let (app, plain, _) = with_long_messages(false);
+    let mut harness = window(app);
+    harness.run_steps(3);
+    let (rect, time) = (at(&harness, "message", plain), at(&harness, "messageTime", plain));
+    assert!((time.center().y - (rect.min.y + SUBJECT_Y)).abs() < 2.0, "the time is on the subject's line: {time:?} {rect:?}");
+    let (subject, preview) = long_text_ends(&harness, rect);
+    assert!(subject <= rect.max.x - TEXT_RIGHT + 0.5 && preview <= rect.max.x - TEXT_RIGHT + 0.5, "{subject} {preview} {rect:?}");
+}
+
+/// The time moves up beside the sender and ends where it did; the text gets the row's width; the
+/// row is as tall, and its flag's column is where it was.
+#[test]
+fn on_the_time_is_beside_the_sender_and_the_text_runs_to_the_rows_end() {
+    for overlay in [false, true] {
+        let (app, plain, _) = with_long_messages(overlay);
+        let mut harness = window(app);
+        let (was, time_was) = (at(&harness, "message", plain), at(&harness, "messageTime", plain));
+        set(&mut harness, "view.compactRows", json!(true));
+        let (rect, time, sender) = (at(&harness, "message", plain), at(&harness, "messageTime", plain), at(&harness, "messageSender", plain));
+        assert_eq!(rect, was, "overlay {overlay}: the row is where it was, as tall");
+        assert!((time.center().y - (rect.min.y + SENDER_Y)).abs() < 2.0, "overlay {overlay}: {time:?} {rect:?}");
+        assert!((time.max.x - time_was.max.x).abs() < 0.01, "overlay {overlay}: {time:?} {time_was:?}");
+        assert!(sender.max.x < time.min.x, "overlay {overlay}: {sender:?} {time:?}");
+
+        let end = rect.max.x - if overlay { OVERLAY_SCROLL_INSET.max(COMPACT_TEXT_RIGHT) } else { COMPACT_TEXT_RIGHT };
+        let (subject, preview) = long_text_ends(&harness, rect);
+        for (what, x) in [("subject", subject), ("preview", preview)] {
+            assert!(x <= end + 0.5, "overlay {overlay}: the {what} ends at {x}, past {end}");
+            assert!(x > end - WORD, "overlay {overlay}: the {what} ends at {x}, well short of {end}");
+        }
+    }
+}
+
+/// A row with marks keeps them where they were, and only its own text stops short of them.
+#[test]
+fn a_rows_marks_keep_their_place_and_only_shorten_their_own_line() {
+    let (app, _, marked) = with_long_messages(false);
+    let mut harness = window(app);
+    set(&mut harness, "view.compactRows", json!(true));
+    let rect = at(&harness, "message", marked);
+    let mark = rect.max.x - TIME_RIGHT - 10.0;
+    // With a preview, the category is on the preview's line: the subject has the whole row.
+    let (subject, preview) = long_text_ends(&harness, rect);
+    assert!(preview < mark, "the preview ends at {preview}, the mark starts at {mark}");
+    assert!(subject > mark, "the subject ends at {subject}, not short of a mark on another line");
+}
+
+/// Delete comes up at the end of the subject's line: the subject stops before it, and the time
+/// and the row stay as they were.
+#[test]
+fn under_the_pointer_the_subject_stops_before_delete() {
+    let (app, plain, _) = with_long_messages(false);
+    let mut harness = window(app);
+    set(&mut harness, "view.compactRows", json!(true));
+    let (rect, time) = (at(&harness, "message", plain), at(&harness, "messageTime", plain));
+    harness.event(egui::Event::PointerMoved(rect.center()));
+    harness.run_steps(3);
+    let (delete, flag) = (at(&harness, "messageDelete", plain), at(&harness, "messageFlag", plain));
+    let (subject, _) = long_text_ends(&harness, rect);
+    assert!(subject <= delete.min.x + 0.5, "the subject ends at {subject}, under {delete:?}");
+    assert_eq!(at(&harness, "messageTime", plain), time);
+    assert!(time.max.x <= flag.min.x, "{time:?} {flag:?}");
+}
+
+/// A row of one line has its time on the sender's line already: nothing of it changes.
+#[test]
+fn a_single_line_row_stays_as_it_is() {
+    let (app, plain, _) = with_long_messages(false);
+    let mut harness = window(app);
+    set(&mut harness, "view.oneLine", json!(true));
+    let parts = |h: &Window| ["message", "messageTime", "messageSender"].map(|kind| at(h, kind, plain));
+    let before = parts(&harness);
+    set(&mut harness, "view.compactRows", json!(true));
+    assert_eq!(parts(&harness), before);
+}
+
+/// What a search finds on the server is laid out as the list's own rows are.
+#[test]
+fn the_servers_results_follow() {
+    for overlay in [false, true] {
+        let mut harness = with_server_results(overlay);
+        set(&mut harness, "view.compactRows", json!(true));
+        let (row, rect) = drawn(&mut harness)[0].clone();
+        let (local, server) = (at(&harness, "messageTime", row.id), at(&harness, "serverResultTime", 0));
+        let result = at(&harness, "serverResult", 0);
+        assert!((local.max.x - server.max.x).abs() < 0.01, "overlay {overlay}: {local:?} {server:?}");
+        assert!((server.center().y - (result.min.y + SENDER_Y)).abs() < 2.0, "overlay {overlay}: {server:?} {result:?}");
+        assert!((local.center().y - rect.min.y - (server.center().y - result.min.y)).abs() < 1.0, "overlay {overlay}");
+    }
+}
+
+/// The pictures for the pull request, when `MAILCRAFT_SHOTS_DIR` names a folder: the list as it
+/// comes and with View › Compact Rows on, in both themes.
+#[test]
+fn shots() {
+    let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") else { return };
+    let dir = std::path::Path::new(&dir);
+    let app = MailApp::new(
+        mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0),
+        crate::Services::default(),
+    );
+    let mut harness = window(app);
+    harness.state_mut().execute("ui.tab", json!({"tab": "View"})).unwrap();
+    for (name, on) in [("measured", false), ("compact", true)] {
+        set(&mut harness, "view.compactRows", json!(on));
+        for theme in ["light", "dark"] {
+            set(&mut harness, "ui.theme", json!(theme));
+            harness.render().unwrap().save(dir.join(format!("{name}-{theme}.png"))).unwrap();
+        }
+    }
+}
