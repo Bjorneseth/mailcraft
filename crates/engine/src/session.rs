@@ -1628,13 +1628,15 @@ pub(crate) struct Undo {
 }
 
 /// The owner's steps of a mailbox another one took the place of while a command runs
-/// ([`Session::steps_aside`]): see the session's fields of these names.
+/// ([`Session::steps_aside`]), and the groups they had collapsed in it: see the session's fields
+/// of these names, and [`Prefs::collapsed_groups`].
 pub(crate) struct StepsAside {
     history: Vec<Undo>,
     redo: Vec<Undo>,
     steps_moved: u64,
     undo_send: Option<Id>,
     undo_send_step: Option<u64>,
+    collapsed_groups: BTreeMap<Id, BTreeSet<String>>,
 }
 
 /// What a mailbox's documents refused to be let go of ([`Session::take_refused_documents`]).
@@ -6155,6 +6157,7 @@ impl Session {
             steps_moved: self.steps_moved,
             undo_send: self.undo_send,
             undo_send_step: self.undo_send_step,
+            collapsed_groups: self.prefs.collapsed_groups.clone(),
         }));
     }
 
@@ -6171,6 +6174,7 @@ impl Session {
             self.steps_moved = was.steps_moved;
             self.undo_send = was.undo_send;
             self.undo_send_step = was.undo_send_step;
+            self.prefs.collapsed_groups = was.collapsed_groups;
         } else if self.in_command() && self.steps_aside.is_none() {
             self.steps_aside = Some(was);
         }

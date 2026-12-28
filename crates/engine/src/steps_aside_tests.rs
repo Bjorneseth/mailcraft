@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A command that puts another mailbox in place of the owner's and then fails, or is refused for
-//! an agent, gives back the steps to undo and redo, and Undo Send, with the mailbox (#3417).
+//! an agent, gives back the steps to undo and redo, and Undo Send, with the mailbox (#3417). So it
+//! does the groups of the message list the owner had collapsed.
 //! Invented people and servers.
 
 use std::sync::Arc;
@@ -117,6 +118,25 @@ fn a_refused_file_new_or_open_leaves_undo_send() {
         assert_eq!(d.s.compose.as_ref().unwrap().subject, "Hello", "{id}");
         let outbox = d.s.mailbox.folder_of_kind(d.account, FolderKind::Outbox).unwrap();
         assert_eq!(d.s.mailbox.messages_in(outbox).count(), 0, "{id}: it doesn't go");
+    }
+}
+
+/// Collapsed groups are kept by folder, in the preferences: another mailbox in place of this one
+/// lets go of them.
+#[test]
+fn a_refused_file_new_or_open_leaves_the_groups_collapsed() {
+    for (id, params, allow) in refused() {
+        let mut d = desk();
+        let inbox = d.s.mailbox.folder_of_kind(d.account, FolderKind::Inbox).unwrap();
+        d.s.run("folder.select", &json!({"id": inbox})).unwrap();
+        let group = d.s.rows().iter().find_map(|row| row.group.clone()).unwrap();
+        d.s.run("view.collapseGroup", &json!({"group": group})).unwrap();
+        let collapsed = d.s.prefs.collapsed_groups.clone();
+        assert!(collapsed.contains_key(&inbox), "{id}");
+        assert!(d.as_agent(id, &params, &allow).is_err(), "{id}");
+        assert_eq!(d.s.prefs.collapsed_groups, collapsed, "{id}");
+        d.s.run(id, &params).unwrap();
+        assert!(d.s.prefs.collapsed_groups.is_empty(), "{id}: gone with the mailbox once it goes through");
     }
 }
 
