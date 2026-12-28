@@ -320,10 +320,6 @@ msgid_plural "+{n} more recipients"
 msgstr[0] "+{n} სხვა მიმღები"
 msgstr[1] "+{n} სხვა მიმღები"
 
-#, fuzzy
-#~ msgid ", stopped at a limit"
-#~ msgstr ", შეჩერდა ზღვარზე"
-
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
 #, fuzzy
@@ -3645,7 +3641,7 @@ msgid "Can't sign"
 msgstr "ხელმოწერა შეუძლებელია"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/encryption.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/gnome_accounts.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/encryption.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/gnome_accounts.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Cancel"
 msgstr "გაუქმება"
@@ -4521,7 +4517,7 @@ msgid "Clock"
 msgstr "საათი"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "დახურვა"
@@ -7120,10 +7116,6 @@ msgstr "აქ არსებული ყველაფერი ერთ .m
 msgid "Everything in \"{folder}\" will be permanently deleted: {what}."
 msgstr "საქაღალდეში „{folder}“ ყველაფერი სამუდამოდ წაიშლება: {what}."
 
-#, fuzzy
-#~ msgid "Everything in \"{folder}\" will be permanently deleted."
-#~ msgstr "საქაღალდეში „{folder}“ ყველაფერი სამუდამოდ წაიშლება."
-
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -9230,7 +9222,7 @@ msgid "Import Contacts"
 msgstr "კონტაქტების იმპორტი"
 
 #. interface
-#: crates/ui-egui/src/files.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/files.rs
 #, fuzzy
 msgid "Import Mail"
 msgstr "ფოსტის იმპორტი"
@@ -9410,10 +9402,6 @@ msgstr "{what} იმპორტირებულია ლოკალურ 
 #, fuzzy
 msgid "Imported {what} into the new folder {name}"
 msgstr "{what} იმპორტირებულია ახალ საქაღალდეში {name}"
-
-#, fuzzy
-#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-#~ msgstr "იმპორტირებულია: {what}; შეჩერდა {count}-ის შემდეგ: ფაილში იმაზე მეტია, ვიდრე ერთი იმპორტი იტევს"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -14148,7 +14136,7 @@ msgid "Nothing in it: replaces what is open here"
 msgstr "ცარიელია: აქ გახსნილს ჩაანაცვლებს"
 
 #. interface
-#: crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "Nothing is added to your mail until it has all been read."
 msgstr "სანამ ყველაფერი არ წაიკითხება, თქვენს ფოსტას არაფერი ემატება."
@@ -27929,10 +27917,6 @@ msgstr "`value` არის true ან false"
 msgid "`verified` is true or false"
 msgstr "`verified` არის true ან false"
 
-#, fuzzy
-#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-#~ msgstr "ამ საფოსტო ყუთში .pst ფაილი შემოდის: დაელოდეთ დასრულებას, შემდეგ სხვა ადგილას შეინახეთ"
-
 #. what a command says
 #: crates/engine/src/import_pst.rs
 #, fuzzy
@@ -28469,7 +28453,7 @@ msgid "and"
 msgstr "და"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "and {n} more"
 msgid_plural "and {n} more"
@@ -28550,7 +28534,7 @@ msgid "can't be done in the browser"
 msgstr "ბრაუზერში ვერ შესრულდება"
 
 #. interface
-#: crates/ui-egui/src/security.rs
+#: crates/ui-egui/src/import_tree.rs crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "can't be read"
 msgstr "ვერ იკითხება"
@@ -28562,7 +28546,7 @@ msgid "can't be read, or changed while it was read"
 msgstr "ვერ იკითხება, ან წაკითხვისას შეიცვალა"
 
 #. what a command says
-#: crates/engine/src/import_tree.rs
+#: crates/engine/src/import_mbox.rs crates/engine/src/import_tree.rs
 #, fuzzy
 msgid "cancelled"
 msgstr "გაუქმებულია"
@@ -29202,7 +29186,7 @@ msgid "it stopped before it was done; the mailbox is whole, as it was or as it w
 msgstr "პროცესი დასრულებამდე შეწყდა; საფოსტო ყუთი მთლიანია, ისეთი, როგორიც იყო, ან ისეთი, როგორიც უნდა გამხდარიყო"
 
 #. interface
-#: crates/ui-egui/src/graph_switch.rs crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/graph_switch.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "it stopped unexpectedly"
 msgstr "მოულოდნელად შეწყდა"
@@ -29840,7 +29824,7 @@ msgid "nothing is selected in the message"
 msgstr "წერილში არაფერია მონიშნული"
 
 #. what a command says
-#: crates/engine/src/import_pst.rs crates/engine/src/import_tree.rs
+#: crates/engine/src/cmd/file.rs crates/engine/src/import_pst.rs crates/engine/src/import_tree.rs
 #, fuzzy
 msgid "nothing is waiting to be imported"
 msgstr "შემოსატანად არაფერი ელოდება"
@@ -32420,7 +32404,7 @@ msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledF
 msgstr "ეს საფოსტო ყუთი Microsoft Graph-ით მიუწვდომელია (MailboxNotEnabledForRESTAPI)"
 
 #. what a command says
-#: crates/model/src/mailbox.rs
+#: crates/engine/src/io.rs crates/model/src/mailbox.rs
 #, fuzzy
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "ამ საფოსტო ყუთში აღარ არის ადგილი კიდევ ერთი დაშიფრული წერილისთვის"
@@ -34062,7 +34046,7 @@ msgstr[0] "წაშლილია {n} ფაილი ან საქაღ�
 msgstr[1] "წაშლილია {n} ფაილი და საქაღალდე"
 
 #. interface
-#: crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "{n} folder"
 msgid_plural "{n} folders"
@@ -34222,7 +34206,7 @@ msgstr[0] "საფოსტო ყუთის ფაილი: {n}"
 msgstr[1] "საფოსტო ყუთის ფაილი: {n}"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "{n} message"
 msgid_plural "{n} messages"
@@ -35069,10 +35053,6 @@ msgstr "{said}; {already}"
 msgid "{said}; {left}"
 msgstr "{said}; {left}"
 
-#, fuzzy
-#~ msgid "{said}; {left}{more}"
-#~ msgstr "{said}; {left}{more}"
-
 #. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -35324,6 +35304,26 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−სტრ."
+
+#, fuzzy
+#~ msgid ", stopped at a limit"
+#~ msgstr ", შეჩერდა ზღვარზე"
+
+#, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "საქაღალდეში „{folder}“ ყველაფერი სამუდამოდ წაიშლება."
+
+#, fuzzy
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "იმპორტირებულია: {what}; შეჩერდა {count}-ის შემდეგ: ფაილში იმაზე მეტია, ვიდრე ერთი იმპორტი იტევს"
+
+#, fuzzy
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr "ამ საფოსტო ყუთში .pst ფაილი შემოდის: დაელოდეთ დასრულებას, შემდეგ სხვა ადგილას შეინახეთ"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
@@ -35963,3 +35963,4 @@ msgstr "−სტრ."
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "ზოგიერთი შეტყობინების ფანჯრის გარეთ გადატანა ვერ მოხერხდა: ისინი, რომლებიც სრულად ჩამოტვირთული არ არის, და პირველ 20-ს მიღმა მყოფი ყველა. შეინახეთ ისინი ბრძანებით „შეტყობინების შენახვა როგორც“."
+

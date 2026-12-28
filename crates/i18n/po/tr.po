@@ -323,10 +323,6 @@ msgid_plural "+{n} more recipients"
 msgstr[0] "+{n} alıcı daha"
 msgstr[1] "+{n} alıcı daha"
 
-#, fuzzy
-#~ msgid ", stopped at a limit"
-#~ msgstr ", bir sınırda durduruldu"
-
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
 #, fuzzy
@@ -3648,7 +3644,7 @@ msgid "Can't sign"
 msgstr "İmzalanamıyor"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/encryption.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/gnome_accounts.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/encryption.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/gnome_accounts.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Cancel"
 msgstr "İptal"
@@ -4524,7 +4520,7 @@ msgid "Clock"
 msgstr "Saat"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "Kapat"
@@ -7123,10 +7119,6 @@ msgstr "Buradaki her şey tek bir .mailcraft dosyasında"
 msgid "Everything in \"{folder}\" will be permanently deleted: {what}."
 msgstr "\"{folder}\" klasöründeki her şey kalıcı olarak silinecek: {what}."
 
-#, fuzzy
-#~ msgid "Everything in \"{folder}\" will be permanently deleted."
-#~ msgstr "\"{folder}\" klasöründeki her şey kalıcı olarak silinecek."
-
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -9233,7 +9225,7 @@ msgid "Import Contacts"
 msgstr "Kişileri İçe Aktar"
 
 #. interface
-#: crates/ui-egui/src/files.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/files.rs
 #, fuzzy
 msgid "Import Mail"
 msgstr "E-postaları İçe Aktar"
@@ -9413,10 +9405,6 @@ msgstr "{what} yerel İçe Aktarılanlar klasörüne içe aktarıldı: sunucusun
 #, fuzzy
 msgid "Imported {what} into the new folder {name}"
 msgstr "{what} yeni {name} klasörüne içe aktarıldı"
-
-#, fuzzy
-#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-#~ msgstr "{what} içe aktarıldı; {count} sonrasında durduruldu: dosyada tek seferde içe aktarılabilecekten fazlası var"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -14151,7 +14139,7 @@ msgid "Nothing in it: replaces what is open here"
 msgstr "İçinde bir şey yok: burada açık olanın yerini alır"
 
 #. interface
-#: crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "Nothing is added to your mail until it has all been read."
 msgstr "Tamamı okunana kadar e-postanıza hiçbir şey eklenmez."
@@ -27931,10 +27919,6 @@ msgstr "`value` değeri true veya false olmalıdır"
 msgid "`verified` is true or false"
 msgstr "`verified` değeri true veya false olmalıdır"
 
-#, fuzzy
-#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-#~ msgstr "bu posta kutusuna bir .pst dosyası içe aktarılıyor: bitmesini bekleyin, ardından başka bir yere kaydedin"
-
 #. what a command says
 #: crates/engine/src/import_pst.rs
 #, fuzzy
@@ -28471,7 +28455,7 @@ msgid "and"
 msgstr "ve"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "and {n} more"
 msgid_plural "and {n} more"
@@ -28552,7 +28536,7 @@ msgid "can't be done in the browser"
 msgstr "tarayıcıda yapılamaz"
 
 #. interface
-#: crates/ui-egui/src/security.rs
+#: crates/ui-egui/src/import_tree.rs crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "can't be read"
 msgstr "okunamıyor"
@@ -28564,7 +28548,7 @@ msgid "can't be read, or changed while it was read"
 msgstr "okunamıyor veya okunurken değişti"
 
 #. what a command says
-#: crates/engine/src/import_tree.rs
+#: crates/engine/src/import_mbox.rs crates/engine/src/import_tree.rs
 #, fuzzy
 msgid "cancelled"
 msgstr "iptal edildi"
@@ -29204,7 +29188,7 @@ msgid "it stopped before it was done; the mailbox is whole, as it was or as it w
 msgstr "tamamlanmadan durdu; posta kutusu bütün: ya eski hâlinde ya da olması gereken yeni hâlinde"
 
 #. interface
-#: crates/ui-egui/src/graph_switch.rs crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/graph_switch.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "it stopped unexpectedly"
 msgstr "beklenmedik biçimde durdu"
@@ -29842,7 +29826,7 @@ msgid "nothing is selected in the message"
 msgstr "iletide seçili bir şey yok"
 
 #. what a command says
-#: crates/engine/src/import_pst.rs crates/engine/src/import_tree.rs
+#: crates/engine/src/cmd/file.rs crates/engine/src/import_pst.rs crates/engine/src/import_tree.rs
 #, fuzzy
 msgid "nothing is waiting to be imported"
 msgstr "içe aktarılmayı bekleyen bir şey yok"
@@ -32422,7 +32406,7 @@ msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledF
 msgstr "bu posta kutusuna Microsoft Graph üzerinden ulaşılamıyor (MailboxNotEnabledForRESTAPI)"
 
 #. what a command says
-#: crates/model/src/mailbox.rs
+#: crates/engine/src/io.rs crates/model/src/mailbox.rs
 #, fuzzy
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "bu posta kutusunda başka bir Şifreli ileti için yer kalmadı"
@@ -34064,7 +34048,7 @@ msgstr[0] "{n} dosya veya klasör kaldırıldı"
 msgstr[1] "{n} dosya ve klasör kaldırıldı"
 
 #. interface
-#: crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "{n} folder"
 msgid_plural "{n} folders"
@@ -34224,7 +34208,7 @@ msgstr[0] "{n} posta kutusu dosyası"
 msgstr[1] "{n} posta kutusu dosyası"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "{n} message"
 msgid_plural "{n} messages"
@@ -35071,10 +35055,6 @@ msgstr "{said}; {already}"
 msgid "{said}; {left}"
 msgstr "{said}; {left}"
 
-#, fuzzy
-#~ msgid "{said}; {left}{more}"
-#~ msgstr "{said}; {left}{more}"
-
 #. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -35326,6 +35306,26 @@ msgstr "−İkili"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Satır"
+
+#, fuzzy
+#~ msgid ", stopped at a limit"
+#~ msgstr ", bir sınırda durduruldu"
+
+#, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "\"{folder}\" klasöründeki her şey kalıcı olarak silinecek."
+
+#, fuzzy
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "{what} içe aktarıldı; {count} sonrasında durduruldu: dosyada tek seferde içe aktarılabilecekten fazlası var"
+
+#, fuzzy
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr "bu posta kutusuna bir .pst dosyası içe aktarılıyor: bitmesini bekleyin, ardından başka bir yere kaydedin"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
@@ -35675,3 +35675,4 @@ msgstr "−Satır"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "Bazı iletiler pencerenin dışına sürüklenemedi: tamamen indirilmemiş olanlar ve ilk 20’den sonrakiler. Bunları İletiyi Farklı Kaydet ile kaydedin."
+
