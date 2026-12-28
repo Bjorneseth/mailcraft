@@ -387,15 +387,14 @@ fn mail_in_a_new_folder_never_goes_into_an_old_one_that_keeps_the_name() {
     assert_eq!(unpushed(&rig.s, rig.account), 0);
 }
 
-/// More changes than go up at once, the deletion past the last of them: the new folder's mail
-/// doesn't go into the old one meanwhile.
+/// More new folders than go up at once, all in a new Clients that the old one's name keeps from
+/// being made: the old one's deletion isn't left behind them for ever, and no mail goes into it.
 #[test]
-fn a_deletion_left_for_the_next_run_takes_no_new_folder() {
+fn a_deletion_that_frees_a_name_goes_up_before_the_folders_that_wait_for_it() {
     let mut rig = Rig::new("many-folders@example.org");
     let (old, new) = clients_made_anew(&mut rig, "inbox", "Clients");
-    let inbox = rig.folder(FolderKind::Inbox);
     for n in 0..mailcraft_model::sync::MAX_FOLDER_CHANGES {
-        rig.s.run("folder.new", &json!({"name": format!("F{n}"), "parent": inbox})).unwrap();
+        rig.s.run("folder.new", &json!({"name": format!("F{n}"), "parent": new})).unwrap();
     }
     for _ in 0..3 {
         rig.run();
@@ -404,6 +403,44 @@ fn a_deletion_left_for_the_next_run_takes_no_new_folder() {
     let there = rig.there("Kickoff").unwrap().folder;
     assert_eq!(rig.s.mailbox.folder(new).unwrap().server.as_ref().map(|s| s.id.as_str()), Some(there.as_str()));
     assert_eq!(unpushed(&rig.s, rig.account), 0);
+}
+
+/// A folder renamed to a name that comes free in the same run, and moved, which the server refuses:
+/// only the move is put back, also when the run stops before the rename is asked again.
+#[test]
+fn a_refused_move_puts_back_no_rename_that_waited_for_its_name() {
+    for stops in [false, true] {
+        let mut rig = Rig::new(&format!("rename-and-move-{stops}@example.org"));
+        let (a_there, b_there) = {
+            let mut state = rig.server.state();
+            let inbox = state.well_known("inbox");
+            (state.add_folder("Clients", Some(&inbox)), state.add_folder("Customers", Some(&inbox)))
+        };
+        rig.run();
+        let [a, b] = [&a_there, &b_there].map(|id| rig.s.mailbox.folder_by_server(rig.account, id).unwrap());
+        rig.s.run("folder.rename", &json!({"id": b, "name": "Former"})).unwrap();
+        rig.s.run("folder.rename", &json!({"id": a, "name": "Customers"})).unwrap();
+        rig.s.run("folder.move", &json!({"id": a, "parent": null})).unwrap();
+        {
+            let mut state = rig.server.state();
+            state.fail_next.push((format!("POST /v1.0/me/mailFolders/{a_there}/move"), 403, "ErrorAccessDenied".into()));
+            if stops {
+                state.fail_next.push((format!("PATCH /v1.0/me/mailFolders/{b_there}"), 500, "ErrorInternalServerError".into()));
+            }
+        }
+        let first = rig.errors_of_a_run();
+        assert!(first.contains(if stops { "Couldn't bring the folders in step" } else { "Couldn't move the folder" }), "{first}");
+        rig.run();
+        rig.run();
+        let parent = if stops { "msgfolderroot" } else { "inbox" };
+        let state = rig.server.state();
+        let there = state.folders.iter().find(|f| f.id == a_there).unwrap();
+        assert_eq!((there.name.as_str(), there.parent.clone()), ("Customers", state.well_known(parent)), "stops: {stops}");
+        drop(state);
+        assert_eq!(rig.s.mailbox.folder(a).unwrap().name, "Customers", "stops: {stops}");
+        assert_eq!(rig.s.mailbox.folder(b).unwrap().name, "Former");
+        assert_eq!(unpushed(&rig.s, rig.account), 0);
+    }
 }
 
 /// The new folder is made, its answer is lost, and MailCraft is closed: it is found again, one

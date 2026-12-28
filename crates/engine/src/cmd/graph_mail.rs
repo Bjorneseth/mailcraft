@@ -248,11 +248,13 @@ fn moved_here(mb: &Mailbox, folder: &Folder) -> bool {
 }
 
 /// The folder changes made in `account` that its server hasn't heard of, parents before what lies
-/// in them: at most `limit` spelled out, and how many there are.
+/// in them: at most `limit` spelled out, and how many there are. When there are more, half of them
+/// at most are folders to make, as long as others wait: a deletion may free the name they wait for
+/// (#3382).
 pub(super) fn folder_changes(mb: &Mailbox, account: Id, limit: usize) -> (Vec<FolderChange>, usize) {
     let (mut changes, mut count) = (Vec::new(), 0usize);
     let mut note = |change: &dyn Fn() -> FolderChange| {
-        if changes.len() < limit {
+        if limit > 0 {
             changes.push(change());
         }
         count += 1;
@@ -303,6 +305,17 @@ pub(super) fn folder_changes(mb: &Mailbox, account: Id, limit: usize) -> (Vec<Fo
             // Changes of messages: sent with the message changes (R3.3.2).
             Queued::CopyMessage { .. } | Queued::DeleteMessage { .. } | Queued::PlaceMessage { .. } => {}
         }
+    }
+    if changes.len() > limit {
+        let makes = |c: &FolderChange| matches!(c, FolderChange::Create { .. });
+        let others = changes.iter().filter(|c| !makes(c)).count();
+        let mut room = limit.saturating_sub(others).max(limit / 2);
+        changes.retain(|c| {
+            let goes = !makes(c) || room > 0;
+            room = room.saturating_sub(usize::from(makes(c)));
+            goes
+        });
+        changes.truncate(limit);
     }
     (changes, count)
 }

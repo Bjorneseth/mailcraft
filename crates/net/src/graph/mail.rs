@@ -390,10 +390,12 @@ fn folders_in(
     let mut made: HashMap<u64, String> = HashMap::new();
     // The server's folders these changes are about, whose names may be free once they are made (#3382).
     let named: HashSet<&str> = request.changes.iter().filter_map(FolderChange::server_id).collect();
-    let mut left: Vec<&FolderChange> = request.changes.iter().take(MAX_FOLDER_CHANGES).collect();
+    let mut left: Vec<(usize, &FolderChange)> = request.changes.iter().take(MAX_FOLDER_CHANGES).enumerate().collect();
+    let mut answers: HashMap<usize, ChangeOutcome> = HashMap::new();
+    let mut ended = None;
     // Twice at most: what found another folder of its name there is asked again once the rest is done.
     'changes: for last in [false, true] {
-        for change in std::mem::take(&mut left) {
+        for (at, change) in std::mem::take(&mut left) {
             // One of the server's own folders (#756) is never renamed, moved or deleted: the server
             // would refuse it, and a shared mailbox's 403 would stop the run before the listing that
             // marks the folder. It is refused here without asking, and put back as any refusal is.
@@ -402,7 +404,7 @@ fn folders_in(
             {
                 log::info!("graph folders: a change of one of the server's own folders is refused without asking");
                 let why = "it is one of the server's own folders, which may not be renamed, moved or deleted".to_string();
-                out.changes.push(FolderChangeDone { change: change.clone(), outcome: ChangeOutcome::Refused { why } });
+                answers.insert(at, ChangeOutcome::Refused { why });
                 continue;
             }
             match make_change(graph, &known, &made, &named, &request.folders, last, change) {
@@ -410,22 +412,37 @@ fn folders_in(
                     if let (FolderChange::Create { folder, .. }, ChangeOutcome::Done { folder: there }) = (change, &outcome) {
                         made.insert(*folder, there.id.clone());
                     }
-                    out.changes.push(FolderChangeDone { change: change.clone(), outcome });
+                    answers.insert(at, outcome);
                 }
                 // Not now (its parent isn't on the server yet, or its name is still another's): after
                 // the others, or the next run.
-                Ok(None) => left.push(change),
+                Ok(None) => left.push((at, change)),
                 Err(e) => {
                     // The rest wait for the next run; the listing still says what the server has.
                     log::info!("graph folders: a change got no answer; the rest wait for the next run");
-                    let token_refused = e.is_refused_sign_in();
-                    stop(&mut out, &e);
-                    if token_refused || matches!(e, NetError::Busy { .. } | NetError::SharedRefused(_)) {
-                        return out;
-                    }
+                    ended = Some(e);
                     break 'changes;
                 }
             }
+        }
+    }
+    // Answered in the order they were asked for, whichever went first. One whose folder has an
+    // earlier change still waiting isn't said, and is asked again with it: a refused move would put
+    // back the name of a rename that waits (#3382).
+    let mut waiting: HashSet<&str> = HashSet::new();
+    for (at, change) in request.changes.iter().enumerate() {
+        match answers.remove(&at) {
+            Some(outcome) if !change.server_id().is_some_and(|id| waiting.contains(id)) => {
+                out.changes.push(FolderChangeDone { change: change.clone(), outcome });
+            }
+            Some(_) => {}
+            None => waiting.extend(change.server_id()),
+        }
+    }
+    if let Some(e) = ended {
+        stop(&mut out, &e);
+        if e.is_refused_sign_in() || matches!(e, NetError::Busy { .. } | NetError::SharedRefused(_)) {
+            return out;
         }
     }
     // Then the changes of messages, which may go into a folder just made (R3 spec S16).
