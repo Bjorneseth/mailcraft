@@ -202,8 +202,8 @@ mod font_index;
 mod foreign_sign_in_tests;
 #[cfg_attr(target_arch = "wasm32", path = "mailbox_encryption_none.rs")]
 pub mod mailbox_encryption;
-mod signature_checks;
 pub mod run_stop;
+mod signature_checks;
 pub mod signature_files;
 
 #[cfg(test)]
