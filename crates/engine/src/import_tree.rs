@@ -573,7 +573,6 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
     let mut spill = Spill::new(keep_at.clone(), HELD, headers);
     let mut files = Vec::new();
     let mut in_part = Vec::new();
-    let mut unread = false;
     for f in found {
         progress.check()?;
         let shown = f.dirs.iter().map(|d| dir_name(d)).chain(std::iter::once(file_name(&f.name))).collect::<Vec<_>>().join("/");
@@ -632,15 +631,13 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
             }
         };
         progress.check()?;
-        let got = match got? {
-            got if whole && !got.broken => got,
-            _ => {
-                unread = true;
-                spill.back_to(share);
-                w.skip(shown, "can't be read, or changed while it was read");
-                continue;
-            }
-        };
+        let got = got?;
+        if !whole || got.broken {
+            drop(got);
+            spill.back_to(share);
+            w.skip(shown, "can't be read, or changed while it was read");
+            continue;
+        }
         let (dirs, name) = names.of(&f.dirs, &f.name);
         let shown = dirs.iter().chain(std::iter::once(&name)).map(String::as_str).collect::<Vec<_>>().join("/");
         if got.more {
@@ -661,13 +658,6 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
     }
     #[cfg(not(target_arch = "wasm32"))]
     let written = spill.into_written();
-    #[cfg(not(target_arch = "wasm32"))]
-    if let Some(written) = written.as_ref().filter(|_| unread) {
-        // What went to disk of a file that is left out. (What the others name stays.)
-        written.take_back();
-    }
-    #[cfg(target_arch = "wasm32")]
-    let _ = unread;
     Ok(Parsed {
         top,
         files,

@@ -109,9 +109,14 @@ impl Spill {
         (self.headers, self.full)
     }
 
-    /// The messages read since `share` was taken are let go of.
+    /// The messages read since `share` was taken were let go of: what they took of memory and disk is
+    /// free again. (What messages still held name stays on disk.)
     pub(crate) fn back_to(&mut self, share: (u64, bool)) {
         (self.headers, self.full) = share;
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(written) = &self.written {
+            written.take_back();
+        }
     }
 
     /// `out`'s last message came in, from `raw` bytes of the file.

@@ -34,7 +34,7 @@ use crate::cmd::fail;
 use crate::cmd::imported_dupes::{Key, Twins, identity};
 use crate::io::{Format, MAX_FILE, MAX_IMPORT_MESSAGES};
 use crate::spill::{Batch, Spill, Watched};
-use crate::{CmdError, Session};
+use crate::{CmdError, Session, p};
 
 /// How far the reading of a file has come, and whether its owner has had enough: shared between
 /// the thread that reads and the window that shows it.
@@ -107,6 +107,19 @@ pub struct Read {
     pub(crate) written: Option<crate::store::Written>,
 }
 
+/// The file `file.import` with `params` reads by its path, and what it is called: the file itself is
+/// read as a stream when it [`is_mbox`]. `None` when its content is handed over, or it is opened.
+pub(crate) fn named(params: &Value) -> Option<(&str, &str)> {
+    let path = p::str(params, "path").filter(|_| p::bool(params, "opened") != Some(true) && params.get("data").is_none())?;
+    Some((path, p::str(params, "name").unwrap_or(path)))
+}
+
+/// Whether `file.import` with `params` may write content beside the open mailbox's file, for whoever
+/// takes its lock before anything runs: it reads an mbox file, or one that isn't there to be told yet.
+pub fn may_write(params: &Value) -> bool {
+    named(params).is_some_and(|(path, name)| !Path::new(path).exists() || is_mbox(Path::new(path), name))
+}
+
 /// Whether the file at `path`, called `name`, is an mbox, as [`Format::detect`] says (a mailbox is
 /// none, whatever it is called).
 pub fn is_mbox(path: &Path, name: &str) -> bool {
@@ -120,13 +133,7 @@ pub fn is_mbox(path: &Path, name: &str) -> bool {
 pub fn job(s: &Session, path: &str, name: &str, folder: Option<Id>) -> Result<Job, CmdError> {
     let folder = crate::io::mail_aimed_at(&s.mailbox, s.view.folder, folder, true)?;
     let len = std::fs::metadata(path).map_err(|e| fail(format!("{path}: {e}")))?.len();
-    if s.path.is_none() && len > MAX_FILE {
-        return Err(failed!(
-            "{path} is larger than {mb} MB, the most that is imported into a mailbox that isn't saved yet: save the mailbox to a file first, then import again",
-            path = path.to_string(),
-            mb = MAX_FILE >> 20
-        ));
-    }
+    fits(path, len, s.path.is_some())?;
     // No more than the mailbox can be opened with again.
     let mb = &s.mailbox;
     let mut after = mb.clone();
@@ -149,12 +156,27 @@ pub fn job(s: &Session, path: &str, name: &str, folder: Option<Id>) -> Result<Jo
     })
 }
 
+/// An error for a file of `len` bytes that is too large to hold in memory, unless there is a mailbox
+/// file (`kept`) to put its content beside.
+fn fits(path: &str, len: u64, kept: bool) -> Result<(), CmdError> {
+    if kept || len <= MAX_FILE {
+        return Ok(());
+    }
+    Err(failed!(
+        "{path} is larger than {mb} MB, the most that is imported into a mailbox that isn't saved yet: save the mailbox to a file first, then import again",
+        path = path.to_string(),
+        mb = MAX_FILE >> 20
+    ))
+}
+
 /// Read the file of `job`. The heavy part: no `Session`, so that a host runs it on a thread.
 pub fn read(job: Job, progress: &Progress) -> Result<Read, CmdError> {
     let show = job.path.display().to_string();
     let file = crate::io::regular_file(&job.path).map_err(|e| fail(format!("{show}: {e}")))?;
     let stamp = |file: &std::fs::File| file.metadata().map(|m| (m.len(), m.modified().ok())).map_err(|e| fail(format!("{show}: {e}")));
     let before = stamp(&file)?;
+    // (It may have grown since the job was made.)
+    fits(&show, before.0, job.keep_at.is_some())?;
     progress.total.store(before.0, Ordering::Relaxed);
     crate::spill::opened(&job.path);
     // (Never past the end it had: a file that keeps growing ends too.)

@@ -225,9 +225,7 @@ fn written_by(opened: Option<&str>, cmds: &[(String, Value)]) -> Vec<String> {
                     at.get_or_insert(path);
                 }
             }
-            "file.import" if named.as_deref().is_some_and(|f| mailcraft_engine::import_mbox::is_mbox(std::path::Path::new(f), f)) => {
-                written.extend(at.clone())
-            }
+            "file.import" if mailcraft_engine::import_mbox::may_write(params) => written.extend(at.clone()),
             "file.importFolderTree" if named.is_some() && params.get("dryRun").and_then(Value::as_bool) != Some(true) => written.extend(at.clone()),
             _ => {}
         }

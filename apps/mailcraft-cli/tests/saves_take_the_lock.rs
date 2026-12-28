@@ -41,7 +41,16 @@ fn commands_that_save_over_a_held_mailbox_are_refused() {
     let import = format!("file.import={{\"path\":{}}}", serde_json::to_string(&mail.join("Inbox")).unwrap());
     let tree = format!("file.importFolderTree={{\"path\":{}}}", serde_json::to_string(&mail).unwrap());
     let look = tree.replace('}', ",\"dryRun\":true}");
+    // (What the file is goes by the name the command is given; one an earlier command writes isn't
+    // there to be looked at yet.)
+    std::fs::copy(mail.join("Inbox"), dir.join("archive.eml")).unwrap();
+    let called = format!("file.import={{\"path\":{},\"name\":\"archive.mbox\"}}", serde_json::to_string(&dir.join("archive.eml")).unwrap());
+    let later = serde_json::to_string(&dir.join("later")).unwrap();
+    let (export, import_later) = (format!("file.exportFolder={{\"path\":{later}}}"), format!("file.import={{\"path\":{later}}}"));
+    let message = format!("file.import={{\"path\":{}}}", serde_json::to_string(&dir.join("archive.eml")).unwrap());
     let refused: Vec<Vec<&str>> = vec![
+        vec!["run", "--file", f, "--cmd", &called],
+        vec!["run", "--file", f, "--cmd", &export, "--cmd", &import_later],
         vec!["run", "--file", f, "--cmd", &import],
         vec!["run", "--file", f, "--cmd", &tree, "--save", o],
         vec!["sync", f],
@@ -66,6 +75,7 @@ fn commands_that_save_over_a_held_mailbox_are_refused() {
     for args in [
         vec!["run", "--file", f, "--cmd", "file.info"],
         vec!["run", "--file", f, "--cmd", &look],
+        vec!["run", "--file", f, "--cmd", &message],
         vec!["run", "--sample", "--cmd", &import],
         vec!["run", "--file", f, "--save", o],
         vec!["run", "--file", f, "--cmd", "file.saveAs={\"path\":\"elsewhere.mailcraft\"}"],

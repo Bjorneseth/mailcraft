@@ -234,6 +234,25 @@ fn a_file_left_out_takes_no_room_from_the_ones_after_it() {
     assert_eq!((r["messages"].as_u64(), r["skippedCount"].as_u64()), (Some(1), Some(1)), "{r}");
 }
 
+/// The disk a file that is left out took is free before the next is read.
+#[test]
+fn what_a_file_left_out_wrote_is_gone_before_the_next_is_read() {
+    let dir = std::rc::Rc::new(Temp::new("tree-disk"));
+    let root = tree(&dir, &[("1", 2), ("A", 20), ("B", 1)]);
+    let s = kept_session(&dir);
+    let there = std::rc::Rc::new(std::cell::Cell::new(usize::MAX));
+    let (seen, on) = (there.clone(), dir.clone());
+    let parsed = load(&s, &root, move |path| {
+        if path.ends_with("A") {
+            append(path, b"more");
+        } else if path.ends_with("B") {
+            seen.set(on.blobs());
+        }
+    });
+    assert_eq!(there.get(), 2, "what the first file names, and nothing of the one left out");
+    drop(parsed);
+}
+
 /// A mailbox with no file holds it all in memory: a file that grew since the folder was looked
 /// through is measured again as it is opened.
 #[test]

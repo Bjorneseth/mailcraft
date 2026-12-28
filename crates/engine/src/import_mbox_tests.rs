@@ -276,6 +276,36 @@ fn a_message_here_already_and_removed_meanwhile_is_not_said_to_be_here() {
     assert_eq!((r["messages"].as_u64(), r["already"].as_u64()), (Some(1), Some(2)));
 }
 
+/// The same mail (by its Message-ID, date and people) came in meanwhile with another attachment: the
+/// copy read is left out, and what only it names goes from disk.
+#[test]
+fn content_of_a_message_that_came_in_meanwhile_does_not_stay_on_disk() {
+    let dir = Temp::new("mbox-meanwhile");
+    let mut s = kept(&dir);
+    waiting(&dir, &mut s);
+    let mut other = mailcraft_mime_model::parse_fetched(message(3).as_bytes());
+    other.attachments.clear();
+    other.body.text = "Short.".into();
+    other.folder = s.staged_mbox.as_ref().unwrap().folder;
+    s.mailbox.add_message(other).unwrap();
+    let r = s.run("file.import", &json!({"staged": true})).unwrap();
+    assert_eq!((r["messages"].as_u64(), r["already"].as_u64()), (Some(19), Some(1)));
+    assert_eq!(dir.blobs(), 38, "a text and an attachment of each that came in");
+}
+
+/// Where the mailbox has no file, one that has grown since it was looked at is refused as it is opened.
+#[test]
+fn a_file_grown_past_what_memory_takes_before_it_is_read_is_refused() {
+    let dir = Temp::new("mbox-unsaved");
+    let path = write(&dir, &mbox(0..2));
+    let s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), now(), 0);
+    let job = job(&s, &path, &path, None).unwrap();
+    // (A hole: no gigabyte is written.)
+    std::fs::OpenOptions::new().write(true).open(&path).unwrap().set_len(crate::io::MAX_FILE + 1).unwrap();
+    let e = read(job, &Progress::default()).err().expect("refused").to_string();
+    assert!(e.contains("save the mailbox"), "{e}");
+}
+
 /// Content that couldn't be removed when its import was let go of isn't kept from the sweep.
 #[cfg(unix)]
 #[test]

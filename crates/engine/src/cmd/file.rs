@@ -414,11 +414,9 @@ fn import(s: &mut Session, v: &Value) -> CmdResult {
             return crate::io::import_read(s, read);
         }
         // An mbox file is read as a stream, whatever its size (#3366).
-        if let Some(path) = p::str(v, "path").filter(|_| !opened && v.get("data").is_none()) {
-            let name = p::str(v, "name").unwrap_or(path);
-            if crate::import_mbox::is_mbox(std::path::Path::new(path), name) {
-                return crate::import_mbox::run(s, path, name, p::id(v, "folder"));
-            }
+        if let Some((path, name)) = crate::import_mbox::named(v).filter(|(path, name)| crate::import_mbox::is_mbox(std::path::Path::new(path), name))
+        {
+            return crate::import_mbox::run(s, path, name, p::id(v, "folder"));
         }
     }
     let (name, bytes) = source(v)?;

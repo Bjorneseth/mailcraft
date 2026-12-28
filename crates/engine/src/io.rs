@@ -569,7 +569,8 @@ pub fn import(s: &mut Session, name: &str, bytes: &[u8], folder: Option<Id>) -> 
         Format::Eml | Format::Mbox => {
             let one = (format == Format::Eml).then(|| mailcraft_mime_model::parse_fetched(bytes));
             let many = if one.is_some() { &[] } else { bytes };
-            put_mail(s, name, format, folder, one.into_iter().chain(mailcraft_mime_model::mbox_messages(many)), NotIn::default())
+            let messages = one.into_iter().chain(mailcraft_mime_model::mbox_messages(many)).map(std::sync::Arc::new);
+            put_mail(s, name, format, folder, messages, NotIn::default(), |_| ())
         }
         Format::Ics => {
             // (A character a fold cut in two is put back together first: RFC 5545 §3.1.)
@@ -723,13 +724,8 @@ pub(crate) fn import_read(s: &mut Session, read: crate::import_mbox::Read) -> Re
             return Err(changed());
         }
     }
-    let messages = messages.into_iter().map(|m| {
-        if let Some(written) = &written {
-            written.comes_in(&m);
-        }
-        std::sync::Arc::unwrap_or_clone(m)
-    });
-    let done = put_mail(s, &name, Format::Mbox, folder, messages, NotIn { already, too_large, not_read })?;
+    let comes_in = |m: &mailcraft_model::Message| written.iter().for_each(|written| written.comes_in(m));
+    let done = put_mail(s, &name, Format::Mbox, folder, messages.into_iter(), NotIn { already, too_large, not_read }, comes_in)?;
     // (There was room for it all when the reading started.)
     if crate::store::items_of(&s.mailbox) > crate::store::max_json_items() {
         return Err(changed());
@@ -751,14 +747,15 @@ pub(crate) fn from_a_file(m: &mut mailcraft_model::Message) {
 }
 
 /// The messages of the file `name` into the mailbox: into `aimed` ([`mail_aimed_at`]), or, for a
-/// folder of an account a server keeps, a local one.
+/// folder of an account a server keeps, a local one. `comes_in` is told of each that isn't left out.
 fn put_mail(
     s: &mut Session,
     name: &str,
     format: Format,
     aimed: Id,
-    messages: impl Iterator<Item = mailcraft_model::Message>,
+    messages: impl Iterator<Item = std::sync::Arc<mailcraft_model::Message>>,
     not_in: NotIn,
+    comes_in: impl Fn(&mailcraft_model::Message),
 ) -> Result<Value, CmdError> {
     let now = s.now();
     let NotIn { mut already, too_large, mut not_read } = not_in;
@@ -792,7 +789,7 @@ fn put_mail(
     let looked_in: Vec<Id> = if aimed == folder { vec![folder] } else { vec![folder, aimed] };
     let mut here = crate::cmd::imported_dupes::Twins::of(&s.mailbox, &looked_in);
     let mut ids = Vec::new();
-    for mut m in messages {
+    for m in messages {
         if here.holds(&m) {
             already += 1;
             continue;
@@ -802,6 +799,8 @@ fn put_mail(
             continue;
         }
         here.add(&m);
+        comes_in(&m);
+        let mut m = std::sync::Arc::unwrap_or_clone(m);
         m.id = 0;
         m.uid = 0;
         m.folder = folder;
