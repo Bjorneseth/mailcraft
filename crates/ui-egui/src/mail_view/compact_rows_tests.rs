@@ -143,8 +143,6 @@ fn delete_never_comes_up_over_the_rows_text() {
     assert!(time.max.x <= flag.min.x, "{time:?} {flag:?}");
 }
 
-/// A row of one line has its time on the sender's line already: nothing of it changes, and its
-/// subject runs up to the time, or to Delete under the pointer, and never over either.
 /// The same with the whole date and time (#2868), whose time is under the date, on the subject's
 /// line: the subject stops before the time, and Delete is clear of all three.
 #[test]
@@ -167,6 +165,8 @@ fn delete_never_comes_up_over_the_text_with_the_time_under_the_date() {
     assert!(delete.max.y <= preview.min.y + 0.5, "the preview {preview:?} is under {delete:?}");
 }
 
+/// A row of one line has its time on the sender's line already: nothing of it changes, and its
+/// subject runs up to the time, or to Delete under the pointer, and never over either.
 #[test]
 fn a_single_line_row_stays_as_it_is() {
     let (app, plain, _) = with_long_messages(false);
