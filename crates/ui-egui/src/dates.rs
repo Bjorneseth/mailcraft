@@ -151,11 +151,20 @@ pub fn mail_label(s: &mailcraft_engine::Session, account: mailcraft_model::Id, t
 /// The date column of the message list: [`mail_label`], or the whole date always, as File ›
 /// Options says (#2868).
 pub fn list_date(s: &mailcraft_engine::Session, account: mailcraft_model::Id, ts: Timestamp) -> String {
+    match list_date_split(s, account, ts) {
+        (date, Some(time)) => format!("{date} {time}"),
+        (date, None) => date,
+    }
+}
+
+/// [`list_date`] in two parts where a row has a line for each: the whole date and its time, for
+/// the choice Whole date and time; otherwise the date alone.
+pub fn list_date_split(s: &mailcraft_engine::Session, account: mailcraft_model::Id, ts: Timestamp) -> (String, Option<String>) {
     let at = DateTime::from_timestamp(ts, s.mail_offset_at(account, ts));
     match s.prefs.list_dates {
-        ListDates::Auto => mail_label(s, account, ts),
-        ListDates::Date => numeric(at.date),
-        ListDates::DateTime => format!("{} {}", numeric(at.date), clock(at, s.prefs.twelve_hour)),
+        ListDates::Auto => (mail_label(s, account, ts), None),
+        ListDates::Date => (numeric(at.date), None),
+        ListDates::DateTime => (numeric(at.date), Some(clock(at, s.prefs.twelve_hour))),
     }
 }
 

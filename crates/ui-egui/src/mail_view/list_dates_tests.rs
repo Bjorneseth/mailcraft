@@ -110,3 +110,98 @@ fn the_choice_of_dates_has_a_name_for_a_screen_reader() {
     let whole = "Whole date and time (10/14/2026 4:00 PM)";
     assert!(said.contains(&(Some("Dates in the message list".into()), Some(whole.into()))), "{said:?}");
 }
+
+/// The drawn time of each row: where the date and the time under it are together.
+fn time_rects(harness: &mut Window) -> Vec<Rect> {
+    let rows = harness.state_mut().session.rows();
+    rows.iter().filter_map(|row| harness.state().hit.rect("messageTime", row.id)).collect()
+}
+
+fn set_dates(harness: &mut Window, dates: &str) {
+    harness.state_mut().execute("file.options", json!({"listDates": dates})).unwrap();
+    harness.run_steps(3);
+}
+
+/// Whole date and time in a row of two lines puts the time on the line below the date (#2868):
+/// the box of the two is as wide as the date, which is wider than its time, and as high as two
+/// lines. Where there is no line below (no preview, a single line), the two stay on one line.
+#[test]
+fn the_time_is_below_the_date_where_a_row_has_a_line_for_it() {
+    let _language = crate::i18n::RestoreLanguage::hold();
+    crate::i18n::set_current(crate::i18n::Lang::English);
+    crate::i18n::set_region(None);
+    for compact in [false, true] {
+        let mut harness = window(|app| {
+            app.execute("view.compactRows", json!({"value": compact})).unwrap();
+        });
+        set_dates(&mut harness, "date");
+        let date = time_rects(&mut harness);
+        set_dates(&mut harness, "dateTime");
+        let both = time_rects(&mut harness);
+        assert!(!date.is_empty() && date.len() == both.len(), "compact {compact}");
+        for (date, both) in date.iter().zip(&both) {
+            assert!(both.height() > date.height() + 8.0, "compact {compact}: {date:?} {both:?}");
+            assert!((both.width() - date.width()).abs() < 1.0, "compact {compact}: {date:?} {both:?}");
+            assert!((both.right() - date.right()).abs() < 1.0, "right-aligned under the date");
+        }
+    }
+    // No preview line, Compact off: the time is on the date's line.
+    let mut harness = window(|app| {
+        app.execute("view.previewLines", json!({"value": 0})).unwrap();
+    });
+    set_dates(&mut harness, "date");
+    let date = time_rects(&mut harness);
+    set_dates(&mut harness, "dateTime");
+    let both = time_rects(&mut harness);
+    for (date, both) in date.iter().zip(&both) {
+        assert!((both.height() - date.height()).abs() < 1.0 && both.width() > date.width() + 20.0, "{date:?} {both:?}");
+    }
+    // A single line.
+    let mut harness = window(|app| {
+        app.execute("view.oneLine", json!({"value": true})).unwrap();
+    });
+    set_dates(&mut harness, "date");
+    let date = time_rects(&mut harness);
+    set_dates(&mut harness, "dateTime");
+    let both = time_rects(&mut harness);
+    for (date, both) in date.iter().zip(&both) {
+        assert!((both.height() - date.height()).abs() < 1.0 && both.width() > date.width() + 20.0, "{date:?} {both:?}");
+    }
+}
+
+/// With the time on a line of its own the sender, which shares the date's line in compact rows,
+/// has the room Whole date gives it, not the whole date and time's.
+#[test]
+fn a_compact_rows_sender_has_as_much_room_with_the_time_below() {
+    let _language = crate::i18n::RestoreLanguage::hold();
+    crate::i18n::set_current(crate::i18n::Lang::English);
+    crate::i18n::set_region(None);
+    let mut harness = window(|app| {
+        app.ui.list_width = 240.0;
+        app.execute("view.compactRows", json!({"value": true})).unwrap();
+    });
+    set_dates(&mut harness, "date");
+    let date = widths(&mut harness);
+    set_dates(&mut harness, "dateTime");
+    let both = widths(&mut harness);
+    for ((id, a, _), (_, b, _)) in date.iter().zip(&both) {
+        assert!((a - b).abs() < 1.0, "row {id}: {a} with the date, {b} with the date and time");
+    }
+}
+
+/// The results on the server put the time under the date as the list's rows do.
+#[test]
+fn a_server_results_time_is_below_its_date() {
+    let _language = crate::i18n::RestoreLanguage::hold();
+    crate::i18n::set_current(crate::i18n::Lang::English);
+    crate::i18n::set_region(None);
+    for compact in [false, true] {
+        let mut harness = super::overlay_scroll_tests::with_server_results(false);
+        harness.state_mut().execute("view.compactRows", json!({"value": compact})).unwrap();
+        set_dates(&mut harness, "date");
+        let date = harness.state().hit.rect("serverResultTime", 0).unwrap();
+        set_dates(&mut harness, "dateTime");
+        let both = harness.state().hit.rect("serverResultTime", 0).unwrap();
+        assert!(both.height() > date.height() + 8.0 && (both.right() - date.right()).abs() < 1.0, "compact {compact}: {date:?} {both:?}");
+    }
+}

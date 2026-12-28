@@ -1664,6 +1664,13 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     let sender_line_end = if one && m.flag != FlagStatus::None { time_end.min(flag_mark.min.x - 2.0) } else { time_end };
     let mut x = sender_line_end;
     let mut date = crate::dates::list_date(&app.session, m.account, mailcraft_engine::list::when(&m));
+    // Whole date and time (#2868): where a row has a line below the date for it, the time goes
+    // there, right under the date. Not in a single line, nor with no preview line in a row whose
+    // date is on the subject's line.
+    let mut time_text = None;
+    if !one && (compact || preview_lines > 0) {
+        (date, time_text) = crate::dates::list_date_split(&app.session, m.account, mailcraft_engine::list::when(&m));
+    }
     // With View › Highlight Unread Messages an unread message's subject and time are in the
     // accent's text colour too, not only its sender (#2817).
     let highlight = app.session.prefs.highlight_unread;
@@ -1726,9 +1733,10 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         one_date_w = at.width();
         x = sender_line_end - one_date_w - 10.0;
     }
+    let mut date_at = None;
     if compact {
         let at = p.text(pos2(time_end, line1), Align2::RIGHT_CENTER, &date, date_font.clone(), date_color);
-        app.hit.add("messageTime", row.id, at);
+        date_at = Some(at);
         x = time_end - at.width() - TIME_GAP;
     }
     if warned {
@@ -1813,20 +1821,33 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     app.hit.add("messageSender", row.id, Rect::from_min_max(pos2(left, line1 - 7.0), pos2(who_x + w, line1 + 7.0)));
 
     // The subject's line, with the time at its end.
+    let preview_y = rect.min.y + PREVIEW_TOP + PREVIEW_PITCH / 2.0 + 0.5;
     let date_w = if one {
         one_date_w
     } else if compact {
         0.0
     } else {
-        let at = p.text(pos2(time_end, line2), Align2::RIGHT_CENTER, &date, date_font, date_color);
-        app.hit.add("messageTime", row.id, at);
+        let at = p.text(pos2(time_end, line2), Align2::RIGHT_CENTER, &date, date_font.clone(), date_color);
+        date_at = Some(at);
         at.width()
     };
+    // The time under the date: on the subject's line when the date is on the sender's, else on the
+    // preview's first. What is on its line gives way to it, and nothing else does.
+    let mut time_w = 0.0;
+    if let Some(time) = &time_text {
+        let at = p.text(pos2(time_end, if compact { line2 } else { preview_y }), Align2::RIGHT_CENTER, time, date_font, date_color);
+        time_w = at.width() + TIME_GAP;
+        date_at = date_at.map(|d| d.union(at));
+    }
+    if let Some(at) = date_at {
+        app.hit.add("messageTime", row.id, at);
+    }
     let mut subject_end = if one {
         time_end
     } else if compact {
         // Delete comes up at the line's end under the pointer: the subject stops short of it.
-        if quick.is_some() { text_end.min(delete_rect.min.x) } else { text_end }
+        let end = if quick.is_some() { text_end.min(delete_rect.min.x) } else { text_end };
+        end.min(time_end - time_w)
     } else {
         text_end.min(time_end - date_w - TIME_GAP)
     };
@@ -1836,14 +1857,13 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // the time when no preview is shown or there is nothing to preview (so they move down with
     // the subject, #1657), or before the marks in a single line. With View › Compact Rows they are
     // under the time on either line.
-    let preview_y = rect.min.y + PREVIEW_TOP + PREVIEW_PITCH / 2.0 + 0.5;
     let tail_on_subject = preview_lines == 0 || nothing_said;
     let (mut sx, tail_y) = if one {
         (x, line1)
     } else if !tail_on_subject {
-        (time_end, preview_y)
+        (if compact { time_end } else { time_end - time_w }, preview_y)
     } else if compact {
-        (time_end, line2)
+        (time_end - time_w, line2)
     } else {
         (time_end - date_w - TIME_GAP, line2)
     };
