@@ -336,6 +336,36 @@ fn an_occurrence_named_since_is_the_same_reminder() {
     assert!(s.mailbox.reminder_actions.is_empty());
 }
 
+/// CodeRabbit on #2863: the same when the series is no longer kept here as one, since the server
+/// gave it a rule that can't be said here: its occurrences are events of their own, and the one
+/// snoozed before is known by its time. Another of them, or one that was moved, isn't taken for it.
+#[test]
+fn an_occurrence_whose_series_is_gone_since_is_the_same_reminder() {
+    let without_rule = |account: Id, later: Option<u8>| {
+        let mut october = october(account, later);
+        october.events.iter_mut().for_each(|event| event.recurrence = None);
+        october
+    };
+    let called = |s: &Session, id: &str| s.mailbox.events.values().find(|e| e.origin.id == id).map(|e| e.id).unwrap();
+    // (Which occurrence is dismissed, which was moved by an hour, and what waits then.)
+    let cases: [(&str, Option<u8>, &[ReminderDo]); 3] = [
+        ("AAMkSeries-1-16=", None, &[ReminderDo::Dismiss]),
+        ("AAMkSeries-1-19=", None, &[ReminderDo::Snooze, ReminderDo::Dismiss]),
+        ("AAMkSeries-1-19=", Some(19), &[ReminderDo::Snooze, ReminderDo::Dismiss]),
+    ];
+    for (dismissed, later, want) in cases {
+        let Rig { mut s, account, series, .. } = rig();
+        run(&mut s, "calendar.snoozeReminder", json!({"event": series, "occurrence": "2026-10-16T09:00", "minutes": 60}));
+        apply_events(&mut s, &without_rule(account, later)).unwrap();
+        assert!(s.mailbox.event(series).is_none(), "the series isn't kept");
+        let event = called(&s, dismissed);
+        run(&mut s, "calendar.dismissReminder", json!({"event": event}));
+        let waits: Vec<ReminderDo> = s.mailbox.reminder_actions.iter().map(|action| action.action).collect();
+        assert_eq!(waits, want, "{dismissed} {later:?}: {:?}", s.mailbox.reminder_actions);
+        assert_eq!(s.mailbox.reminder_actions.last().unwrap().remote, dismissed);
+    }
+}
+
 /// CodeRabbit on #2863: a snooze whose time came goes when an answer is taken in, and doesn't hide
 /// that another reminder failed and is to be tried again.
 #[test]

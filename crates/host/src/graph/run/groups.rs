@@ -326,6 +326,10 @@ const NOT_MEMBER: &str = "the owner isn't a member of the group";
 /// when the token was refused part-way.
 fn write_groups(out: &mut GraphResult, ask: &GroupsAsk, access: &str, write: Option<bool>, members: Option<&[String]>) -> Result<(), OpenedWhy> {
     let (Some(writes), Some(write)) = (&ask.writes, write) else { return Ok(()) };
+    // (Asked for already, while the job's own changes or reminders went up: these wait too.)
+    if out.uploaded.as_ref().is_some_and(|own| own.paused) {
+        return Err(OpenedWhy::Unreachable);
+    }
     for opened in &ask.known {
         let calendar = opened_id(&opened.address);
         let ops = writes.ops.iter().filter(|op| op.calendar.eq_ignore_ascii_case(&calendar)).cloned().collect();

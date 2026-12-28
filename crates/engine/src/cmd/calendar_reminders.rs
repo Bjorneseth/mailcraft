@@ -141,7 +141,14 @@ fn action_for(s: &Session, event: Id, start: Option<DateTime>) -> Result<Reminde
         let master = s.mailbox.events.values().find(|m| m.origin.account == account && m.origin.id == e.origin.series && m.recurrence.is_some());
         let (series, occurrence) = match (master, e.origin.occurrence) {
             (Some(master), Some(day)) => (clean_key(&master.origin.id), remote::occurrence_instant(master, day, &here)),
-            _ => Default::default(),
+            // The series isn't kept here as one any more (its rule can't be said here): the
+            // occurrence that something still waits for, when that is at this very time. (One
+            // that was moved is at another: no two of a series are ever at the same.)
+            _ => {
+                let (series, at) = (clean_key(&e.origin.series), remote::occurrence_instant(e, e.start.date, &here));
+                let waits = |old: &&ReminderAction| old.account == account && old.of_occurrence() && old.series == series && old.occurrence == at;
+                s.mailbox.reminder_actions.iter().find(waits).map(|old| (old.series.clone(), old.occurrence)).unwrap_or_default()
+            }
         };
         return Ok(ReminderAction { account, remote: id, series, occurrence, at: now, ..Default::default() });
     }
