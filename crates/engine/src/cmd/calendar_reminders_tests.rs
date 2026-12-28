@@ -110,7 +110,7 @@ fn a_dismissal_is_noted_and_goes_up_with_the_calendars_changes() {
     assert_eq!(said, json!({"noted": 1, "skipped": 0, "waiting": 1}));
     assert!(s.dirty, "kept in the mailbox file");
     assert!(!s.can_undo(), "not a step of the history: nothing of the event changed");
-    let want = ReminderAction { account, remote: "AAMkOnce-1=".into(), at: now(), ..Default::default() };
+    let want = ReminderAction { account, remote: "AAMkOnce-1=".into(), start: at(10, 14, 13, 0), at: now(), ..Default::default() };
     assert_eq!(s.mailbox.reminder_actions, std::slice::from_ref(&want));
     // The calendar's next job carries it, though no change to an event waits.
     assert_eq!(events_waiting(&s, account).due, 1);
@@ -141,6 +141,7 @@ fn an_occurrence_of_a_series_is_named_by_the_series_and_when_the_series_has_it()
         action: ReminderDo::Snooze,
         series: "AAMkSeries-1=".into(),
         occurrence: at(10, 16, 13, 0),
+        start: at(10, 16, 13, 0),
         until: now() + 600,
         at: now(),
         ..Default::default()
@@ -364,6 +365,32 @@ fn an_occurrence_whose_series_is_gone_since_is_the_same_reminder() {
         assert_eq!(waits, want, "{dismissed} {later:?}: {:?}", s.mailbox.reminder_actions);
         assert_eq!(s.mailbox.reminder_actions.last().unwrap().remote, dismissed);
     }
+}
+
+/// benandez on #2863: an action says the start its reminder was for, an occurrence's own when it
+/// was moved, and midnight UTC of its day for a whole day. What the server makes of the one for the
+/// old start is no answer to the one for the new.
+#[test]
+fn an_action_says_the_start_its_reminder_was_for() {
+    let Rig { mut s, account, once, .. } = rig();
+    run(&mut s, "calendar.dismissReminder", json!({"event": once}));
+    let sent = answer(&s, account, EventResult::Gone);
+    let mut later = october(account, Some(16));
+    later.events[0].start += 3_600;
+    later.events[0].end += 3_600;
+    let fair = RemoteEvent { id: "AAMkFair-1=".into(), all_day: true, start: at(10, 15, 0, 0), end: at(10, 16, 0, 0), ..later.events[0].clone() };
+    later.events.push(fair);
+    apply_events(&mut s, &later).unwrap();
+    run(&mut s, "calendar.dismissReminder", json!({"event": once}));
+    let waits = |s: &Session| s.mailbox.reminder_actions.iter().map(|a| a.start).collect::<Vec<_>>();
+    assert_eq!(waits(&s), [at(10, 14, 14, 0)], "one reminder, the last word");
+    assert_eq!(apply_event_outcomes(&mut s, &sent).unwrap().reminders.told, 0);
+    assert_eq!(waits(&s), [at(10, 14, 14, 0)], "the new one is still to be told");
+    let called = |s: &Session, id: &str| s.mailbox.events.values().find(|e| e.origin.id == id).map(|e| e.id).unwrap();
+    let (moved, fair) = (called(&s, "AAMkSeries-1-16="), called(&s, "AAMkFair-1="));
+    run(&mut s, "calendar.dismissReminder", json!({"reminders": [{"event": moved}, {"event": fair}]}));
+    assert_eq!(waits(&s)[1..], [at(10, 16, 14, 0), at(10, 15, 0, 0)]);
+    assert_eq!(s.mailbox.reminder_actions[1].occurrence, at(10, 16, 13, 0), "and which occurrence it is");
 }
 
 /// CodeRabbit on #2863: a snooze whose time came goes when an answer is taken in, and doesn't hide

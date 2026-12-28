@@ -91,6 +91,34 @@ fn the_owners_snooze_of_one_reminder_reaches_the_server() {
     assert!(app.reminders.showing.is_empty());
 }
 
+/// benandez on #2863: closing the window is no answer to a reminder. What it shows is put off on
+/// this computer alone, or every device of the owner's would ring again five minutes later, also
+/// for what they had put off for longer there; and an answer that waits stays as it was given.
+#[test]
+fn closing_the_window_puts_off_here_alone() {
+    let Rig { mut app, served, .. } = rig();
+    let ctx = egui::Context::default();
+    super::lock(&app.reminders.shared).actions.push(super::Action::Close);
+    super::apply(&mut app, &ctx);
+    assert!(app.reminders.showing.is_empty(), "the window closes");
+    assert_eq!((app.reminders.snoozed.len(), app.ui.dismissed_reminders.len()), (2, 0), "both come up again here");
+    assert!(app.session.mailbox.reminder_actions.is_empty(), "nothing waits for the server");
+    // The window's Snooze All is the owner's answer: the server is told, and closing the window
+    // later changes nothing of it.
+    app.reminders.snoozed.clear();
+    super::refresh(&mut app);
+    super::lock(&app.reminders.shared).actions.push(super::Action::Snooze(60));
+    super::apply(&mut app, &ctx);
+    let told = app.session.mailbox.reminder_actions.clone();
+    assert_eq!(told.iter().map(|a| (a.action, a.remote.as_str())).collect::<Vec<_>>(), [(ReminderDo::Snooze, "AAMkBudget-1=")]);
+    app.reminders.snoozed.clear();
+    super::refresh(&mut app);
+    assert!(app.reminders.showing.iter().any(|r| r.event == served));
+    super::lock(&app.reminders.shared).actions.push(super::Action::Close);
+    super::apply(&mut app, &ctx);
+    assert_eq!(app.session.mailbox.reminder_actions, told);
+}
+
 #[test]
 fn an_agent_neither_dismisses_nor_snoozes_and_nothing_reaches_the_server() {
     let Rig { mut app, .. } = rig();

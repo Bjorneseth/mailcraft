@@ -3,7 +3,7 @@
 //! A reminder dismissed or snoozed here, told to Microsoft's server (#2860), through the strict
 //! Graph stand-in. Nothing leaves this machine and everything is invented.
 
-use mailcraft_model::remote::{EventChangeKind, EventFields, EventOp, EventResult, EventsUpload};
+use mailcraft_model::remote::{EventChangeKind, EventFields, EventOp, EventResult, EventTime, EventsUpload};
 use mailcraft_model::remote_reminders::{ReminderAction, ReminderDo, ReminderOutcome};
 use serde_json::json;
 
@@ -182,4 +182,85 @@ fn no_reminder_is_sent_after_a_change_met_a_busy_server() {
     let sent = push_events_at(&server.url(), TOKEN, &both, &EventOptions::default());
     assert!(!sent.paused);
     assert_eq!((results(&sent.reminders), server.state().reminders.len()), (vec![EventResult::Done], 1));
+}
+
+/// benandez on #2863: what the owner answered was the reminder of the start they saw. An event
+/// moved since has another, for its new time, and neither a dismissal nor a snooze that waited is
+/// told of it. Asked for by its name, and for one occurrence of a series.
+#[test]
+fn the_reminder_of_an_event_moved_since_is_left_alone() {
+    let server = StandIn::start().unwrap();
+    let main = server.state().main_calendar();
+    let budget = server.state().add_event(&main, "Budget review", NOW);
+    let dismissal = ReminderAction { start: NOW, ..dismiss(&budget) };
+    let snooze = ReminderAction { action: ReminderDo::Snooze, until: NOW + 600, ..dismissal.clone() };
+    let both = upload(vec![dismissal, snooze]);
+    let sent = push_events_at(&server.url(), TOKEN, &both, &EventOptions::default());
+    assert_eq!(results(&sent.reminders), [EventResult::Done, EventResult::Done], "{:?}", sent.reminders);
+    assert_eq!(std::mem::take(&mut server.state().reminders).len(), 2);
+    server.state().events.iter_mut().find(|e| e.id == budget).unwrap().start += 3_600;
+    let sent = push_events_at(&server.url(), TOKEN, &both, &EventOptions::default());
+    assert_eq!(results(&sent.reminders), [EventResult::Gone, EventResult::Gone], "nothing left to tell: {:?}", sent.reminders);
+    assert!(server.state().reminders.is_empty() && !sent.paused);
+
+    let (server, tomorrow) = standup();
+    let tomorrow = ReminderAction { start: tomorrow.occurrence, ..tomorrow };
+    let time = EventTime { start: tomorrow.start + 1_800, end: tomorrow.start + 3_600, all_day: false };
+    let later = EventOp { fields: EventFields { time: Some(time), ..Default::default() }, ..moved(&tomorrow) };
+    let sent = push_events_at(&server.url(), TOKEN, &EventsUpload { ops: vec![later], ..upload(vec![tomorrow]) }, &EventOptions::default());
+    assert_eq!(sent.outcomes.iter().map(|o| o.result).collect::<Vec<_>>(), [EventResult::Done], "{:?}", sent.outcomes);
+    assert_eq!(results(&sent.reminders), [EventResult::Gone], "{:?}", sent.reminders);
+    assert!(server.state().reminders.is_empty());
+}
+
+/// A whole day starts at midnight where the event was made, which is another instant than the
+/// midnight its day is known by here: it is the day that is compared.
+#[test]
+fn a_whole_day_is_compared_by_its_day_wherever_it_was_made() {
+    // Midnight of the 14th, UTC; in Auckland, 13 hours ahead then, it came 13 hours before.
+    let day = NOW - 13 * 3_600;
+    for (zone, midnight) in [("UTC", day), ("New Zealand Standard Time", day - 13 * 3_600), ("Eastern Standard Time", day + 4 * 3_600)] {
+        let server = StandIn::start().unwrap();
+        let main = server.state().main_calendar();
+        let fair = server.state().add_event(&main, "Trade fair", midnight);
+        {
+            let mut state = server.state();
+            let stored = state.events.iter_mut().find(|e| e.id == fair).unwrap();
+            (stored.all_day, stored.zone, stored.end) = (true, zone.into(), midnight + 86_400);
+        }
+        let dismissal = upload(vec![ReminderAction { start: day, ..dismiss(&fair) }]);
+        let sent = push_events_at(&server.url(), TOKEN, &dismissal, &EventOptions::default());
+        assert_eq!(results(&sent.reminders), [EventResult::Done], "{zone}: {:?}", sent.reminders);
+        for by in [86_400, -86_400] {
+            server.state().events.iter_mut().find(|e| e.id == fair).unwrap().start = midnight + by;
+            let sent = push_events_at(&server.url(), TOKEN, &dismissal, &EventOptions::default());
+            assert_eq!(results(&sent.reminders), [EventResult::Gone], "{zone}, moved by {by}: {:?}", sent.reminders);
+        }
+        assert_eq!(server.state().reminders.len(), 1, "{zone}");
+    }
+}
+
+/// An event that couldn't be asked when it starts is told later, as when the reminder itself met
+/// that answer; one the server no longer has is gone; and an id that is a step up a path is
+/// refused with nothing asked.
+#[test]
+fn an_event_that_couldnt_be_asked_first_is_told_later() {
+    let server = StandIn::start().unwrap();
+    let main = server.state().main_calendar();
+    let budget = server.state().add_event(&main, "Budget review", NOW);
+    let dismissal = upload(vec![ReminderAction { start: NOW, ..dismiss(&budget) }]);
+    for (status, result, paused) in [(503, EventResult::Failed, true), (500, EventResult::Failed, false), (404, EventResult::Gone, false)] {
+        server.state().fail_next.push(("GET".into(), status, "ServiceUnavailable".into()));
+        let sent = push_events_at(&server.url(), TOKEN, &dismissal, &EventOptions::default());
+        assert_eq!((results(&sent.reminders), sent.paused), (vec![result], paused), "{status}: {:?}", sent.reminders);
+    }
+    server.state().fail_next.push(("GET".into(), 401, "InvalidAuthenticationToken".into()));
+    let sent = push_events_at(&server.url(), TOKEN, &dismissal, &EventOptions::default());
+    assert!(sent.token_refused && sent.reminders.is_empty());
+    assert!(server.state().reminders.is_empty());
+    let asked = server.state().requests.len();
+    let up = ReminderAction { start: NOW, ..dismiss("..") };
+    let sent = push_events_at(&server.url(), TOKEN, &upload(vec![up, dismiss(".")]), &EventOptions::default());
+    assert_eq!(results(&sent.reminders), [EventResult::Refused, EventResult::Refused]);
+    assert_eq!(server.state().requests.len(), asked, "nothing is asked");
 }

@@ -138,6 +138,7 @@ fn action_for(s: &Session, event: Id, start: Option<DateTime>) -> Result<Reminde
         // (That occurrence is known by its series too: a snooze of it that still waits from before
         // it had a name gives way to what is done with it now.)
         let here = remote::offset_of(s);
+        let begins = if e.all_day { remote::occurrence_instant(e, e.start.date, &here) } else { e.instants(&here).0 };
         let master = s.mailbox.events.values().find(|m| m.origin.account == account && m.origin.id == e.origin.series && m.recurrence.is_some());
         let (series, occurrence) = match (master, e.origin.occurrence) {
             (Some(master), Some(day)) => (clean_key(&master.origin.id), remote::occurrence_instant(master, day, &here)),
@@ -145,12 +146,12 @@ fn action_for(s: &Session, event: Id, start: Option<DateTime>) -> Result<Reminde
             // occurrence that something still waits for, when that is at this very time. (One
             // that was moved is at another: no two of a series are ever at the same.)
             _ => {
-                let (series, at) = (clean_key(&e.origin.series), remote::occurrence_instant(e, e.start.date, &here));
-                let waits = |old: &&ReminderAction| old.account == account && old.of_occurrence() && old.series == series && old.occurrence == at;
+                let series = clean_key(&e.origin.series);
+                let waits = |old: &&ReminderAction| old.account == account && old.of_occurrence() && old.series == series && old.occurrence == begins;
                 s.mailbox.reminder_actions.iter().find(waits).map(|old| (old.series.clone(), old.occurrence)).unwrap_or_default()
             }
         };
-        return Ok(ReminderAction { account, remote: id, series, occurrence, at: now, ..Default::default() });
+        return Ok(ReminderAction { account, remote: id, series, occurrence, start: begins, at: now, ..Default::default() });
     }
     // One occurrence of a series: named by the series and when the series has it.
     let start = start.ok_or_else(|| bad("say which occurrence of the series (`occurrence`)"))?;
@@ -160,7 +161,8 @@ fn action_for(s: &Session, event: Id, start: Option<DateTime>) -> Result<Reminde
         .into_iter()
         .find(|o| o.start == start)
         .ok_or_else(|| failed!("The series has no occurrence that starts then."))?;
-    Ok(ReminderAction { account, series: id, occurrence: remote::occurrence_instant(e, occurrence.day, &here), at: now, ..Default::default() })
+    let begins = remote::occurrence_instant(e, occurrence.day, &here);
+    Ok(ReminderAction { account, series: id, occurrence: begins, start: begins, at: now, ..Default::default() })
 }
 
 /// Note `actions`: each takes the place of what was noted before about the same reminder, and
@@ -208,7 +210,7 @@ pub(crate) fn upload(s: &Session, account: Id) -> Vec<ReminderAction> {
 /// What became of the reminder actions an upload carried ([`take_in`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RemindersTaken {
-    /// Told: the server took it, or no longer has the event (nothing to tell).
+    /// Told: the server took it, or no longer has the event, or not at that time (nothing to tell).
     pub told: usize,
     /// Given up: the server won't take it, or it was tried too often, or has nothing left to say.
     pub given_up: usize,

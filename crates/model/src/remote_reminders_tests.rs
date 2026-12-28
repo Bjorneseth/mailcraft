@@ -20,6 +20,7 @@ fn an_action_goes_through_a_mailbox_file_as_it_was() {
         action: ReminderDo::Snooze,
         series: "AAMkSeries=".into(),
         occurrence: NOW + 3_600,
+        start: NOW + 5_400,
         until: NOW + 600,
         at: NOW,
         failures: 2,
@@ -52,6 +53,8 @@ fn which_reminder_an_action_is_about() {
     let snoozed = ReminderAction { action: ReminderDo::Snooze, until: NOW + 300, ..one.clone() };
     assert!(one.same_reminder(&snoozed) && !one.same_action(&snoozed));
     assert!(snoozed.same_action(&ReminderAction { failures: 3, ..snoozed.clone() }));
+    let moved = ReminderAction { start: NOW + 3_600, ..one.clone() };
+    assert!(one.same_reminder(&moved) && !one.same_action(&moved), "for another start");
     assert!(!one.same_reminder(&ReminderAction { account: 4, ..one.clone() }));
     assert!(!day.same_reminder(&ReminderAction { occurrence: NOW + 86_400, ..day.clone() }));
     // An occurrence the server named for itself since is the one known by its series till then.
@@ -122,13 +125,14 @@ proptest! {
         remote in ".{0,80}",
         series in ".{0,80}",
         occurrence in any::<i64>(),
+        start in any::<i64>(),
         until in any::<i64>(),
         at in any::<i64>(),
         snooze in any::<bool>(),
         error in ".{0,400}",
     ) {
         let action = if snooze { ReminderDo::Snooze } else { ReminderDo::Dismiss };
-        let mut a = ReminderAction { account: 1, action, remote, series, occurrence, until, at, error, ..Default::default() };
+        let mut a = ReminderAction { account: 1, action, remote, series, occurrence, start, until, at, error, ..Default::default() };
         a.tidy();
         let once = a.clone();
         a.tidy();

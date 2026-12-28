@@ -322,12 +322,20 @@ pub fn dismiss(app: &mut MailApp, one: Option<(u64, &str)>) -> usize {
     n
 }
 
-/// Put one reminder, or all that are showing, off for `minutes`.
+/// Put one reminder, or all that are showing, off for `minutes`: the owner's Snooze, which the
+/// servers are told of.
 pub fn snooze(app: &mut MailApp, one: Option<(u64, &str)>, minutes: u64) -> usize {
-    let until = now_ms() + minutes.clamp(1, 10_080) as f64 * 60_000.0;
     let named = named(app, one);
-    let keys: Vec<String> = named.iter().map(|(event, occurrence)| key(app, *event, occurrence)).collect();
     tell_servers(app, "calendar.snoozeReminder", &named, Some(("minutes", json!(minutes.clamp(1, 10_080)))));
+    put_off(app, one, minutes)
+}
+
+/// [`snooze`] on this computer only: closing the window is no answer to a reminder, and no server
+/// is told of it. Told, it would ring again on every device of the owner's, also what they had put
+/// off for longer or dismissed on another one since.
+fn put_off(app: &mut MailApp, one: Option<(u64, &str)>, minutes: u64) -> usize {
+    let until = now_ms() + minutes.clamp(1, 10_080) as f64 * 60_000.0;
+    let keys: Vec<String> = named(app, one).iter().map(|(event, occurrence)| key(app, *event, occurrence)).collect();
     let mut n = keys.len();
     for k in keys {
         // Due again once the time is up: told of again then.
@@ -469,13 +477,13 @@ fn apply(app: &mut MailApp, ctx: &egui::Context) {
                     app.status(e);
                 }
             }
-            // Closing the window puts what is showing off for a while; it comes back, as a
-            // reminder should.
+            // Closing the window puts what is showing off for a while, on this computer only; it
+            // comes back, as a reminder should.
             Action::Close => {
                 if !anything(app) {
                     app.reminders.asked_for = false;
                 } else {
-                    let _ = app.execute("ui.snoozeReminders", json!({"minutes": 5}));
+                    put_off(app, None, 5);
                 }
             }
         }

@@ -65,6 +65,12 @@ pub struct ReminderAction {
     pub series: String,
     #[serde(skip_serializing_if = "is_zero")]
     pub occurrence: Timestamp,
+    /// When what the reminder was for started, as the owner saw it (Unix seconds; for a whole day,
+    /// midnight UTC of its day; 0: not said). At another time it has another reminder, which the
+    /// owner hasn't answered: whoever carries the action out asks the server for the start first,
+    /// and leaves one that was moved alone.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub start: Timestamp,
     /// For a Snooze: when the reminder comes up again (Unix seconds, UTC).
     #[serde(skip_serializing_if = "is_zero")]
     pub until: Timestamp,
@@ -114,9 +120,10 @@ impl ReminderAction {
         self.account == other.account && (event || occurrence)
     }
 
-    /// Whether it is the very action `other` is: the same reminder, the same thing done with it.
+    /// Whether it is the very action `other` is: the same reminder, for the same start, the same
+    /// thing done with it.
     pub fn same_action(&self, other: &ReminderAction) -> bool {
-        self.same_reminder(other) && self.action == other.action && self.until == other.until
+        self.same_reminder(other) && self.action == other.action && self.until == other.until && self.start == other.start
     }
 
     /// Whether there is no point in telling it any more at `now`: a Snooze whose time came, or an
@@ -161,7 +168,8 @@ pub(crate) fn repair(actions: &mut Vec<ReminderAction>) -> bool {
 #[serde(default, rename_all = "camelCase")]
 pub struct ReminderOutcome {
     pub action: ReminderAction,
-    /// Done; Gone (the server no longer has the event or the occurrence); Refused or Denied (for
+    /// Done; Gone (the server no longer has the event or the occurrence, or has it at another time
+    /// than [`ReminderAction::start`]); Refused or Denied (for
     /// good: asking again would not help, or the sign-in may not); Failed (to be tried again).
     pub result: EventResult,
     /// The status of the server's answer; 0 when there was none.

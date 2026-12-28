@@ -7,15 +7,16 @@
 //!
 //! An occurrence of a series that has no name of its own here is asked for first, as for a change
 //! to one ([`Graph::occurrence`]), and the action is taken on it, never on the series: the next
-//! occurrence's reminder is left alone. Nothing of the event is read or changed, and nothing of
-//! it is in an outcome or a log line.
+//! occurrence's reminder is left alone. An event is asked when it starts first: one moved since the
+//! owner answered its reminder has another, which is left alone too. Nothing else of the event is
+//! read, nothing is changed, and nothing of it is in an outcome or a log line.
 
 use mailcraft_model::remote::EventResult;
 use mailcraft_model::remote_reminders::{ReminderAction, ReminderDo, ReminderOutcome};
 use mailcraft_proto::ProtoError;
 use serde_json::json;
 
-use super::{Doing, Graph, MAX_WRITTEN, WRITE_TIMEOUT, date_time};
+use super::{Doing, Found, Graph, MAX_WRITTEN, WRITE_TIMEOUT, climbs, date_time};
 use crate::NetError;
 use crate::http;
 
@@ -32,7 +33,7 @@ impl Graph<'_> {
     /// Tell Graph what the owner did with one reminder:
     /// - 2xx: [`EventResult::Done`].
     /// - 404 or 410: [`EventResult::Gone`], the server no longer has the event (or the series that
-    ///   occurrence).
+    ///   occurrence); so is one that is at another time than the reminder was for.
     /// - 403: [`EventResult::Denied`], the sign-in may not change the calendar.
     /// - 429, 503, 504, no connection: [`EventResult::Failed`], and the rest waits; any other 5xx:
     ///   [`EventResult::Failed`].
@@ -47,24 +48,35 @@ impl Graph<'_> {
         if !action.names_one() {
             return Reminded::Outcome(said(action, EventResult::Refused, 0, "the reminder doesn't say which event it is about".into()), false);
         }
+        if climbs(&action.remote) || climbs(&action.series) {
+            return Reminded::Outcome(said(action, EventResult::Refused, 0, "that isn't an event the server could have".into()), false);
+        }
         // (The account's own calendars alone: an event of any of them is at `/me/events/{id}`.)
         let events = self.mail_path("/events");
-        let id = if action.of_occurrence() {
-            match self.occurrence(&events, &action.series, action.occurrence) {
-                Ok(Some(id)) => id,
-                Ok(None) => return Reminded::Outcome(said(action, EventResult::Gone, 0, "the series no longer has that occurrence".into()), false),
-                Err(e) if e.error.is_refused_sign_in() => return Reminded::TokenRefused,
-                Err(e) => {
-                    let (result, stop) = e.makes();
-                    let mut outcome = said(action, result, e.status, e.error.to_string());
-                    if let NetError::Busy { retry_after, .. } = e.error {
-                        outcome.retry_after = retry_after;
-                    }
-                    return Reminded::Outcome(outcome, stop);
-                }
-            }
+        let found = if action.of_occurrence() {
+            self.occurrence(&events, &action.series, action.occurrence)
+        } else if action.start != 0 {
+            self.found(&events, &action.remote)
         } else {
-            action.remote.clone()
+            Ok(Some(Found { id: action.remote.clone(), ..Default::default() }))
+        };
+        let id = match found {
+            // Moved since: what the owner answered was the reminder of another time, and the one it
+            // has now is still to come (an action may have waited for days).
+            Ok(Some(found)) if found.moved(action.start) => {
+                return Reminded::Outcome(said(action, EventResult::Gone, 0, "the event is at another time now".into()), false);
+            }
+            Ok(Some(found)) => found.id,
+            Ok(None) => return Reminded::Outcome(said(action, EventResult::Gone, 0, "the server no longer has the event".into()), false),
+            Err(e) if e.error.is_refused_sign_in() => return Reminded::TokenRefused,
+            Err(e) => {
+                let (result, stop) = e.makes();
+                let mut outcome = said(action, result, e.status, e.error.to_string());
+                if let NetError::Busy { retry_after, .. } = e.error {
+                    outcome.retry_after = retry_after;
+                }
+                return Reminded::Outcome(outcome, stop);
+            }
         };
         let (verb, body) = match action.action {
             ReminderDo::Dismiss => ("dismissReminder", None),

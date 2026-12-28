@@ -1619,7 +1619,7 @@ impl Graph<'_> {
         // One occurrence of a series, known by its time: Graph says what it calls it.
         let found = if op.of_occurrence() {
             match self.occurrence(&events, &op.series, op.occurrence) {
-                Ok(Some(id)) => id,
+                Ok(Some(found)) => found.id,
                 Ok(None) => return Wrote::Outcome(outcome(op, EventResult::Gone, "the series no longer has that occurrence".into()), false),
                 Err(e) if e.error.is_refused_sign_in() => return Wrote::TokenRefused,
                 Err(e) => {
@@ -1856,14 +1856,18 @@ impl Graph<'_> {
     /// before and after. `None` when the series is
     /// gone, or has nothing then (it was deleted there, or the series was changed): said once every
     /// page of the answer was read, since what is on a page not read yet isn't gone.
-    fn occurrence(&self, events: &str, series: &str, time: Timestamp) -> Result<Option<String>, Unfound> {
+    fn occurrence(&self, events: &str, series: &str, time: Timestamp) -> Result<Option<Found>, Unfound> {
         if series.is_empty() || time == 0 {
             return Ok(None);
         }
         let (from, to) = (time.saturating_sub(mailcraft_time::DAY), time.saturating_add(mailcraft_time::DAY));
         let (start, end) = (mailcraft_time::format_iso_utc(from), mailcraft_time::format_iso_utc(to));
-        let query =
-            http::form(&[("startDateTime", &start), ("endDateTime", &end), ("$top", PAGE_SIZE), ("$select", "id,start,originalStart,isAllDay")]);
+        let query = http::form(&[
+            ("startDateTime", &start),
+            ("endDateTime", &end),
+            ("$top", PAGE_SIZE),
+            ("$select", "id,start,originalStart,originalStartTimeZone,isAllDay"),
+        ]);
         let mut url = self.url(&format!("{events}/{}/instances?{query}", http::encode(series)));
         for _ in 0..MAX_INSTANCE_PAGES {
             let reply = self.ask(&url, "GET", &[("Prefer", EVENT_PREFERENCES)], None, ASK_TIMEOUT, MAX_PAGE)?;
@@ -1873,25 +1877,70 @@ impl Graph<'_> {
                 status => return Err(Unfound { status, error: self.refusal(Doing::Writing, &reply, series) }),
             }
             let page = page_of(&reply.body)?;
-            let mut best: Option<(i64, String)> = None;
+            let mut best: Option<(i64, Found)> = None;
             for entry in page.entries.iter().take(200) {
-                let id = mailcraft_model::remote::clean_key(text(entry, "id"));
-                let all_day = entry.get("isAllDay").and_then(Value::as_bool).unwrap_or(false);
+                let found = Found::of(entry, mailcraft_model::remote::clean_key(text(entry, "id")));
+                let all_day = found.all_day;
                 // A whole-day one is named by its day; a timed one by when the series has it.
                 let at = if all_day { when(entry.get("start")) } else { instant(text(entry, "originalStart")).or_else(|| when(entry.get("start"))) };
                 let Some(off) = at.map(|at| at.saturating_sub(time).saturating_abs()) else { continue };
                 let near = off <= if all_day { NEAR_DAY } else { NEAR };
-                if !id.is_empty() && near && best.as_ref().is_none_or(|(least, _)| off < *least) {
-                    best = Some((off, id));
+                if !found.id.is_empty() && near && best.as_ref().is_none_or(|(least, _)| off < *least) {
+                    best = Some((off, found));
                 }
             }
-            if let Some((_, id)) = best {
-                return Ok(Some(id));
+            if let Some((_, found)) = best {
+                return Ok(Some(found));
             }
             let Some(link) = &page.next else { return Ok(None) };
             url = self.next_page(link, &url)?;
         }
         Err(nonsense("Microsoft Graph's list of the occurrences has too many pages").into())
+    }
+
+    /// The event `id` (among `events`) as Graph has it now, for when it starts; `None` when Graph
+    /// no longer has it.
+    fn found(&self, events: &str, id: &str) -> Result<Option<Found>, Unfound> {
+        let query = http::form(&[("$select", "start,originalStartTimeZone,isAllDay")]);
+        let url = self.url(&format!("{events}/{}?{query}", http::encode(id)));
+        let reply = self.ask(&url, "GET", &[("Prefer", EVENT_PREFERENCES)], None, ASK_TIMEOUT, MAX_PAGE)?;
+        match reply.status {
+            200 => {}
+            404 | 410 => return Ok(None),
+            status => return Err(Unfound { status, error: self.refusal(Doing::Writing, &reply, id) }),
+        }
+        let entry: Value = serde_json::from_slice(&reply.body).map_err(|_| nonsense("Microsoft Graph's answer about the event can't be read"))?;
+        Ok(Some(Found::of(&entry, id.to_string())))
+    }
+}
+
+/// An event, or an occurrence of a series, as Graph has it now: what Graph calls it, and when it
+/// starts (Unix seconds; for a whole day, midnight UTC of its day), when that can be read.
+#[derive(Default)]
+struct Found {
+    id: String,
+    start: Option<Timestamp>,
+    all_day: bool,
+}
+
+impl Found {
+    fn of(entry: &Value, id: String) -> Found {
+        let all_day = entry.get("isAllDay").and_then(Value::as_bool).unwrap_or(false);
+        let start = when(entry.get("start"));
+        // Graph names a day by its midnight, UTC's or that of the zone the event was made in.
+        let midnight = |at: Timestamp| {
+            let at_midnight = |time: &mailcraft_time::DateTime| time.seconds_of_day() == 0;
+            let zone = Some(text(entry, "originalStartTimeZone").trim()).filter(|zone| zone.len() <= MAX_ZONE).and_then(mailcraft_time::Zone::named);
+            let there = Some(mailcraft_time::DateTime::from_timestamp(at, 0)).filter(at_midnight);
+            there.or_else(|| zone.map(|zone| zone.wall(at)).filter(at_midnight)).map(|day| day.to_timestamp(0))
+        };
+        Found { id, start: if all_day { start.and_then(midnight) } else { start }, all_day }
+    }
+
+    /// Whether it is at another time than `was` (0: not said, and nothing is known to have moved).
+    fn moved(&self, was: Timestamp) -> bool {
+        let near = if self.all_day { 0 } else { NEAR };
+        was != 0 && self.start.is_some_and(|start| start.saturating_sub(was).saturating_abs() > near)
     }
 }
 
