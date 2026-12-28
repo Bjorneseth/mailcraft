@@ -124,6 +124,10 @@ pub const MAX_ROW_SPAN: u16 = 200;
 /// size (text of 2 pixels or less is a hiding trick and is not shown at all).
 pub const MIN_FONT_PX: u8 = 10;
 
+/// The furthest a message can raise or lower text ([`Span::rise`]), in hundredths of the size of
+/// the text round it, however deep its superscripts nest.
+pub const MAX_RISE: i8 = 60;
+
 /// A colour a message asks for (sRGB).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Rgb(pub u8, pub u8, pub u8);
@@ -297,6 +301,15 @@ pub struct Span {
     /// into the composer keeps the first, when it is one of the few the composer knows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
+    /// How far the text is raised above the line it stands in (superscript), or below 0 lowered
+    /// (subscript), in hundredths of the size of the text on that line: at most [`MAX_RISE`] either
+    /// way, 0 for ordinary text. A UI makes no line taller for it.
+    #[serde(default, skip_serializing_if = "is_zero_i8")]
+    pub rise: i8,
+}
+
+fn is_zero_i8(n: &i8) -> bool {
+    *n == 0
 }
 
 impl Span {
@@ -867,6 +880,8 @@ mod text_link_tests;
 #[cfg(test)]
 mod two_column_tests;
 
+#[cfg(test)]
+mod rise_tests;
 #[cfg(test)]
 mod url_tests;
 
