@@ -866,8 +866,7 @@ impl Discovery {
     }
 
     /// Whether `response`, a 401 to a request with the password, refuses only the server's own old
-    /// nonce: the origin is then signed in to with the new one. (That is no word for the password: a
-    /// server may look at the nonce first.)
+    /// nonce: the origin is then signed in to with the new one.
     fn renewed(&mut self, ask: &Ask, response: &HttpResponse) -> bool {
         if !ask.authed || ask.renewed || response.status() != 401 {
             return false;
@@ -993,12 +992,12 @@ impl Discovery {
             // (In the listing phase, that too is the home's alone.)
             Ok(response) if ask.authed && response.status() == 401 && self.in_listing(&ask) => {
                 let why = self.refusal(&ask, &response);
-                // (A server that says what it is and only finds its nonces too old is still asked
-                // for the other homes.)
+                // (Only the nonce was too old: the password was taken. Never of a host that has
+                // not said what it is: it is sent the password no more.)
                 if why == Failure::ServerRefused && !unproven {
                     self.has_taken(&ask.origin);
                 }
-                self.home_failed(&ask, why)
+                self.home_failed(&ask, why);
             }
             Ok(response) if unproven => match response.status() {
                 207 => self.answered(&ask, &response),
