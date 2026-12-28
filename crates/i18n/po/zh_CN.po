@@ -1222,7 +1222,7 @@ msgstr ""
 "设置"
 
 #. command label, interface, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Account Settings"
 msgstr "账户设置"
@@ -3701,7 +3701,7 @@ msgid "Capitalizes after you finish typing a word. Undo restores what you typed.
 msgstr "输入完单词后会自动添加大写字母。撤销可恢复原来的输入。"
 
 #. interface, name
-#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/session.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Categories"
 msgstr "类别"
@@ -3741,6 +3741,12 @@ msgstr "来自 {address} 服务器的类别。没有更改权限（{why}）"
 #, fuzzy
 msgid "Categories from {address}'s server. Read-only here until MailCraft can check whether it may change them"
 msgstr "来自 {address} 服务器的类别。在 MailCraft 能够检查是否可以更改之前，此处为只读"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Categories you give mail of {address} can be kept on its mail server, those you gave before too. They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "您为 {address} 的邮件添加的类别可以保存在其邮件服务器上，包括以前添加的类别。之后，您的其他计算机以及打开此邮箱的任何其他人都能看到它们。"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -5028,6 +5034,12 @@ msgstr "无法更新“{name}”：该文件夹不在服务器上"
 #, fuzzy
 msgid "Couldn't bring the server up to date"
 msgstr "无法使服务器保持最新状态"
+
+#. why a mail server couldn't be used
+#: crates/net/src/push.rs
+#, fuzzy
+msgid "Couldn't change categories in \"{name}\""
+msgstr "无法更改“{name}”中的类别"
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
@@ -10066,6 +10078,18 @@ msgstr "两者都保留"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Keep Categories on the Mail Server"
+msgstr "将类别保存在邮件服务器上"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep Categories on the Mail Server?"
+msgstr "将类别保存在邮件服务器上？"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Keep Downloaded Pictures on This Computer"
 msgstr "在此计算机上保留已下载的图片"
 
@@ -10111,6 +10135,12 @@ msgstr "在此保持来自网络的日历为最新：其地址以 .ics 结尾或
 msgid "Keep account"
 msgstr "保留账户"
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Keep categories on the mail server"
+msgstr "将类别保存在邮件服务器上"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
 #, fuzzy
@@ -10140,6 +10170,18 @@ msgstr "保留在此，不邀请任何人"
 #, fuzzy
 msgid "Keep mail from the last"
 msgstr "保留最近这段时间的邮件"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on Server"
+msgstr "保存在服务器上"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on This Computer"
+msgstr "保留在此计算机上"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -13715,7 +13757,7 @@ msgid "Not Junk"
 msgstr "不是垃圾邮件"
 
 #. interface
-#: crates/ui-egui/src/server_sync.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/server_sync.rs
 #, fuzzy
 msgid "Not Now"
 msgstr "暂不"
@@ -14703,6 +14745,12 @@ msgstr "仅在我要求时"
 #, fuzzy
 msgid "Only while MailCraft isn't the window in front, and only for the Inboxes of your own accounts."
 msgstr "仅在 MailCraft 不是前台窗口时通知，且只适用于您自己账户的收件箱。"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Only you can choose where categories are kept: it is never done for a script or an agent"
+msgstr "只有您可以选择类别的保存位置：脚本或代理绝不会执行此操作"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -22292,6 +22340,12 @@ msgstr "随后将从 Microsoft 重新下载此账户的邮件。最新邮件会�
 msgid "The mail server didn't accept this user name and password. Check them and try again."
 msgstr "邮件服务器未接受此用户名和密码。请检查后重试。"
 
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+#, fuzzy
+msgid "The mail server didn't keep every category given in the folder \"{folder}\". What it didn't keep stays on this computer."
+msgstr "邮件服务器未保留在文件夹“{folder}”中指定的所有类别。未保留的类别留在此计算机上。"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
 #, fuzzy
@@ -24062,6 +24116,12 @@ msgstr "它们与当前的邮箱文件不匹配，或曾经不匹配，可能包
 #, fuzzy
 msgid "They share {what}."
 msgstr "它们共享 {what}。"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "之后，您的其他计算机以及打开此邮箱的任何其他人都能看到它们。"
 
 #. why a mail server couldn't be used
 #: apps/mailcraft/src/gnome_accounts.rs
@@ -27609,7 +27669,7 @@ msgid "[Draft]"
 msgstr "[草稿]"
 
 #. interface
-#: crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "`account` is required"
 msgstr "必须提供 `account`"
@@ -27657,7 +27717,7 @@ msgid "`notice` is installsItself or didntStart"
 msgstr "`notice` 为 installsItself 或 didntStart"
 
 #. interface
-#: crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "`value` is true or false"
 msgstr "`value` 为 true 或 false"

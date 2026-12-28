@@ -12,7 +12,15 @@ fn mailbox(name: &str, raw: &str, delimiter: Option<char>, flags: &[&str]) -> Ma
 }
 
 fn fetched(uid: u32, flags: &[&str]) -> Fetched {
-    Fetched { uid, flags: flags.iter().map(|f| f.to_string()).collect(), internal_date: None, body: None, gmail_id: None, gmail_labels: None }
+    Fetched {
+        uid,
+        flags: flags.iter().map(|f| f.to_string()).collect(),
+        internal_date: None,
+        body: None,
+        flags_unsaid: false,
+        gmail_id: None,
+        gmail_labels: None,
+    }
 }
 
 /// A FETCH response carrying `body` as a literal, between `before` and `after`.
@@ -331,11 +339,12 @@ fn opening_a_mailbox() {
     server += "+ go on\r\n* 3 EXISTS\r\n* OK [UIDVALIDITY 99999999999] too large to be one\r\nA0004 OK done\r\n";
     let mut s = Script::new(server);
     let mut imap = Imap::resume(&mut s);
-    assert_eq!(imap.select("Sent Items", true).unwrap(), Selected { exists: 172, uid_validity: 3_857_529_045, uid_next: 4392 });
-    assert_eq!(imap.select("INBOX", false).unwrap(), Selected { exists: 0, uid_validity: 7, uid_next: 0 });
+    let sent = Selected { exists: 172, uid_validity: 3_857_529_045, uid_next: 4392, permanent: Some(Vec::new()) };
+    assert_eq!(imap.select("Sent Items", true).unwrap(), sent);
+    assert_eq!(imap.select("INBOX", false).unwrap(), Selected { exists: 0, uid_validity: 7, uid_next: 0, ..Default::default() });
     assert_eq!(imap.select("Nowhere", true), Err(ProtoError::Rejected("[NONEXISTENT] no such mailbox".into())));
     // A name the server wrote in UTF-8 goes back as a literal.
-    assert_eq!(imap.select("Entwürfe", true).unwrap(), Selected { exists: 3, uid_validity: 0, uid_next: 0 });
+    assert_eq!(imap.select("Entwürfe", true).unwrap(), Selected { exists: 3, uid_validity: 0, uid_next: 0, ..Default::default() });
     assert_eq!(s.sent(), "A0001 EXAMINE \"Sent Items\"\r\nA0002 SELECT \"INBOX\"\r\nA0003 EXAMINE \"Nowhere\"\r\nA0004 EXAMINE {9}\r\nEntwürfe\r\n");
 }
 
@@ -353,7 +362,7 @@ fn opening_a_mailbox_skips_overlong_untagged_lines() {
     server += &format!("* FLAGS (\\Seen{keywords})\r\nA0002 OK done\r\n");
     let mut s = Script::whole(server);
     let mut imap = Imap::resume(&mut s);
-    assert_eq!(imap.select("INBOX", true).unwrap(), Selected { exists: 172, uid_validity: 3_857_529_045, uid_next: 4392 });
+    assert_eq!(imap.select("INBOX", true).unwrap(), Selected { exists: 172, uid_validity: 3_857_529_045, uid_next: 4392, ..Default::default() });
     assert!(matches!(imap.uid_search_header("Message-ID", "x"), Err(ProtoError::Protocol(_))));
 
     // Limit restoration also holds when SELECT/EXAMINE fails with tagged NO.
@@ -370,7 +379,7 @@ fn opening_a_mailbox_skips_overlong_untagged_lines() {
     lower += &format!("* ok [permanentflags (\\Seen{keywords})] ok {{5}}\r\n");
     lower += "* 5 EXISTS\r\n* OK [UIDVALIDITY 7] ok\r\n* OK [UIDNEXT 9] ok\r\nA0001 OK done\r\n";
     let mut s = Script::whole(lower);
-    assert_eq!(Imap::resume(&mut s).select("INBOX", true).unwrap(), Selected { exists: 5, uid_validity: 7, uid_next: 9 });
+    assert_eq!(Imap::resume(&mut s).select("INBOX", true).unwrap(), Selected { exists: 5, uid_validity: 7, uid_next: 9, ..Default::default() });
 
     // An over-long UIDVALIDITY (or any non-flag untagged line) is never skipped, so select cannot
     // silently succeed with uid_validity = 0 and trigger a false FolderSync reset.
@@ -432,7 +441,10 @@ fn flags_of_every_message_with_other_news_in_between() {
     server += "A0001 OK done\r\n";
     let mut s = Script::new(server);
     let got = Imap::resume(&mut s).uid_fetch_flags("1:*").unwrap();
-    assert_eq!(got, [fetched(2, &[]), fetched(4, &["\\Seen", "\\Answered"]), fetched(7, &["\\Seen"]), fetched(9, &[])]);
+    assert_eq!(
+        got,
+        [Fetched { flags_unsaid: true, ..fetched(2, &[]) }, fetched(4, &["\\Seen", "\\Answered"]), fetched(7, &["\\Seen"]), fetched(9, &[])]
+    );
     assert_eq!(s.sent(), "A0001 UID FETCH 1:* (UID FLAGS)\r\n");
 
     let mut s = Script::new("A0001 OK nothing there\r\n");
@@ -470,6 +482,7 @@ fn a_message_arrives_whole_whatever_is_in_it() {
     assert_eq!(
         got,
         Fetched {
+            flags_unsaid: false,
             uid: 12,
             flags: vec!["\\Seen".into(), "$Forwarded".into()],
             internal_date: Some("17-Jul-1996 02:44:25 -0700".into()),
@@ -591,6 +604,7 @@ fn a_header_arrives_alone() {
     assert_eq!(
         got,
         Fetched {
+            flags_unsaid: false,
             uid: 12,
             flags: vec!["\\Seen".into()],
             internal_date: Some("17-Jul-1996 02:44:25 -0700".into()),
@@ -601,6 +615,11 @@ fn a_header_arrives_alone() {
     );
     assert_eq!(s.sent(), "A0001 UID FETCH 12 (UID FLAGS INTERNALDATE BODY.PEEK[HEADER])\r\n");
     assert!(s.finished());
+    // Flags said to be none, before the rest comes: they were said. And not said at all.
+    for (flags, unsaid) in [("* 1 FETCH (UID 3 FLAGS ())\r\n", false), ("", true)] {
+        let mut s = Script::new(format!("{flags}* 1 FETCH (UID 3 RFC822.HEADER {{2}}\r\n\r\n)\r\nA0001 OK done\r\n"));
+        assert_eq!(Imap::resume(&mut s).uid_fetch_header(3).unwrap().unwrap().flags_unsaid, unsaid);
+    }
     // Under its old name, and empty.
     let mut s = Script::new("* 1 FETCH (UID 3 RFC822.HEADER {2}\r\n\r\n)\r\nA0001 OK done\r\n");
     assert_eq!(Imap::resume(&mut s).uid_fetch_header(3).unwrap().unwrap().body, Some(b"\r\n".to_vec()));
@@ -666,6 +685,25 @@ fn responses_without_end_are_refused() {
 }
 
 #[test]
+fn what_a_mailbox_keeps_is_read() {
+    let open = |said: &str| Imap::resume(&mut Script::new(format!("{said}A0001 OK [READ-WRITE] done\r\n"))).select("INBOX", false).unwrap();
+    let any = open("* FLAGS (\\Seen work)\r\n* OK [PERMANENTFLAGS (\\Seen work \\*)] any\r\n");
+    assert!(any.keeps("Work") && any.keeps("new"));
+    let some = open("* OK [PERMANENTFLAGS (\\Seen work)] these\r\n");
+    assert!(some.keeps("Work") && !some.keeps("new"));
+    for nothing in ["* OK [PERMANENTFLAGS ()] none\r\n", "* OK [PERMANENTFLAGS] what\r\n"] {
+        assert!(!open(nothing).keeps("work"), "{nothing}");
+    }
+    // One that doesn't say keeps them all (RFC 3501, section 7.1).
+    for unsaid in ["", "* FLAGS (\\Seen)\r\n"] {
+        assert!(open(unsaid).keeps("work"), "{unsaid}");
+    }
+    let many = open(&format!("* OK [PERMANENTFLAGS ({})] many\r\n", "k ".repeat(5000)));
+    assert_eq!(many.permanent.map(|flags| flags.len()), Some(1000));
+    assert!(open(&format!("* OK [PERMANENTFLAGS ({}\\*)] many, and any\r\n", "k ".repeat(5000))).keeps("work"));
+}
+
+#[test]
 fn storing_flags() {
     let mut s = Script::new("A0001 OK done\r\nA0002 OK done\r\nA0003 NO [READ-ONLY] mailbox is read-only\r\n");
     let mut imap = Imap::resume(&mut s);
@@ -676,6 +714,12 @@ fn storing_flags() {
         s.sent(),
         "A0001 UID STORE 7 +FLAGS.SILENT (\\Seen \\Flagged)\r\nA0002 UID STORE 7 -FLAGS.SILENT ($Forwarded)\r\nA0003 UID STORE 8 +FLAGS.SILENT (\\Deleted)\r\n"
     );
+
+    // A keyword as long as servers take them, and one longer.
+    let mut s = Script::new("A0001 OK done\r\n");
+    let mut imap = Imap::resume(&mut s);
+    imap.uid_store(7, true, &[&"k".repeat(128)]).unwrap();
+    assert!(matches!(imap.uid_store(7, true, &[&"k".repeat(129)]), Err(ProtoError::Protocol(_))));
 
     // Nothing to store, or nothing to store it on: the server isn't asked.
     let mut s = Script::new("A0001 OK done\r\n");
@@ -1271,7 +1315,7 @@ fn the_newest_messages_give_the_header_lines_asked_for() {
     let fetch = |exists: u32, count: u32, bytes: usize| {
         let mut s = Script::new(answer);
         let mut imap = Imap::resume(&mut s);
-        imap.selected = Selected { exists, uid_validity: 1, uid_next: 1_000 };
+        imap.selected = Selected { exists, uid_validity: 1, uid_next: 1_000, ..Default::default() };
         let got = imap.fetch_newest_fields(count, &["Message-ID", "X-Mark"], bytes);
         (got, s.sent())
     };
@@ -1288,7 +1332,7 @@ fn the_newest_messages_give_the_header_lines_asked_for() {
     let quoted = |answer: &str, bytes: usize| {
         let mut s = Script::new(answer);
         let mut imap = Imap::resume(&mut s);
-        imap.selected = Selected { exists: 3, uid_validity: 1, uid_next: 10 };
+        imap.selected = Selected { exists: 3, uid_validity: 1, uid_next: 10, ..Default::default() };
         let got = imap.fetch_newest_fields(2, &["Message-ID"], bytes);
         got.map(|found| found.into_iter().map(|m| (m.uid, m.body.unwrap_or_default())).collect::<Vec<_>>())
     };

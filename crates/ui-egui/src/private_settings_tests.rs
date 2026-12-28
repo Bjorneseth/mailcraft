@@ -92,7 +92,7 @@ fn names(ui: &mut UiState) {
     ui.picture_domains = vec!["shop.example".into()];
     ui.recent = vec!["/home/ada/mail/old.mailcraft".into()];
     ui.remembered_keys = vec!["password:ada@example.org".into()];
-    ui.confirmed_mailboxes = vec![ConfirmedMailbox { path: "/home/ada/mail/old.mailcraft".into(), fingerprint: "f".into() }];
+    ui.confirmed_mailboxes = vec![ConfirmedMailbox { path: "/home/ada/mail/old.mailcraft".into(), fingerprint: "f".into(), ..Default::default() }];
     ui.custom_dictionary = vec!["Lovelace".into()];
     ui.task_account_address = "ada@example.org".into();
 }

@@ -134,6 +134,10 @@ pub struct Folder {
     /// How far down the folder was last read ([`crate::sync::FolderState::uid_from`]).
     #[serde(skip_serializing_if = "is_zero")]
     pub uid_from: u32,
+    /// Its server mailbox didn't keep every category given in it (as IMAP keywords): the owner was
+    /// told that what it didn't keep stays on this computer.
+    #[serde(skip_serializing_if = "is_false")]
+    pub categories_stay: bool,
     /// What the limit left out above that ([`crate::sync::FolderState::uid_gaps`], #2384).
     #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::sync::lenient_or_default")]
     pub uid_gaps: Vec<(u32, u32)>,
@@ -840,6 +844,11 @@ pub struct Account {
     /// Off for a new account and in a file from before there was one: the question is asked.
     #[serde(skip_serializing_if = "is_false", deserialize_with = "crate::sync::lenient_or_default")]
     pub skip_sync_question: bool,
+    /// For an IMAP account: whether its owner lets the categories given to its mail go to the mail
+    /// server ([`Account::categories_on_server`]). `None`, as for a new account and in a file from
+    /// before there was a question: not asked yet, and none goes.
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
+    pub keep_categories: Option<crate::keywords::KeepCategories>,
     /// The account's colour (#893): a dot beside its name in the folder pane, and a stripe on
     /// its mail where the list holds mail of more than one account, so that whose mail is whose
     /// is seen at a glance. A new account is given one ([`Mailbox::unused_account_color`]);
@@ -4116,6 +4125,8 @@ impl Mailbox {
             // (Made on the other server from what is here: nothing of it waits to be fetched again.)
             copy.stale = false;
             (copy.snooze, copy.follow_up) = (None, None);
+            // (What the server it was copied from said isn't said by this one.)
+            copy.keywords.elsewhere();
             copy.placed.clear();
             copy.vanished = false;
             copy.left_gmail_inbox();
@@ -4148,6 +4159,7 @@ impl Mailbox {
         copy.folder = folder;
         copy.uid = 0;
         copy.synced = None;
+        copy.keywords.elsewhere();
         copy.server = None;
         copy.moving_out = None;
         // (A copy is not snoozed, and has no reminder.)
@@ -5053,6 +5065,12 @@ impl Mailbox {
                     let Ok(m) = self.message_mut(id) else { break };
                     // Only what it changes counts: a mark it has already is no change.
                     let was = (m.read, m.flag, m.flag_due, m.importance, m.categories.len());
+                    let unsent = m.keywords.kept_here.len().saturating_add(m.keywords.came_with.len());
+                    if let Action::Categorize(c) = change {
+                        m.keywords.ask_again(c);
+                    }
+                    // (A category it has already, and that its server is asked to keep now, counts.)
+                    did |= unsent != m.keywords.kept_here.len().saturating_add(m.keywords.came_with.len());
                     match change {
                         Action::Categorize(c) => {
                             let new = !m.has_category(c);
@@ -5642,6 +5660,16 @@ impl Mailbox {
                 *c = to.clone();
             }
         });
+        // One the sender wrote into a message is still the sender's, under its new name.
+        if !same_category(from, &to) {
+            let senders = |m: &Message| !m.keywords.came_with.is_empty() && m.has_category(&to) && !m.has_category(from);
+            let theirs: Vec<Id> = self.messages.values().filter(|m| senders(m)).map(|m| m.id).collect();
+            for id in theirs {
+                if let Ok(m) = self.message_mut(id) {
+                    m.keywords.renamed(from, &to);
+                }
+            }
+        }
         for id in unchanged {
             if let Ok(m) = self.message_mut(id) {
                 let now = crate::Marks::of(m);
@@ -7191,6 +7219,9 @@ impl Mailbox {
                 m.read_header.truncate(end);
                 m.read_header_cut = true;
                 cut_lines += 1;
+            }
+            if !m.keywords.is_tidy() {
+                Arc::make_mut(m).keywords.tidy();
             }
             let twice = m.uid != 0 && !on_server.insert((m.folder, m.uid));
             if twice || m.synced.is_some_and(|s| s.uid != m.uid) {

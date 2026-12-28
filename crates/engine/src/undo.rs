@@ -37,6 +37,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use mailcraft_model::contact_sync::ContactField;
+use mailcraft_model::keywords::ServerKeywords;
 use mailcraft_model::sync::RemoteFlags;
 use mailcraft_model::sync::{DraftState, MovingOut, ServerMessage, same_category};
 use mailcraft_model::{
@@ -59,6 +60,10 @@ pub(crate) struct Touched {
     /// Of those, the ones it took away: an undo brings back only these, not one a server
     /// removed since ([`imap_back`]).
     removed_messages: BTreeSet<Id>,
+    /// The categories and forwarded mark of the messages whose the change changed, and which of
+    /// them their server isn't sent, before it and after it, for the IMAP accounts' mail: undone,
+    /// only that goes back, and what the server changed since stays.
+    marks: BTreeMap<Id, (Marks, Marks)>,
     /// Of those, the ones whose read mark, flag, answered mark or flag's date it changed, and
     /// which of the four: undone, only those go back, and the others stay as they are by then.
     changed_flags: BTreeMap<Id, [bool; 4]>,
@@ -93,6 +98,18 @@ pub(crate) struct Touched {
     changed_events: BTreeSet<Id>,
     /// The calendars it made, took away, or gave to or took from a server (#209).
     changed_calendars: BTreeSet<Id>,
+}
+
+/// A message's categories, whether it is marked as forwarded, and what its IMAP server said of them.
+type Marks = (Vec<String>, bool, ServerKeywords);
+
+fn marks(m: &Message) -> Marks {
+    (m.categories.clone(), m.forwarded, m.keywords.clone())
+}
+
+/// What of [`marks`] a change is looked for in: not what the server has.
+fn marked(m: &Message) -> (&[String], bool, &[String], &[String]) {
+    (&m.categories, m.forwarded, &m.keywords.kept_here, &m.keywords.came_with)
 }
 
 /// What a change did to one account's own list of categories (#661): each category it made,
@@ -243,6 +260,8 @@ pub(crate) fn touched(before: &Mailbox, after: &Mailbox) -> Touched {
                 }
                 if relevant(b, &g) || relevant(a, &g) {
                     t.messages.insert(id, Some(a.clone()));
+                } else if marked(a) != marked(b) {
+                    t.marks.insert(id, (marks(b), marks(a)));
                 }
             }
             // Gone since: `before` has it and `after` has none of its id.
@@ -581,6 +600,13 @@ pub(crate) fn keep_in_step(mut out: Mailbox, touched: &Touched, now: &Mailbox, l
     // Ids are never given out twice, whatever the undo brings back.
     out.ids_after(now);
     servers_word_stays(&mut out, now);
+    // Whether an account's categories go to its server is the owner's answer to a question, and no
+    // change: an undo neither takes back a no nor brings back a yes.
+    for a in &mut out.accounts {
+        if let Some(is) = now.account(a.id) {
+            a.keep_categories.clone_from(&is.keep_categories);
+        }
+    }
     // The certificates Digital signatures brought are what was learnt, not what the owner did
     // (#30): an undo leaves them, and puts back only the keys the change imported, removed or
     // changed, never taking a revocation away or marking a key Verified.
@@ -1401,6 +1427,51 @@ fn returned(out: &mut Mailbox, now: &Mailbox) {
     }
 }
 
+/// What an IMAP server last said of a message's categories and forwarded mark is the server's, not
+/// the change's: a message the change gave a category loses that one, against what the server
+/// says now, so that one that has gone up is taken off there too; one the server added since stays.
+fn keywords_back(out: &mut Mailbox, touched: &Touched, now: &Mailbox, g: &BTreeSet<Id>) {
+    for id in &touched.changed_messages {
+        let (Some(t), Some(c)) = (out.messages.get(id), now.messages.get(id)) else { continue };
+        let imap = now.account(c.account).is_some_and(|a| a.kind == AccountKind::Imap);
+        if !imap || t.account != c.account || relevant(t, g) || relevant(c, g) {
+            continue;
+        }
+        let (mut categories, mut forwarded, mut keywords) = (c.categories.clone(), c.forwarded, c.keywords.clone());
+        if let Some(((before, was, unsent), (after, is, unsent_now))) = touched.marks.get(id) {
+            // (A sender can write hundreds into a message: each is looked up, not compared with each.)
+            let keys = |list: &[String]| list.iter().map(|c| mailcraft_model::category_key(c)).collect::<HashSet<_>>();
+            let has = |keys: &HashSet<String>, name: &String| keys.contains(&mailcraft_model::category_key(name));
+            let (had, given) = (keys(before), keys(after));
+            categories.retain(|c| has(&had, c) || !has(&given, c));
+            let mut here = keys(&categories);
+            for name in before.iter().filter(|c| !has(&given, c)) {
+                if here.insert(mailcraft_model::category_key(name)) {
+                    categories.push(name.clone());
+                }
+            }
+            // One the change only wrote another way (`Work`, `WORK`) is written as it was.
+            let written: HashSet<&String> = after.iter().collect();
+            for name in before.iter().filter(|name| has(&given, name) && !written.contains(name)) {
+                if let Some(c) = categories.iter_mut().find(|c| written.contains(&&**c) && same_category(c, name)) {
+                    c.clone_from(name);
+                }
+            }
+            before.iter().chain(after).filter(|c| !has(&had, c) || !has(&given, c)).for_each(|name| keywords.ask_again(name));
+            keywords.take_back(unsent, unsent_now);
+            if was != is {
+                forwarded = *was;
+            }
+        }
+        if (&t.categories, t.forwarded, &t.keywords) != (&categories, forwarded, &keywords)
+            && let Some(t) = out.messages.get_mut(id)
+        {
+            let t = Arc::make_mut(t);
+            (t.categories, t.forwarded, t.keywords) = (categories, forwarded, keywords);
+        }
+    }
+}
+
 /// Of a message's read mark, flag and answered mark, only those the change changed go back: the
 /// others are as they are now (read by opening it since, or flagged elsewhere). And what an IMAP
 /// server last said of them is the server's, not the change's: a mark goes back against what the
@@ -1507,6 +1578,7 @@ fn leave_alone(out: &mut Mailbox, touched: &Touched, now: &Mailbox, g: &BTreeSet
             (t.gmail_synced, t.gmail_refusals) = (synced, 0);
         }
     }
+    keywords_back(out, touched, now, g);
     flags_back(out, touched, now, g);
     // Gmail's refusals count against a move waiting, and nothing else.
     for id in &touched.changed_messages {
@@ -1546,7 +1618,7 @@ fn leave_alone(out: &mut Mailbox, touched: &Touched, now: &Mailbox, g: &BTreeSet
                 f.uid_gaps.clone_from(&c.uid_gaps);
                 (f.whole, f.server, f.awaiting_listing, f.unlisted, f.unlisted_runs) =
                     (c.whole, c.server.clone(), c.awaiting_listing, c.unlisted, c.unlisted_runs);
-                (f.imap_status, f.theirs) = (c.imap_status, c.theirs);
+                (f.imap_status, f.theirs, f.categories_stay) = (c.imap_status, c.theirs, c.categories_stay);
                 (f.not_here, f.older_there, f.not_opened) = (c.not_here, c.older_there, c.not_opened);
                 kept.push(f);
             }

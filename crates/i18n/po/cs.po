@@ -1228,7 +1228,7 @@ msgstr ""
 "účtu"
 
 #. command label, interface, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Account Settings"
 msgstr "Nastavení účtu"
@@ -3715,7 +3715,7 @@ msgid "Capitalizes after you finish typing a word. Undo restores what you typed.
 msgstr "Velké písmeno se doplní po dopsání slova. Příkaz Zpět obnoví původní zápis."
 
 #. interface, name
-#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/session.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Categories"
 msgstr "Kategorie"
@@ -3755,6 +3755,12 @@ msgstr "Kategorie ze serveru účtu {address}. Bez oprávnění je měnit ({why}
 #, fuzzy
 msgid "Categories from {address}'s server. Read-only here until MailCraft can check whether it may change them"
 msgstr "Kategorie ze serveru účtu {address}. Zde jen ke čtení, dokud MailCraft nezjistí, zda je smí měnit"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Categories you give mail of {address} can be kept on its mail server, those you gave before too. They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "Kategorie, které přiřadíte poště účtu {address}, mohou být uloženy na jeho poštovním serveru, včetně těch dříve přiřazených. Pak se zobrazí i na vašich dalších počítačích a každému, kdo tuto schránku otevře."
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -5042,6 +5048,12 @@ msgstr "„{name}“ se nepodařilo aktualizovat: složka na serveru není"
 #, fuzzy
 msgid "Couldn't bring the server up to date"
 msgstr "Server se nepodařilo aktualizovat"
+
+#. why a mail server couldn't be used
+#: crates/net/src/push.rs
+#, fuzzy
+msgid "Couldn't change categories in \"{name}\""
+msgstr "Ve složce „{name}“ se nepodařilo změnit kategorie"
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
@@ -10113,6 +10125,18 @@ msgstr "Ponechat obojí"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Keep Categories on the Mail Server"
+msgstr "Uchovávat kategorie na poštovním serveru"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep Categories on the Mail Server?"
+msgstr "Uchovávat kategorie na poštovním serveru?"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Keep Downloaded Pictures on This Computer"
 msgstr "Ukládat stažené obrázky v tomto počítači"
 
@@ -10158,6 +10182,12 @@ msgstr "Udržovat zde aktuální kalendář z webu: jeho adresa končí na .ics 
 msgid "Keep account"
 msgstr "Ponechat účet"
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Keep categories on the mail server"
+msgstr "Uchovávat kategorie na poštovním serveru"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
 #, fuzzy
@@ -10187,6 +10217,18 @@ msgstr "Ponechat zde, nikoho nezvat"
 #, fuzzy
 msgid "Keep mail from the last"
 msgstr "Uchovávat poštu za poslední"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on Server"
+msgstr "Uchovávat na serveru"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on This Computer"
+msgstr "Ponechat v tomto počítači"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -13770,7 +13812,7 @@ msgid "Not Junk"
 msgstr "Není nevyžádaná"
 
 #. interface
-#: crates/ui-egui/src/server_sync.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/server_sync.rs
 #, fuzzy
 msgid "Not Now"
 msgstr "Teď ne"
@@ -14760,6 +14802,12 @@ msgstr "Jen když požádám"
 #, fuzzy
 msgid "Only while MailCraft isn't the window in front, and only for the Inboxes of your own accounts."
 msgstr "Jen když MailCraft není okno v popředí, a jen pro Doručenou poštu vašich vlastních účtů."
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Only you can choose where categories are kept: it is never done for a script or an agent"
+msgstr "Kde se kategorie uchovávají, můžete zvolit jen vy: nikdy to neudělá skript ani agent"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -22381,6 +22429,12 @@ msgstr "Pošta tohoto účtu se pak znovu stáhne od Microsoftu. Nejnovější z
 msgid "The mail server didn't accept this user name and password. Check them and try again."
 msgstr "Poštovní server toto uživatelské jméno a heslo nepřijal. Zkontrolujte je a zkuste to znovu."
 
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+#, fuzzy
+msgid "The mail server didn't keep every category given in the folder \"{folder}\". What it didn't keep stays on this computer."
+msgstr "Poštovní server neuchoval všechny kategorie přiřazené ve složce „{folder}“. Co neuchoval, zůstává v tomto počítači."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
 #, fuzzy
@@ -24167,6 +24221,12 @@ msgstr "Neodpovídají nynějšímu souboru schránky, nebo mu dříve neodpoví
 #, fuzzy
 msgid "They share {what}."
 msgstr "Sdílejí: {what}."
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "Pak se zobrazí i na vašich dalších počítačích a každému, kdo tuto schránku otevře."
 
 #. why a mail server couldn't be used
 #: apps/mailcraft/src/gnome_accounts.rs
@@ -27746,7 +27806,7 @@ msgid "[Draft]"
 msgstr "[Koncept]"
 
 #. interface
-#: crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "`account` is required"
 msgstr "`account` je povinné"
@@ -27794,7 +27854,7 @@ msgid "`notice` is installsItself or didntStart"
 msgstr "`notice` je installsItself nebo didntStart"
 
 #. interface
-#: crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "`value` is true or false"
 msgstr "`value` je true nebo false"

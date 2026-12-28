@@ -1225,7 +1225,7 @@ msgstr ""
 "პარამეტრები"
 
 #. command label, interface, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Account Settings"
 msgstr "ანგარიშის პარამეტრები"
@@ -3710,7 +3710,7 @@ msgid "Capitalizes after you finish typing a word. Undo restores what you typed.
 msgstr "სიტყვის აკრეფის დასრულების შემდეგ მის პირველ ასოს დიდად აქცევს. „დაბრუნება“ აკრეფილს აღადგენს."
 
 #. interface, name
-#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/session.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Categories"
 msgstr "კატეგორიები"
@@ -3750,6 +3750,12 @@ msgstr "კატეგორიები ანგარიშის {address} 
 #, fuzzy
 msgid "Categories from {address}'s server. Read-only here until MailCraft can check whether it may change them"
 msgstr "კატეგორიები ანგარიშის {address} სერვერიდან. აქ მხოლოდ წასაკითხია, სანამ MailCraft არ შეამოწმებს, შეუძლია თუ არა მათი შეცვლა"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Categories you give mail of {address} can be kept on its mail server, those you gave before too. They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "კატეგორიები, რომლებსაც {address}-ის წერილებს ანიჭებთ, შეიძლება მის ფოსტის სერვერზე შეინახოს, მათ შორის ადრე მინიჭებულიც. მაშინ ისინი გამოჩნდება თქვენს სხვა კომპიუტერებზე და ყველასთან, ვინც ამ საფოსტო ყუთს გახსნის."
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -5037,6 +5043,12 @@ msgstr "„{name}“ ვერ განახლდა: საქაღალ�
 #, fuzzy
 msgid "Couldn't bring the server up to date"
 msgstr "სერვერი ვერ განახლდა"
+
+#. why a mail server couldn't be used
+#: crates/net/src/push.rs
+#, fuzzy
+msgid "Couldn't change categories in \"{name}\""
+msgstr "საქაღალდეში „{name}“ კატეგორიები ვერ შეიცვალა"
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
@@ -10092,6 +10104,18 @@ msgstr "ორივეს შენარჩუნება"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Keep Categories on the Mail Server"
+msgstr "კატეგორიების შენახვა ფოსტის სერვერზე"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep Categories on the Mail Server?"
+msgstr "შევინახოთ კატეგორიები ფოსტის სერვერზე?"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Keep Downloaded Pictures on This Computer"
 msgstr "ჩამოტვირთული სურათების შენახვა ამ კომპიუტერზე"
 
@@ -10137,6 +10161,12 @@ msgstr "ინტერნეტის კალენდრის აქ გა
 msgid "Keep account"
 msgstr "ანგარიშის დატოვება"
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Keep categories on the mail server"
+msgstr "კატეგორიების შენახვა ფოსტის სერვერზე"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
 #, fuzzy
@@ -10166,6 +10196,18 @@ msgstr "აქვე დატოვება, მოწვევის გა�
 #, fuzzy
 msgid "Keep mail from the last"
 msgstr "შესანახი ფოსტის პერიოდი"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on Server"
+msgstr "სერვერზე შენახვა"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on This Computer"
+msgstr "ამ კომპიუტერზე დატოვება"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -13746,7 +13788,7 @@ msgid "Not Junk"
 msgstr "არ არის არასასურველი"
 
 #. interface
-#: crates/ui-egui/src/server_sync.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/server_sync.rs
 #, fuzzy
 msgid "Not Now"
 msgstr "ახლა არა"
@@ -14735,6 +14777,12 @@ msgstr "მხოლოდ ჩემი მოთხოვნით"
 #, fuzzy
 msgid "Only while MailCraft isn't the window in front, and only for the Inboxes of your own accounts."
 msgstr "მხოლოდ მაშინ, როცა MailCraft წინა პლანზე არ არის, და მხოლოდ თქვენი საკუთარი ანგარიშების „შემოსულებისთვის“."
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Only you can choose where categories are kept: it is never done for a script or an agent"
+msgstr "მხოლოდ თქვენ შეგიძლიათ აირჩიოთ, სად ინახება კატეგორიები: ამას არასდროს აკეთებს სკრიპტი ან აგენტი"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -22343,6 +22391,12 @@ msgstr "ამ ანგარიშის ფოსტა შემდეგ Mi
 msgid "The mail server didn't accept this user name and password. Check them and try again."
 msgstr "ფოსტის სერვერმა ეს მომხმარებლის სახელი და პაროლი არ მიიღო. შეამოწმეთ და სცადეთ ხელახლა."
 
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+#, fuzzy
+msgid "The mail server didn't keep every category given in the folder \"{folder}\". What it didn't keep stays on this computer."
+msgstr "ფოსტის სერვერმა არ შეინახა საქაღალდეში „{folder}“ მინიჭებული ყველა კატეგორია. რაც მან არ შეინახა, ამ კომპიუტერზე რჩება."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
 #, fuzzy
@@ -24120,6 +24174,12 @@ msgstr "ისინი საფოსტო ყუთის ახლანდ
 #, fuzzy
 msgid "They share {what}."
 msgstr "საერთო აქვთ: {what}."
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "მაშინ ისინი გამოჩნდება თქვენს სხვა კომპიუტერებზე და ყველასთან, ვინც ამ საფოსტო ყუთს გახსნის."
 
 #. why a mail server couldn't be used
 #: apps/mailcraft/src/gnome_accounts.rs
@@ -27683,7 +27743,7 @@ msgid "[Draft]"
 msgstr "[მონახაზი]"
 
 #. interface
-#: crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "`account` is required"
 msgstr "`account` სავალდებულოა"
@@ -27731,7 +27791,7 @@ msgid "`notice` is installsItself or didntStart"
 msgstr "`notice` არის installsItself ან didntStart"
 
 #. interface
-#: crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "`value` is true or false"
 msgstr "`value` არის true ან false"

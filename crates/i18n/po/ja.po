@@ -1224,7 +1224,7 @@ msgstr ""
 "設定"
 
 #. command label, interface, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Account Settings"
 msgstr "アカウント設定"
@@ -3703,7 +3703,7 @@ msgid "Capitalizes after you finish typing a word. Undo restores what you typed.
 msgstr "単語を入力し終えると大文字にします。元に戻すと入力した表記に戻ります。"
 
 #. interface, name
-#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/session.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Categories"
 msgstr "分類項目"
@@ -3743,6 +3743,12 @@ msgstr "{address}のサーバーの分類項目です。変更する許可があ
 #, fuzzy
 msgid "Categories from {address}'s server. Read-only here until MailCraft can check whether it may change them"
 msgstr "{address}のサーバーの分類項目です。MailCraft が変更できるかどうかを確認できるまで、ここでは読み取り専用です"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Categories you give mail of {address} can be kept on its mail server, those you gave before too. They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "{address} のメールに付けた分類項目は、以前に付けたものも含めて、メール サーバーに保存できます。保存すると、他のコンピューターや、このメールボックスを開く他の人にも表示されます。"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -5031,6 +5037,12 @@ msgstr "「{name}」を最新の状態にできませんでした: フォルダ�
 #, fuzzy
 msgid "Couldn't bring the server up to date"
 msgstr "サーバーを最新の状態にできませんでした"
+
+#. why a mail server couldn't be used
+#: crates/net/src/push.rs
+#, fuzzy
+msgid "Couldn't change categories in \"{name}\""
+msgstr "「{name}」の分類項目を変更できませんでした"
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
@@ -10070,6 +10082,18 @@ msgstr "両方を保持"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Keep Categories on the Mail Server"
+msgstr "分類項目をメール サーバーに保存する"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep Categories on the Mail Server?"
+msgstr "分類項目をメール サーバーに保存しますか?"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Keep Downloaded Pictures on This Computer"
 msgstr "ダウンロードした画像をこのコンピューターに保持する"
 
@@ -10115,6 +10139,12 @@ msgstr "Web 上の予定表をここで最新の状態に保ちます。アド�
 msgid "Keep account"
 msgstr "アカウントを保持"
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Keep categories on the mail server"
+msgstr "分類項目をメール サーバーに保存する"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
 #, fuzzy
@@ -10144,6 +10174,18 @@ msgstr "ここに保持し、誰も招待しない"
 #, fuzzy
 msgid "Keep mail from the last"
 msgstr "メールを保持する期間"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on Server"
+msgstr "サーバーに保存"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on This Computer"
+msgstr "このコンピューターに残す"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -13721,7 +13763,7 @@ msgid "Not Junk"
 msgstr "迷惑メールではない"
 
 #. interface
-#: crates/ui-egui/src/server_sync.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/server_sync.rs
 #, fuzzy
 msgid "Not Now"
 msgstr "今はしない"
@@ -14709,6 +14751,12 @@ msgstr "要求したときのみ"
 #, fuzzy
 msgid "Only while MailCraft isn't the window in front, and only for the Inboxes of your own accounts."
 msgstr "MailCraft が最前面のウィンドウでないときのみ、自分のアカウントの受信トレイが対象です。"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Only you can choose where categories are kept: it is never done for a script or an agent"
+msgstr "分類項目の保存先を選べるのはあなただけです。スクリプトやエージェントが選ぶことはありません"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -22305,6 +22353,12 @@ msgstr "この後、このアカウントのメールが Microsoft からもう�
 msgid "The mail server didn't accept this user name and password. Check them and try again."
 msgstr "メール サーバーがこのユーザー名とパスワードを受け付けませんでした。確認してもう一度お試しください。"
 
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+#, fuzzy
+msgid "The mail server didn't keep every category given in the folder \"{folder}\". What it didn't keep stays on this computer."
+msgstr "メール サーバーは、フォルダー「{folder}」で付けた分類項目の一部を保持しませんでした。保持されなかったものはこのコンピューターに残ります。"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
 #, fuzzy
@@ -24075,6 +24129,12 @@ msgstr "現在のメールボックス ファイルと一致しないか、一�
 #, fuzzy
 msgid "They share {what}."
 msgstr "共有しているもの: {what}。"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "保存すると、他のコンピューターや、このメールボックスを開く他の人にも表示されます。"
 
 #. why a mail server couldn't be used
 #: apps/mailcraft/src/gnome_accounts.rs
@@ -27615,7 +27675,7 @@ msgid "[Draft]"
 msgstr "[下書き]"
 
 #. interface
-#: crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "`account` is required"
 msgstr "`account` は必須です"
@@ -27663,7 +27723,7 @@ msgid "`notice` is installsItself or didntStart"
 msgstr "`notice` は installsItself または didntStart です"
 
 #. interface
-#: crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "`value` is true or false"
 msgstr "`value` は true または false です"

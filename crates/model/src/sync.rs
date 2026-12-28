@@ -120,6 +120,16 @@ pub enum RemoteOp {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         answered: Option<bool>,
     },
+    /// The categories of a message, and its forwarded mark, as the keywords its server is to add
+    /// and to take away ([`crate::keywords`]). The others it has there stay.
+    Keywords {
+        folder: String,
+        uid: u32,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        add: Vec<String>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        remove: Vec<String>,
+    },
     /// The message that is `uid` in `from` belongs in local folder `to_folder` now. With `create`
     /// empty, `to` is that folder's server path. A folder that only exists here is made on the
     /// server first: `create` holds its names below `to`, the server path of the nearest folder
@@ -147,7 +157,7 @@ impl RemoteOp {
     /// The server mailbox the change is made in.
     pub fn mailbox(&self) -> &str {
         match self {
-            RemoteOp::Flags { folder, .. } => folder,
+            RemoteOp::Flags { folder, .. } | RemoteOp::Keywords { folder, .. } => folder,
             RemoteOp::Move { from, .. } | RemoteOp::Delete { from, .. } => from,
         }
     }
@@ -835,6 +845,21 @@ pub struct FolderDelta {
     /// with its own in [`Message::gmail_labels`]. Empty from every other server.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub gmail_labels: Vec<GmailLabels>,
+    /// The keywords of the messages in `flags` that have any ([`crate::keywords::known`]): one
+    /// not named has none. `None` when they weren't looked at. A new message comes with its own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keywords: Option<Vec<MessageKeywords>>,
+}
+
+/// The keywords of one message the mailbox already had ([`FolderDelta::keywords`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MessageKeywords {
+    pub uid: u32,
+    pub words: Vec<String>,
+    /// It may have more than are named.
+    #[serde(skip_serializing_if = "is_false")]
+    pub cut: bool,
 }
 
 /// Gmail's labels of one message the mailbox already had ([`FolderDelta::gmail_labels`], #1153).
@@ -892,6 +917,24 @@ pub struct FlagsPushed {
     pub flagged: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub answered: Option<bool>,
+}
+
+/// What became of the keywords of a message ([`RemoteOp::Keywords`]): those the server added and
+/// took away, and those it doesn't keep or won't change, which stay as they are here.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct KeywordsPushed {
+    pub folder: String,
+    pub uid: u32,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub added: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub removed: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub kept_here: Vec<String>,
+    /// It said yes to those added and taken away, and whether it keeps to that wasn't seen.
+    #[serde(skip_serializing_if = "is_false")]
+    pub unsure: bool,
 }
 
 /// A move that is finished ([`RemoteOp::Move`]): the server carried it out, or the message was
@@ -1049,6 +1092,8 @@ pub struct SyncResult {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub flagged: Vec<FlagsPushed>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub keywords: Vec<KeywordsPushed>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub moved: Vec<Moved>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub deleted: Vec<Deleted>,
@@ -1184,6 +1229,7 @@ impl SyncResult {
     /// How many changes made here the server took on.
     pub fn pushed_count(&self) -> usize {
         self.flagged.len()
+            + self.keywords.len()
             + self.moved.len()
             + self.deleted.len()
             + self.created.len()
@@ -1243,6 +1289,7 @@ impl SyncResult {
             refused: _,
             refused_unsent: _,
             flagged: _,
+            keywords: _,
             moved: _,
             deleted: _,
             originals_gone: _,
@@ -1306,6 +1353,7 @@ impl SyncResult {
         self.refused.extend(later.refused);
         self.refused_unsent.extend(later.refused_unsent);
         self.flagged.extend(later.flagged);
+        self.keywords.extend(later.keywords);
         self.moved.extend(later.moved);
         self.deleted.extend(later.deleted);
         self.originals_gone.extend(later.originals_gone);
@@ -1349,6 +1397,7 @@ impl SyncResult {
                         failing_gone,
                         gmail,
                         gmail_labels,
+                        keywords,
                     } = delta;
                     folder.id = folder.id.or(id);
                     // The mailbox is read as far as the piece that got furthest says.
@@ -1371,6 +1420,9 @@ impl SyncResult {
                     folder.failing_gone.extend(failing_gone);
                     folder.gmail.extend(gmail);
                     folder.gmail_labels.extend(gmail_labels);
+                    if let Some(keywords) = keywords {
+                        folder.keywords.get_or_insert_default().extend(keywords);
+                    }
                     folder.complete |= complete;
                     folder.left_out |= left_out;
                     folder.not_here = not_here.or(folder.not_here);

@@ -57,7 +57,8 @@
 //! `{"host": {"tasksWork": true}}` has every Microsoft account's To Do work, so that the window
 //! asks whether the tasks that exist only here are to be sent to it (#248).
 //! `{"host": {"syncQuestion": "question"}}` puts the question of keeping a Microsoft account in step with
-//! Outlook (#1129) over the window (`"settings"`: its Account Settings). `{"host": {"autoReplies": "on"}}` gives every Microsoft account automatic replies that go out
+//! Outlook (#1129) over the window (`"settings"`: its Account Settings). `{"host": {"categoriesQuestion": "question"}}`
+//! puts the one of keeping an IMAP account's categories on its server (#3355), or its Account Settings. `{"host": {"autoReplies": "on"}}` gives every Microsoft account automatic replies that go out
 //! now, as a server has them; `"readOnly"`, the same read with a sign-in that may not change them.
 //! `{"host": {"categories": "allowed"}}` gives every Microsoft account the list of categories its
 //! server has (four made-up ones, the first time) and lets it be changed there (#661);
@@ -970,6 +971,10 @@ fn main() {
             // The one question of keeping a Microsoft account in step with Outlook, put now.
             if let Some(what) = said.get("syncQuestion").and_then(|v| v.as_str()) {
                 harness.state_mut().stand_in_sync_question(what == "settings");
+            }
+            // Whether an IMAP account's categories go to its server, asked now.
+            if let Some(what) = said.get("categoriesQuestion").and_then(|v| v.as_str()) {
+                harness.state_mut().stand_in_categories_question(what == "settings");
             }
             // Every Microsoft account's automatic replies as a server has them: on (`"on"`), or
             // on and only readable with the sign-in it has (`"readOnly"`).

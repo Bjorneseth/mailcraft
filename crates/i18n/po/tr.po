@@ -1227,7 +1227,7 @@ msgstr ""
 "Ayarları"
 
 #. command label, interface, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Account Settings"
 msgstr "Hesap Ayarları"
@@ -3712,7 +3712,7 @@ msgid "Capitalizes after you finish typing a word. Undo restores what you typed.
 msgstr "Bir sözcüğü yazmayı bitirdikten sonra büyük harf yapar. Geri Al, yazdığınızı geri getirir."
 
 #. interface, name
-#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/session.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Categories"
 msgstr "Kategoriler"
@@ -3752,6 +3752,12 @@ msgstr "{address} sunucusundaki kategoriler. Bunları değiştirme izni yok ({wh
 #, fuzzy
 msgid "Categories from {address}'s server. Read-only here until MailCraft can check whether it may change them"
 msgstr "{address} sunucusundaki kategoriler. MailCraft değiştirme izni olup olmadığını denetleyene kadar burada salt okunur"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Categories you give mail of {address} can be kept on its mail server, those you gave before too. They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "{address} hesabının postalarına verdiğiniz kategoriler, daha önce verdikleriniz de dahil, posta sunucusunda tutulabilir. O zaman diğer bilgisayarlarınızda ve bu posta kutusunu açan herkeste görünür."
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -5040,6 +5046,12 @@ msgstr "\"{name}\" güncellenemedi: klasör sunucuda yok"
 #, fuzzy
 msgid "Couldn't bring the server up to date"
 msgstr "Sunucu güncellenemedi"
+
+#. why a mail server couldn't be used
+#: crates/net/src/push.rs
+#, fuzzy
+msgid "Couldn't change categories in \"{name}\""
+msgstr "\"{name}\" içindeki kategoriler değiştirilemedi"
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
@@ -10095,6 +10107,18 @@ msgstr "İkisini de Koru"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Keep Categories on the Mail Server"
+msgstr "Kategorileri posta sunucusunda tut"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep Categories on the Mail Server?"
+msgstr "Kategoriler posta sunucusunda tutulsun mu?"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Keep Downloaded Pictures on This Computer"
 msgstr "İndirilen resimleri bu bilgisayarda tut"
 
@@ -10140,6 +10164,12 @@ msgstr "Web'deki bir takvimi burada güncel tutun: adresi .ics ile biter veya we
 msgid "Keep account"
 msgstr "Hesabı koru"
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Keep categories on the mail server"
+msgstr "Kategorileri posta sunucusunda tut"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
 #, fuzzy
@@ -10169,6 +10199,18 @@ msgstr "Burada tut, kimseyi davet etme"
 #, fuzzy
 msgid "Keep mail from the last"
 msgstr "Son şu sürelik postaları tut"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on Server"
+msgstr "Sunucuda tut"
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Keep on This Computer"
+msgstr "Bu bilgisayarda tut"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -13749,7 +13791,7 @@ msgid "Not Junk"
 msgstr "Gereksiz Değil"
 
 #. interface
-#: crates/ui-egui/src/server_sync.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/server_sync.rs
 #, fuzzy
 msgid "Not Now"
 msgstr "Şimdi değil"
@@ -14738,6 +14780,12 @@ msgstr "Yalnızca ben istediğimde"
 #, fuzzy
 msgid "Only while MailCraft isn't the window in front, and only for the Inboxes of your own accounts."
 msgstr "Yalnızca MailCraft öndeki pencere değilken ve yalnızca kendi hesaplarınızın Gelen Kutuları için."
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+#, fuzzy
+msgid "Only you can choose where categories are kept: it is never done for a script or an agent"
+msgstr "Kategorilerin nerede tutulacağını yalnızca siz seçebilirsiniz: bunu bir betik veya aracı asla yapmaz"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -22347,6 +22395,12 @@ msgstr "Bu hesabın postaları daha sonra Microsoft'tan yeniden indirilir. En ye
 msgid "The mail server didn't accept this user name and password. Check them and try again."
 msgstr "Posta sunucusu bu kullanıcı adını ve parolayı kabul etmedi. Bunları denetleyip yeniden deneyin."
 
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+#, fuzzy
+msgid "The mail server didn't keep every category given in the folder \"{folder}\". What it didn't keep stays on this computer."
+msgstr "Posta sunucusu \"{folder}\" klasöründe verilen kategorilerin tümünü saklamadı. Saklamadıkları bu bilgisayarda kalır."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
 #, fuzzy
@@ -24125,6 +24179,12 @@ msgstr "Şu anki posta kutusu dosyasına uymuyorlar veya bir zamanlar uymadılar
 #, fuzzy
 msgid "They share {what}."
 msgstr "{what} ortaktır."
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "They then show on your other computers, and to anyone else who opens this mailbox."
+msgstr "O zaman diğer bilgisayarlarınızda ve bu posta kutusunu açan herkeste görünür."
 
 #. why a mail server couldn't be used
 #: apps/mailcraft/src/gnome_accounts.rs
@@ -27685,7 +27745,7 @@ msgid "[Draft]"
 msgstr "[Taslak]"
 
 #. interface
-#: crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "`account` is required"
 msgstr "`account` gereklidir"
@@ -27733,7 +27793,7 @@ msgid "`notice` is installsItself or didntStart"
 msgstr "`notice` değeri installsItself veya didntStart olmalıdır"
 
 #. interface
-#: crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "`value` is true or false"
 msgstr "`value` değeri true veya false olmalıdır"

@@ -1019,7 +1019,7 @@ msgid ""
 msgstr ""
 
 #. command label, interface, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/lib.rs
 msgid "Account Settings"
 msgstr ""
 
@@ -3084,7 +3084,7 @@ msgid "Capitalizes after you finish typing a word. Undo restores what you typed.
 msgstr ""
 
 #. interface, name
-#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/session.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
 msgid "Categories"
 msgstr ""
 
@@ -3116,6 +3116,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/category_sync.rs
 msgid "Categories from {address}'s server. Read-only here until MailCraft can check whether it may change them"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+msgid "Categories you give mail of {address} can be kept on its mail server, those you gave before too. They then show on your other computers, and to anyone else who opens this mailbox."
 msgstr ""
 
 #. what a command says
@@ -4184,6 +4189,11 @@ msgstr ""
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
 msgid "Couldn't bring the server up to date"
+msgstr ""
+
+#. why a mail server couldn't be used
+#: crates/net/src/push.rs
+msgid "Couldn't change categories in \"{name}\""
 msgstr ""
 
 #. why a mail server couldn't be used
@@ -8370,6 +8380,16 @@ msgstr ""
 
 #. command label
 #: crates/ui-egui/src/lib.rs
+msgid "Keep Categories on the Mail Server"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+msgid "Keep Categories on the Mail Server?"
+msgstr ""
+
+#. command label
+#: crates/ui-egui/src/lib.rs
 msgid "Keep Downloaded Pictures on This Computer"
 msgstr ""
 
@@ -8408,6 +8428,11 @@ msgstr ""
 msgid "Keep account"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Keep categories on the mail server"
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
 msgid "Keep data"
@@ -8431,6 +8456,16 @@ msgstr ""
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
 msgid "Keep mail from the last"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+msgid "Keep on Server"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+msgid "Keep on This Computer"
 msgstr ""
 
 #. interface
@@ -11398,7 +11433,7 @@ msgid "Not Junk"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/server_sync.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/server_sync.rs
 msgid "Not Now"
 msgstr ""
 
@@ -12222,6 +12257,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/alerts.rs
 msgid "Only while MailCraft isn't the window in front, and only for the Inboxes of your own accounts."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/categories_on_server.rs
+msgid "Only you can choose where categories are kept: it is never done for a script or an agent"
 msgstr ""
 
 #. interface
@@ -18529,6 +18569,11 @@ msgstr ""
 msgid "The mail server didn't accept this user name and password. Check them and try again."
 msgstr ""
 
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+msgid "The mail server didn't keep every category given in the folder \"{folder}\". What it didn't keep stays on this computer."
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
 msgid "The mail server of {address} didn't let MailCraft sign in, and didn't say that the password is wrong. If you changed it, type the new one."
@@ -20013,6 +20058,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/merge_contacts.rs
 msgid "They share {what}."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "They then show on your other computers, and to anyone else who opens this mailbox."
 msgstr ""
 
 #. why a mail server couldn't be used
@@ -22968,7 +23018,7 @@ msgid "[Draft]"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
 msgid "`account` is required"
 msgstr ""
 
@@ -23008,7 +23058,7 @@ msgid "`notice` is installsItself or didntStart"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
 msgid "`value` is true or false"
 msgstr ""
 

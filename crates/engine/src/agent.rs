@@ -824,6 +824,9 @@ const NEVER: &[&str] = &[
     // The owner's own answer to sending the tasks that exist only here to an account's To Do
     // (#632): an agent never gives it, asked or not.
     "tasks.sendLocal",
+    // The owner's own answer to whether the categories of an IMAP account go to its mail server
+    // (#3355): an agent never gives it, asked or not.
+    "ui.categoriesOnServer",
     // Everything MailCraft keeps on this computer, gone (#177): only the owner's own click.
     "ui.removeAllData",
     // Another program (the file manager) started on the owner's screen, as for an attachment
