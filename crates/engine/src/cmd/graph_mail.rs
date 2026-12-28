@@ -65,7 +65,7 @@ fn has_graph_account(s: &Session) -> Option<&'static str> {
 pub fn graph_mail_request(s: &Session, account: Id) -> Result<GraphMailRequest, CmdError> {
     let a = s.mailbox.account(account).ok_or_else(|| failed!("no account with id {id}", id = account))?;
     if a.kind != AccountKind::Microsoft {
-        return Err(failed!("{name} isn't kept in step through Microsoft Graph", name = a.name));
+        return Err(failed!("{name} isn't kept in step through Microsoft Graph", name = a.shown_name(120)));
     }
     let shared = shared_mailbox(s, account)?;
     // A shared mailbox's changes, drafts and sends go up as its owner's do, at its own address
@@ -97,6 +97,18 @@ pub fn graph_mail_request(s: &Session, account: Id) -> Result<GraphMailRequest, 
         // A category renamed here, for the mail that isn't kept here (#851).
         rename: s.mailbox.mail_rename(account),
     })
+}
+
+/// [`graph_mail_request`] for a run that is to be handed to a host. What a personal Microsoft
+/// account sends over SMTP is kept in Sent Items once it has gone, as it went (#2952): whether
+/// each message goes neither Signed nor Encrypted is recorded now, as for an Exchange server
+/// account ([`super::graph_send::note_sends`]).
+pub fn graph_mail_request_noted(s: &mut Session, account: Id) -> Result<GraphMailRequest, CmdError> {
+    let request = graph_mail_request(s, account)?;
+    if request.send_by_smtp {
+        super::graph_send::note_sends(s, &request.sends);
+    }
+    Ok(request)
 }
 
 /// The Message-IDs of what waits in `account`'s Outbox: the messages whose Bcc copies' drafts are
@@ -171,10 +183,10 @@ fn shared_mailbox(s: &Session, account: Id) -> Result<bool, CmdError> {
     let mb = &s.mailbox;
     let Some(a) = mb.account(account).filter(|a| a.is_shared()) else { return Ok(false) };
     if mb.owner_of(account).is_none() {
-        return Err(failed!("{name} is a shared mailbox whose account is gone: remove it and add it again", name = a.name));
+        return Err(failed!("{name} is a shared mailbox whose account is gone: remove it and add it again", name = a.shown_name(120)));
     }
     if mailcraft_model::mailbox_address(&a.email).is_none() {
-        return Err(failed!("{name} isn't an address a shared mailbox can be opened at", name = a.name));
+        return Err(failed!("{name} isn't an address a shared mailbox can be opened at", name = a.shown_name(120)));
     }
     Ok(true)
 }
@@ -206,10 +218,10 @@ fn links(mb: &Mailbox, account: Id) -> Vec<GraphLink> {
 /// How many changes made in `account` its server hasn't heard of yet ([`super::account::unpushed`]
 /// for an account kept in step through Graph).
 pub fn unpushed(s: &Session, account: Id) -> usize {
-    folder_changes(&s.mailbox, account, 0).1
-        + graph_up::message_changes(s, account, 0).1
-        + super::graph_drafts::pending(&s.mailbox, account)
-        + super::graph_place::place_changes(s, account, 0).1
+    // (The messages' changes and the drafts' in one walk, which looks again only into the chunks
+    // of mail changed since the last: #2594.)
+    let (messages, drafts) = graph_up::counts(s, account);
+    folder_changes(&s.mailbox, account, 0).1 + messages + drafts + super::graph_place::place_changes(s, account, 0).1
 }
 
 /// The server id of the folder a folder of `account` lies in, as the server would have it:
@@ -278,8 +290,8 @@ fn request(s: &mut Session, v: &Value) -> CmdResult {
     let account = p::id(v, "account")
         .or_else(|| s.mailbox.accounts.iter().find(|a| a.kind == AccountKind::Microsoft).map(|a| a.id))
         .ok_or_else(|| fail("no account is kept in step through Microsoft Graph"))?;
-    super::graph_send::hold_kept_encrypted(s, account);
-    serde_json::to_value(graph_mail_request(s, account)?).map_err(|e| fail(e.to_string()))
+    super::graph_send::hold_what_cannot_go(s, account);
+    serde_json::to_value(graph_mail_request_noted(s, account)?).map_err(|e| fail(e.to_string()))
 }
 
 /// Which messages of `account` a host should fetch whole: `message` at once (the owner opened it,
@@ -287,7 +299,7 @@ fn request(s: &mut Session, v: &Value) -> CmdResult {
 pub fn graph_fetch_request(s: &Session, account: Id, message: Option<Id>, most: usize) -> Result<GraphFetchRequest, CmdError> {
     let a = s.mailbox.account(account).ok_or_else(|| failed!("no account with id {id}", id = account))?;
     if a.kind != AccountKind::Microsoft {
-        return Err(failed!("{name} isn't kept in step through Microsoft Graph", name = a.name));
+        return Err(failed!("{name} isn't kept in step through Microsoft Graph", name = a.shown_name(120)));
     }
     let ids = match message {
         Some(id) => {
@@ -295,12 +307,19 @@ pub fn graph_fetch_request(s: &Session, account: Id, message: Option<Id>, most: 
                 .mailbox
                 .message(id)
                 .filter(|m| m.account == account)
-                .ok_or_else(|| failed!("no message with id {id} in {name}", id, name = a.name))?;
+                .ok_or_else(|| failed!("no message with id {id} in {name}", id, name = a.shown_name(120)))?;
             // (Whole already, when Save Message As asks for the server's copy, #1561.)
             let asked = graph_down::still_to_fetch(&s.mailbox, m) || s.asked_for_save(id);
             m.server.as_ref().filter(|_| asked).map(|server| vec![server.id.clone()]).unwrap_or_default()
         }
-        None => graph_down::fetch_queue_passing_over(&s.mailbox, account, most.clamp(1, 100), s.now(), &s.graph_unfetchable),
+        None => graph_down::fetch_queue_passing_over(
+            &s.mailbox,
+            account,
+            most.clamp(1, 100),
+            s.now(),
+            &s.graph_unfetchable,
+            super::device_limits::whole_after(s, account),
+        ),
     };
     let shared = shared_mailbox(s, account)?;
     Ok(GraphFetchRequest { account, email: a.email.clone(), shared, ids, background: message.is_none(), ..Default::default() })
@@ -316,7 +335,7 @@ fn take_fetch(s: &mut Session, result: GraphFetchResult) -> CmdResult {
     let account = result.account;
     let a = s.mailbox.account(account).ok_or_else(|| failed!("no account with id {id}", id = account))?;
     if !result.email.is_empty() && !a.email.trim().eq_ignore_ascii_case(result.email.trim()) {
-        return Err(failed!("these messages were for another account, not for {name}", name = a.name));
+        return Err(failed!("these messages were for another account, not for {name}", name = a.shown_name(120)));
     }
     if s.file_is_current() {
         s.note_saved();
@@ -432,12 +451,12 @@ fn apply_graph_news(s: &mut Session, result: GraphMailResult) -> CmdResult {
     let account = result.account;
     let a = s.mailbox.account(account).ok_or_else(|| failed!("no account with id {id}", id = account))?;
     if a.kind != AccountKind::Microsoft {
-        return Err(failed!("{name} isn't kept in step through Microsoft Graph", name = a.name));
+        return Err(failed!("{name} isn't kept in step through Microsoft Graph", name = a.shown_name(120)));
     }
     // An answer for another account (the mailbox was replaced while the run was under way)
     // would tie this one's folders to a stranger's server.
     if !result.email.is_empty() && !a.email.trim().eq_ignore_ascii_case(result.email.trim()) {
-        return Err(failed!("this Send/Receive was for another account, not for {name}", name = a.name));
+        return Err(failed!("this Send/Receive was for another account, not for {name}", name = a.shown_name(120)));
     }
     if s.file_is_current() {
         s.note_saved();
@@ -503,7 +522,7 @@ fn apply_graph_news(s: &mut Session, result: GraphMailResult) -> CmdResult {
         }
     }
     errors.extend(refused.iter().cloned());
-    s.graph_said.extend(refused);
+    s.graph_said.entry(account).or_default().extend(refused);
     if let Some(listing) = &result.listing {
         take_listing(&mut s.mailbox, account, listing, &mut taken);
         mark_own(&mut s.mailbox, account, &taken.own);
@@ -638,7 +657,7 @@ fn apply_graph_news(s: &mut Session, result: GraphMailResult) -> CmdResult {
         (_, false) => {
             let t = s.local_now();
             // What the server refused in this run, said once, ahead of anything else.
-            let refused = std::mem::take(&mut s.graph_said);
+            let refused = s.graph_said.remove(&account).unwrap_or_default();
             let lang = s.interface_language;
             let said = if !refused.is_empty() {
                 refused.join(" ")
@@ -724,9 +743,20 @@ pub(super) fn change_done(
             if !mine(mb, *folder) || mb.folder_by_server(account, &there.id).is_some() {
                 return None;
             }
+            // Made where it is now: a move made here before it was made waits on nothing (#1960).
+            let made_here = mb.folder(*folder).and_then(|f| parent_on_server(mb, f)).as_deref() == Some(there.parent.as_str());
             let f = mb.folder_mut(*folder).ok()?;
             if f.server.is_some() {
                 return None;
+            }
+            if made_here {
+                f.forget_move();
+            } else {
+                // (Made where it was sent, and moved here since: that move waits. A place kept from
+                // before the folder was sent lay among other folders, so a refusal puts it back
+                // among the server's by its name, #1960.)
+                f.place_before_move = None;
+                f.move_waiting = true;
             }
             // Named as the server named it (a folder it had already, in another case), unless it
             // was renamed here meanwhile: that goes up next time.
@@ -759,7 +789,7 @@ pub(super) fn change_done(
                 FolderChange::Rename { .. } => server.name = there.name.clone(),
                 _ => {
                     server.parent = there.parent.clone();
-                    f.place_before_move = None;
+                    f.forget_move();
                 }
             }
             taken.pushed += 1;
@@ -788,18 +818,27 @@ pub(super) fn change_done(
                 f.name = server.name.clone();
             }
             let was = if matches!(change, FolderChange::Rename { .. }) { asked } else { shown(&f.name) };
+            let mut put_back = None;
             let said = match change {
                 FolderChange::Rename { .. } => {
                     f.name = server.name.clone();
                     format!("Couldn't rename the folder \"{was}\" on the server: {why}")
                 }
                 _ => {
+                    // (Back in its old place too, #1514, as it was before the first move: the
+                    // place it has now is its new siblings', #1960.)
+                    let saved = f.place_before_move.take();
+                    if f.parent != back {
+                        put_back = Some(saved);
+                    }
                     f.set_parent(back);
-                    // (Back in its old place too, #1514.)
-                    f.place = f.place_before_move.take().or(f.place);
+                    f.forget_move();
                     format!("Couldn't move the folder \"{was}\" on the server: {why}")
                 }
             };
+            if let Some(saved) = put_back {
+                mb.put_back_in_place(*folder, saved);
+            }
             taken.updated += 1;
             Some(said)
         }
@@ -1031,6 +1070,17 @@ fn update(mb: &mut Mailbox, id: Id, there: &GraphFolder, name: &str, parent_here
     }
     if !moved_here && can_go {
         f.set_parent(parent_here);
+        // (No move of this computer's is waiting on the server: nothing to put back, #1960.)
+        f.forget_move();
+    } else if moved_here && can_go && f.parent == parent_here {
+        // (The server has the move made here, though its answer was lost: nothing waits, #1960.)
+        f.forget_move();
+    } else if moved_here && there.parent != last.parent {
+        // (The server moved it elsewhere meanwhile: the place kept was among other folders, so a
+        // refusal puts it among the new ones by its name, #1960. The move made here still waits,
+        // so a later move here doesn't keep a place among folders of this computer's either.)
+        f.place_before_move = None;
+        f.move_waiting = true;
     }
     if f.kind == FolderKind::Custom && there.kind != FolderKind::Custom {
         f.kind = there.kind;

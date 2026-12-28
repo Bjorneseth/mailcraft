@@ -210,8 +210,9 @@ impl Message {
             return super::drafts::mime_of(self);
         }
         let date = mailcraft_time::DateTime::from_timestamp(self.received, 0);
+        let reply_to = if self.reply_to.is_empty() { String::new() } else { format!("Reply-To: {}\r\n", self.reply_to.join(", ")) };
         format!(
-            "From: {}\r\nTo: {}\r\nSubject: {}\r\nDate: {}\r\nMessage-ID: {}\r\n{}MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n{}\r\n",
+            "From: {}\r\nTo: {}\r\nSubject: {}\r\nDate: {}\r\nMessage-ID: {}\r\n{reply_to}{}MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n{}\r\n",
             self.from,
             self.to.join(", "),
             self.subject,

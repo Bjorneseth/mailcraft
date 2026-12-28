@@ -139,7 +139,9 @@ impl Default for Matching<'_> {
 /// ([`RulesWaiting::deferred`]).
 pub const RULE_WORK: u64 = 16 << 20;
 
-/// How often [`RULE_WORK`] is given again.
+/// How long after a period began [`RULE_WORK`] is given again. A period begins as its work is
+/// given, and again as the turn of the rules that read its first body (whatever it costs) ends:
+/// the next period's work comes no sooner than a whole period after that read (#2139).
 pub const RULE_PERIOD: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// What is left of [`RULE_WORK`] ([`Mailbox::rule_work`](crate::Mailbox::rule_work)).
@@ -824,6 +826,11 @@ pub struct RulesWaiting {
     /// moves it into another account (#566).
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
     pub marked: Option<Marks>,
+    /// The categories it carries that the rules which acted as it arrived named, each once: a rule
+    /// that waits and takes it into another account has them on that account's list (#2171),
+    /// whatever became of those rules since. A rename meanwhile renames them.
+    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::sync::lenient_list")]
+    pub categorized: Vec<String>,
     /// Whether that folder lay in Deleted Items then (a rule's Delete put it there). One that lies
     /// there only since (deleted meanwhile with its folder, which keeps the folder's id) is let
     /// alone.

@@ -30,7 +30,7 @@ fn list(s: &mut Session, account: Id, reply_to: Option<&[&str]>) {
             subject: "Contact form".into(),
             from: Address::new("", OWNER),
             to: vec![Address::new("", OWNER)],
-            reply_to: reply_to.map(|all| all.iter().map(|email| Address::new("", email)).collect()),
+            reply_to: reply_to.map(|all| all.iter().map(|email| Address::new("", *email)).collect()),
             ..Default::default()
         }],
         ..Default::default()

@@ -36,6 +36,11 @@ fn undo_after_a_sweep_brings_back_the_files_of_a_message_read_before_it_was_dele
     assert!(!s.mailbox.message(victim).unwrap().attachments[i].is_loaded());
     // Shift+Delete, the autosave, the first sweep, then Ctrl+Z.
     s.run("mail.deletePermanently", &json!({"ids": [victim]})).unwrap();
+    // The message Shift+Delete went to is read in the reading pane (#2004), which Undo leaves.
+    let mut after = mb.clone();
+    if let Some(next) = s.sel.focus() {
+        after.message_mut(next).unwrap().read = true;
+    }
     save(&path, &s.mailbox).unwrap();
     sweep(&path, Duration::ZERO).unwrap();
     s.run("edit.undo", &json!({})).unwrap();
@@ -43,7 +48,7 @@ fn undo_after_a_sweep_brings_back_the_files_of_a_message_read_before_it_was_dele
     let was = mb.message(victim).unwrap();
     assert_eq!(s.content(victim, crate::Part::Attachment(i)).unwrap().as_slice(), was.attachments[i].data.as_slice());
     save(&path, &s.mailbox).unwrap();
-    assert!(whole(&path) == mb);
+    assert!(whole(&path) == after);
 }
 
 #[test]
@@ -336,7 +341,7 @@ fn a_rule_that_reads_the_body_reads_one_kept_on_disk() {
 /// A command that brings a whole message in, changes it, and fails.
 fn load_then_fail(s: &mut Session, v: &Value) -> crate::CmdResult {
     let id = v["id"].as_u64().unwrap_or(0);
-    s.load_message(id)?;
+    s.load_where(id, |_| true)?;
     if let Ok(m) = s.mailbox.message_mut(id) {
         m.read = true;
     }
@@ -391,7 +396,7 @@ fn a_body_brought_in_before_a_file_that_fails_is_counted() {
     let was = mb.message(id).unwrap();
     fs::remove_file(blob_file(&path, &was.attachments[file_index(was)].data)).unwrap();
     let before = held(s.mailbox.message(id).unwrap());
-    assert!(s.load_message(id).is_err());
+    assert!(s.load_where(id, |_| true).is_err());
     let m = s.mailbox.message(id).unwrap();
     assert!(!m.body_is_kept() && m.body.text == was.body.text);
     assert_eq!(s.resident_bytes(), held(m) - before);
@@ -689,7 +694,7 @@ fn arranged_by_attachments_opening_a_message_or_letting_it_go_never_moves_it() {
 
     // Both are read whole. The picture gets a paperclip.
     for id in [invite, logo] {
-        assert!(s.load_message(id).unwrap());
+        assert!(s.load_where(id, |_| true).unwrap());
     }
     assert_eq!(clips(&s), [false, true]);
     let opened = order(&mut s);
@@ -700,7 +705,7 @@ fn arranged_by_attachments_opening_a_message_or_letting_it_go_never_moves_it() {
     s.run("mail.select", &json!({"ids": []})).unwrap();
     s.loaded_budget = 1;
     let other = *ids.iter().find(|id| ![invite, logo].contains(id)).unwrap();
-    s.load_message(other).unwrap();
+    s.load_where(other, |_| true).unwrap();
     assert!(!s.mailbox.message(invite).unwrap().attachments[0].is_loaded());
     assert!(s.mailbox.message(logo).unwrap().body_is_kept());
     assert_eq!(clips(&s), clipped);
@@ -756,7 +761,7 @@ fn arranged_by_attachments_a_pdf_in_place_sorts_with_files() {
 
     // Opened: read whole, nothing moves.
     for id in [pdf, picture, octets] {
-        assert!(s.load_message(id).unwrap());
+        assert!(s.load_where(id, |_| true).unwrap());
         assert!(s.mailbox.message(id).unwrap().attachments[0].is_loaded());
     }
     assert_eq!((order(&mut s), sorted(&s), pdf_clip(&s)), (before.clone(), [true, false, true], true));
@@ -764,7 +769,7 @@ fn arranged_by_attachments_a_pdf_in_place_sorts_with_files() {
     // Let go of again.
     s.loaded_budget = 1;
     let other = *ids.iter().find(|id| ![pdf, picture, octets].contains(id)).unwrap();
-    s.load_message(other).unwrap();
+    s.load_where(other, |_| true).unwrap();
     for id in [pdf, picture, octets] {
         assert!(!s.mailbox.message(id).unwrap().attachments[0].is_loaded(), "{id} let go of");
     }
@@ -804,12 +809,12 @@ fn arranged_by_attachments_a_servers_message_goes_by_what_its_server_said() {
     assert_eq!(clips(&s), [true, false]);
     for id in [attached, invite] {
         assert!(!s.mailbox.message(id).unwrap().attachments[0].is_loaded());
-        assert!(s.load_message(id).unwrap());
+        assert!(s.load_where(id, |_| true).unwrap());
     }
     assert_eq!((order(&mut s), clips(&s)), (before.clone(), [true, false]));
     s.loaded_budget = 1;
     let other = *ids.iter().find(|id| ![attached, invite].contains(id)).unwrap();
-    s.load_message(other).unwrap();
+    s.load_where(other, |_| true).unwrap();
     assert!(!s.mailbox.message(attached).unwrap().attachments[0].is_loaded());
     assert_eq!((order(&mut s), clips(&s)), (before, [true, false]));
 }
@@ -843,12 +848,12 @@ fn a_file_mailbox_keeps_its_calendar_paperclips_when_attachment_bytes_are_releas
     assert!(cases.iter().all(|id| !session.mailbox.message(*id).unwrap().attachments[0].is_loaded()));
     assert_eq!(clips(&session.mailbox), [false, true, true]);
     for id in cases {
-        assert!(session.load_message(id).unwrap());
+        assert!(session.load_where(id, |_| true).unwrap());
     }
     assert_eq!(clips(&session.mailbox), [false, true, true]);
 
     session.loaded_budget = 1;
-    assert!(session.load_message(other).unwrap());
+    assert!(session.load_where(other, |_| true).unwrap());
     assert!(cases.iter().all(|id| !session.mailbox.message(*id).unwrap().attachments[0].is_loaded()));
     assert_eq!(clips(&session.mailbox), [false, true, true]);
     let kinds = cases.map(|id| crate::columns::meeting_mail(&session.mailbox.message(id).unwrap().attachments[0]));
@@ -1220,4 +1225,31 @@ fn mail_set_aside_by_a_listing_taken_without_a_command_keeps_its_content_through
     assert!(blob_file(&path, &file).exists(), "the content of mail seen again is kept until a save names it");
     clear_cache();
     assert_eq!(s.content(id, crate::Part::Attachment(0)).unwrap().as_slice(), file.as_slice());
+}
+
+/// #2939 review: arranged by Attachments, a picture found drawn inline stops sorting with files, so
+/// the list is built again rather than standing with the row where it was.
+#[test]
+fn arranged_by_attachments_a_picture_found_drawn_is_built_again() {
+    let mut mb = mailbox(12);
+    let ids: Vec<Id> = mb.messages.keys().copied().collect();
+    for &id in &ids {
+        let m = mb.message_mut(id).unwrap();
+        m.attachments.clear();
+        m.draft = false;
+    }
+    let id = ids[3];
+    let m = mb.message_mut(id).unwrap();
+    m.body.html = Some("<p>Hi <img src=\"cid:p@x.example\"></p>".into());
+    m.attachments.push(Attachment { content_id: "p@x.example".into(), ..Attachment::new("p.png", "image/png", b"\x89PNG\r\n\x1a\n".to_vec()) });
+    let mut s = Session::new(mb);
+    s.run("view.sort", &json!({"by": "attachments"})).unwrap();
+    let _ = s.rows();
+    assert!(crate::columns::sorts_with_files(s.mailbox.message(id).unwrap()));
+    let built = s.list_builds();
+    let seen = Message::clone(s.mailbox.message(id).unwrap());
+    s.note_drawn(id, &seen);
+    assert!(!crate::columns::sorts_with_files(s.mailbox.message(id).unwrap()));
+    let _ = s.rows();
+    assert_eq!(s.list_builds(), built + 1);
 }

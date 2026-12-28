@@ -393,10 +393,14 @@ pub struct Message {
     pub answered: bool,
     pub forwarded: bool,
     pub draft: bool,
-    /// A local draft saved with HTML to retain editable pictures, but composed as plain text.
+    /// A local draft saved with HTML to retain editable pictures and horizontal lines, but composed as plain text.
     /// Sending rebuilds the message in its chosen format; this flag never becomes a MIME header.
     #[serde(skip_serializing_if = "is_false")]
     pub draft_plain: bool,
+    /// A draft an agent or a script started (#1584). Opening it later leaves the original as it
+    /// was carried, even after a restart. Never a MIME header, and never set from mail that comes in.
+    #[serde(skip_serializing_if = "is_false")]
+    pub agent_started: bool,
     pub pinned: bool,
     /// Its snooze (#949): when it comes back and where it came from; once it has come back, the
     /// mark it wears until opened. `None` for a message never snoozed.
@@ -464,6 +468,13 @@ pub struct Message {
     /// header below it would seem to carry on the run. Set and carried as [`Message::hops_kept`].
     #[serde(skip_serializing_if = "is_false")]
     pub results_ends_kept: bool,
+    /// Whether [`Message::headers`] were split by a MailCraft that keeps on the message the lines
+    /// a server writes among its `Authentication-Results` ([`crate::headers::RESULTS_ASIDE`]) and
+    /// the line after them (#2706). Only then is a provider's run of results read past those
+    /// lines: in mail split before, a line after them may be in the block, and a sender's header
+    /// below it would seem to carry on the run. Set and carried as [`Message::results_ends_kept`].
+    #[serde(skip_serializing_if = "is_false")]
+    pub results_asides_kept: bool,
     /// The message's UID in the server mailbox of the folder it is in (IMAP); 0 for a message
     /// that isn't on the server there (yet).
     #[serde(skip_serializing_if = "is_zero")]
@@ -605,6 +616,12 @@ pub struct Message {
     /// rule can't tell from it what they said (#566).
     #[serde(skip_serializing_if = "is_false")]
     pub headers_cut: bool,
+    /// Some of its MIME parts weren't read, past what the reader takes of one message (1,000
+    /// parts, 20 levels of multipart, `mailcraft_mime`): files and text after them are missing
+    /// from what is kept here, and nothing in the message says so (#3139). Not for a message
+    /// whose server lists its files itself.
+    #[serde(skip_serializing_if = "is_false")]
+    pub parts_cut: bool,
     /// Some of its categories were left out as its server listed it
     /// ([`crate::sync::GraphMessage::categories_cut`]): they are the server's still once it is
     /// fetched, so a rule can't tell from it what they said (#566).
@@ -627,6 +644,15 @@ pub struct Message {
     /// what to check. It isn't sent again until the owner says so. Empty for every other message.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub held: String,
+    /// For a held message of an Outbox (#1686): the hold happened before anything of it was handed
+    /// to a server, so nothing went. Open Draft and Cancel Send may take it back to be corrected
+    /// and sent once ([`Message::held`] and the Outbox copy go with it). Set only when
+    /// [`Message::blind_sent`] is empty, and always moved with `held` ([`Message::set_held`],
+    /// [`Message::clear_held`]). False for a 5xx refusal, a lost answer (it may have gone), a
+    /// shared-mailbox hold, and a message held by an older version, which has no fact stored and
+    /// so can't be taken back (the safe side).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub held_unsent: bool,
     /// Send later (#950): for a message in an Outbox, the time (seconds since 1970) before which
     /// it is not sent. It is due once the clock says that time or a later one, judged at each run
     /// ([`Message::waits_until`]); there is no timer that decides. `None` for mail that goes at
@@ -641,7 +667,9 @@ pub struct Message {
     #[serde(skip_serializing_if = "is_false")]
     pub sending: bool,
     /// Sign (#30 R16a), as the owner set it for this message: `None` while they haven't, and
-    /// the account's Always add a Digital signature holds. Kept with a draft.
+    /// the account's Always add a Digital signature holds (for a message Send queued, as that
+    /// setting was at Send: [`Message::sign_with`], [`Message::unsigned_at_send`]). Kept with a
+    /// draft, and given back as it was when a queued message is taken back to be written again.
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
     pub sign: Option<bool>,
     /// For a message queued to be sent: the key it is to be Digitally signed with (#30 R19),
@@ -649,6 +677,15 @@ pub struct Message {
     /// goes), and nothing sends it unsigned. `None` for every other message.
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
     pub sign_with: Option<crate::signing::SigningKey>,
+    /// For a message Send queued unsigned with Sign left to its account's setting (#2168): it
+    /// goes unsigned, as was decided then, though Always add a Digital signature is turned on
+    /// before it goes. Kept apart from [`Message::sign`], which stays the owner's own choice.
+    /// Dropped when the message is moved, copied or put back after a move another account refused
+    /// (Undo Send and Cancel Send move it to Drafts): a message put in an Outbox otherwise, and
+    /// one queued by a build before this, follow the account's setting as it is when they go.
+    /// False for mail Send didn't queue.
+    #[serde(skip_serializing_if = "is_false", deserialize_with = "crate::sync::lenient_or_default")]
+    pub unsigned_at_send: bool,
     /// Encrypt (#30 R16a), as the owner set it for this message: `None` while they haven't, and
     /// the account's Encrypt when every recipient has a key holds. A reply to an Encrypted message
     /// is begun with it on. Kept with a draft.
@@ -687,21 +724,43 @@ pub struct Message {
     pub sealed: crate::encrypting::Sealed,
     /// A Microsoft account's draft sent here as the draft its server has (#1160): kept in Sent
     /// Items under that server id while the server may still list it in Drafts, a draft, for a
-    /// while. An Exchange server account's message sent as MIME is kept the same way, with no
-    /// server id, until the server's copy is listed and taken for it by its Message-ID
-    /// ([`Message::sent_clear`]). No move into Sent Items goes up for it (Exchange files it there
-    /// itself), and a listing of it as a draft outside Sent Items is not followed. Cleared once the
+    /// while. An Exchange server account's message sent as MIME, and a personal Microsoft
+    /// account's message sent over SMTP (#2952), is kept the same way, with no server id, until
+    /// the server's copy is listed and taken for it by its Message-ID ([`Message::sent_clear`]).
+    /// No move into Sent Items goes up for it (Exchange and Outlook.com file it there itself),
+    /// and a listing of it as a draft outside Sent Items is not followed. Cleared once the
     /// server says it is gone from a folder other than Sent Items. False for every other message.
     #[serde(skip_serializing_if = "is_false")]
     pub sent_here: bool,
-    /// An Exchange server account's message that the run it was handed to sends neither Signed nor
-    /// Encrypted, as decided when the run was asked for (#2211): only such a message is kept here
-    /// as what was sent once it has gone, whatever its account's settings are by the time the
-    /// answer comes. Stays with it, through moves, until the server's copy is listed and taken for
-    /// it by its Message-ID; one deleted for good before then has that copy deleted when it is
-    /// listed ([`crate::Mailbox::sent_copies_unwanted`]). False when not known: never kept.
+    /// An Exchange server account's message (#2211), or a personal Microsoft account's sent over
+    /// SMTP (#2952), that the run it was handed to sends neither Signed nor Encrypted, as decided
+    /// when the run was asked for: only such a message, with a Message-ID (for one sent over SMTP,
+    /// the one Outlook.com gave it, [`crate::sync::SendDone::filed_as`]), is kept here as what
+    /// was sent once it has gone, whatever its account's settings are by the time the answer
+    /// comes. Stays with it, through moves within its account, until the server's copy is listed
+    /// and taken for it by its Message-ID; one deleted for good or moved to another account before
+    /// then has that copy deleted when it is listed ([`crate::Mailbox::sent_copies_unwanted`]).
+    /// False when not known: never kept.
     #[serde(skip_serializing_if = "is_false")]
     pub sent_clear: bool,
+    /// Kept here as what was sent ([`Message::sent_clear`]): the answer that it went was taken in,
+    /// and the same answer again changes nothing, wherever the message lies by then (#2964
+    /// review). False again once it is handed to a run to be sent, and for a copy of it.
+    #[serde(skip_serializing_if = "is_false")]
+    pub sent_kept: bool,
+    /// The account that sent it, of a message kept as sent ([`Message::sent_kept`]): another
+    /// account's answer is its own, so that moved there and sent again, it has gone (#2965). `None`
+    /// when an earlier build kept it: the account it lies in, until it leaves ([`Message::lies_in`]).
+    /// Beside `sent_kept`, not in its place, so that a mailbox opens in a build that knows only
+    /// that one, and what such a build saved keeps its meaning (CodeRabbit on #3307).
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
+    pub sent_kept_by: Option<Id>,
+    /// The account that kept it as sent ([`Message::sent_clear`]) and that it was moved out of
+    /// before its server's copy was listed: that copy is this message's, and goes with it
+    /// ([`crate::Mailbox::sent_copies_unwanted`]), not with another copy here of the same
+    /// Message-ID (CodeRabbit on #2964). `None` for every other message, and for a copy of it.
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
+    pub sent_moved_from: Option<Id>,
     /// For a reply or forward written here and not sent yet: the message it answers or forwards,
     /// which is marked so once this has gone (#154), not when Send is pressed. `None` for every
     /// other message, and once it is sent.
@@ -860,11 +919,32 @@ impl Message {
         self.unfetched || self.incomplete || self.not_downloaded > 0
     }
 
+    /// Hold this message in the Outbox with `reason` (#2347, #1686). `unsent` records that nothing
+    /// of it went, so Open Draft and Cancel Send can take it back ([`Message::held_unsent`]); pass
+    /// it true only for a hold found before anything was handed over and only when no Bcc copy has
+    /// gone. The reason and the fact are always set together, so the fact never goes stale.
+    pub fn set_held(&mut self, reason: String, unsent: bool) {
+        self.held = reason;
+        self.held_unsent = unsent;
+    }
+
+    /// Take this message out of its hold: the reason and the "nothing went" fact go together
+    /// (#1686), so a later hold, a take-back or a move can never leave a stale takeable fact.
+    pub fn clear_held(&mut self) {
+        self.held.clear();
+        self.held_unsent = false;
+    }
+
     /// Whether the message waits for its Send time (#950) at the clock's `now`: it has one and it
     /// has not come. The one test every run asks before it sends from an Outbox, so that nothing
     /// delayed goes early, whatever the account; a clock set back only makes it wait longer.
     pub fn waits_until(&self, now: i64) -> bool {
         self.send_at.is_some_and(|at| at > now)
+    }
+
+    /// Whether it is kept here as what `account` sent, in which it lies ([`Message::sent_kept`]).
+    pub fn kept_as_sent_by(&self, account: Id) -> bool {
+        self.sent_kept && self.account == account && self.sent_kept_by.is_none_or(|by| by == account)
     }
 
     /// It lies in `folder` of `account` from now on: the message `uid` of that folder's server
@@ -880,6 +960,10 @@ impl Message {
         // Kept as sent by the account it was sent from, it is not another account's (#2211 review):
         // that one's server files no copy of it to take it for, nor to delete when it goes.
         self.sent_clear &= account == self.account;
+        // (One an earlier build kept: it says so now, as any kept since does from the start.)
+        if self.sent_kept && account != self.account {
+            self.sent_kept_by.get_or_insert(self.account);
+        }
         (self.folder, self.account, self.uid, self.synced) = (folder, account, uid, synced);
         self.placed.clear();
     }
@@ -1107,6 +1191,12 @@ impl Message {
     /// couldn't be read.
     pub fn partly_here(&self) -> bool {
         self.unfetched || self.incomplete || self.not_downloaded > 0 || self.kept.as_deref().is_some_and(|k| k.failed)
+    }
+
+    /// Whether rules wait for it ([`Message::rules_waiting`]) and it is here whole, so they can
+    /// have their say ([`crate::Mailbox::run_rules_due`]).
+    pub fn rules_due(&self) -> bool {
+        self.rules_waiting.is_some() && !self.partly_here()
     }
 
     /// Whether how big it is can be told: a list of new mail needn't say, and what is here of it

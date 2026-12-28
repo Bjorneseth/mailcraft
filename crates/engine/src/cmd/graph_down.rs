@@ -22,8 +22,10 @@
 //! - **A folder listed afresh** (its link was no longer taken, S11) marks all its messages gone
 //!   first: what the complete new listing brings is kept, and the rest goes at the end of the run.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::{Arc, Weak};
 
+use mailcraft_model::messages::Chunk;
 use mailcraft_model::sync::{GraphMessage, GraphProgress, MessagePage, ServerMessage, merge_categories};
 use mailcraft_model::time::Timestamp;
 use mailcraft_model::{AccountKind, Address, Body, FlagStatus, FolderKind, Id, Listed, Mailbox, Message, OfflineWindow};
@@ -38,11 +40,41 @@ pub struct ServerIndex {
     /// How many messages the mailbox had when this was last right: anything else that added or
     /// removed one makes it walk again.
     count: usize,
+    /// The messages being moved out of a server's mailbox, for each page to ask of.
+    moving: MovingOut,
+}
+
+/// The messages with a [`Message::moving_out`], by the chunk of the map of messages they are in: a
+/// page looks again only into the chunks changed since the one before it, as
+/// [`crate::rules_due`] does (each chunk is held weakly there for the same reason).
+#[derive(Debug, Default)]
+struct MovingOut {
+    chunks: BTreeMap<Id, (Weak<Chunk>, Vec<(Id, String)>)>,
+}
+
+impl MovingOut {
+    /// The server ids of the messages being moved out of `account`.
+    fn of(&mut self, mb: &Mailbox, account: Id) -> HashSet<String> {
+        let chunks = mb.messages.chunks();
+        self.chunks.retain(|key, _| chunks.contains_key(key));
+        for (key, chunk) in chunks {
+            if self.chunks.get(key).is_some_and(|(seen, _)| std::ptr::eq(seen.as_ptr(), Arc::as_ptr(chunk))) {
+                continue;
+            }
+            let moving = chunk.values().filter_map(|m| m.moving_out.as_ref().map(|out| (out.account, out.id.clone()))).collect();
+            self.chunks.insert(*key, (Arc::downgrade(chunk), moving));
+        }
+        self.chunks.values().flat_map(|(_, moving)| moving).filter(|(of, _)| *of == account).map(|(_, id)| id.clone()).collect()
+    }
 }
 
 impl ServerIndex {
     fn rebuild(&mut self, mb: &Mailbox) {
-        self.ids = mb.messages.values().filter_map(|m| m.server.as_ref().map(|s| ((m.account, s.id.clone()), m.id))).collect();
+        // (One being moved out of its account too: moved back, it is that server message again,
+        // with nothing else to say that this is out of date, #2964 review.)
+        let out = mb.messages.values().filter_map(|m| m.moving_out.as_ref().map(|out| ((out.account, out.id.clone()), m.id)));
+        let there = mb.messages.values().filter_map(|m| m.server.as_ref().map(|s| ((m.account, s.id.clone()), m.id)));
+        self.ids = out.chain(there).collect();
         self.count = mb.messages.len();
     }
 
@@ -55,6 +87,8 @@ impl ServerIndex {
         let key = (account, id.to_string());
         match self.ids.get(&key).copied() {
             Some(m) if is(m) => Some(m),
+            // Being moved out, it isn't the account's now.
+            Some(m) if mb.message(m).is_some_and(|m| m.moving_out.as_ref().is_some_and(|out| out.account == account && out.id == id)) => None,
             // Out of date (a message was changed by other means): look again, once.
             Some(_) => {
                 self.rebuild(mb);
@@ -188,8 +222,7 @@ pub fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &
         _ => Vec::new(),
     };
     // The server's copies of messages being moved out of the account are not new mail.
-    let mut moving_out: HashSet<String> =
-        mb.messages.values().filter_map(|m| m.moving_out.as_ref().filter(|out| out.account == account).map(|out| out.id.clone())).collect();
+    let mut moving_out: HashSet<String> = index.moving.of(mb, account);
     if page.afresh {
         for m in mb.messages.values_mut() {
             if m.account == account
@@ -303,6 +336,11 @@ pub fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &
             // A further copy of a refused send, set aside while its message was held: not a draft of
             // the owner's, though the message has gone since.
             None if mb.refused_copy(account, &there.server.id).is_some() => {}
+            // The draft of a message that went, which the run could not take away (`draft_left`):
+            // not a draft of the owner's any more, and brought in here it would be one that sends
+            // the message a second time.
+            // (Not one released just above: changed in another program, it is the owner's.)
+            None if in_drafts && !released && mb.sent_draft_left(account, &there.message_id, &there.server.id) => {}
             None => {
                 let mut message = new_message(folder, &page.folder, there);
                 message.server_attachments = message.server_attachments.filter(|_| answers);
@@ -330,12 +368,39 @@ pub fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &
                     // The copy of one kept here as sent that the owner deleted for good before it
                     // was listed: deleted there too, never brought back (#2211).
                     if !message.message_id.is_empty() && mb.take_sent_copy_unwanted(account, &message.message_id, down.clock.map(|c| c.now)) {
-                        let queued = mailcraft_model::Queued::DeleteMessage { account, id: there.server.id.clone(), kept: None };
-                        if !mb.queued.contains(&queued) {
-                            mb.queued.push(queued);
+                        match moved_from_sent(mb, account, &message.message_id) {
+                            // Moved out of the account, not deleted: its copy goes as that of any
+                            // message moved out does, once the one here is whole and saved
+                            // (`graph_place::safe_here`, #2964 review).
+                            Some(moved) => {
+                                if let Ok(m) = mb.message_mut(moved)
+                                    && m.moving_out.is_none()
+                                {
+                                    m.moving_out = Some(mailcraft_model::sync::MovingOut {
+                                        account,
+                                        id: there.server.id.clone(),
+                                        folder: page.folder.clone(),
+                                        read: there.server.read,
+                                        left: false,
+                                        listing: false,
+                                    });
+                                    moving_out.insert(there.server.id.clone());
+                                    index.note(mb, account, &there.server.id, moved);
+                                    down.changed += 1;
+                                    continue;
+                                }
+                                // (On its way out of another account by now: this copy comes down
+                                // beside it rather than go unchecked.)
+                            }
+                            None => {
+                                let queued = mailcraft_model::Queued::DeleteMessage { account, id: there.server.id.clone(), kept: None };
+                                if !mb.queued.contains(&queued) {
+                                    mb.queued.push(queued);
+                                }
+                                down.changed += 1;
+                                continue;
+                            }
                         }
-                        down.changed += 1;
-                        continue;
                     }
                 }
                 // The server's copy of a message held in the Outbox, kept in Drafts when it refused
@@ -505,6 +570,8 @@ fn update(mb: &mut Mailbox, account: Id, id: Id, folder: Id, server_folder: &str
         // the sent message, and only what was changed here stays a draft.
         let mut copy = new_message(folder, server_folder, there);
         copy.draft = there.draft.unwrap_or(true);
+        // Plain text by the owner's choice, whatever form the draft went up in.
+        copy.draft_plain = copy.draft && m.draft_plain;
         // The server's own version, a draft on its word: so kept through a save and the repair
         // of sent copies an earlier version took for drafts, wherever the server has it.
         if copy.draft {
@@ -736,6 +803,16 @@ pub fn sweep(mb: &mut Mailbox, account: Id, since: Option<Timestamp>, down: &mut
     }
 }
 
+/// The message `account` kept as sent under `message_id` that was moved to another account before
+/// its copy was listed ([`Message::sent_moved_from`]), while no server has it. `None` when it was
+/// deleted for good, whatever copies of it are here, or is on another server already.
+fn moved_from_sent(mb: &Mailbox, account: Id, message_id: &str) -> Option<Id> {
+    let moved = |m: &&std::sync::Arc<Message>| {
+        m.sent_moved_from == Some(account) && m.account != account && m.message_id == message_id && m.server.is_none() && m.uid == 0
+    };
+    mb.messages.values().find(moved).map(|m| m.id)
+}
+
 /// The message being moved out of `account` whose server copy is `id`.
 pub fn moving_out(mb: &Mailbox, account: Id, id: &str) -> Option<Id> {
     mb.messages.values().find(|m| m.moving_out.as_ref().is_some_and(|out| out.account == account && out.id == id)).map(|m| m.id)
@@ -760,35 +837,61 @@ pub fn progress_words(mb: &Mailbox, account: Id, progress: &GraphProgress, lang:
 /// offline at `now` (#143: older mail is fetched when it is opened), newest first; `most` of
 /// them at most, by server id.
 pub fn fetch_queue(mb: &Mailbox, account: Id, most: usize, now: Timestamp) -> Vec<String> {
-    fetch_queue_passing_over(mb, account, most, now, &HashSet::new())
+    fetch_queue_passing_over(mb, account, most, now, &HashSet::new(), None)
 }
 
 /// [`fetch_queue`] without the messages in `passed_over` (by account and server id): those the
-/// server wouldn't give whole this session.
-pub fn fetch_queue_passing_over(mb: &Mailbox, account: Id, most: usize, now: Timestamp, passed_over: &HashSet<(Id, String)>) -> Vec<String> {
-    let skip = |id: &str| passed_over.contains(&(account, id.to_string()));
+/// server wouldn't give whole this session; and, but for a message being moved out, without those
+/// that came no later than `after` ([`super::device_limits::whole_after`]).
+pub fn fetch_queue_passing_over(
+    mb: &Mailbox,
+    account: Id,
+    most: usize,
+    now: Timestamp,
+    passed_over: &HashSet<(Id, String)>,
+    after: Option<(Timestamp, Id)>,
+) -> Vec<String> {
+    // (This account's, by server id: asked without making a copy of each message's id, #2594.)
+    let passed: HashSet<&str> = passed_over.iter().filter(|(a, _)| *a == account).map(|(_, id)| id.as_str()).collect();
+    let skip = |id: &str| !passed.is_empty() && passed.contains(id);
     // Messages being moved out of the account first, whatever their size: the move ends only
     // once they are whole here (S19).
     let mut out: Vec<String> = mb
         .messages
         .values()
-        .filter(|m| (still_to_fetch(mb, m) || wants_from_source(m)) && !m.incomplete)
+        // (Only a message being moved out matters here: tested first, as it is rare.)
+        .filter(|m| m.moving_out.is_some() && (still_to_fetch(mb, m) || wants_from_source(m)) && !m.incomplete)
         .filter_map(|m| m.moving_out.as_ref().filter(|out| out.account == account && !skip(&out.id)).map(|out| out.id.clone()))
         .take(most)
         .collect();
-    out.extend(fetch_queue_of_account(mb, account, most.saturating_sub(out.len()), now, &skip));
+    out.extend(fetch_queue_of_account(mb, account, most.saturating_sub(out.len()), now, &skip, after));
     out
 }
 
-fn fetch_queue_of_account(mb: &Mailbox, account: Id, most: usize, now: Timestamp, skip: &dyn Fn(&str) -> bool) -> Vec<String> {
+fn fetch_queue_of_account(
+    mb: &Mailbox,
+    account: Id,
+    most: usize,
+    now: Timestamp,
+    skip: &dyn Fn(&str) -> bool,
+    after: Option<(Timestamp, Id)>,
+) -> Vec<String> {
     let limit = keeps_whole(mb, account);
     let window = OfflineWindow::of(mb, now);
+    // This walks every message of the mailbox, again for each batch, on the window's thread
+    // (#2594): only cheap tests per message. The Outboxes are found once ([`still_to_fetch`] finds
+    // a message's folder by a walk over the folders), and the window, which hashes the message's
+    // folder on the server, is asked last.
+    let outboxes: Vec<Id> = mb.folders.iter().filter(|f| f.kind == FolderKind::Outbox).map(|f| f.id).collect();
     let mut waiting: Vec<(i64, &str)> = mb
         .messages
         .values()
-        .filter(|m| m.account == account && still_to_fetch(mb, m) && window.within(m))
+        .filter(|m| m.account == account && waits_to_be_fetched(m, &outboxes) && Some(super::device_limits::age(m)) > after)
         .filter_map(|m| {
-            m.server.as_ref().filter(|s| !s.gone && limit.is_none_or(|limit| s.size <= limit) && !skip(&s.id)).map(|s| (m.received, s.id.as_str()))
+            m.server
+                .as_ref()
+                .filter(|s| !s.gone && limit.is_none_or(|limit| s.size <= limit) && !skip(&s.id) && window.within(m))
+                .map(|s| (m.received, s.id.as_str()))
         })
         .collect();
     let most = most.min(waiting.len());
@@ -836,13 +939,8 @@ pub fn full_counts(mb: &Mailbox, account: Id, now: Timestamp) -> FullCounts {
 }
 
 /// Take in a message fetched whole: its text, attachments and headers from its MIME, with what
-/// the mailbox keeps of it (where it is, its marks, its server state) as it was. Whether there
-/// was such a message.
-pub fn take_fetched(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, id: &str, mime: &[u8]) -> bool {
-    take_fetched_as(mb, index, account, id, mime).is_some()
-}
-
-/// [`take_fetched`], answering which message it was.
+/// the mailbox keeps of it (where it is, its marks, its server state) as it was. Which message it
+/// was, if there was such a message.
 pub fn take_fetched_as(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, id: &str, mime: &[u8]) -> Option<Id> {
     let here = index.find(mb, account, id).or_else(|| moving_out(mb, account, id))?;
     // Only while it is still what it was when it was asked for (AU3-16): headers only, no change
@@ -909,6 +1007,8 @@ pub(crate) fn take_mime(mb: &mut Mailbox, here: Id, account: Id, mime: &[u8], al
             if !m.parts_removed && read.original.is_some() {
                 m.original = read.original;
             }
+            // (What it shows stays, and may be less than came, #3139. A draft is the owner's own.)
+            m.parts_cut |= read.parts_cut && !m.draft;
             (m.unfetched, m.attachments_on_server) = (false, false);
             return Some(false);
         }
@@ -964,6 +1064,7 @@ pub(crate) fn take_mime(mb: &mut Mailbox, here: Id, account: Id, mime: &[u8], al
     m.body = read.body;
     m.hidden_text = read.hidden_text;
     m.attachments = read.attachments;
+    m.parts_cut = read.parts_cut;
     // The server's parts are back: what it says of them holds again.
     m.attachments_changed_here = None;
     // The bytes it came as, when it is Digitally signed or Encrypted (#30): with its files from
@@ -975,8 +1076,8 @@ pub(crate) fn take_mime(mb: &mut Mailbox, here: Id, account: Id, mime: &[u8], al
         m.original = read.original;
     }
     m.parts_removed = false;
-    (m.headers, m.header_block, m.fresh_stamps, m.hops_kept, m.results_ends_kept) =
-        (read.headers, read.header_block, read.fresh_stamps, read.hops_kept, read.results_ends_kept);
+    (m.headers, m.header_block, m.fresh_stamps, m.hops_kept, m.results_ends_kept, m.results_asides_kept) =
+        (read.headers, read.header_block, read.fresh_stamps, read.hops_kept, read.results_ends_kept, read.results_asides_kept);
     (m.read_header, m.read_header_cut) = if keeps_header { (read.read_header, read.read_header_cut) } else { (String::new(), false) };
     // (What a listing left out of its categories stays left out: they are the server's still,
     // [`Message::categories_cut`].)
@@ -1075,12 +1176,18 @@ pub(crate) fn wants_from_source(m: &Message) -> bool {
 /// here, has no change of the owner's waiting to go up, and isn't in an Outbox. Only such a message
 /// is asked for, so that one whose answer would be dropped is never asked for again and again.
 pub(crate) fn still_to_fetch(mb: &Mailbox, m: &Message) -> bool {
-    let queued = mb.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Outbox);
-    let edited = m.server_draft.as_ref().is_some_and(|d| d.pending);
-    m.unfetched && !edited && !queued
+    // (The cheap tests first: the folder is looked up by a walk over the folders, and this is asked
+    // of every message of the mailbox, most of them whole: tens of milliseconds for a large one.)
+    m.unfetched && !m.server_draft.as_ref().is_some_and(|d| d.pending) && !mb.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Outbox)
 }
 
-/// Back to its headers and `preview` (#143): what [`take_fetched`] brought in goes, and the
+/// [`still_to_fetch`] for a walk over many messages, `outboxes` being the mailbox's Outboxes,
+/// found once for all of them.
+fn waits_to_be_fetched(m: &Message, outboxes: &[Id]) -> bool {
+    m.unfetched && !m.server_draft.as_ref().is_some_and(|d| d.pending) && !outboxes.contains(&m.folder)
+}
+
+/// Back to its headers and `preview` (#143): what [`take_fetched_as`] brought in goes, and the
 /// message is not fetched again, as it was when it came down. Everything else stays as it is
 /// (the bytes a protected message came as, #30, too):
 /// where it is, its marks, the server's state of it, what waits to go up, its headers. It wears
@@ -1104,7 +1211,7 @@ pub fn thin_message(m: &mut Message, preview: String) {
 /// reads them with the character sets of today. Mail fetched before Windows-1250 and the rest
 /// were read was kept with U+FFFD where a character was (the MIME itself isn't kept). Their
 /// headers, preview, attachments and everything done to them here stay as they are until the
-/// new copy comes; [`take_fetched`] then writes the text over. Drafts, a message being moved
+/// new copy comes; [`take_fetched_as`] then writes the text over. Drafts, a message being moved
 /// out of its account, and one the server no longer has are left alone. Only what is in
 /// memory is looked at: the text of older mail kept on disk isn't read for this. How many were
 /// marked; none once the mailbox has been looked through ([`Mailbox::redecoded`]).
@@ -1189,7 +1296,7 @@ pub fn refetch_hollow(mb: &mut Mailbox) -> usize {
 /// How large a message of `account` is fetched whole in the background: its own Download
 /// messages in full, and for a shared mailbox its owner's (#70: it keeps as much mail as its
 /// owner's account does; there is no setting of its own).
-fn keeps_whole(mb: &Mailbox, account: Id) -> Option<u64> {
+pub(crate) fn keeps_whole(mb: &Mailbox, account: Id) -> Option<u64> {
     let a = mb.owner_of(account).or(mb.account(account))?;
     a.download_in_full.limit()
 }
@@ -1213,6 +1320,14 @@ mod flag_tests;
 #[cfg(test)]
 #[path = "graph_sent_not_draft_tests.rs"]
 mod sent_not_draft_tests;
+
+#[cfg(test)]
+#[path = "graph_down_fetch_bench_tests.rs"]
+mod fetch_bench_tests;
+
+#[cfg(test)]
+#[path = "graph_down_fetch_queue_tests.rs"]
+mod fetch_queue_tests;
 
 #[cfg(test)]
 mod tests {
@@ -1259,8 +1374,8 @@ mod tests {
         }
         let mime = b"From: Kit <kit@example.org>\r\nTo: avery@mail.example\r\nSubject: The whole of it\r\nMessage-ID: <w1@example.org>\r\nContent-Type: text/plain\r\n\r\nAll of the text.\r\n";
         let mut index = ServerIndex::default();
-        assert!(take_fetched(&mut mb, &mut index, account, "AAkA1", mime));
-        assert!(!take_fetched(&mut mb, &mut index, account, "AAkA9", mime));
+        assert!(take_fetched_as(&mut mb, &mut index, account, "AAkA1", mime).is_some());
+        assert!(take_fetched_as(&mut mb, &mut index, account, "AAkA9", mime).is_none());
         let m = mb.message(id).unwrap();
         assert_eq!((m.subject.as_str(), m.body.text.trim(), m.from.email.as_str()), ("The whole of it", "All of the text.", "kit@example.org"));
         assert!(!m.unfetched && m.read && m.flag == FlagStatus::Flagged && m.folder == folder && m.server.as_ref().unwrap().id == "AAkA1");
@@ -1304,7 +1419,7 @@ mod tests {
 
         // Fetched whole, without files: its own attachments say.
         let mime = b"From: Kit <kit@example.org>\r\nSubject: Quarterly figures\r\nContent-Type: text/plain\r\n\r\nNo files.\r\n";
-        assert!(take_fetched(&mut mb, &mut index, account, "AAkB1", mime));
+        assert!(take_fetched_as(&mut mb, &mut index, account, "AAkB1", mime).is_some());
         let m = mb.message(id).unwrap();
         assert!(!m.unfetched && !m.attachments_on_server && !m.has_attachments() && m.folder == folder);
     }
@@ -1317,7 +1432,7 @@ mod tests {
         let stale = mailcraft_model::ContentRef { sha256: [7; 32], len: 40 };
         mb.message_mut(id).unwrap().kept = Some(Box::new(mailcraft_model::KeptBody { html: Some(stale), ..Default::default() }));
         let mime = b"From: Kit <kit@example.org>\r\nSubject: Plain\r\nContent-Type: text/plain\r\n\r\nOnly text.\r\n";
-        assert!(take_fetched(&mut mb, &mut ServerIndex::default(), account, "AAkA1", mime));
+        assert!(take_fetched_as(&mut mb, &mut ServerIndex::default(), account, "AAkA1", mime).is_some());
         let m = mb.message(id).unwrap();
         assert!(m.kept.is_none() && !m.body_is_kept() && m.body.html.is_none(), "{:?}", m.kept);
     }
@@ -1371,7 +1486,7 @@ Content-Type: text/html; charset=windows-1250\r\nContent-Transfer-Encoding: quot
         assert_eq!(refetch_unreadable(&mut mb), 0);
 
         let mut index = ServerIndex::default();
-        assert!(take_fetched(&mut mb, &mut index, account, "AAkC1", CENTRAL_EUROPEAN));
+        assert!(take_fetched_as(&mut mb, &mut index, account, "AAkC1", CENTRAL_EUROPEAN).is_some());
         let m = mb.message(id).unwrap();
         assert_eq!((m.from.name.as_str(), m.subject.as_str()), ("Tarik Gvožđar", "Introduction – Josh"));
         assert_eq!(m.body.text.trim(), "Hi Avery, we’ve met.");
@@ -1382,7 +1497,7 @@ Content-Type: text/html; charset=windows-1250\r\nContent-Transfer-Encoding: quot
         // Its source is broken (bytes that aren't UTF-8 in a message that says it is): fetched
         // again it is as before, and nothing fetches it once more, after a save and an open too.
         let bad = b"From: Kit <kit@example.org>\r\nSubject: Still \xff\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nBroken \xff text.\r\n";
-        assert!(take_fetched(&mut mb, &mut index, account, "AAkC3", bad));
+        assert!(take_fetched_as(&mut mb, &mut index, account, "AAkC3", bad).is_some());
         assert!(mb.message(html_only).unwrap().body.text.contains('\u{FFFD}'));
         let json = serde_json::to_string(&mb).unwrap();
         assert!(json.contains(r#""redecoded":true"#));
@@ -1418,3 +1533,7 @@ mod attachments_tests;
 #[cfg(test)]
 #[path = "graph_down_hidden_tests.rs"]
 mod hidden_tests;
+
+#[cfg(test)]
+#[path = "graph_down_moving_out_tests.rs"]
+mod moving_out_tests;
