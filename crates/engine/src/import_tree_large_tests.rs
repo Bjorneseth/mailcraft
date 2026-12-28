@@ -8,8 +8,10 @@
 use serde_json::{Value, json};
 
 use crate::Session;
+use crate::import_mbox_tests::append;
 use crate::import_pst_memory_tests::{Temp, noise, now};
 use crate::import_tree::MAX_UNSAVED_TREE_BYTES;
+use crate::spill::MEANWHILE;
 
 fn plain_session() -> Session {
     Session::at(mailcraft_model::Mailbox::with_local_account("", ""), now(), 0)
@@ -95,7 +97,7 @@ fn a_message_count_cap_is_said_as_stopped() {
     let dir = Temp::new("tree-count");
     let root = tree(&dir, &[("A", 5), ("B", 5)]);
     let mut s = kept_session(&dir);
-    let room = crate::import_tree::Room { keep_at: s.path.clone(), messages: 7 };
+    let room = crate::import_tree::Room { keep_at: s.path.clone(), messages: 7, items: usize::MAX };
     let parsed = crate::import_tree::load_path(&root, None, false, &room, &crate::import_tree::Progress::default()).unwrap();
     let r: Value = crate::import_tree::finish(&mut s, parsed, false).unwrap();
     assert_eq!((r["messages"].as_u64(), r["stopped"].as_bool()), (Some(7), Some(true)), "{r}");
@@ -187,37 +189,122 @@ fn a_file_that_starts_with_blank_lines_or_a_byte_order_mark_comes_in() {
     assert!(s.mailbox.messages.values().all(|m| m.from.email == "a@example.org" && m.attachments.len() == 1));
 }
 
+/// Reads the folder at `root` for `s` while `then` is done to its files as each is opened.
+fn load(s: &Session, root: &str, then: impl FnMut(&std::path::Path) + 'static) -> crate::import_tree::Parsed {
+    MEANWHILE.set(Some(Box::new(then)));
+    let room = crate::import_tree::Room::of(s).unwrap();
+    let parsed = crate::import_tree::load_path(root, None, false, &room, &crate::import_tree::Progress::default());
+    MEANWHILE.set(None);
+    parsed.unwrap()
+}
+
 #[test]
 fn a_file_written_to_while_it_is_read_is_left_out_and_said() {
-    use std::sync::atomic::{AtomicBool, Ordering};
     let dir = Temp::new("tree-grows");
     // (A file before it, whole, with some of the same content.)
-    let root = tree(&dir, &[("A", 2_000), ("1", 40)]);
+    let root = tree(&dir, &[("A", 60), ("1", 40)]);
     let mut s = kept_session(&dir);
-    let room = crate::import_tree::Room::of(&s).unwrap();
-    let progress = std::sync::Arc::new(crate::import_tree::Progress::default());
-    let done = std::sync::Arc::new(AtomicBool::new(false));
-    let (seen, over, to) = (progress.clone(), done.clone(), std::path::Path::new(&root).join("A"));
-    // Mail that goes on arriving, from when the first message is read.
-    let writer = std::thread::spawn(move || {
-        use std::io::Write;
-        let mut file = std::fs::OpenOptions::new().append(true).open(to).unwrap();
-        while !over.load(Ordering::Relaxed) {
-            if seen.counts().2 > 40 {
-                file.write_all(&mbox(1, "late")).unwrap();
-            }
-            std::thread::sleep(std::time::Duration::from_millis(1));
+    let parsed = load(&s, &root, |path| {
+        if path.ends_with("A") {
+            append(path, &mbox(1, "late"));
         }
     });
-    let parsed = crate::import_tree::load_path(&root, None, false, &room, &progress);
-    done.store(true, Ordering::Relaxed);
-    writer.join().unwrap();
-    let r = crate::import_tree::finish(&mut s, parsed.unwrap(), false).unwrap();
+    let r = crate::import_tree::finish(&mut s, parsed, false).unwrap();
     assert_eq!((r["messages"].as_u64(), r["stopped"].as_bool()), (Some(40), Some(true)), "{r}");
     assert!(r["skipped"][0]["why"].as_str().unwrap().contains("changed while it was read"), "{r}");
     assert_eq!(dir.blobs(), 40, "nothing stays on disk but what the whole file names");
     let ids: Vec<_> = s.mailbox.messages.keys().copied().collect();
     assert!(ids.into_iter().all(|id| s.loaded_message(id).is_ok_and(|m| m.attachments[0].data.len() == 3_000)));
+}
+
+/// What a file that is left out held of the headers' share of memory is there for the next.
+#[test]
+fn a_file_left_out_takes_no_room_from_the_ones_after_it() {
+    let dir = Temp::new("tree-share");
+    let root = tree(&dir, &[("A", 40), ("B", 1)]);
+    let mut s = kept_session(&dir);
+    crate::store::TEST_HEADERS.set(5_000);
+    let parsed = load(&s, &root, |path| {
+        if path.ends_with("A") {
+            append(path, b"more");
+        }
+    });
+    crate::store::TEST_HEADERS.set(0);
+    let r = crate::import_tree::finish(&mut s, parsed, false).unwrap();
+    assert_eq!((r["messages"].as_u64(), r["skippedCount"].as_u64()), (Some(1), Some(1)), "{r}");
+}
+
+/// A mailbox with no file holds it all in memory: a file that grew since the folder was looked
+/// through is measured again as it is opened.
+#[test]
+fn a_file_grown_past_what_memory_takes_since_it_was_found_is_left_out() {
+    let dir = Temp::new("tree-grown");
+    let root = tree(&dir, &[("A", 2), ("B", 2)]);
+    let mut s = plain_session();
+    let parsed = load(&s, &root, |path| {
+        if path.ends_with("A") {
+            append(&path.with_file_name("B"), &mbox(60, "late"));
+        }
+    });
+    let r = crate::import_tree::finish(&mut s, parsed, false).unwrap();
+    assert_eq!((r["messages"].as_u64(), r["stopped"].as_bool()), (Some(2), Some(true)), "{r}");
+    assert!(r["skipped"][0]["why"].as_str().unwrap().contains("save the mailbox to a file first"), "{r}");
+}
+
+/// A file that is another one, and no mail, by the time it is opened is no message.
+#[test]
+fn a_file_that_is_no_mailbox_any_more_when_it_is_opened_is_left_out() {
+    let dir = Temp::new("tree-swapped");
+    let root = tree(&dir, &[("A", 2), ("B", 2)]);
+    let mut s = kept_session(&dir);
+    let parsed = load(&s, &root, |path| {
+        if path.ends_with("A") {
+            std::fs::write(path.with_file_name("B"), b"something else").unwrap();
+        }
+    });
+    let r = crate::import_tree::finish(&mut s, parsed, false).unwrap();
+    assert_eq!((r["messages"].as_u64(), r["stopped"].as_bool()), (Some(2), Some(true)), "{r}");
+}
+
+/// The folders made count as well as the messages, and so does everything the mailbox has: what
+/// comes in can be opened again.
+#[test]
+fn no_more_comes_in_than_the_mailbox_can_be_opened_with_again() {
+    let dir = Temp::new("tree-items");
+    let root = tree(&dir, &[("A", 5), ("B", 5)]);
+    let mut s = kept_session(&dir);
+    let most = crate::store::items_of(&s.mailbox) + 9;
+    crate::store::TEST_ITEMS.set(most);
+    let r = s.run("file.importFolderTree", &json!({"path": root})).unwrap();
+    // The top folder, A and B, and six messages.
+    assert_eq!((r["messages"].as_u64(), r["stopped"].as_bool()), (Some(6), Some(true)), "{r}");
+    assert_eq!(crate::store::items_of(&s.mailbox), most);
+    // Room taken while the folder was read: nothing comes in, and nothing stays on disk.
+    s.run("edit.undo", &json!({})).unwrap();
+    let folders = s.mailbox.folders.len();
+    drop(s);
+    let mut s = kept_session(&dir);
+    let parsed = load(&s, &root, |_| {});
+    s.mailbox.add_contact(mailcraft_model::Contact::default());
+    s.staged_tree = Some(parsed);
+    let e = s.run("file.importFolderTree", &json!({"staged": true})).unwrap_err().to_string();
+    crate::store::TEST_ITEMS.set(0);
+    assert!(e.contains("changed while the folder was read"), "{e}");
+    assert_eq!((s.mailbox.messages.len(), s.mailbox.folders.len()), (0, folders));
+}
+
+/// What was written to disk for mail that is left out at the last (here already) goes again.
+#[test]
+fn content_of_mail_that_does_not_come_in_does_not_stay_on_disk() {
+    let dir = Temp::new("tree-twice");
+    let root = tree(&dir, &[("A", 20)]);
+    let mut s = kept_session(&dir);
+    let held = json!([{"path": "A", "data": crate::cmd::base64_encode(&mbox(20, "A"))}]);
+    s.run("file.importFolderTree", &json!({"entries": held, "name": "Mail"})).unwrap();
+    assert_eq!(dir.blobs(), 0, "held in memory");
+    let r = s.run("file.importFolderTree", &json!({"path": root})).unwrap();
+    assert_eq!((r["messages"].as_u64(), r["duplicates"].as_u64()), (Some(0), Some(20)), "{r}");
+    assert_eq!(dir.blobs(), 0);
 }
 
 #[test]

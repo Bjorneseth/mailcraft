@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 
 use crate::import_mbox::{Caps, Job, Progress, job, read, read_from};
 use crate::import_pst_memory_tests::{Temp, noise, now};
+use crate::spill::MEANWHILE;
 use crate::{Session, store};
 
 const PARTED: &str = "Content-Type: multipart/mixed; boundary=\"b\"\n\n--b\nContent-Type: text/plain; charset=utf-8\n\n";
@@ -41,6 +42,12 @@ fn write(dir: &Temp, text: &str) -> String {
     let path = dir.0.join("old.mbox");
     std::fs::write(&path, text).unwrap();
     path.display().to_string()
+}
+
+/// More mail at the end of the file at `path`.
+pub(crate) fn append(path: &std::path::Path, bytes: &[u8]) {
+    use std::io::Write;
+    std::fs::OpenOptions::new().append(true).open(path).unwrap().write_all(bytes).unwrap();
 }
 
 fn small(caps: &mut Caps) {
@@ -198,21 +205,93 @@ fn an_error_or_a_cancel_part_way_changes_nothing() {
 #[test]
 fn a_file_that_grows_while_it_is_read_is_not_taken_for_whole() {
     let dir = Temp::new("mbox-grows");
-    // (Longer than one read of the file, so that the writer below gets its turn in between.)
-    let path = write(&dir, &mbox(0..2_000));
+    let path = write(&dir, &mbox(0..40));
     let s = kept(&dir);
-    let progress = Arc::new(Progress::default());
-    let (seen, to) = (progress.clone(), path.clone());
-    let writer = std::thread::spawn(move || {
-        while seen.counts().1 == 0 {
-            std::hint::spin_loop();
-        }
-        use std::io::Write;
-        std::fs::OpenOptions::new().append(true).open(to).unwrap().write_all(mbox([9_999]).as_bytes()).unwrap();
-    });
-    let e = read(job(&s, &path, &path, None).unwrap(), &progress).err().unwrap().to_string();
-    writer.join().unwrap();
+    MEANWHILE.set(Some(Box::new(|path| append(path, mbox([9_999]).as_bytes()))));
+    let e = read(job(&s, &path, &path, None).unwrap().with_caps(small), &Progress::default()).err().unwrap().to_string();
+    MEANWHILE.set(None);
     assert!(e.contains("changed while it was read"), "{e}");
+    assert_eq!(dir.blobs(), 0);
+}
+
+/// `s`, with what was read of 20 messages waiting to be put in, their content on disk.
+fn waiting(dir: &Temp, s: &mut Session) {
+    let path = write(dir, &mbox(0..20));
+    let job = job(s, &path, &path, None).unwrap().with_caps(small);
+    s.staged_mbox = Some(read(job, &Progress::default()).unwrap());
+}
+
+/// The mail waiting is refused, with `why`, and leaves nothing: no message, no content on disk.
+fn refused(dir: &Temp, s: &mut Session, before: usize, why: &str) {
+    let e = s.run("file.import", &json!({"staged": true})).unwrap_err().to_string();
+    assert!(e.contains(why), "{e}");
+    assert_eq!((s.mailbox.messages.len(), dir.blobs()), (before, 0));
+}
+
+#[test]
+fn a_folder_gone_meanwhile_takes_nothing_in_and_leaves_nothing_on_disk() {
+    let dir = Temp::new("mbox-folder");
+    let mut s = kept(&dir);
+    let account = s.mailbox.accounts[0].id;
+    let new = s.mailbox.add_folder(account, None, "Old mail").unwrap();
+    s.view.folder = new;
+    waiting(&dir, &mut s);
+    assert!(dir.blobs() > 0);
+    s.mailbox.folders.retain(|f| f.id != new);
+    refused(&dir, &mut s, 0, "no folder");
+}
+
+#[test]
+fn room_taken_meanwhile_takes_nothing_in_and_leaves_nothing_on_disk() {
+    let dir = Temp::new("mbox-room");
+    let mut s = kept(&dir);
+    store::TEST_ITEMS.set(store::items_of(&s.mailbox) + 20);
+    waiting(&dir, &mut s);
+    s.mailbox.add_contact(mailcraft_model::Contact::default());
+    refused(&dir, &mut s, 0, "changed while the file was read");
+    // With the room it had when the reading started, it comes in.
+    s.mailbox.contacts.clear();
+    waiting(&dir, &mut s);
+    assert_eq!(s.run("file.import", &json!({"staged": true})).unwrap()["messages"], 20);
+    store::TEST_ITEMS.set(0);
+}
+
+/// A message left out as it was in the folder already, and that no longer is there when the rest
+/// goes in, would be lost and counted as here.
+#[test]
+fn a_message_here_already_and_removed_meanwhile_is_not_said_to_be_here() {
+    let dir = Temp::new("mbox-removed");
+    let mut s = kept(&dir);
+    let path = write(&dir, &mbox(0..1));
+    s.run("file.import", &json!({"path": path})).unwrap();
+    let had = *s.mailbox.messages.keys().next().unwrap();
+    waiting(&dir, &mut s);
+    s.mailbox.messages.remove(&had);
+    refused(&dir, &mut s, 0, "changed while the file was read");
+    waiting(&dir, &mut s);
+    assert_eq!(s.run("file.import", &json!({"staged": true})).unwrap()["messages"], 20);
+    // Nothing changed: what is here is left out, a message twice in the file too.
+    let path = write(&dir, &mbox([0, 30, 30]));
+    let r = s.run("file.import", &json!({"path": path})).unwrap();
+    assert_eq!((r["messages"].as_u64(), r["already"].as_u64()), (Some(1), Some(2)));
+}
+
+/// Content that couldn't be removed when its import was let go of isn't kept from the sweep.
+#[cfg(unix)]
+#[test]
+fn content_that_could_not_be_taken_back_goes_with_a_later_sweep() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = Temp::new("mbox-later");
+    let mut s = kept(&dir);
+    waiting(&dir, &mut s);
+    let subs: Vec<_> = std::fs::read_dir(store::blob_dir(&dir.mailbox())).unwrap().flatten().filter(|e| e.path().is_dir()).collect();
+    let mode = |m: u32| subs.iter().for_each(|e| std::fs::set_permissions(e.path(), std::fs::Permissions::from_mode(m)).unwrap());
+    mode(0o500);
+    s.staged_mbox = None;
+    mode(0o700);
+    // (A user who may remove anything, as root, has them gone already.)
+    store::sweep(&dir.mailbox(), std::time::Duration::ZERO).unwrap();
+    assert_eq!(dir.blobs(), 0);
 }
 
 #[test]
@@ -379,7 +458,9 @@ fn content_that_was_there_before_a_reading_stays() {
     let s = kept(&dir);
     let new = || read(job(&s, &path, &path, None).unwrap().with_caps(small), &Progress::default()).unwrap();
     let earlier = new();
-    earlier.written.as_ref().unwrap().keep();
+    let written = earlier.written.as_ref().unwrap();
+    earlier.messages.iter().for_each(|m| written.comes_in(m));
+    written.keep();
     drop(earlier);
     store::end_session_for_test(&dir.mailbox());
     let there = dir.blobs();

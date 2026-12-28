@@ -98,28 +98,32 @@ pub struct Room {
     /// The mailbox file, when there is one: content goes beside it, and nothing but headers stays
     /// in memory.
     pub keep_at: Option<std::path::PathBuf>,
-    /// Messages that may come in: the fixed most, and what the mailbox can still be opened with.
+    /// Messages that may come in.
     pub messages: usize,
+    /// Messages and folders together: with more the mailbox could not be opened again.
+    pub items: usize,
 }
 
 impl Room {
     /// Whatever the mailbox of `s` allows.
     pub fn of(s: &Session) -> Result<Room, CmdError> {
-        let mb = &s.mailbox;
-        let items =
-            [mb.messages.len(), mb.contacts.len(), mb.events.len(), mb.tasks.len(), mb.folders.len()].into_iter().fold(0, usize::saturating_add);
         #[cfg(not(target_arch = "wasm32"))]
-        let messages = MAX_TREE_MESSAGES.min(crate::store::max_json_items().saturating_sub(items));
+        let items = {
+            // (With the account of this computer, made when there is none.)
+            let mut after = s.mailbox.clone();
+            after.local_account();
+            crate::store::max_json_items().saturating_sub(crate::store::items_of(&after))
+        };
         #[cfg(target_arch = "wasm32")]
-        let messages = MAX_TREE_MESSAGES.saturating_sub(items);
-        if messages == 0 {
+        let items = MAX_TREE_MESSAGES.saturating_sub(s.mailbox.messages.len());
+        if items == 0 {
             return Err(fail("this mailbox holds as many messages as it can: nothing was imported"));
         }
         #[cfg(not(target_arch = "wasm32"))]
         let keep_at = s.path.clone();
         #[cfg(target_arch = "wasm32")]
         let keep_at = None;
-        Ok(Room { keep_at, messages })
+        Ok(Room { keep_at, messages: MAX_TREE_MESSAGES, items })
     }
 }
 
@@ -133,6 +137,7 @@ pub struct Parsed {
     stopped: bool,
     count_only: bool,
     /// The mailbox file the messages' content was written beside, if it was.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     keep_at: Option<std::path::PathBuf>,
     /// (After the messages, which name it: let go of last.)
     #[cfg(not(target_arch = "wasm32"))]
@@ -554,6 +559,10 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
     let mut names = Names::default();
     let found = std::mem::take(&mut w.found);
     let mut messages_total = 0usize;
+    // (The folders this comes to, the top one aside.)
+    let mut folders = std::collections::HashSet::<Vec<String>>::new();
+    #[cfg(not(target_arch = "wasm32"))]
+    let mut bytes_total = 0u64;
     let mut stopped = w.cut;
     let keep_at = room.keep_at.clone().filter(|_| !count_only);
     #[cfg(not(target_arch = "wasm32"))]
@@ -568,12 +577,14 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
     for f in found {
         progress.check()?;
         let shown = f.dirs.iter().map(|d| dir_name(d)).chain(std::iter::once(file_name(&f.name))).collect::<Vec<_>>().join("/");
-        if messages_total >= room.messages || spill.full {
+        let items = [messages_total, folders.len(), 1, f.dirs.len(), 1].into_iter().fold(0, usize::saturating_add);
+        let limit = MAX_FILE_MESSAGES.min(room.messages.saturating_sub(messages_total)).min(room.items.saturating_sub(items));
+        if limit == 0 || spill.full {
             stopped = true;
             w.skip(shown, if spill.full { "over what one import holds in memory" } else { "over the number of messages one import takes" });
             continue;
         }
-        let limit = MAX_FILE_MESSAGES.min(room.messages - messages_total);
+        let share = spill.share();
         let (got, whole) = match &f.source {
             Source::Bytes(bytes) => (stream(bytes.as_slice(), limit, count_only, &mut spill, progress), true),
             #[cfg(not(target_arch = "wasm32"))]
@@ -588,7 +599,21 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
                     w.skip(shown, "can't be read");
                     continue;
                 };
+                crate::spill::opened(path);
+                // The file is looked at again as it is opened: it may have grown, or be another one,
+                // since the folder was looked through.
                 let len = before.0;
+                if len > w.max_file || bytes_total.saturating_add(len) > w.max_bytes {
+                    w.skip(shown, "over the size one import takes: save the mailbox to a file first");
+                    continue;
+                }
+                let mut head = Vec::new();
+                let sniffed = std::io::Read::read_to_end(&mut std::io::Read::take(&file, 2048), &mut head).is_ok()
+                    && std::io::Seek::rewind(&mut (&file)).is_ok();
+                if !sniffed || !looks_like_mbox(&head) {
+                    w.skip(shown, "can't be read, or changed while it was read");
+                    continue;
+                }
                 let seen = std::cell::Cell::new(0u64);
                 let stop = || progress.is_cancelled();
                 let count = |n: u64| seen.set(seen.get().saturating_add(n));
@@ -600,6 +625,9 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
                 // A file cut short while it was read has fewer messages than it had, and one
                 // written to may have had a message cut in two.
                 let whole = stamp() == Some(before) && (seen.get() == len || got_more(&got));
+                if whole {
+                    bytes_total = bytes_total.saturating_add(len);
+                }
                 (got, whole)
             }
         };
@@ -608,6 +636,7 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
             got if whole && !got.broken => got,
             _ => {
                 unread = true;
+                spill.back_to(share);
                 w.skip(shown, "can't be read, or changed while it was read");
                 continue;
             }
@@ -626,6 +655,8 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
             in_part.push(InPart { path: shown, stopped_after: got.more.then_some(got.ids.len()), too_large: got.too_large });
         }
         messages_total += got.ids.len();
+        folders.extend((1..=dirs.len()).filter_map(|n| dirs.get(..n)).map(<[String]>::to_vec));
+        folders.insert(dirs.iter().chain([&name]).cloned().collect());
         files.push(ParsedFile { dirs, name, ids: got.ids, messages: got.messages });
     }
     #[cfg(not(target_arch = "wasm32"))]
@@ -682,7 +713,7 @@ pub fn load_entries(list: &[Value], name: Option<&str>, count_only: bool, progre
     let mut w = Walk::default();
     from_entries(list, &mut w, progress)?;
     let top = name.map(tidy_name).unwrap_or_else(|| "Imported mail".to_string());
-    let room = Room { keep_at: None, messages: MAX_TREE_MESSAGES };
+    let room = Room { keep_at: None, messages: MAX_TREE_MESSAGES, items: usize::MAX };
     parse_found(w, top, count_only, &room, progress)
 }
 
@@ -732,13 +763,9 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
     if parsed.keep_at.is_some() && parsed.keep_at != s.path {
         return Err(fail("the mailbox was moved to another file while the folder was read, so nothing was imported: import it again"));
     }
-    #[cfg(not(target_arch = "wasm32"))]
-    if let Some(written) = &parsed.written {
-        written.keep();
-    }
-    let Parsed { top, files, skipped, notes, mut stopped, keep_at, in_part, .. } = parsed;
-    #[cfg(target_arch = "wasm32")]
-    let _ = &keep_at;
+    // (`parsed.written` stays where it is, and is let go of last: what no message that came in names
+    // goes from disk again, and all of it after an error.)
+    let Parsed { top, files, skipped, notes, mut stopped, in_part, .. } = parsed;
     let mut w = Walk { skipped, notes, ..Walk::default() };
     // Mail brought in from files lands in the local account, in folders of its own: never an
     // Outbox, never a folder a server keeps. A dry run only looks.
@@ -822,9 +849,8 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
             added += 1;
             if let (false, Some(folder), Some(m)) = (dry, at, m) {
                 #[cfg(not(target_arch = "wasm32"))]
-                if let Some(path) = &keep_at {
-                    // (Asked for again as they come in, so that a save taken before doesn't end their protection.)
-                    crate::store::protect_kept(path, &m);
+                if let Some(written) = &parsed.written {
+                    written.comes_in(&m);
                 }
                 let mut m = std::sync::Arc::unwrap_or_clone(m);
                 m.id = 0;
@@ -842,6 +868,16 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
             t.found += found_n;
             t.added += added;
             t.duplicates += dups;
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if !dry {
+        // (There was room for it all when the reading started.)
+        if crate::store::items_of(&s.mailbox) > crate::store::max_json_items() {
+            return Err(fail("the mailbox changed while the folder was read, so nothing was imported: import it again"));
+        }
+        if let Some(written) = &parsed.written {
+            written.keep();
         }
     }
     // What a cap or a failure left out, said as a whole.

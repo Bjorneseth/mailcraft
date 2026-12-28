@@ -13,8 +13,14 @@
 //! The reading takes no `Session`: the window does it on a thread. The file is hostile: a message
 //! over [`Caps::message`] bytes is passed over and counted, as are the messages after the most one
 //! import takes ([`Caps::messages`], [`Caps::headers`]), and all of that is said. Those that are in
-//! the folder already count for nothing, so that importing the file again brings the rest.
+//! the folder already count for nothing, so that importing the file again may bring more (mail with no
+//! Message-ID or date is never known to be here already, and comes in again).
+//!
+//! The mailbox may change while the file is read: what was so when the reading started (the folder,
+//! the room there is, the mail left out as it is here) is looked at again when it is put in, and an
+//! import for which it no longer is changes nothing.
 
+use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Read as _};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -25,7 +31,7 @@ use mailcraft_model::{AccountKind, Id, Message};
 use serde_json::Value;
 
 use crate::cmd::fail;
-use crate::cmd::imported_dupes::Twins;
+use crate::cmd::imported_dupes::{Key, Twins, identity};
 use crate::io::{Format, MAX_FILE, MAX_IMPORT_MESSAGES};
 use crate::spill::{Batch, Spill, Watched};
 use crate::{CmdError, Session};
@@ -91,6 +97,8 @@ pub struct Read {
     pub(crate) messages: Vec<Arc<Message>>,
     /// Left out as they are in the folder already, or twice in the file.
     pub(crate) already: usize,
+    /// What those are: one gone from the folder since must not be said to be there.
+    pub(crate) left_out: HashSet<Key>,
     /// Passed over: larger than one message may be.
     pub(crate) too_large: usize,
     /// Not looked at, after the most one import takes.
@@ -121,8 +129,12 @@ pub fn job(s: &Session, path: &str, name: &str, folder: Option<Id>) -> Result<Jo
     }
     // No more than the mailbox can be opened with again.
     let mb = &s.mailbox;
-    let items = [mb.messages.len(), mb.contacts.len(), mb.events.len(), mb.tasks.len(), mb.folders.len()].into_iter().fold(0, usize::saturating_add);
-    let messages = MAX_IMPORT_MESSAGES.min(crate::store::max_json_items().saturating_sub(items));
+    let mut after = mb.clone();
+    if crate::io::lands_in(mb, folder) == crate::io::Lands::Imported {
+        // (The folder made for it, and its account, count too.)
+        after.imported_folder(false)?;
+    }
+    let messages = MAX_IMPORT_MESSAGES.min(crate::store::max_json_items().saturating_sub(crate::store::items_of(&after)));
     if messages == 0 {
         return Err(fail("this mailbox holds as many messages as it can: nothing was imported"));
     }
@@ -144,6 +156,7 @@ pub fn read(job: Job, progress: &Progress) -> Result<Read, CmdError> {
     let stamp = |file: &std::fs::File| file.metadata().map(|m| (m.len(), m.modified().ok())).map_err(|e| fail(format!("{show}: {e}")));
     let before = stamp(&file)?;
     progress.total.store(before.0, Ordering::Relaxed);
+    crate::spill::opened(&job.path);
     // (Never past the end it had: a file that keeps growing ends too.)
     let stop = || progress.is_cancelled();
     let count = |n: u64| {
@@ -168,7 +181,8 @@ pub(crate) fn read_from(input: impl BufRead, job: Job, progress: &Progress) -> R
     let Job { path, name, folder, keep_at, mut have, keep_header, caps } = job;
     // (Before the messages, so that it is let go of after them.)
     let mut spill = Spill::new(keep_at.clone(), caps.held, caps.headers);
-    let mut out = Read { name, folder, keep_at, messages: Vec::new(), already: 0, too_large: 0, not_read: 0, written: None };
+    let mut out =
+        Read { name, folder, keep_at, messages: Vec::new(), already: 0, left_out: HashSet::new(), too_large: 0, not_read: 0, written: None };
     let (mut batch, mut full) = (Batch::default(), false);
     let mut mbox = MboxReader::new(input, caps.message);
     while let Some(item) = mbox.next() {
@@ -192,6 +206,7 @@ pub(crate) fn read_from(input: impl BufRead, job: Job, progress: &Progress) -> R
         }
         if have.holds(&m) {
             out.already += 1;
+            out.left_out.extend(identity(&m));
             continue;
         }
         if out.messages.len() >= caps.messages {

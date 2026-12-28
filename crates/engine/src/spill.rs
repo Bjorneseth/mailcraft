@@ -32,6 +32,25 @@ impl<R: std::io::Read> std::io::Read for Watched<'_, R> {
     }
 }
 
+/// What a test does to the files once the one at the path given has been opened and looked at, and
+/// before it is read.
+#[cfg(test)]
+pub(crate) type Meanwhile = Box<dyn FnMut(&std::path::Path)>;
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static MEANWHILE: std::cell::RefCell<Option<Meanwhile>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The file at `path` is open and its size known: a test's turn ([`MEANWHILE`]).
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn opened(path: &std::path::Path) {
+    #[cfg(test)]
+    MEANWHILE.with_borrow_mut(|then| then.iter_mut().for_each(|then| then(path)));
+    #[cfg(not(test))]
+    let _ = path;
+}
+
 /// Where the messages of a file (or of many, in a tree) are kept as they are read: whole until
 /// [`Caps::held`] bytes of them are, then their content goes to the content folder beside the
 /// mailbox file and only their headers stay in memory. Without a mailbox file everything stays
@@ -83,6 +102,16 @@ impl Spill {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn into_written(self) -> Option<crate::store::Written> {
         self.written
+    }
+
+    /// How much the headers hold so far, for [`Spill::back_to`].
+    pub(crate) fn share(&self) -> (u64, bool) {
+        (self.headers, self.full)
+    }
+
+    /// The messages read since `share` was taken are let go of.
+    pub(crate) fn back_to(&mut self, share: (u64, bool)) {
+        (self.headers, self.full) = share;
     }
 
     /// `out`'s last message came in, from `raw` bytes of the file.

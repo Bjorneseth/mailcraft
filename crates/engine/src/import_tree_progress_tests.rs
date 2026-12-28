@@ -74,8 +74,14 @@ fn a_walk_counts_folders_files_and_messages() {
     std::fs::write(root.join("Inbox"), mbox(3, "a")).unwrap();
     std::fs::write(root.join("Inbox.sbd/Sub"), mbox(2, "b")).unwrap();
     let p = Progress::default();
-    let parsed =
-        crate::import_tree::load_path(root.to_str().unwrap(), None, true, &crate::import_tree::Room { keep_at: None, messages: 1000 }, &p).unwrap();
+    let parsed = crate::import_tree::load_path(
+        root.to_str().unwrap(),
+        None,
+        true,
+        &crate::import_tree::Room { keep_at: None, messages: 1000, items: usize::MAX },
+        &p,
+    )
+    .unwrap();
     assert_eq!(p.counts(), (2, 2, 5));
     // Only counting: nothing can be imported from it.
     let mut s = session();
@@ -86,7 +92,14 @@ fn a_walk_counts_folders_files_and_messages() {
     let c = Progress::default();
     c.cancel();
     assert!(
-        crate::import_tree::load_path(root.to_str().unwrap(), None, false, &crate::import_tree::Room { keep_at: None, messages: 1000 }, &c).is_err()
+        crate::import_tree::load_path(
+            root.to_str().unwrap(),
+            None,
+            false,
+            &crate::import_tree::Room { keep_at: None, messages: 1000, items: usize::MAX },
+            &c
+        )
+        .is_err()
     );
     assert_eq!(c.counts(), (0, 0, 0));
     let _ = std::fs::remove_dir_all(&root);

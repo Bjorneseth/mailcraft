@@ -706,16 +706,38 @@ pub(crate) fn import_read(s: &mut Session, read: crate::import_mbox::Read) -> Re
     if read.keep_at != s.path {
         return Err(fail("the mailbox was moved to another file while the file was read, so nothing was imported: import it again"));
     }
-    let crate::import_mbox::Read { name, folder, messages, already, too_large, not_read, written, .. } = read;
+    // (The folder is there still, and mail may still go to it.)
+    let folder = mail_aimed_at(&s.mailbox, s.view.folder, Some(read.folder), true)?;
+    // (`written` first, so that it is let go of last: an error takes back what the messages name.)
+    let crate::import_mbox::Read { written, name, messages, already, mut left_out, too_large, not_read, .. } = read;
+    let changed = || fail("the mailbox changed while the file was read, so nothing was imported: import it again");
+    // (What was left out as it is here still is, or comes in now: a message the file holds twice.)
+    if !left_out.is_empty() {
+        use crate::cmd::imported_dupes::{Twins, identity};
+        let here = Twins::of(&s.mailbox, &looked_in(&s.mailbox, folder));
+        left_out.retain(|key| !here.may_hold(key));
+        messages.iter().filter_map(|m| identity(m)).for_each(|key| {
+            left_out.remove(&key);
+        });
+        if !left_out.is_empty() {
+            return Err(changed());
+        }
+    }
+    let messages = messages.into_iter().map(|m| {
+        if let Some(written) = &written {
+            written.comes_in(&m);
+        }
+        std::sync::Arc::unwrap_or_clone(m)
+    });
+    let done = put_mail(s, &name, Format::Mbox, folder, messages, NotIn { already, too_large, not_read })?;
+    // (There was room for it all when the reading started.)
+    if crate::store::items_of(&s.mailbox) > crate::store::max_json_items() {
+        return Err(changed());
+    }
     if let Some(written) = &written {
         written.keep();
     }
-    // (Asked for again as they come in, so that a save taken before doesn't end their protection.)
-    if let Some(path) = &s.path {
-        messages.iter().for_each(|m| crate::store::protect_kept(path, m));
-    }
-    let messages = messages.into_iter().map(std::sync::Arc::unwrap_or_clone);
-    put_mail(s, &name, Format::Mbox, folder, messages, NotIn { already, too_large, not_read })
+    Ok(done)
 }
 
 /// Take off `m`, read from an mbox or message file that is imported, what a file may not say of it.
