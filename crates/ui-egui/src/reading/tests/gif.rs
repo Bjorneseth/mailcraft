@@ -169,7 +169,7 @@ fn gifs_that_play_stay_within_what_the_pictures_may_take() {
         for step in 0..5 {
             let mut out =
                 ctx.run_ui(egui::RawInput { time: Some(f64::from(step) * 0.02), max_texture_side: Some(8_192), ..Default::default() }, |ui| {
-                    for data in all.iter().take(held.len() + 1) {
+                    for data in &all {
                         let _ = store.lock().unwrap().texture(ui.ctx(), data, size);
                     }
                 });
