@@ -449,11 +449,12 @@ impl MailApp {
         }
         let mut errors = lines("errors");
         errors.retain(|line| {
-            let new = !told.contains(line);
-            if new && told.len() < MAX_TOLD {
-                told.push(line.clone());
+            // (Past the most, a new line is not passed on: it would be said again at the end.)
+            if told.contains(line) || told.len() >= MAX_TOLD {
+                return false;
             }
-            new
+            told.push(line.clone());
+            true
         });
         self.note_sync_problems(account, &errors, false);
     }
@@ -482,6 +483,10 @@ impl MailApp {
     /// whole run after it ([`MailApp::note_ews_run_ended`]). (Not of one that was to read
     /// everything and failed: once the next goes through, what stopped it is over.)
     pub(crate) fn note_ews_part_ended(&mut self, account: Id, said: &[String]) {
+        // (An account removed meanwhile has nothing to carry.)
+        if said.is_empty() || self.session.mailbox.account(account).is_none() {
+            return;
+        }
         let carried = self.ews_carried.entry(account).or_default();
         for line in said {
             if carried.len() < MAX_TOLD && !carried.contains(line) {
@@ -573,6 +578,7 @@ impl MailApp {
             let kept = self.folder_look_running(account).then(|| (self.session.sync_progress.clone(), self.session.sync_status.clone()));
             let quiet_look = kept.is_some();
             let (applied, took) = self.take_counted(account, piece, apply_ews_mail);
+            let applied_ok = applied.is_ok();
             self.run_line_down(account, took);
             if let Some((progress, status)) = kept {
                 (self.session.sync_progress, self.session.sync_status) = (progress, status);
@@ -627,6 +633,8 @@ impl MailApp {
             // (Whether the owner asked for this run, or it came by itself.)
             let asked = matches!(self.sync_run, Some((_, _, _, false)));
             let said = std::mem::take(&mut self.ews_run_said);
+            // (A run whose last piece couldn't be taken in ended nothing: it leaves what was carried.)
+            let went_through = whole && applied_ok;
             // Called off for something else (a shared mailbox's first read): it goes on after.
             if let Some((whose, _, true, quiet)) = self.sync_run.take() {
                 self.session.driver.round.queue.push_front((whose, quiet));
@@ -649,13 +657,13 @@ impl MailApp {
             } else if untrusted {
                 // The certificate question comes first (File › Info): no round by itself tries again.
                 self.jmap_refused.insert(account);
-            } else if whole {
+            } else if went_through {
                 // It went through: that password is worth remembering (when the owner lets it be,
                 // and no piece said so before), and nothing is left of the last run's problems.
                 self.keep_accepted_password(account);
                 self.ews_certificate.remove(&account);
                 self.note_ews_run_ended(account, &said);
-            } else if self.ews_run_marks.0 || self.ews_run_marks.1 {
+            } else if !self.ews_run_follows {
                 self.note_ews_part_ended(account, &said);
             }
             // (Stopped to make way for something that goes first, and started again after it, a

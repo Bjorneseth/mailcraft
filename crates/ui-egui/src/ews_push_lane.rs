@@ -412,6 +412,7 @@ impl MailApp {
         // (What the server took lowers its line at once, as the first run's does: a change the
         // owner makes before the next look still counts, [`MailApp::call_off_extra_for_changes`].)
         let (applied, took) = self.take_counted(account, piece, apply_ews_mail);
+        let whole = whole && applied.is_ok();
         if let Some(run) = self.ews_extra.get_mut(at) {
             run.baseline = run.baseline.saturating_sub(took);
         }

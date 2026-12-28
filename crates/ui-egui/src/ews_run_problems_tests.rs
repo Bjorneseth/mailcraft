@@ -116,3 +116,65 @@ fn a_line_from_a_whole_run_that_failed_goes_with_the_next_that_goes_through() {
     bring(&mut a, &pipes, ada, vec![whole(ada, ADA)]);
     assert_eq!(a.account_problem_lines(ada), [""; 0]);
 }
+
+fn lines(n: usize) -> Vec<String> {
+    (0..n).map(|i| format!("Line {i}")).collect()
+}
+
+/// Past the most lines one run keeps track of, a line is not passed on at all (not said twice).
+#[test]
+fn past_the_most_lines_a_run_keeps_a_new_line_is_not_passed_on() {
+    let (mut a, _, _) = app();
+    let ada = account(&mut a, ADA, "M1");
+    let mut told = lines(60);
+    let said = json!({"errors": ["Line 70"]});
+    a.note_ews_answer(ada, &said, false, &mut told);
+    assert_eq!(told.len(), 60);
+    assert!(a.account_problem_lines(ada).is_empty(), "{:?}", a.account_problem_lines(ada));
+}
+
+/// A run that ends after its account was removed leaves nothing carried for it.
+#[test]
+fn a_run_that_ends_after_its_account_was_removed_carries_nothing() {
+    let (mut a, jobs, pipes) = app();
+    let ada = account(&mut a, ADA, "M1");
+    a.session.driver.round.queue.push_back((ada, true));
+    a.session.driver.round.push_only_next.insert(ada);
+    a.auto_sync();
+    assert_eq!(*jobs.lock().unwrap(), [(ada, true)]);
+    bring(&mut a, &pipes, ada, vec![kept(ada, ADA)]);
+    a.execute("account.remove", json!({"id": ada})).unwrap();
+    bring(&mut a, &pipes, ada, vec![EwsMailResult { partial: false, ..piece(ada, ADA) }]);
+    assert!(a.ews_carried.is_empty(), "{:?}", a.ews_carried);
+}
+
+/// A whole run whose last piece couldn't be taken in leaves what an earlier run carried.
+#[test]
+fn a_whole_run_whose_last_piece_failed_leaves_the_carried_lines() {
+    let (mut a, _, pipes) = app();
+    let ada = account(&mut a, ADA, "M1");
+    a.ews_carried.insert(ada, vec!["A carried line".into()]);
+    a.execute("ui.sync", json!({"account": ada})).unwrap();
+    bring(&mut a, &pipes, ada, vec![EwsMailResult { whole: true, partial: false, ..piece(ada, "other@example.org") }]);
+    assert_eq!(a.ews_carried.get(&ada).map(Vec::len), Some(1));
+}
+
+/// A light look at the folder on screen reads only some: what it said is carried too.
+#[test]
+fn what_a_light_look_said_is_carried_to_the_whole_run_after_it() {
+    let (mut a, _, pipes) = app();
+    let ada = account(&mut a, ADA, "M1");
+    a.start_ews_mail(ada, true, &json!({"light": true})).unwrap();
+    bring(&mut a, &pipes, ada, vec![kept(ada, ADA), EwsMailResult { partial: false, ..piece(ada, ADA) }]);
+    assert_eq!(a.ews_carried.get(&ada).map(Vec::len), Some(1), "{:?}", a.ews_carried);
+}
+
+/// Another mailbox opening leaves nothing carried (its account ids are other accounts).
+#[test]
+fn another_mailbox_opening_leaves_nothing_carried() {
+    let (mut a, _, _) = app();
+    let ada = account(&mut a, ADA, "M1");
+    a.ews_carried.insert(ada, vec!["A carried line".into()]);
+    a.forget_mail_runs();
+    assert!(a.ews_carried.is_empty());
+}
