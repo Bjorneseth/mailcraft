@@ -24,8 +24,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use mailcraft_mime::PLACE_HEADER;
 use mailcraft_mime_model::WriteOptions;
 use mailcraft_model::sync::{
-    Created, Deleted, FlagsPushed, FolderState, ImapPlace, KeywordsPushed, MAX_PLACES, MAX_TRIES, Moved, Placed, RemoteFlags, RemoteOp,
-    SyncRequest, SyncResult, SyncStage, SyncStep,
+    Created, Deleted, FlagsPushed, FolderState, ImapPlace, KeywordsPushed, MAX_PLACES, MAX_TRIES, Moved, Placed, RemoteFlags, RemoteOp, SyncRequest,
+    SyncResult, SyncStage, SyncStep,
 };
 use mailcraft_model::{FolderKind, Id, keywords};
 use mailcraft_proto::ProtoError;
