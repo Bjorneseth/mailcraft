@@ -129,6 +129,11 @@ msgid "\"{title}\" is cancelled, so it can't be added to the selection."
 msgstr ""
 
 #. what a command says
+#: crates/engine/src/cmd/organisation.rs
+msgid "\"{typed}\" isn't a domain"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/signing.rs
 msgid "'{subject}' couldn't be Digitally signed, so it wasn't sent: {why}. It is held in the Outbox."
 msgstr ""
@@ -1074,7 +1079,7 @@ msgid "Actual Size"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs crates/ui-egui/src/organisation.rs
 msgid "Add"
 msgstr ""
 
@@ -1328,6 +1333,11 @@ msgid "Added by a newer version of MailCraft: send and receive with it there"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/organisation.rs
+msgid "Added by you"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 msgid "Added to Contacts"
 msgstr ""
@@ -1367,6 +1377,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "Addresses"
+msgstr ""
+
+#. command label
+#: crates/engine/src/cmd/organisation.rs
+msgid "Addresses From the Server"
 msgstr ""
 
 #. interface
@@ -2272,6 +2287,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "Ask to keep tasks, rules and settings in step with Outlook"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/organisation.rs
+msgid "Ask your Exchange server again which addresses your mailbox takes mail at"
 msgstr ""
 
 #. android
@@ -4466,6 +4486,11 @@ msgid "Couldn't update: {why}. What it held stays."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/organisation.rs
+msgid "Count mail from this domain as from inside your organisation"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/forms.rs
 msgid "Country"
 msgstr ""
@@ -5109,6 +5134,11 @@ msgstr ""
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
 msgid "Doesn't repeat"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/organisation.rs
+msgid "Domain, such as example.org"
 msgstr ""
 
 #. interface
@@ -6137,7 +6167,7 @@ msgid "Fewer than two of these contacts are still here, so there is nothing to m
 msgstr ""
 
 #. command label, interface, name, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/device_limits.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/signatures.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/device_limits.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/organisation.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/signatures.rs
 msgid "File"
 msgstr ""
 
@@ -12733,7 +12763,7 @@ msgid "Optional"
 msgstr ""
 
 #. command label, interface, name, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/organisation.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs
 msgid "Options"
 msgstr ""
 
@@ -13658,9 +13688,19 @@ msgstr ""
 msgid "Read Invitation"
 msgstr ""
 
+#. command label
+#: crates/ui-egui/src/lib.rs
+msgid "Read Your Organisation from the Server"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/signatures.rs
 msgid "Read again for each new message. If unavailable, the usual signature is used."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/organisation.rs
+msgid "Read from server"
 msgstr ""
 
 #. interface
@@ -13703,6 +13743,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/gnome_accounts.rs
 msgid "Reading accounts from GNOME…"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/organisation.rs
+msgid "Reading from the server"
 msgstr ""
 
 #. interface
@@ -14208,6 +14253,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/security.rs
 msgid "Remove your {format} key for {who} from this computer? It is deleted from the system's credential store, and MailCraft can't sign with it any more. Keep a copy of the file if you may need it again."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/organisation.rs
+msgid "Remove {domain}"
 msgstr ""
 
 #. android
@@ -15836,6 +15886,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/ews_setup.rs
 msgid "Server: {address}"
+msgstr ""
+
+#. command label
+#: crates/engine/src/cmd/organisation.rs
+msgid "Set Organisation Domains"
 msgstr ""
 
 #. command label
@@ -22902,9 +22957,19 @@ msgstr ""
 msgid "You're working offline. Turn off Work Offline (Send / Receive) to connect."
 msgstr ""
 
+#. command label
+#: crates/engine/src/cmd/organisation.rs
+msgid "Your Organisation"
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
 msgid "Your address's domain names mail servers of another domain: {hosts}. Your password goes there. Sign in only if that is your provider."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/organisation.rs
+msgid "Your addresses here: {addresses}"
 msgstr ""
 
 #. interface
@@ -23040,6 +23105,11 @@ msgstr ""
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt crates/ui-egui/src/account_setup.rs
 msgid "Your name"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/organisation.rs
+msgid "Your organisation"
 msgstr ""
 
 #. interface
@@ -23727,6 +23797,11 @@ msgstr ""
 #. what a command says
 #: crates/model/src/mailbox.rs
 msgid "an online archive stays under its mailbox: move that account"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/organisation.rs
+msgid "an organisation has {max} domains added at most"
 msgstr ""
 
 #. interface
@@ -24631,7 +24706,7 @@ msgid "no account with id {account}"
 msgstr ""
 
 #. what a command says
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_remote.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/ews_directory.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/graph_send.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/remote.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/search_server.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/zimbra_mail.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_remote.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/ews_directory.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/graph_send.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/organisation.rs crates/engine/src/cmd/remote.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/search_server.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/zimbra_mail.rs
 msgid "no account with id {id}"
 msgstr ""
 
@@ -27585,6 +27660,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 msgid "{day} at {time}"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/organisation.rs
+msgid "{domain} is a public mail provider's or a suffix anybody may have a name under: everybody there would be inside"
 msgstr ""
 
 #. interface

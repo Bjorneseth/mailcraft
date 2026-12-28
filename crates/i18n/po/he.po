@@ -154,6 +154,12 @@ msgid "\"{title}\" is cancelled, so it can't be added to the selection."
 msgstr "״{title}״ בוטל, ולכן לא ניתן להוסיף אותו לבחירה."
 
 #. what a command says
+#: crates/engine/src/cmd/organisation.rs
+#, fuzzy
+msgid "\"{typed}\" isn't a domain"
+msgstr "\"{typed}\" אינו שם תחום"
+
+#. what a command says
 #: crates/engine/src/cmd/signing.rs
 #, fuzzy
 msgid "'{subject}' couldn't be Digitally signed, so it wasn't sent: {why}. It is held in the Outbox."
@@ -1290,7 +1296,7 @@ msgid "Actual Size"
 msgstr "גודל בפועל"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs crates/ui-egui/src/organisation.rs
 #, fuzzy
 msgid "Add"
 msgstr "הוספה"
@@ -1598,6 +1604,12 @@ msgid "Added by a newer version of MailCraft: send and receive with it there"
 msgstr "נוסף על ידי גרסה חדשה יותר של MailCraft: יש לשלוח ולקבל דואר באמצעותה שם"
 
 #. interface
+#: crates/ui-egui/src/organisation.rs
+#, fuzzy
+msgid "Added by you"
+msgstr "נוסף על ידך"
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Added to Contacts"
@@ -1648,6 +1660,12 @@ msgstr "כתובת:"
 #, fuzzy
 msgid "Addresses"
 msgstr "כתובות"
+
+#. command label
+#: crates/engine/src/cmd/organisation.rs
+#, fuzzy
+msgid "Addresses From the Server"
+msgstr "כתובות מהשרת"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -2736,6 +2754,12 @@ msgstr "בקשה לקבל הודעה כשההודעה מגיעה לתיבת הד
 #, fuzzy
 msgid "Ask to keep tasks, rules and settings in step with Outlook"
 msgstr "בקשת הרשאה לסנכרון משימות, כללים והגדרות עם Outlook"
+
+#. interface
+#: crates/ui-egui/src/organisation.rs
+#, fuzzy
+msgid "Ask your Exchange server again which addresses your mailbox takes mail at"
+msgstr "לשאול שוב את שרת Exchange באילו כתובות תיבת הדואר שלך מקבלת דואר"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesSettings.kt
@@ -5378,6 +5402,12 @@ msgid "Couldn't update: {why}. What it held stays."
 msgstr "לא ניתן היה לעדכן: {why}. התוכן הקיים נשמר."
 
 #. interface
+#: crates/ui-egui/src/organisation.rs
+#, fuzzy
+msgid "Count mail from this domain as from inside your organisation"
+msgstr "להתייחס לדואר מתחום זה כדואר מתוך הארגון שלך"
+
+#. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Country"
@@ -6154,6 +6184,12 @@ msgstr "לא למסור לפני:"
 #, fuzzy
 msgid "Doesn't repeat"
 msgstr "ללא חזרה"
+
+#. interface
+#: crates/ui-egui/src/organisation.rs
+#, fuzzy
+msgid "Domain, such as example.org"
+msgstr "שם תחום, למשל example.org"
 
 #. interface
 #: crates/ui-egui/src/agent_gate.rs
@@ -7392,7 +7428,7 @@ msgid "Fewer than two of these contacts are still here, so there is nothing to m
 msgstr "נותרו כאן פחות משני אנשי קשר, ולכן אין מה למזג."
 
 #. command label, interface, name, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/device_limits.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/signatures.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/device_limits.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/organisation.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "File"
 msgstr "קובץ"
@@ -15355,7 +15391,7 @@ msgid "Optional"
 msgstr "אופציונלי"
 
 #. command label, interface, name, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/organisation.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs
 #, fuzzy
 msgid "Options"
 msgstr "אפשרויות"
@@ -16468,11 +16504,23 @@ msgstr "נקרא / לא נקרא"
 msgid "Read Invitation"
 msgstr "קריאת הזמנה"
 
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Read Your Organisation from the Server"
+msgstr "קריאת הארגון שלך מהשרת"
+
 #. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Read again for each new message. If unavailable, the usual signature is used."
 msgstr "נקרא מחדש עבור כל הודעה חדשה. אם הקובץ אינו זמין, נעשה שימוש בחתימה הרגילה."
+
+#. interface
+#: crates/ui-egui/src/organisation.rs
+#, fuzzy
+msgid "Read from server"
+msgstr "קריאה מהשרת"
 
 #. interface
 #: crates/ui-egui/src/mail_view.rs
@@ -16525,6 +16573,12 @@ msgstr "חלונית קריאה"
 #, fuzzy
 msgid "Reading accounts from GNOME…"
 msgstr "קריאת חשבונות מ-GNOME…"
+
+#. interface
+#: crates/ui-egui/src/organisation.rs
+#, fuzzy
+msgid "Reading from the server"
+msgstr "בקריאה מהשרת"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
@@ -17139,6 +17193,12 @@ msgstr "הסרת חריגה זו"
 #, fuzzy
 msgid "Remove your {format} key for {who} from this computer? It is deleted from the system's credential store, and MailCraft can't sign with it any more. Keep a copy of the file if you may need it again."
 msgstr "להסיר את מפתח ה־{format} עבור {who} ממחשב זה? הוא יימחק ממאגר פרטי ההתחברות של המערכת, ו־MailCraft לא יוכל עוד לחתום באמצעותו. יש לשמור עותק של הקובץ למקרה שיידרש שוב."
+
+#. interface
+#: crates/ui-egui/src/organisation.rs
+#, fuzzy
+msgid "Remove {domain}"
+msgstr "הסרת {domain}"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -19113,6 +19173,12 @@ msgstr "הגדרות שרת"
 #, fuzzy
 msgid "Server: {address}"
 msgstr "שרת: {address}"
+
+#. command label
+#: crates/engine/src/cmd/organisation.rs
+#, fuzzy
+msgid "Set Organisation Domains"
+msgstr "הגדרת תחומי הארגון"
 
 #. command label
 #: crates/engine/src/cmd/senders.rs
@@ -27620,11 +27686,23 @@ msgstr "פגישה זו אושרה בהסתייגות."
 msgid "You're working offline. Turn off Work Offline (Send / Receive) to connect."
 msgstr "היישום במצב לא מקוון. יש לכבות את ״עבודה במצב לא מקוון״ (שליחה / קבלה) כדי להתחבר."
 
+#. command label
+#: crates/engine/src/cmd/organisation.rs
+#, fuzzy
+msgid "Your Organisation"
+msgstr "הארגון שלך"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
 #, fuzzy
 msgid "Your address's domain names mail servers of another domain: {hosts}. Your password goes there. Sign in only if that is your provider."
 msgstr "הדומיין של הכתובת שלכם מפנה לשרתי דואר של דומיין אחר: {hosts}. הסיסמה שלכם נשלחת לשם. היכנסו רק אם זה הספק שלכם."
+
+#. interface
+#: crates/ui-egui/src/organisation.rs
+#, fuzzy
+msgid "Your addresses here: {addresses}"
+msgstr "הכתובות שלך כאן: {addresses}"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -27787,6 +27865,12 @@ msgstr "תיבת הדואר תוקנה"
 #, fuzzy
 msgid "Your name"
 msgstr "שם מלא"
+
+#. interface
+#: crates/ui-egui/src/organisation.rs
+#, fuzzy
+msgid "Your organisation"
+msgstr "הארגון שלך"
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -28610,6 +28694,12 @@ msgstr "ספק זהות שמציין את שמו בהחזרה מחייב הזנ�
 #, fuzzy
 msgid "an online archive stays under its mailbox: move that account"
 msgstr "ארכיון מקוון נשאר תחת תיבת הדואר שלו: יש להעביר את החשבון הזה"
+
+#. what a command says
+#: crates/engine/src/cmd/organisation.rs
+#, fuzzy
+msgid "an organisation has {max} domains added at most"
+msgstr "לארגון אפשר להוסיף {max} תחומים לכל היותר"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29689,7 +29779,7 @@ msgid "no account with id {account}"
 msgstr "אין חשבון עם המזהה {account}"
 
 #. what a command says
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_remote.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/ews_directory.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/graph_send.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/remote.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/search_server.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/zimbra_mail.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_remote.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/ews_directory.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_mail.rs crates/engine/src/cmd/graph_send.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/imap_fetch.rs crates/engine/src/cmd/jmap_mail.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/organisation.rs crates/engine/src/cmd/remote.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/search_server.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
 msgid "no account with id {id}"
 msgstr "אין חשבון עם המזהה {id}"
@@ -33231,6 +33321,12 @@ msgstr "{days} (כל היום)"
 #, fuzzy
 msgid "{day} at {time}"
 msgstr "{day} בשעה {time}"
+
+#. what a command says
+#: crates/engine/src/cmd/organisation.rs
+#, fuzzy
+msgid "{domain} is a public mail provider's or a suffix anybody may have a name under: everybody there would be inside"
+msgstr "{domain} שייך לספק דואר ציבורי או שהוא סיומת שכל אחד יכול להחזיק תחתיה שם: כל מי שנמצא שם ייחשב פנימי"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs

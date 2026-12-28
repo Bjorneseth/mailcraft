@@ -1273,6 +1273,11 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
         a.sender_state.clear();
     }
     let had_books = before.contacts_in_dav();
+    // What its server said its mailbox takes mail at was said of that mailbox: another address,
+    // server, sign-in name or kind is another one, whose server is asked again (#3005 review).
+    if !before.same_mailbox(&a) {
+        (a.server_addresses, a.server_addresses_looked_up) = (None, false);
+    }
     // A shared mailbox is its address, read with its owner's sign-in (#70): another address
     // would be another mailbox under the same folders' ids.
     if before.is_shared() {

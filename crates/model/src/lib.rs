@@ -49,6 +49,7 @@ mod messages_tests;
 mod note;
 pub mod oauth;
 mod offline;
+pub mod organisation;
 pub mod outlook_colors;
 pub mod pictures;
 pub mod pop;
