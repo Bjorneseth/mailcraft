@@ -42,6 +42,13 @@ pub struct FolderState {
     /// Its path on the server; empty for a folder that only exists locally.
     pub remote: String,
     pub kind: FolderKind,
+    /// A folder made here only to hold other folders, standing in for a server mailbox that takes
+    /// no mail of its own ([`crate::Folder::holds_only`]): a parent level, or a view such as
+    /// Gmail's All Mail left out of synchronising but needed in the tree above a label under it.
+    /// Kept out of the ties that keep a folder's job and a view synced, so a grouping folder for a
+    /// view doesn't make the view look followed and pull its every message down again (#3250).
+    #[serde(skip_serializing_if = "is_false")]
+    pub holds_only: bool,
     pub uid_validity: u32,
     /// The highest UID already downloaded.
     pub uid_seen: u32,
