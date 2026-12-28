@@ -1289,6 +1289,11 @@ pub struct Prefs {
     /// keeps its dot for everybody else.
     #[serde(skip_serializing_if = "is_false")]
     pub highlight_unread: bool,
+    /// A row of the message list has its time at the end of the sender's line, and its subject and
+    /// preview run on to the row's end (`view.compactRows`, #2313). Off unless the owner turns it
+    /// on: the measured layout is everybody else's.
+    #[serde(skip_serializing_if = "is_false")]
+    pub compact_rows: bool,
     /// How large the text of the message being read is, in percent (`view.zoom`): read through
     /// [`Prefs::zoom_percent`], which keeps it in range whatever the settings file says.
     pub zoom: u16,
@@ -1371,6 +1376,7 @@ impl Default for Prefs {
             tight_spacing: false,
             shade_rows: false,
             highlight_unread: false,
+            compact_rows: false,
             zoom: Prefs::ZOOM_DEFAULT,
             recent_searches: Vec::new(),
             offline: false,

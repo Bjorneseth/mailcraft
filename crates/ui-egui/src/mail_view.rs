@@ -70,6 +70,11 @@ const TIME_RIGHT: f32 = 24.0;
 /// Sender, subject and preview end this far from a row's right end, where the time's column
 /// starts: every row's text stops at the same place, whatever its time.
 const TEXT_RIGHT: f32 = 98.0;
+/// Where the subject and the preview end instead with View › Compact Rows (#2313), whose time is
+/// on the sender's line: where the line under the row does.
+const COMPACT_TEXT_RIGHT: f32 = 10.0;
+/// The clear space between the time and what is before it on its line.
+const TIME_GAP: f32 = 8.0;
 /// Where a quick action (delete, flag) on the row under the pointer takes a click.
 const QUICK_TARGET: egui::Vec2 = egui::vec2(28.0, 22.0);
 /// The clear space between the quick actions, and between them and the marks before them.
@@ -1522,6 +1527,21 @@ fn time_end(app: &MailApp, rect: Rect) -> f32 {
     rect.max.x - TIME_RIGHT - flag_inset(app)
 }
 
+/// Where the text of a row of two lines ends: the list's rows and the server's results alike.
+/// Short of the time's column, or with View › Compact Rows (#2313) at the row's end (and clear of
+/// a floating scroll bar).
+fn text_end(app: &MailApp, rect: Rect) -> f32 {
+    if app.session.prefs.compact_rows { rect.max.x - flag_inset(app).max(COMPACT_TEXT_RIGHT) } else { rect.max.x - TEXT_RIGHT }
+}
+
+/// Where the text of a line ends that has a row's tail (its folder, its categories…) at its right:
+/// `text_end`, or before the tail, which was laid out leftwards from `from` and got to `to`. A row
+/// with no tail loses nothing to it with View › Compact Rows (#2313), where the text runs on past
+/// where a tail would start.
+fn end_before_tail(app: &MailApp, text_end: f32, from: f32, to: f32) -> f32 {
+    if app.session.prefs.compact_rows && to >= from { text_end } else { text_end.min(to - 6.0) }
+}
+
 /// Where the quick flag and Delete take a click, from where the flag's would be on its own and
 /// where the time ends. In two lines both are in the flag's column right of the time, the flag
 /// on the sender's line and Delete under it on the time's, meeting half way between the lines
@@ -1630,7 +1650,9 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // Where the time ends, before the flag's column (which a floating scroll bar moves in), and
     // where the text of every line does.
     let time_end = *time_end;
-    let text_end = rect.max.x - TEXT_RIGHT;
+    let text_end = text_end(app, rect);
+    // The time on the sender's line, with View › Compact Rows (#2313).
+    let compact = app.session.prefs.compact_rows && !one;
 
     // The sender's line. On its right, the marks: the flag in its own column at the row's end
     // (the quick actions take that place while the pointer is over the row), the others before it.
@@ -1680,6 +1702,11 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         app.hit.add("messageTime", row.id, at);
         one_date_w = at.width();
         x = sender_line_end - one_date_w - 10.0;
+    }
+    if compact {
+        let at = p.text(pos2(time_end, line1), Align2::RIGHT_CENTER, &date, date_font.clone(), date_color);
+        app.hit.add("messageTime", row.id, at);
+        x = time_end - at.width() - TIME_GAP;
     }
     // The server says its sender's checks failed, or its name hides another address (#508): the
     // first of the marks, where it is seen.
@@ -1772,26 +1799,39 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // The subject's line, with the time at its end.
     let date_w = if one {
         one_date_w
+    } else if compact {
+        0.0
     } else {
         let at = p.text(pos2(time_end, line2), Align2::RIGHT_CENTER, &date, date_font, date_color);
         app.hit.add("messageTime", row.id, at);
         at.width()
     };
-    let mut subject_end = if one { time_end } else { text_end.min(time_end - date_w - 8.0) };
+    let mut subject_end = if one {
+        time_end
+    } else if compact {
+        // Delete comes up at the line's end under the pointer: the subject stops short of it.
+        if quick.is_some() { text_end.min(delete_rect.min.x) } else { text_end }
+    } else {
+        text_end.min(time_end - date_w - TIME_GAP)
+    };
 
     // The size; in a search of every mailbox the folder it is in; then category marks and the
     // size of a conversation: at the right of the preview's first line, under the time, before
     // the time when no preview is shown or there is nothing to preview (so they move down with
-    // the subject, #1657), or before the marks in a single line.
+    // the subject, #1657), or before the marks in a single line. With View › Compact Rows they are
+    // under the time on either line.
     let preview_y = rect.min.y + PREVIEW_TOP + PREVIEW_PITCH / 2.0 + 0.5;
     let tail_on_subject = preview_lines == 0 || nothing_said;
     let (mut sx, tail_y) = if one {
         (x, line1)
     } else if !tail_on_subject {
         (time_end, preview_y)
+    } else if compact {
+        (time_end, line2)
     } else {
-        (time_end - date_w - 8.0, line2)
+        (time_end - date_w - TIME_GAP, line2)
     };
+    let tail_from = sx;
     if let Some(galley) = size {
         let at = Align2::RIGHT_CENTER.anchor_size(pos2(sx, tail_y), galley.size());
         p.galley(at.min, galley, t.text_dim);
@@ -1840,7 +1880,8 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         sx -= w + 5.0;
     }
     if tail_on_subject {
-        subject_end = subject_end.min(sx - 6.0);
+        // In a single line the time or Delete is what the tail starts from: always stop before it.
+        subject_end = subject_end.min(if one { sx - 6.0 } else { end_before_tail(app, text_end, tail_from, sx) });
     }
     let subject = if m.subject.trim().is_empty() { tl!("(no subject)") } else { m.subject.as_str() };
     let (sfont, scolor) = match (unread, overdue) {
@@ -1867,7 +1908,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     );
 
     // Then the preview: whole words, as many lines as asked for, and no mark where it stops.
-    let preview_end = text_end.min(sx - 6.0);
+    let preview_end = end_before_tail(app, text_end, tail_from, sx);
     if let Some(said) = said.as_deref().filter(|s| !s.trim().is_empty())
         && preview_end - left > 4.0
     {
@@ -2015,6 +2056,8 @@ fn clicks(app: &mut MailApp, ui: &Ui, resp: &egui::Response, row: &Row, m: &Mess
 
 #[cfg(test)]
 mod account_stripe_tests;
+#[cfg(test)]
+mod compact_rows_tests;
 #[cfg(test)]
 mod complete_quick_tests;
 #[cfg(test)]

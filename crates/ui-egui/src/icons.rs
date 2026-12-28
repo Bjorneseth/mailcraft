@@ -1008,6 +1008,15 @@ pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
             pen.frect(3.5, 6.5, 16.5, 10.0, a);
             pen.frect(3.5, 13.5, 16.5, 16.5, a);
         }
+        // Compact Rows (#2313): a row with its time at the end of the sender's line, and the two
+        // lines under it as wide as the row.
+        "compactRows" => {
+            pen.rect(2.5, 2.5, 17.5, 17.5, c);
+            pen.line(&[(5.0, 6.5), (10.0, 6.5)]);
+            pen.line_c(&[(12.0, 6.5), (15.0, 6.5)], a);
+            pen.line(&[(5.0, 10.0), (15.0, 10.0)]);
+            pen.line(&[(5.0, 13.5), (15.0, 13.5)]);
+        }
         // Highlight Unread Messages (#2817): a list of three rows, the middle one with a bar down
         // its left edge.
         "highlightUnread" => {
@@ -1515,6 +1524,7 @@ pub const NAMES: &[&str] = &[
     "density",
     "shadeRows",
     "highlightUnread",
+    "compactRows",
     "zoom",
     "recentSearches",
     "reset",
