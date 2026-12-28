@@ -37,7 +37,7 @@ mod tests;
 
 const MIN_LABEL_WIDTH: f32 = 62.0;
 
-fn header_id(compose: u64, field: &str) -> egui::Id {
+pub(crate) fn header_id(compose: u64, field: &str) -> egui::Id {
     egui::Id::unique("mailcraft-compose-header").with((compose, field))
 }
 
@@ -92,6 +92,8 @@ fn line_edit<'t>(text: &'t mut String, id: egui::Id, hint: &str, width: f32) -> 
 /// is the line's `first`.
 /// The name takes at most this much of a suggestion's row; more is cut with an ellipsis.
 const SUGGESTED_NAME_WIDTH: f32 = 240.0;
+/// Most characters of a suggested person's name, as People shows a name.
+const SUGGESTED_NAME: usize = 200;
 
 /// A suggestion's row: the name, then the address at the far side. Both stay on one line. egui's
 /// own `content(..).description(..)` lets the name be the part that shrinks, so a long address
@@ -101,10 +103,12 @@ pub(crate) fn suggestion_row(insert: String, who: mailcraft_engine::cmd::compose
     use egui::{Atom, AtomExt as _, RichText};
     let address = Atom::from(RichText::new(who.email).weak()).atom_shrink(true).atom_max_size(vec2(100_000.0, f32::INFINITY));
     let row = egui::Suggestion::new(insert);
-    if who.name.is_empty() {
+    // (The name as names are shown, #454: one that shows nothing is none.)
+    let name = crate::forms::kit::shown(&who.name, SUGGESTED_NAME);
+    if name.is_empty() {
         return row.content(address);
     }
-    let name = Atom::from(who.name).atom_max_size(vec2(SUGGESTED_NAME_WIDTH, f32::INFINITY));
+    let name = Atom::from(name).atom_max_size(vec2(SUGGESTED_NAME_WIDTH, f32::INFINITY));
     row.content((name, Atom::grow(), address))
 }
 
@@ -329,7 +333,7 @@ pub(crate) fn show_in(app: &mut MailApp, ui: &mut Ui, window: Option<u64>, keybo
             ),
         );
     }
-    if app.session.compose.as_ref().is_some_and(|c| c.format == BodyFormat::Plain && c.has_pictures()) {
+    if app.session.compose.as_ref().is_some_and(|c| c.format == BodyFormat::Plain && c.omits_pictures_in_plain_text()) {
         ui.horizontal_wrapped(|ui| {
             ui.colored_label(t.orange, tl!("Pictures are not included in plain-text messages. Switch to HTML to include them."));
             if ui.button(tl!("Switch to HTML")).clicked() {

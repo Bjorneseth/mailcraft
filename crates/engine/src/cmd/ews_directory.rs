@@ -60,12 +60,12 @@ fn named_account(s: &Session, v: &Value) -> Result<Id, CmdError> {
 fn ews_account(mb: &Mailbox, account: Id) -> Result<(&Account, &Account, &EwsServer), CmdError> {
     let a = mb.account(account).ok_or_else(|| failed!("no account with id {id}", id = account))?;
     if a.kind != AccountKind::Exchange {
-        return Err(failed!("{name} isn't an Exchange server account", name = a.name));
+        return Err(failed!("{name} isn't an Exchange server account", name = a.shown_name(120)));
     }
     let signer = if a.is_shared() { mb.owner_of(account).filter(|owner| owner.kind == AccountKind::Exchange) } else { Some(a) };
-    let signer = signer.ok_or_else(|| failed!("{name} has no Exchange server account it is opened through", name = a.name))?;
+    let signer = signer.ok_or_else(|| failed!("{name} has no Exchange server account it is opened through", name = a.shown_name(120)))?;
     let server = signer.ews.as_ref().filter(|server| server.problem().is_none());
-    let server = server.ok_or_else(|| failed!("{name} has no Exchange server address that can be used", name = a.name))?;
+    let server = server.ok_or_else(|| failed!("{name} has no Exchange server address that can be used", name = a.shown_name(120)))?;
     Ok((a, signer, server))
 }
 
@@ -315,6 +315,8 @@ pub fn ews_directory_request(
                     .contact_changes
                     .iter()
                     .any(|c| c.folder == f.id && c.kind == mailcraft_model::contact_sync::ContactChangeKind::Create && (c.unconfirmed != 0 || c.sent))
+                    // (Nor one with a contact the server said it made and no list has shown, #2747.)
+                    && !s.mailbox.contacts.values().any(|c| c.folder == f.id && c.unlisted != 0)
             })
             .take(mailcraft_model::contact_sync::MAX_CONTACT_FOLDERS)
             .map(|f| EwsFolderState { folder: f.remote.clone(), state: f.delta.clone() })
@@ -465,10 +467,10 @@ pub fn apply_ews_directory(s: &mut Session, result: &EwsDirectoryResult) -> CmdR
         .chain(result.contacts.iter().map(|list| (list.account, list.email.as_str())))
         .chain(result.contacts_uploaded.iter().map(|uploaded| (uploaded.account, uploaded.email.as_str())));
     if other(result.account, &result.email) || parts.clone().any(|(account, email)| other(account, email)) {
-        return Err(failed!("this directory was for another account, not for {name}", name = a.name));
+        return Err(failed!("this directory was for another account, not for {name}", name = a.shown_name(120)));
     }
     if !read_as_now(&s.mailbox, result.account, result) {
-        return Err(failed!("this directory was read from another server or user than {name}'s", name = a.name));
+        return Err(failed!("this directory was read from another server or user than {name}'s", name = a.shown_name(120)));
     }
     let account = result.account;
     // An answer that nothing changed stands on what was read before. The calendars it was asked
@@ -633,18 +635,20 @@ pub fn apply_ews_directory(s: &mut Session, result: &EwsDirectoryResult) -> CmdR
             folder.confirm_cursor = download.confirm_from.saturating_add(u64::from(download.confirm_walked));
         }
         contacts = contacts.saturating_add(download.contacts.len());
-        let applied = super::remote::apply_contacts(s, download);
+        let applied = super::remote::take_in_contacts(s, download);
         // (A book listed and left unread, as the run held all it may, says nothing of what is in it.)
         let said_something = download.complete || download.through || found_unchanged(download);
         if applied.is_ok() && turn != 0 && (said_something || !download.contacts.is_empty() || !download.gone.is_empty()) {
             taken.note(book_of(download), turn, applied_after);
         }
         match applied {
-            Ok(_) if download.through => {
-                let folder = super::contacts_remote::folder_of(&s.mailbox, download.account, download.folder.as_ref());
-                read_through.extend(folder.map(|folder| (folder, download.read_at)));
+            Ok(merged) => {
+                said.extend(merged.messages);
+                if download.through {
+                    let folder = super::contacts_remote::folder_of(&s.mailbox, download.account, download.folder.as_ref());
+                    read_through.extend(folder.map(|folder| (folder, download.read_at)));
+                }
             }
-            Ok(_) => {}
             Err(e) => {
                 refused = refused.saturating_add(1);
                 said.push(e.to_string());
