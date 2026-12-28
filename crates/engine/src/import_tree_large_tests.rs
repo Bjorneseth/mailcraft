@@ -135,10 +135,17 @@ fn a_message_count_cap_is_said_as_stopped() {
     let root = tree(&dir, &[("A", 5), ("B", 5)]);
     let mut s = kept_session(&dir);
     let room = crate::import_tree::Room { keep_at: s.path.clone(), messages: 7, items: usize::MAX };
-    let parsed = crate::import_tree::load_path(&root, None, false, &room, &crate::import_tree::Progress::default()).unwrap();
-    let r: Value = crate::import_tree::finish(&mut s, parsed, false).unwrap();
+    let mut import = || -> Value {
+        let parsed = crate::import_tree::load_path(&root, None, false, &room, &crate::import_tree::Progress::default()).unwrap();
+        crate::import_tree::finish(&mut s, parsed, false).unwrap()
+    };
+    let r = import();
     assert_eq!((r["messages"].as_u64(), r["stopped"].as_bool()), (Some(7), Some(true)), "{r}");
     assert!(!r["notes"].as_array().unwrap().is_empty());
+    assert_eq!((&r["inPart"][0]["path"], &r["inPart"][0]["stoppedAfter"]), (&json!("B"), &json!(2)), "{r}");
+    // Again: what was read is here already, so none of it came in.
+    let r = import();
+    assert_eq!((r["messages"].as_u64(), &r["inPart"][0]["stoppedAfter"]), (Some(0), &json!(0)), "{r}");
 }
 
 #[test]

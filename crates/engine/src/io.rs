@@ -429,11 +429,11 @@ pub fn import_opened(s: &mut Session, name: &str, bytes: &[u8]) -> Result<Value,
     if m.received == 0 {
         m.received = if m.date != 0 { m.date } else { s.now() };
     }
-    let mut unchecked = 0;
-    if !has_room(&mut s.mailbox, &m, sealed, &mut unchecked) {
+    let (mut m, mut unchecked) = (std::sync::Arc::new(m), 0);
+    if !has_room(&mut s.mailbox, &mut m, sealed, &mut unchecked) {
         return Err(fail("this mailbox has no room left for another Encrypted message"));
     }
-    let id = s.mailbox.add_message(m)?;
+    let id = s.mailbox.add_message(std::sync::Arc::unwrap_or_clone(m))?;
     show_opened(s, id);
     Ok(json!({"format": "eml", "messages": 1, "ids": [id], "folder": folder, "opened": id, "already": false, "unchecked": unchecked}))
 }
@@ -772,10 +772,14 @@ pub(crate) fn read_message(bytes: &[u8]) -> (mailcraft_model::Message, Sealed) {
 }
 
 /// Whether `m` may come in: not when it would be an Encrypted message without its bytes. One that
-/// comes in without the check of its signature is counted in `unchecked`.
-pub(crate) fn has_room(mb: &mut Mailbox, m: &mailcraft_model::Message, sealed: Sealed, unchecked: &mut usize) -> bool {
+/// comes in without the check of its signature is counted in `unchecked`, and lets go of its bytes
+/// here, before what it names on disk is taken as the mailbox's.
+pub(crate) fn has_room(mb: &mut Mailbox, m: &mut std::sync::Arc<mailcraft_model::Message>, sealed: Sealed, unchecked: &mut usize) -> bool {
     let kept = sealed == Sealed::No || m.original.as_ref().is_some_and(|o| mb.room_for_original(o.size()));
-    *unchecked += usize::from(!kept && sealed == Sealed::Signed);
+    if !kept && sealed == Sealed::Signed {
+        *unchecked += 1;
+        std::sync::Arc::make_mut(m).original = None;
+    }
     kept || sealed == Sealed::Signed
 }
 
@@ -833,7 +837,7 @@ fn put_mail(
     let mut here = crate::cmd::imported_dupes::Twins::of(&s.mailbox, &looked_in);
     let mut ids = Vec::new();
     let (mut no_room, mut unchecked) = (0usize, 0usize);
-    for (m, sealed) in messages {
+    for (mut m, sealed) in messages {
         if here.holds(&m) {
             already += 1;
             continue;
@@ -842,7 +846,7 @@ fn put_mail(
             not_read += 1;
             continue;
         }
-        if !has_room(&mut s.mailbox, &m, sealed, &mut unchecked) {
+        if !has_room(&mut s.mailbox, &mut m, sealed, &mut unchecked) {
             no_room += 1;
             continue;
         }

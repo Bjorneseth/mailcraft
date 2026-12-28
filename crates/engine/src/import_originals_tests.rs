@@ -166,3 +166,51 @@ fn a_folder_whose_signatures_cannot_be_checked_is_not_said_to_be_incomplete() {
     let r = s.run("file.importFolderTree", &json!({"path": root})).unwrap();
     assert_eq!((r["messages"].as_u64(), r["unchecked"].as_u64(), r["stopped"].as_bool()), (Some(1), Some(1), Some(false)), "{r}");
 }
+
+/// The same mail once Encrypted and once not: the copy there is room for comes in, though the other
+/// came first in the file.
+#[test]
+fn a_copy_with_no_room_does_not_keep_out_a_later_one() {
+    let dated = |m: Vec<u8>| [&b"Message-ID: <vault@example.org>\r\nDate: Mon, 12 Oct 2026 10:00:00 +0000\r\n"[..], &m].concat();
+    let sealed = dated(smime("alice@smime.example", "Vault"));
+    let plain = dated(b"From: alice@smime.example\r\nTo: bob@smime.example\r\nSubject: Vault\r\n\r\nIn the clear.\r\n".to_vec());
+    for (room, came) in [(0, (1, 1, 0)), (1 << 20, (1, 0, 0))] {
+        let dir = Temp::new("originals-copies");
+        let (mut s, _) = nearly_full(&dir, room);
+        let path = dir.0.join("old.mbox");
+        std::fs::write(&path, mbox(&[&sealed, &plain])).unwrap();
+        let r = s.run("file.import", &json!({"path": path})).unwrap();
+        assert_eq!((counts(&r), r["already"].as_u64()), (came, Some(u64::from(room > 0))), "{r}");
+    }
+}
+
+/// What was written of a signed message's bytes goes from disk again when they aren't kept.
+#[test]
+fn bytes_there_is_no_room_for_do_not_stay_on_disk() {
+    let signed: Vec<Vec<u8>> = (0..6)
+        .map(|i| {
+            let signature = crate::cmd::base64_encode(&crate::import_pst_memory_tests::noise(i, 3_000));
+            format!("From: a@example.org\r\nSubject: Signed {i}\r\nMIME-Version: 1.0\r\nContent-Type: multipart/signed; protocol=\"application/pkcs7-signature\"; micalg=sha-256; boundary=\"q\"\r\n\r\n--q\r\nContent-Type: text/plain\r\n\r\nHi {i}.\r\n--q\r\nContent-Type: application/pkcs7-signature; name=\"smime.p7s\"\r\nContent-Transfer-Encoding: base64\r\n\r\n{signature}\r\n--q--\r\n").into_bytes()
+        })
+        .collect();
+    let file = mbox(&signed.iter().map(Vec::as_slice).collect::<Vec<_>>());
+    for folder in [false, true] {
+        let dir = Temp::new("originals-disk");
+        let (mut s, _) = nearly_full(&dir, 0);
+        let root = dir.0.join("Mail");
+        std::fs::create_dir_all(&root).unwrap();
+        let path = root.join("A");
+        std::fs::write(&path, &file).unwrap();
+        let r = if folder {
+            s.run("file.importFolderTree", &json!({"path": root})).unwrap()
+        } else {
+            let path = path.to_string_lossy();
+            let job = crate::import_mbox::job(&s, &path, "A.mbox", None).unwrap().with_caps(|c| c.held = 10_000);
+            s.staged_mbox = Some(crate::import_mbox::read(job, &Default::default()).unwrap());
+            s.run("file.import", &json!({"staged": true})).unwrap()
+        };
+        assert_eq!((r["messages"].as_u64(), r["unchecked"].as_u64()), (Some(6), Some(6)), "{r}");
+        let named: usize = s.mailbox.messages.values().map(|m| m.attachments.iter().filter(|a| a.kept.is_some()).count()).sum();
+        assert_eq!((named, dir.blobs()), (6, 6), "folder: {folder}");
+    }
+}

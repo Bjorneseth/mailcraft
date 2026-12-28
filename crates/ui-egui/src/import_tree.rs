@@ -375,8 +375,7 @@ fn done_page(ui: &mut Ui, v: &Value, t: &Tokens) {
         lines.push(crate::i18n::fmt(tl!("{path}: {why}"), &[("path", path), ("why", why)]));
     };
     for f in list("inPart") {
-        let taken = n(f, "stoppedAfter");
-        if taken > 0 {
+        if let Some(taken) = f.get("stoppedAfter").and_then(Value::as_u64) {
             line(
                 f,
                 &tln!(

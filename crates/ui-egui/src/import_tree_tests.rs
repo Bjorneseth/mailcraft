@@ -324,3 +324,22 @@ fn mail_with_no_room_for_the_bytes_it_came_as_is_said_in_the_window() {
         assert_eq!(says(&h, "Inbox: 1 Encrypted message is left out"), says_left);
     }
 }
+
+/// A file read again whose first messages are all here already: the rest is still said.
+#[test]
+fn a_file_stopped_with_nothing_new_is_still_listed() {
+    let (mut h, _) = window();
+    let part = json!([{"path": "Inbox", "stoppedAfter": 0}, {"path": "Sent", "stoppedAfter": null, "tooLarge": 1}]);
+    let dialog = super::ImportTree {
+        path: "/mail".into(),
+        phase: super::Phase::Done(json!({"messages": 0, "name": "Mail", "stopped": true, "inPart": part})),
+        progress: Arc::default(),
+        opening: h.state().session.openings(),
+        total: 0,
+        dropped: false,
+    };
+    h.state_mut().set_dialog(Some(crate::dialogs::Dialog::ImportTree(Box::new(dialog))));
+    h.run_steps(4);
+    assert!(says(&h, "Inbox: 0 messages came in, the rest is over what one import takes"));
+    assert!(!says(&h, "Sent: 0 messages"));
+}

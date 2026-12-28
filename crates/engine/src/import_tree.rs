@@ -147,7 +147,7 @@ pub struct Parsed {
 /// A file that came in, but not all of it.
 struct InPart {
     path: String,
-    /// Messages taken, when there were more than are.
+    /// Messages that came in ([`finish`] counts them), when there were more than are read.
     stopped_after: Option<usize>,
     /// Messages larger than one may be.
     too_large: usize,
@@ -637,7 +637,7 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
             w.notes.push(format!("{shown}: {} message(s) over {} MB left out", got.too_large, crate::io::MAX_FILE >> 20));
         }
         if got.more || got.too_large > 0 {
-            in_part.push(InPart { path: shown, stopped_after: got.more.then_some(got.messages.len()), too_large: got.too_large, no_room: 0 });
+            in_part.push(InPart { path: shown, stopped_after: got.more.then_some(0), too_large: got.too_large, no_room: 0 });
         }
         messages_total += got.messages.len();
         folders.extend(new);
@@ -790,13 +790,13 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
             }
         };
         let (mut found_n, mut added, mut dups, mut no_room) = (0, 0, 0, 0);
-        for (m, sealed) in f.messages.into_iter().zip(f.sealed) {
+        for (mut m, sealed) in f.messages.into_iter().zip(f.sealed) {
             found_n += 1;
             if ids.holds(&m) {
                 dups += 1;
                 continue;
             }
-            if !crate::io::has_room(mb, &m, sealed, &mut unchecked) {
+            if !crate::io::has_room(mb, &mut m, sealed, &mut unchecked) {
                 no_room += 1;
                 continue;
             }
@@ -821,6 +821,9 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
             t.found += found_n;
             t.added += added;
             t.duplicates += dups;
+            if let Some(n) = in_part.iter_mut().find(|p| p.path == t.path).and_then(|p| p.stopped_after.as_mut()) {
+                *n += added;
+            }
             if no_room > 0 {
                 stopped = true;
                 w.notes.push(format!("{}: {no_room} encrypted message(s) left out: the mailbox has no room for them", t.path));

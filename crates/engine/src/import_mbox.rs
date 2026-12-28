@@ -235,7 +235,11 @@ pub(crate) fn read_from(input: impl BufRead, job: Job, progress: &Progress) -> R
             mbox.only_count();
             continue;
         }
-        have.add(&m);
+        // (An Encrypted one may not come in for want of room: a later copy of it is held against it
+        // only when they are put in.)
+        if sealed != crate::io::Sealed::Encrypted {
+            have.add(&m);
+        }
         out.messages.push(Arc::new(m));
         out.sealed.push(sealed);
         spill.added(&mut out.messages, &mut batch, bytes.len() as u64)?;
