@@ -5774,7 +5774,7 @@ pub(crate) mod rules {
         if a.is_archive() {
             crate::nav::account_label(a)
         } else if a.email.trim().is_empty() {
-            a.name.trim().to_string()
+            a.shown_name(200)
         } else {
             a.email.trim().to_string()
         }
@@ -6329,14 +6329,14 @@ pub(crate) mod rules {
             if !(r.on_server() || r.unanswered) {
                 return Some(said);
             }
-            // (An account with no address is called by its name, as the lists' Rules for does.)
-            let address = mb.account(r.account).map(|a| if a.email.trim().is_empty() { a.name.trim() } else { a.email.trim() }).unwrap_or("");
+            // (As the rules' words name a mailbox: an account with no address by its name.)
+            let address = mb.account(r.account).map(mailbox_said).unwrap_or_default();
             let too = if app.rules_held(r.account) {
                 tl!("It is deleted on the server of {address} too, once MailCraft may change the server's rules (File › Info › Ask again).")
             } else {
                 tl!("It is deleted on the server of {address} too.")
             };
-            Some(format!("{said} {}", crate::i18n::fmt(too, &[("address", &shown(address, 80))])))
+            Some(format!("{said} {}", crate::i18n::fmt(too, &[("address", &shown(&address, 80))])))
         }
 
         /// Delete Rule's question, over the lists, about rule `id`: `Some(true)` for Delete,
@@ -6708,7 +6708,7 @@ pub(crate) mod rules {
                     } else {
                         tl!("Run every rule that is switched on over {folder}")
                     };
-                    let tip = crate::i18n::fmt(tip, &[("folder", &over)]);
+                    let tip = crate::i18n::fmt(tip, &[("folder", &shown(&over, 80))]);
                     // The rules of All accounts run over any account's mail too.
                     let any = !(there.is_empty() && here.is_empty()) || any_apart;
                     let button = ui.add_enabled(any && run_in.is_some(), egui::Button::new(tl!("Run Rules Now"))).on_hover_text(tip);
@@ -6750,7 +6750,7 @@ pub(crate) mod rules {
             let categories: Vec<String> = mb.every_category().into_iter().map(|c| c.name).collect();
             let held = app.rules_held(self.account);
             let editing = self.is_editing();
-            let whose = mb.account(self.account).map(|a| if a.email.trim().is_empty() { a.name.clone() } else { a.email.trim().to_string() });
+            let whose = mb.account(self.account).map(mailbox_said).filter(|w| !w.is_empty());
             // Whether the rule could be kept on the server, and why not (an account on this
             // computer alone has none); for an edit, whether the server can keep the change.
             let place = mb.account(self.account).filter(|a| a.kind != mailcraft_model::AccountKind::Local).map(|a| {
