@@ -1139,7 +1139,7 @@ fn events_in_at(base: &str, token: &str, query: &EventsQuery) -> Result<EventsDo
 const BAD_REQUEST: &str = "Microsoft Graph answered with status 400";
 
 /// How long a group's event just made is given before a change of it that Graph called malformed
-/// is asked again ([`Graph::write_event`]).
+/// is asked again ([`Graph::write_event`]): once in an upload, however many are called that.
 const SETTLING: Duration = Duration::from_secs(2);
 
 /// Whether Graph's refusal `body` of a change to a group's event (`graph` writes a group's
@@ -1501,6 +1501,7 @@ fn push_events_at(base: &str, token: &str, upload: &EventsUpload, options: &Even
     // host knows it.
     let shown = graph_zone(&upload.zone).map(|(_, name)| name);
     let zone = shown.as_deref().unwrap_or_else(|| zone_name(&options.zone));
+    let mut waited = false;
     for op in upload.ops.iter().take(MAX_EVENT_OPS) {
         let mut op = op.clone();
         let named = op.calendar.clone();
@@ -1532,7 +1533,7 @@ fn push_events_at(base: &str, token: &str, upload: &EventsUpload, options: &Even
             uploaded.outcomes.push(EventOutcome { op, result: EventResult::Refused, error, ..Default::default() });
             continue;
         };
-        match at.write_event(op, zone) {
+        match at.write_event(op, zone, &mut waited) {
             Wrote::Outcome(outcome, stop) => {
                 uploaded.outcomes.push(*outcome);
                 if stop {
@@ -1565,8 +1566,9 @@ fn push_events_at(base: &str, token: &str, upload: &EventsUpload, options: &Even
 }
 
 impl Graph<'_> {
-    /// Carry out one op, and say what Graph made of it.
-    fn write_event(&self, op: EventOp, zone: &str) -> Wrote {
+    /// Carry out one op, and say what Graph made of it. `waited`: whether this upload has waited
+    /// for a group's event to settle ([`SETTLING`]), which it does once.
+    fn write_event(&self, op: EventOp, zone: &str, waited: &mut bool) -> Wrote {
         let outcome = |op: EventOp, result: EventResult, error: String| Box::new(EventOutcome { op, result, error, ..Default::default() });
         // A change that says nothing: Graph is not asked, and nothing is called done that
         // wasn't. (The mailbox doesn't hand such a change over: it has nothing to send.)
@@ -1679,7 +1681,8 @@ impl Graph<'_> {
         let mut new_times = asks_new_times;
         // A group's event just made may be called malformed for a moment (`400
         // ErrorInvalidIdMalformed` to a change of it, seen on the real service, #2353):
-        // asked again once, a moment later, and nothing more after that.
+        // asked again once, a moment later, and nothing more after that. Only the first in an
+        // upload is waited for; the others are tried again with a later one.
         let mut retried = false;
         // A few times at most: again without what Graph may not let an update say, again
         // without the online meeting, should it not have one, again in UTC, should it not
@@ -1773,8 +1776,8 @@ impl Graph<'_> {
                 (_, 429 | 503 | 504) => (EventResult::Failed, true),
                 (EventChangeKind::Create, 409) | (_, 500..=599) => (EventResult::Failed, false),
                 // (Once only: what else a 400 is asked again without is never tried after it.)
-                (EventChangeKind::Update | EventChangeKind::Delete, 400) if !retried && unsettled => {
-                    retried = true;
+                (EventChangeKind::Update | EventChangeKind::Delete, 400) if !*waited && unsettled => {
+                    (retried, *waited) = (true, true);
                     std::thread::sleep(SETTLING);
                     continue;
                 }
