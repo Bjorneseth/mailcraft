@@ -1695,6 +1695,8 @@ pub fn sync_request(s: &Session, account: Id) -> Result<SyncRequest, CmdError> {
             failing: f.failing.iter().take(MAX_FAILING).map(|(uid, tries)| (*uid, *tries)).collect(),
             // Good to pass the folder over by until the next reading in full is due (#276).
             status: f.imap_status.filter(|st| (0..super::graph_mail::FULL_SWEEP_EVERY).contains(&now.saturating_sub(st.at))),
+            // Read again in full as often (#3404).
+            gmail_sorted: f.gmail_sorted_at != 0 && (0..super::graph_mail::FULL_SWEEP_EVERY).contains(&now.saturating_sub(f.gmail_sorted_at)),
         })
         .collect();
     let (ops, _) = remote_ops(s, account, MAX_OPS, true);
@@ -4494,6 +4496,10 @@ fn take_in(
         }
         if reset {
             f.imap_status = None;
+            f.gmail_sorted_at = 0;
+        }
+        if let Some(all) = delta.gmail_sorted {
+            f.gmail_sorted_at = if all { clock.now } else { 0 };
         }
         f.not_opened = false;
         if reset || delta.not_here.is_some() {

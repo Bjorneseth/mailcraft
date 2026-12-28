@@ -153,6 +153,8 @@ fn applied(before: &[FolderState], result: &SyncResult) -> Vec<FolderState> {
         if let Some(gaps) = &delta.uid_gaps {
             folder.uid_gaps.clone_from(gaps);
         }
+        // (For an hour, which no test here takes.)
+        folder.gmail_sorted = delta.gmail_sorted.unwrap_or(folder.gmail_sorted && !anew);
         folder.known_uids.retain(|uid| !anew && !delta.removed.contains(uid));
         // (A message that came down to be matched with one already here has its UID now too.)
         folder.known_uids.extend(delta.new.iter().map(|m| m.uid));

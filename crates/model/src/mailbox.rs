@@ -142,6 +142,11 @@ pub struct Folder {
     /// and when what was read wasn't the whole of it.
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
     pub imap_status: Option<ImapStatus>,
+    /// For a Gmail account's Inbox: when Gmail's category of every message of it was last read
+    /// ([`mailcraft_time::Timestamp`], #3404). For an hour from then a Send/Receive reads those of
+    /// the newest alone. 0 until then, and when mail came without its category.
+    #[serde(skip_serializing_if = "is_zero_i64", deserialize_with = "crate::sync::lenient_or_default")]
+    pub gmail_sorted_at: i64,
     /// How many messages an IMAP server has in the folder that aren't here: a limit left them out
     /// when it was last read, or the device let them go since ([`crate::DeviceLimits`], #2804). Not
     /// those moved or deleted here, nor those that can't be downloaded.
@@ -456,6 +461,10 @@ pub struct FolderCounts {
 }
 
 fn is_zero_u8(n: &u8) -> bool {
+    *n == 0
+}
+
+fn is_zero_i64(n: &i64) -> bool {
     *n == 0
 }
 
@@ -3594,7 +3603,19 @@ impl Mailbox {
                 self.message_mut(id)?.returned = crate::RETURNED_LISTINGS;
             }
         }
+        if uid_there != 0 {
+            self.categories_due(folder);
+        }
         Ok((uid_there, synced_there))
+    }
+
+    /// A message is back in `folder` as the one its server had there all along. In a Gmail Inbox it
+    /// comes without its category ([`Message::left_gmail_inbox`]) and, unlike new mail, may be older
+    /// than those looked at every time: all are read at the next run (#3404).
+    pub fn categories_due(&mut self, folder: Id) {
+        if let Ok(f) = self.folder_mut(folder) {
+            f.gmail_sorted_at = 0;
+        }
     }
 
     /// Whether `folder` is in an Outbox that sends what is put in it: not an IMAP account's, which

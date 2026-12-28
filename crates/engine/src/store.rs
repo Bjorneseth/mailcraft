@@ -2622,6 +2622,8 @@ pub(crate) fn forget_how_far_fetched(mailbox: &mut Mailbox) {
         folder.whole = Some(false);
         // What STATUS said can't pass over a folder whose mail is to be fetched again (#276).
         folder.imap_status = None;
+        // Nor is what Gmail said of the mail here said of what comes (#3404).
+        folder.gmail_sorted_at = 0;
         if let Some(server) = &mut folder.server {
             server.delta.clear();
             server.caught_up = false;
