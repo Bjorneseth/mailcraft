@@ -264,13 +264,14 @@ pub fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &
             if m.sent_here && !in_sent {
                 m.sent_here = false;
             }
-            if let Some(s) = m.server.as_mut().filter(|s| s.folder == page.folder && !s.gone) {
-                s.gone = true;
-                // (Sent Items may list it only in a later run: [`sweep`] waits for that, #1175.)
+            if let Some(s) = m.server.as_mut().filter(|s| s.folder == page.folder) {
+                // (Sent Items may list it only in a later run: [`sweep`] waits for that, #1175. Also
+                // of one found gone already, as a change made here was sent to it.)
                 if let Some(filing) = s.filing.as_mut().filter(|_| sent_here) {
                     filing.left = Some(down.rule_clock().now);
                 }
-                down.gone += 1;
+                down.gone += usize::from(!s.gone);
+                s.gone = true;
             }
         }
     }
@@ -770,7 +771,7 @@ fn update(mb: &mut Mailbox, account: Id, id: Id, folder: Id, server_folder: &str
     // So is a draft's version: the next that differs from it is a new one (#3129).
     let change_key = if m.draft && now.change_key.is_empty() { last.change_key } else { now.change_key.clone() };
     let folder = server_folder.to_string();
-    let filing = last.filing.filter(|_| unfiled);
+    let filing = last.filing.filter(|_| m.sent_here && in_drafts);
     m.server = Some(ServerMessage { folder, gone: false, size, thread, thread_asked, thread_tries, read, change_key, filing, ..now.clone() });
     *m != before
 }

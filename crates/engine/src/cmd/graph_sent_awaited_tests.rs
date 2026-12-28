@@ -5,7 +5,7 @@
 //! on the server, lost or doubled for good that wasn't before: each is run beside the same with an
 //! answer that says no Message-ID, which goes the way every message went before (`Way::Before`).
 
-use mailcraft_model::sync::{DraftDone, MessageChange, SendDone, SendOutcome, ServerDraft};
+use mailcraft_model::sync::{DraftDone, MessageChange, MessageChangeDone, MessageOutcome, SendDone, SendOutcome, ServerDraft};
 use mailcraft_model::{Address, FlagStatus, ServerFolder};
 use serde_json::json;
 
@@ -177,6 +177,57 @@ fn a_draft_sent_stays_until_sent_items_lists_it() {
         // From then on it is a message as any other.
         run(&mut s, account, 180, &[MessagePage { folder: "FS".into(), removed: vec![filed.into()], ..Default::default() }], true);
         assert!(s.mailbox.messages.is_empty());
+    }
+}
+
+/// The answer that a flag set on the message was refused: the server has no `AAkD1` any more.
+fn flag_refused(s: &mut Session, account: Id, id: Id) {
+    act(s, account, id, "flag");
+    let up = super::super::graph_up::message_changes(s, account, 100).0;
+    let [change @ MessageChange::Update { .. }] = up.as_slice() else { panic!("{up:?}") };
+    let done = MessageChangeDone { change: change.clone(), outcome: MessageOutcome::Gone, there: None };
+    super::super::graph_up::message_done(&mut s.mailbox, account, &done, &mut Default::default());
+    assert!(s.mailbox.message(id).unwrap().server.as_ref().is_some_and(|s| s.gone));
+}
+
+/// Flagged before the removal is read: the flag is refused, as the draft is gone, and only then is
+/// it said to have left Drafts. It waits all the same. But one that Sent Items had listed, and that
+/// was deleted there since, goes at once.
+#[test]
+fn one_found_gone_before_it_is_said_to_have_left_drafts_stays_too() {
+    for filed in FILED {
+        let (mut s, account, id) = just_sent(Way::Now);
+        run(&mut s, account, 0, &[], true);
+        flag_refused(&mut s, account, id);
+        run(&mut s, account, 60, &[left("AAkD1")], true);
+        assert_eq!(in_sent(&s, account), [(id, "AAkD1".to_string())], "{filed}");
+        run(&mut s, account, 120, &[listed("FS", filed, false)], true);
+        assert_eq!(in_sent(&s, account), [(id, filed.to_string())]);
+    }
+    for refused in [false, true] {
+        // (In Sent Items, or in a folder another program put it in.)
+        for (folder, draft) in [("FS", false), ("FI", false), ("FI", true)] {
+            let (mut s, account, id) = just_sent(Way::Now);
+            run(&mut s, account, 0, &[listed(folder, "AAkD1", draft)], true);
+            if refused && folder == "FS" {
+                flag_refused(&mut s, account, id);
+            }
+            run(&mut s, account, 60, &[MessagePage { folder: folder.into(), removed: vec!["AAkD1".into()], ..Default::default() }], true);
+            assert!(s.mailbox.messages.is_empty(), "{folder} {draft} {refused}");
+        }
+    }
+}
+
+/// Listed in Drafts once more as it is sent, a draft or not, or without a word on it: it waits.
+#[test]
+fn one_listed_in_drafts_while_it_is_sent_stays_too() {
+    for draft in [Some(true), Some(false), None] {
+        let (mut s, account, id) = just_sent(Way::Now);
+        let mut page = listed("FD", "AAkD1", true);
+        page.messages[0].draft = draft;
+        run(&mut s, account, 0, &[page], true);
+        run(&mut s, account, 60, &[left("AAkD1")], true);
+        assert_eq!(in_sent(&s, account), [(id, "AAkD1".to_string())], "{draft:?}");
     }
 }
 
