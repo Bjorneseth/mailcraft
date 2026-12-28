@@ -178,3 +178,20 @@ fn another_mailbox_opening_leaves_nothing_carried() {
     a.forget_mail_runs();
     assert!(a.ews_carried.is_empty());
 }
+
+/// An online archive read beside the first run ends as the first run's archive does: a clean one
+/// takes away what the last said.
+#[test]
+fn a_clean_archive_run_beside_the_first_takes_away_what_the_last_said() {
+    let (mut a, jobs, pipes) = app();
+    let ada = account(&mut a, ADA, "M1");
+    let archive = a.session.mailbox.add_archive(ada).unwrap();
+    a.passwords.insert(ada, "invented-password".into());
+    a.note_sync_problems(archive, &["An earlier run's line".into()], false);
+    assert_eq!(a.execute("ui.sync", json!({})).unwrap()["started"], true);
+    a.auto_sync();
+    let started = jobs.lock().unwrap().clone();
+    assert!(started.iter().any(|(who, _)| *who == archive), "{started:?}");
+    bring(&mut a, &pipes, archive, vec![EwsMailResult { partial: false, ..piece(archive, ADA) }]);
+    assert_eq!(a.account_problem_lines(archive), [""; 0]);
+}

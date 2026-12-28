@@ -72,6 +72,10 @@ pub(crate) struct ExtraRun {
     untrusted: bool,
     /// What it told the owner went wrong, as the first run's is kept.
     said: Vec<String>,
+    /// Something went wrong in some piece of it, and a piece said it was stopped: an online
+    /// archive's run is judged by these at its end, as the first run's is.
+    trouble: bool,
+    halted: bool,
 }
 
 impl ExtraRun {
@@ -274,6 +278,8 @@ impl MailApp {
             refused: false,
             untrusted: false,
             said: Vec::new(),
+            trouble: false,
+            halted: false,
         });
         true
     }
@@ -399,6 +405,8 @@ impl MailApp {
         let (account, push_only) = (self.ews_extra[at].account, self.ews_extra[at].push_only);
         let (last, whole) = (!piece.partial, piece.whole);
         self.ews_extra[at].refused |= piece.auth_refused;
+        self.ews_extra[at].trouble |= !piece.errors.is_empty() || piece.auth_refused || !piece.blocked.is_empty() || !piece.untrusted.is_empty();
+        self.ews_extra[at].halted |= piece.stopped;
         // The server answered with its folders or its mail: it took the password (#802).
         if piece.server_answered() {
             self.keep_extra_password(at);
@@ -423,6 +431,9 @@ impl MailApp {
                 self.ews_calendar_run_read(stretch, &said);
                 // (A rule's desktop alert for mail this run took in, as for the first run's.)
                 crate::alerts::downloaded(self, &said);
+                if let Some(run) = self.ews_extra.get_mut(at) {
+                    run.trouble |= said["readFailed"].as_bool().unwrap_or(true);
+                }
                 let mut told = self.ews_extra.get_mut(at).map(|run| std::mem::take(&mut run.said)).unwrap_or_default();
                 self.note_ews_answer(account, &said, last && !push_only, &mut told);
                 if let Some(run) = self.ews_extra.get_mut(at) {
@@ -433,6 +444,7 @@ impl MailApp {
                 // A piece that was refused is not skipped over: the run is called off.
                 self.status(e.to_string());
                 self.session.driver.sending.doubted();
+                self.ews_extra[at].trouble = true;
                 if !last {
                     self.ews_extra[at].cancel();
                 }
@@ -499,6 +511,13 @@ impl MailApp {
         } else if push_only {
             let said = self.ews_extra.get_mut(at).map(|run| std::mem::take(&mut run.said)).unwrap_or_default();
             self.note_ews_part_ended(account, &said);
+        }
+        // (An online archive is judged by the whole run, as the first run's is, [`MailApp::poll_ews`]:
+        // one called off to be started again and stopped, with nothing wrong, is no failed read.)
+        let (trouble, halted) = self.ews_extra.get(at).map_or((true, true), |run| (run.trouble, run.halted));
+        if !(called_off && halted && !trouble) {
+            let said = self.ews_extra.get_mut(at).map(|run| std::mem::take(&mut run.said)).unwrap_or_default();
+            self.archive_run_ended(account, !trouble && !halted, &said);
         }
         self.note_pushed(account);
     }
