@@ -550,11 +550,11 @@ pub struct Discovery {
     /// the owner typed, behind a proxy that asks for a sign-in first): until an answer is a DAV
     /// multistatus, nothing else is believed of them.
     unproven: Vec<String>,
-    /// Origins that have answered the password with a DAV multistatus: a 401 of theirs is about
-    /// that one place, not about the password.
+    /// Origins that have taken the password (a DAV multistatus in answer to it, or only the nonce
+    /// too old): a 401 of theirs is about that one place, not about the password.
     took: Vec<String>,
     /// Origins that were sent the password in the listing phase, have never taken it, and refused
-    /// it or gave no DAV answer, with what came of it: they are sent it no more.
+    /// it (401), or gave no DAV answer without having said what they are, with what came of it: they are sent it no more.
     refused: Vec<(String, Failure)>,
     /// The kinds still to search for, the first being the one in hand.
     todo: VecDeque<Kind>,
@@ -874,7 +874,15 @@ impl Discovery {
         let Some((_, auth)) = self.signed_in.iter_mut().find(|(have, _)| *have == ask.origin) else { return false };
         let Some(new) = auth.renewed(response) else { return false };
         *auth = new;
+        self.has_taken(&ask.origin);
         true
+    }
+
+    /// `origin` has taken the password.
+    fn has_taken(&mut self, origin: &str) {
+        if !self.took.iter().any(|have| have == origin) && self.took.len() < MAX_TRUSTED {
+            self.took.push(origin.to_owned());
+        }
     }
 
     /// What a 401 to a request with the password means: a server that finds the new nonce too old
@@ -1173,8 +1181,8 @@ impl Discovery {
         let kind = self.kind();
         // (A DAV multistatus is the proof a host that was never asked what it is lacked.)
         self.unproven.retain(|origin| *origin != ask.origin);
-        if ask.authed && !self.took.contains(&ask.origin) && self.took.len() < MAX_TRUSTED {
-            self.took.push(ask.origin.clone());
+        if ask.authed {
+            self.has_taken(&ask.origin);
         }
         // (Each question that is answered starts the redirects over.)
         if let Some(job) = self.job.as_mut() {

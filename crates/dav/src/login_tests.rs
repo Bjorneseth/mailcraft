@@ -122,6 +122,9 @@ fn a_nonce_that_is_too_old_is_replaced_and_a_refused_password_is_not_sent_again(
         let response = asks(&[&format!("Digest qop=\"auth\", {refused}")]);
         assert_eq!(auth.too_old(&response), refused.ends_with("stale=true"), "{refused}");
     }
+    // Another challenge before the one that replaces it hides nothing.
+    let two = "Digest realm=\"Another\", nonce=\"a\", qop=\"auth\", Digest realm=\"BaikalDAV\", nonce=\"new\", qop=\"auth\", stale=true";
+    assert!(sent(&auth.renewed(&asks(&[two])).unwrap(), Method::Get, "/").contains("nonce=\"new\""));
     let basic: Auth = Secret::basic("ada", "pw").unwrap().into();
     assert!(basic.renewed(&asks(&["Digest realm=\"x\", nonce=\"n\", qop=\"auth\", stale=true"])).is_none());
 }
