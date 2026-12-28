@@ -235,6 +235,7 @@ fn a_file_of_the_window_is_saved_as_a_mailbox_attachment_is() {
     assert_eq!(app.run("ui.saveAllWindowAttachments", json!({"window": window})).unwrap()["pending"], "fileDialog");
     answer.lock().unwrap().take().unwrap().send(Some(vec![folder.display().to_string()])).unwrap();
     crate::files::poll(&mut app).unwrap().unwrap();
+    assert_eq!(app.status_msg.as_ref().map(|(text, _)| text.as_str()), Some("Saved 6 attachments"));
     let mut saved: Vec<String> = std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
     saved.sort();
     assert_eq!(saved, ["Drawings.eml", "notes (2).txt", "notes.txt", "plans.html", "plans.pdf", "setup.exe"]);
@@ -427,4 +428,75 @@ fn message_windows_hold_so_much_in_all_and_no_more() {
     assert!(app.windows.add_file(message.clone(), bytes(1), 1).is_err());
     app.run("ui.closeWindow", json!({"window": first})).unwrap();
     app.windows.add_file(message, bytes(57 << 20), 1).unwrap();
+}
+
+/// CodeRabbit on #3115: Save All Attachments in a message-file window, its folder picked, says how
+/// many files it saved, and that some may be missing from a message past the reader's limits (#3139).
+#[test]
+fn the_windows_save_all_says_when_files_may_be_missing() {
+    let many: Vec<(&str, &str, &str)> = vec![("", "message/rfc822", DRAWINGS); 1100];
+    let (mut app, id, _) = app(Attachment::new("The plans.eml", "message/rfc822", forwarded("The plans", &many)));
+    let window = app.run("mail.openAttachment", json!({"id": id, "index": 0})).unwrap()["window"].as_u64().unwrap();
+    let (_, message) = crate::windows::file_window(&app, &json!({"window": window})).unwrap();
+    assert!(message.parts_cut);
+    let (dir, answer) = (tempfile::tempdir().unwrap(), answering(&mut app));
+    app.run("ui.saveAllWindowAttachments", json!({"window": window})).unwrap();
+    answer.lock().unwrap().take().unwrap().send(Some(vec![dir.path().display().to_string()])).unwrap();
+    let saved = crate::files::poll(&mut app).unwrap().unwrap()["saved"].as_u64().unwrap();
+    assert_eq!(saved, message.listed_attachments().count() as u64);
+    let said = app.status_msg.as_ref().map(|(text, _)| text.clone()).unwrap();
+    assert_eq!(said, format!("Saved {saved} attachments The message has more parts than MailCraft reads: some files may be missing."));
+}
+
+/// CodeRabbit on #3115: the names of every message in view stay read, however many there are: with
+/// room for fewer, they would push one another out and be read again in every frame. Past the most
+/// that can be in view, other messages' names go, never those of the message being shown.
+#[test]
+fn the_names_in_view_are_read_once_however_many_there_are() {
+    let (mut app, first, _) = app(Attachment::new("message.eml", "message/rfc822", DRAWINGS.into()));
+    let stored = vec![app.session.mailbox.message(first).unwrap().attachments[0].clone(); 300];
+    app.session.mailbox.message_mut(first).unwrap().attachments = stored;
+    let copy = app.session.mailbox.message(first).unwrap().clone();
+    let second = app.session.mailbox.add_message(Message { id: 0, message_id: "second@example.org".into(), ..copy }).unwrap();
+    let show = |app: &mut MailApp, id: Id| {
+        let m = app.session.mailbox.message(id).unwrap().clone();
+        let files: Vec<(usize, &Attachment)> = m.listed_attachments().collect();
+        let names = crate::attached_files::message_names(app, &m, &files);
+        assert_eq!((names.len(), names[&0].as_str(), names[&299].as_str()), (300, "Drawings.eml", "Drawings (300).eml"));
+    };
+    show(&mut app, first);
+    show(&mut app, second);
+    assert_eq!(app.attached_names.len(), 600, "both messages' names are kept");
+    // Full of other messages' names: those go.
+    let held = crate::attached_files::Bytes::Held { at: 0, len: 0 };
+    let others = (0..crate::attached_files::MAX_NAMES).map(|n| ((0, 987_654, n, held), None));
+    app.attached_names = others.collect();
+    show(&mut app, first);
+    assert_eq!(app.attached_names.len(), 300);
+    assert!(app.attached_names.keys().all(|(_, message, _, _)| *message == first));
+}
+
+/// CodeRabbit on #3115: what runs inside a window while the windows are laid out finds as little
+/// room as between two frames: an attached message is refused, never said to be open and dropped.
+#[test]
+fn the_windows_being_laid_out_count_against_the_bounds() {
+    let (mut app, id, _) = app(Attachment::new("The plans.eml", "message/rfc822", plans()));
+    let open = |app: &mut MailApp| app.run("mail.openAttachment", json!({"id": id, "index": 0}));
+    // As many windows as there may be.
+    for _ in 0..crate::windows::MAX_WINDOWS {
+        open(&mut app).unwrap();
+    }
+    let e = crate::windows::while_laid_out(&mut app, open).unwrap_err();
+    assert!(e.contains("Too many windows"), "{e}");
+    assert_eq!(file_windows(&app).len(), crate::windows::MAX_WINDOWS);
+    // As much as they may hold.
+    app.run("ui.closeWindow", json!({"all": true})).unwrap();
+    app.windows.add_file(Arc::new(Message::default()), Arc::new(vec![0u8; crate::windows::MAX_FILE_HELD]), 1).unwrap();
+    let e = crate::windows::while_laid_out(&mut app, open).unwrap_err();
+    assert!(e.contains("hold too much"), "{e}");
+    assert_eq!(file_windows(&app).len(), 1);
+    // Room for it: it opens.
+    app.run("ui.closeWindow", json!({"all": true})).unwrap();
+    open(&mut app).unwrap();
+    crate::windows::while_laid_out(&mut app, open).unwrap();
 }

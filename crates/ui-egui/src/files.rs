@@ -342,7 +342,7 @@ pub(crate) fn poll(app: &mut MailApp) -> Option<Result<Value, String>> {
                 if close_report {
                     app.set_dialog(None);
                 }
-            } else if let (Ok(v), "mail.saveAllAttachments") = (&r, command.as_str()) {
+            } else if let (Ok(v), "mail.saveAllAttachments" | "ui.saveAllWindowAttachments") = (&r, command.as_str()) {
                 let n = v.get("saved").and_then(Value::as_u64).unwrap_or(0) as usize;
                 let said = tln!(n, "Saved {n} attachment", "Saved {n} attachments");
                 // What was read of a message past the reader's limits is not all of its files (#3139).

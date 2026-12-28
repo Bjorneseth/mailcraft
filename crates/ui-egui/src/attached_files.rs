@@ -50,7 +50,8 @@ pub(crate) type Listing = Option<(Read, u64, Result<AttachedFiles, CmdError>)>;
 pub(crate) type Names = std::collections::HashMap<Read, Option<String>>;
 
 /// The names the attached messages among `files` of `m` are shown by, by their index: each as it
-/// is saved, and two that read alike numbered, as they are saved (#3112).
+/// is saved, and two that read alike numbered beside the message's other files, as they are saved
+/// (#3112).
 pub(crate) fn message_names(app: &mut MailApp, m: &Message, files: &[(usize, &mailcraft_model::Attachment)]) -> HashMap<usize, String> {
     let own: Vec<(usize, String)> = files
         .iter()
@@ -58,11 +59,16 @@ pub(crate) fn message_names(app: &mut MailApp, m: &Message, files: &[(usize, &ma
         .map(|(i, a)| (*i, mailcraft_engine::cmd::mail::attached::message_save_name(&shown_name(app, m.id, *i, a))))
         .collect();
     let names: Vec<String> = own.iter().map(|(_, name)| name.clone()).collect();
-    own.into_iter().map(|(i, _)| i).zip(mailcraft_engine::cmd::mail::attached::numbered(&names)).collect()
+    let others: Vec<String> =
+        m.listed_attachments().filter(|(_, a)| !is_attached_message(a)).map(|(_, a)| mailcraft_engine::opening::save_name(&a.name)).collect();
+    own.into_iter().map(|(i, _)| i).zip(mailcraft_engine::cmd::mail::attached::numbered(&names, &others)).collect()
 }
 
-/// Most attached messages' names kept read at once; past that the list starts again.
-const MAX_NAMES: usize = 256;
+/// Most attached messages' names kept read at once, past which those of messages other than the one
+/// asked about go. As many as every window and the reading pane can show together, at the most parts
+/// the reader takes of a message (1000): with room for fewer, names in view would push one another
+/// out, and each be read again in every frame.
+pub(crate) const MAX_NAMES: usize = (crate::windows::MAX_WINDOWS + 1) * 1000;
 
 /// The name attachment `a` (number `index` of message `id`) is shown under. An attached message
 /// still named `message.eml` goes by its subject, as one is named since #3112: read from its
@@ -76,7 +82,7 @@ pub(crate) fn shown_name(app: &mut MailApp, id: Id, index: usize, a: &mailcraft_
         return known.clone().unwrap_or_else(|| a.name.clone());
     }
     if app.attached_names.len() >= MAX_NAMES {
-        app.attached_names.clear();
+        app.attached_names.retain(|(_, message, _, _), _| *message == id);
     }
     let read = app.session.attached_message_name(id, index);
     app.attached_names.insert(key, read.clone());

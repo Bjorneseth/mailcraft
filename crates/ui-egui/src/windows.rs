@@ -54,8 +54,10 @@ pub const MAX_WINDOWS: usize = 12;
 /// (#3112; malard's version of it had the same bound).
 pub const MAX_FILE_DEPTH: usize = 8;
 
-/// The most the windows showing message files hold in all: each holds its message in memory, one
-/// of up to 64 MB ([`mailcraft_engine::cmd::mail::attached::MAX_ATTACHED_MESSAGE`]).
+/// The most the message files shown in windows come to in all, each of up to 64 MB
+/// ([`mailcraft_engine::cmd::mail::attached::MAX_ATTACHED_MESSAGE`]). The files' own bytes are
+/// what is counted: a window holds its message beside them, read, with its attachments decoded, so
+/// the memory used can come to about twice as much.
 pub const MAX_FILE_HELD: usize = 256 << 20;
 
 /// The size a message window opens at, and the least it can be made, in points.
@@ -106,6 +108,14 @@ impl What {
             What::Message { message, .. } => Some((true, *message)),
             What::Event { event, .. } => event.as_ref().map(|(id, _)| (false, *id)),
             What::File { .. } | What::Compose { .. } => None,
+        }
+    }
+
+    /// The bytes of the message file it shows; 0 for anything else.
+    fn held(&self) -> usize {
+        match self {
+            What::File { bytes, .. } => bytes.len(),
+            _ => 0,
         }
     }
 
@@ -194,9 +204,9 @@ pub struct Windows {
     /// on the next frame, so what the agent opened behind doesn't stay current
     /// ([`compose_window::follow_focus`]).
     pub(crate) restore: bool,
-    /// The windows taken out of `open` while they are laid out ([`show`]): their numbers, and the
-    /// message being written each shows, so that what runs inside one still finds them.
-    out: Vec<(u64, Option<u64>)>,
+    /// The windows taken out of `open` while they are laid out ([`show`]), so that what runs
+    /// inside one still finds them, and counts them.
+    out: Vec<Out>,
     /// What the files of a message-file window asked for while it was laid out (#3112): commands
     /// that name that window, run once the windows are back in `open`, where they find it.
     pub(crate) asked: Vec<(&'static str, Value)>,
@@ -245,6 +255,15 @@ pub struct Windows {
     /// When the main window, minimized, was last painted unseen for the windows' sake ([`wake`]),
     /// in milliseconds.
     woken: f64,
+}
+
+/// What is known of a window while it is laid out ([`Windows::out`]).
+struct Out {
+    id: u64,
+    /// The message being written it shows.
+    compose: Option<u64>,
+    /// The bytes of the message file it shows.
+    held: usize,
 }
 
 /// Where a message being written that a command opens goes (#286).
@@ -300,9 +319,18 @@ impl Windows {
         self.open.iter().find(|w| w.what.subject() == Some((false, event))).map(|w| w.id)
     }
 
-    /// Open a window for a message file ([`crate::opened_message`]); `Err` at the bound.
+    /// Open a window for a message file ([`crate::opened_message`]); `Err` at the bound
+    /// ([`Self::room_for_file`]).
     pub(crate) fn add_file(&mut self, message: Arc<Message>, bytes: Arc<Vec<u8>>, depth: usize) -> Result<u64, String> {
-        if self.open.len() >= MAX_WINDOWS {
+        self.room_for_file(bytes.len(), depth)?;
+        Ok(self.add(What::File { message, bytes, depth }, false))
+    }
+
+    /// Whether there is room for one more window, that of a message file of `len` bytes, `depth`
+    /// attached messages down; `Err` says why there isn't. The windows being laid out count too:
+    /// one of them may be what asks.
+    pub(crate) fn room_for_file(&self, len: usize, depth: usize) -> Result<(), String> {
+        if self.full() {
             return Err(tl!("Too many windows are open: close one first").to_string());
         }
         // Each holds its message in memory, and a message can carry another, which can carry
@@ -310,18 +338,19 @@ impl Windows {
         if depth > MAX_FILE_DEPTH {
             return Err(tl!("This attached message is inside too many others to open here: save it, then open the file").to_string());
         }
-        if self.held().saturating_add(bytes.len()) > MAX_FILE_HELD {
+        let held = self.open.iter().map(|w| w.what.held()).chain(self.out.iter().map(|w| w.held));
+        if held.fold(len, usize::saturating_add) > MAX_FILE_HELD {
             return Err(tl!("The message windows open hold too much already: close one first").to_string());
         }
-        Ok(self.add(What::File { message, bytes, depth }, false))
+        Ok(())
     }
 
-    /// The bytes the windows showing message files hold.
-    fn held(&self) -> usize {
-        self.open.iter().fold(0usize, |sum, w| match &w.what {
-            What::File { bytes, .. } => sum.saturating_add(bytes.len()),
-            _ => sum,
-        })
+    /// The windows that are open, to be laid out: until they are put back they are in
+    /// [`Self::out`].
+    fn take_out(&mut self) -> Vec<Open> {
+        let open = std::mem::take(&mut self.open);
+        self.out = open.iter().map(|w| Out { id: w.id, compose: w.what.compose(), held: w.what.held() }).collect();
+        open
     }
 
     /// How many attached messages down the message window `window` shows is: 0 for a file the
@@ -377,7 +406,7 @@ impl Windows {
     /// The window that shows the message being written `compose`, by its number.
     pub fn of_compose(&self, compose: u64) -> Option<u64> {
         let open = self.open.iter().find(|w| w.what.compose() == Some(compose)).map(|w| w.id);
-        open.or_else(|| self.out.iter().find(|(_, c)| *c == Some(compose)).map(|(w, _)| *w))
+        open.or_else(|| self.out.iter().find(|w| w.compose == Some(compose)).map(|w| w.id))
     }
 
     /// Whether there is no room for another window.
@@ -639,9 +668,8 @@ fn open_attachment(app: &mut MailApp, p: &Value) -> Result<Value, String> {
     let (window, message, index) = file_attachment(app, p)?;
     let Some(a) = message.attachments.get(index) else { return Err(tl!("The message has no such attachment").to_string()) };
     if mailcraft_engine::cmd::mail::attached::is_attached_message(a) {
-        let read = mailcraft_engine::cmd::mail::attached::message_file(a.data.clone()).map_err(|e| e.to_string())?;
         let depth = app.windows.file_depth(window).saturating_add(1);
-        return crate::attachment_open::show_in_window(app, read, depth);
+        return crate::attachment_open::show_in_window(app, a.data.clone(), depth);
     }
     crate::attachment_open::open_held(app, &a.name, p, a.data.as_slice())
 }
@@ -1168,6 +1196,17 @@ pub(crate) fn let_go_of_gone(app: &mut MailApp) {
     });
 }
 
+/// `run` as what is inside a window runs, while [`show`] has the windows out to lay them out.
+#[cfg(test)]
+pub(crate) fn while_laid_out<R>(app: &mut MailApp, run: impl FnOnce(&mut MailApp) -> R) -> R {
+    let mut kept = app.windows.take_out();
+    let r = run(app);
+    app.windows.out.clear();
+    kept.append(&mut app.windows.open);
+    app.windows.open = kept;
+    r
+}
+
 /// Show the windows that are open, and close the ones whose subject is gone. Once a frame,
 /// before the main window's shortcuts: where the windows are inside the main one, the keys of
 /// the active one (Escape closes it) are not also the main window's.
@@ -1188,8 +1227,7 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
     }
     let embedded = ctx.embed_viewports();
     let_go_of_gone(app);
-    let open = std::mem::take(&mut app.windows.open);
-    app.windows.out = open.iter().map(|w| (w.id, w.what.compose())).collect();
+    let open = app.windows.take_out();
     // Inside the main window the active one is the one of them that has the keyboard: the one
     // last clicked or typed in (#406), not the one in front.
     let active = crate::keys::active(ctx);
@@ -1220,7 +1258,7 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
             closed
         };
         if closed {
-            app.windows.out.retain(|(w, _)| *w != window.id);
+            app.windows.out.retain(|w| w.id != window.id);
         } else {
             kept.push(window);
         }

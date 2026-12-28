@@ -118,22 +118,20 @@ fn is_message(app: &MailApp, message: Id, index: usize, inner: Option<usize>) ->
 /// Open attachment `index` of `message` (or file `inner` inside it), an attached message, in a
 /// window of MailCraft's own. Answers that window's number.
 fn open_in_window(app: &mut MailApp, message: Id, index: usize, inner: Option<usize>) -> Result<Value, String> {
-    let read = app.session.attached_message_file(message, index, inner).map_err(|e| e.to_string())?;
+    let bytes = app.session.attached_message_bytes(message, index, inner).map_err(|e| e.to_string())?;
     // One down from the mailbox, or two for a message attached inside the attached message.
-    show_in_window(app, read, if inner.is_some() { 2 } else { 1 })
+    show_in_window(app, bytes, if inner.is_some() { 2 } else { 1 })
 }
 
-/// An attached message, read as a message file (`message`, `bytes`), in a window of its own:
-/// read-only, from memory, filed nowhere (#3112), `depth` attached messages down. Answers that
-/// window's number.
-pub(crate) fn show_in_window(
-    app: &mut MailApp,
-    (m, bytes): (mailcraft_model::Message, std::sync::Arc<Vec<u8>>),
-    depth: usize,
-) -> Result<Value, String> {
-    let subject = m.subject.clone();
+/// An attached message (`bytes`), read as a message file, in a window of its own: read-only, from
+/// memory, filed nowhere (#3112), `depth` attached messages down. Read only when there is room for
+/// its window. Answers that window's number.
+pub(crate) fn show_in_window(app: &mut MailApp, bytes: std::sync::Arc<Vec<u8>>, depth: usize) -> Result<Value, String> {
     // (No frame may have been drawn since a message was sent: its window is no longer one.)
     crate::windows::let_go_of_gone(app);
+    app.windows.room_for_file(bytes.len(), depth)?;
+    let m = mailcraft_engine::cmd::mail::attached::message_file(&bytes).map_err(|e| e.to_string())?;
+    let subject = m.subject.clone();
     let window = app.windows.add_file(std::sync::Arc::new(m), bytes, depth)?;
     app.status(crate::i18n::fmt(tl!("Opening {name}"), &[("name", &subject)]));
     Ok(json!({"window": window, "opened": true}))

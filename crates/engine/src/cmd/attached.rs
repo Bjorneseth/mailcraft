@@ -23,6 +23,11 @@ use crate::{CmdError, CmdResult, Part, Session, p};
 /// window opens from disk.
 pub const MAX_ATTACHED_MESSAGE: usize = 64 << 20;
 
+/// Most bytes of an attached message's name kept before its `.eml`: a folder takes a name of 255
+/// bytes on most systems, and a subject of 80 characters can come to 320. The rest is room for the
+/// number of one that reads like another.
+const MAX_STEM_BYTES: usize = 200;
+
 /// One file inside an attached message, as it is listed: its number there (`inner`), its name
 /// as the message gives it, its media type and its size in bytes.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,40 +76,44 @@ pub fn saved_name(a: &Attachment) -> String {
 }
 
 /// An attached message's name `name`, made safe, with `.eml` after it (once): the name it is saved
-/// under and shown by. (It is never handed to another program, so a comma in its subject stays.)
+/// under and shown by, short enough for a folder to take ([`MAX_STEM_BYTES`]). (It is never handed
+/// to another program, so a comma in its subject stays.)
 pub fn message_save_name(name: &str) -> String {
     let name = name.trim();
     let stem = match name.char_indices().rev().nth(3) {
         Some((at, _)) if name.get(at..).is_some_and(|ext| ext.eq_ignore_ascii_case(".eml")) => name.get(..at).unwrap_or(name),
         _ => name,
     };
-    crate::opening::export_name_or(stem, "eml", "message")
+    let end = stem.char_indices().map(|(at, c)| at.saturating_add(c.len_utf8())).take_while(|end| *end <= MAX_STEM_BYTES).last();
+    crate::opening::export_name_or(stem.get(..end.unwrap_or(0)).unwrap_or(stem), "eml", "message")
 }
 
 /// `names`, the names a message's attached messages go by in the order it lists them, numbered
 /// where two read alike, as Save All numbers the files it writes into one folder: the first keeps
 /// its name, the next is `Site visit (2).eml`, then `(3)` (#3112; malard's version of it numbered
 /// them too). Names that differ only in case read alike, as they do to a Mac's or a Windows PC's
-/// folder. A number is never one another name already has.
-pub fn numbered(names: &[String]) -> Vec<String> {
-    let taken: std::collections::HashSet<String> = names.iter().map(|n| n.to_lowercase()).collect();
-    let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
+/// folder. A number is never one another name already has, and none takes a name of `others`, the
+/// files listed beside them that aren't messages: those keep their names.
+pub fn numbered(names: &[String], others: &[String]) -> Vec<String> {
+    let mut used: std::collections::HashSet<String> = others.iter().map(|n| n.to_lowercase()).collect();
+    let taken: std::collections::HashSet<String> = names.iter().map(|n| n.to_lowercase()).chain(used.iter().cloned()).collect();
+    // The next number to try for each name: tried from 2 again for every one that reads alike, a
+    // message with hundreds of them would be counted through in every frame its chips are drawn.
+    let mut next: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     names
         .iter()
         .map(|name| {
-            if used.insert(name.to_lowercase()) {
+            let own = name.to_lowercase();
+            if used.insert(own.clone()) {
                 return name.clone();
             }
-            // (Each name stops at most once per name before it, so this ends.)
-            let mut n: usize = 2;
+            let n = next.entry(own).or_insert(2);
             loop {
-                let candidate = with_number(name, n);
+                let candidate = with_number(name, *n);
                 let key = candidate.to_lowercase();
-                if !taken.contains(&key) && used.insert(key) {
-                    return candidate;
-                }
-                n = n.saturating_add(1);
-                if n > names.len().saturating_add(2) {
+                *n = n.saturating_add(1);
+                // (At most as many are passed over as there are names, so this ends.)
+                if (!taken.contains(&key) && used.insert(key)) || *n > taken.len().saturating_add(names.len()).saturating_add(2) {
                     return candidate;
                 }
             }
@@ -127,10 +136,11 @@ pub fn held_save_names(m: &Message) -> Vec<(usize, String)> {
 }
 
 /// `listed`, each file's index, whether it is an attached message and its own name, with the
-/// attached messages' names [`numbered`] among themselves.
+/// attached messages' names [`numbered`] among themselves and beside the other files.
 fn save_names(listed: Vec<(usize, bool, String)>) -> Vec<(usize, String)> {
-    let messages: Vec<String> = listed.iter().filter(|(_, message, _)| *message).map(|(_, _, name)| name.clone()).collect();
-    let mut numbered = numbered(&messages).into_iter();
+    let named =
+        |messages: bool| -> Vec<String> { listed.iter().filter(|(_, message, _)| *message == messages).map(|(_, _, name)| name.clone()).collect() };
+    let mut numbered = numbered(&named(true), &named(false)).into_iter();
     listed.into_iter().map(|(i, message, name)| (i, if message { numbered.next().unwrap_or(name) } else { name })).collect()
 }
 
@@ -232,19 +242,18 @@ impl Session {
         self.attached_bytes(id, index).map(|bytes| mailcraft_mime_model::parse(&bytes))
     }
 
-    /// The message attached at `index` of message `id` as a message file is opened (#3112), to be
-    /// shown in a window of its own: read as [`crate::io::parse_unfiled`] reads one, in no folder
-    /// and filed nowhere, with its bytes. With `inner`, the message attached inside it at that
-    /// number, read the same way. Refused for anything that isn't an attached message, and for
-    /// one larger than [`MAX_ATTACHED_MESSAGE`].
-    pub fn attached_message_file(&self, id: Id, index: usize, inner: Option<usize>) -> Result<(Message, Arc<Vec<u8>>), CmdError> {
-        let Some(inner) = inner else { return message_file(self.attached_bytes(id, index)?) };
+    /// The bytes of the message attached at `index` of message `id`, to be opened as a message
+    /// file ([`message_file`]) in a window of its own (#3112). With `inner`, those of the message
+    /// attached inside it at that number. Refused for anything that isn't an attached message, and
+    /// for one larger than [`MAX_ATTACHED_MESSAGE`].
+    pub fn attached_message_bytes(&self, id: Id, index: usize, inner: Option<usize>) -> Result<Arc<Vec<u8>>, CmdError> {
+        let Some(inner) = inner else { return self.attached_bytes(id, index) };
         let m = self.attached_message(id, index)?;
         let a = m.attachments.get(inner).ok_or_else(|| failed!("the attached message has no file {inner}", inner))?;
         if !is_attached_message(a) {
             return Err(failed!("file {inner} of the attached message isn't a message", inner));
         }
-        message_file(a.data.clone())
+        Ok(a.data.clone())
     }
 
     /// The files the message attached at `index` of message `id` lists, and whether others may be
@@ -267,14 +276,13 @@ fn too_large() -> CmdError {
 }
 
 /// An attached message's `bytes` as a message file is opened (#3112): the message read as
-/// [`crate::io::parse_unfiled`] reads one, in no folder and filed nowhere, and the bytes. Read as
+/// [`crate::io::parse_unfiled`] reads one, in no folder and filed nowhere. Read as
 /// a message whatever the attachment's own name says. Refused past [`MAX_ATTACHED_MESSAGE`].
-pub fn message_file(bytes: Arc<Vec<u8>>) -> Result<(Message, Arc<Vec<u8>>), CmdError> {
+pub fn message_file(bytes: &[u8]) -> Result<Message, CmdError> {
     if bytes.len() > MAX_ATTACHED_MESSAGE {
         return Err(too_large());
     }
-    let m = crate::io::parse_unfiled("message.eml", &bytes)?;
-    Ok((m, bytes))
+    crate::io::parse_unfiled("message.eml", bytes)
 }
 
 /// What `mail.get` with `index` answers (#3026): the files inside the message attached at `index`
