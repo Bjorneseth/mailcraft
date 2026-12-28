@@ -767,8 +767,9 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
             let jmap = mb.account(f.account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Jmap);
             let going = mb.subtree(f.id);
             let theirs = || mb.messages.values().any(|m| m.server.is_some() && going.contains(&m.folder));
-            // (An IMAP server isn't told of a folder that goes, nor of the mail in it: #2664.)
-            let told = folders == 0 || mb.keeps_changes_for_server(f.account);
+            // (An IMAP server isn't told of a folder that goes, nor of the mail in it: #2664. Of a
+            // JMAP account only folders its server doesn't have can go, and its mail goes there.)
+            let told = folders == 0 || mb.queues_deletions(f.account);
             let text = format!("{everything}{}", server_too(on_server(f.account) && told && (!jmap || theirs())));
             question(tl!("Empty Folder"), text, tl!("Empty")).map(|ask| held_to_shown(app, id, f.id, ask))
         }

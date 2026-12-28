@@ -172,11 +172,17 @@ fn what_came_while_the_question_was_open_stays() {
     let mut w = window();
     let (_, bin) = account(w.state_mut(), AccountKind::Local);
     let shown = mail(w.state_mut(), bin, 2);
+    // A folder that was counted, too, when mail came into it: it can't go without that.
+    let clients = folder(w.state_mut(), bin, "Clients");
+    mail(w.state_mut(), clients, 1);
     ask(&mut w, "folder.empty", bin);
     let came = mail(w.state_mut(), bin, 1);
     let late = folder(w.state_mut(), bin, "Late");
+    mail(w.state_mut(), clients, 1);
     say_yes(&mut w);
+    assert_eq!(status(&w), "2 messages removed");
     let mb = &w.state().session.mailbox;
+    assert_eq!(mb.count(clients), 2);
     assert!(shown.iter().all(|m| mb.message(*m).is_none()));
     assert!(mb.message(came[0]).is_some() && mb.folder(late).is_some(), "it wasn't counted");
     // Nothing of that yes is left for the next command.

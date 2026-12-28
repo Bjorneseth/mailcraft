@@ -582,12 +582,13 @@ fn favorite_all_accounts(s: &mut Session, code: &str, value: Option<bool>) -> Cm
 
 /// The folders that go with a folder when it is emptied: those deleted into Deleted Items, when it
 /// is Deleted Items. (Not one of the server's own that an earlier version put there, #756: it
-/// can't be deleted, and the next listing puts it back where the server has it.)
+/// can't be deleted, and the next listing puts it back where the server has it. Nor a standard one,
+/// Archive say, that its server has there: it can't be deleted either.)
 fn emptied_folders(s: &Session, id: Id) -> Vec<Id> {
     if s.mailbox.folder(id).map(|f| f.kind) != Some(FolderKind::Deleted) {
         return Vec::new();
     }
-    s.mailbox.folders.iter().filter(|f| f.parent == Some(id) && !f.server_owned()).map(|f| f.id).collect()
+    s.mailbox.folders.iter().filter(|f| f.parent == Some(id) && f.kind == FolderKind::Custom && !f.server_owned()).map(|f| f.id).collect()
 }
 
 /// The messages in `folders` and in every folder under them.

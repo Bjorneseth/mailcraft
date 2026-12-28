@@ -208,3 +208,18 @@ fn emptying_says_whether_the_mail_went_for_good() {
     s.mailbox.remove_folders(&[deleted]);
     empties(&mut s, inbox, true);
 }
+
+/// A standard folder can lie in Deleted Items on a Microsoft or an Exchange server, and is listed
+/// there: it can't be deleted, so it isn't counted, and the rest goes without it.
+#[test]
+fn a_standard_folder_in_deleted_items_stays_and_is_not_counted() {
+    let (mut s, _, deleted) = only_folders();
+    let account = s.mailbox.accounts[0].id;
+    let archive = s.mailbox.folder_of_kind(account, FolderKind::Archive).unwrap();
+    s.mailbox.folder_mut(archive).unwrap().set_parent(Some(deleted));
+    let kept = s.mailbox.add_message(Message { folder: archive, ..Default::default() }).unwrap();
+    assert_eq!((crate::cmd::folder::emptied(&s, deleted).len(), crate::cmd::folder::emptied_with(&s, deleted).len()), (3, 2));
+    let answer = s.run("folder.empty", &json!({"id": deleted})).unwrap();
+    assert_eq!(answer, json!({"removed": 3, "folders": 2, "permanently": true}));
+    assert!(s.mailbox.message(kept).is_some());
+}
