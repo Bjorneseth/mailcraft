@@ -246,6 +246,8 @@ fn sample() -> Session {
 fn trusting(mut s: Session) -> Session {
     s.set_trust_anchors(mailcraft_net::system_trust_anchors());
     s.zimbra = zimbra_switch();
+    // The CLI is a script: a reply or forward it starts keeps that on the draft (#1584).
+    s.scripted = true;
     s.mailbox_keys = RECOVERY_KEY.get().map(|key| key.clone() as _);
     s
 }
@@ -415,13 +417,19 @@ struct GraphTokens {
 /// up and the folders are listed. The token for Graph is taken from `MAILCRAFT_ACCESS_TOKEN`, or
 /// the owner signs in on Microsoft's page (for Graph, with `Mail.ReadWrite`).
 fn sync_graph(s: &mut Session, account: mailcraft_model::Id, path: &str) -> Result<(), Failure> {
-    hold_before_sync(s, account);
-    let request = mailcraft_engine::cmd::graph_mail::graph_mail_request(s, account)?;
+    let request = graph_request(s, account)?;
     let tokens = match std::env::var("MAILCRAFT_ACCESS_TOKEN") {
         Ok(token) => given_token(&request, token.into()),
         Err(_) => graph_sign_in(s, account, &request)?,
     };
     run_graph(s, account, path, request, tokens)
+}
+
+/// What the run of `account` does. How each message goes over SMTP is noted with it, so that one that
+/// went is kept in Sent Items (#2952).
+fn graph_request(s: &mut Session, account: mailcraft_model::Id) -> Result<GraphMailRequest, Failure> {
+    hold_before_sync(s, account);
+    Ok(mailcraft_engine::cmd::graph_mail::graph_mail_request_noted(s, account)?)
 }
 
 /// The run with the one token that was handed in: it is for Graph, so a personal account's mail,
@@ -767,7 +775,11 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 Some(mailcraft_engine::io::Format::Mailbox) => open(input)?,
                 _ => {
                     let mut s = trusting(Session::new(Mailbox::with_local_account("", "")));
-                    s.run("file.import", &json!({"path": input})).map_err(|e| format!("{input}: {e}"))?;
+                    let read = s.run("file.import", &json!({"path": input})).map_err(|e| format!("{input}: {e}"))?;
+                    // (What of it isn't kept whole: a rule that a repeating event has, say.)
+                    for line in read.get("messages").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
+                        eprintln!("{line}");
+                    }
                     s
                 }
             };
@@ -1050,6 +1062,8 @@ fn main() -> ExitCode {
 mod client_secret_tests;
 #[cfg(test)]
 mod folder_kinds_tests;
+#[cfg(test)]
+mod own_provider_hosts_tests;
 #[cfg(test)]
 mod smtp_sending_tests;
 #[cfg(test)]
