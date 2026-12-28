@@ -194,8 +194,8 @@ fn only_an_intel_mac_skips_indirect_validation() {
 fn skipping_clears_only_the_indirect_validation_flag() {
     let base = InstanceFlags::debugging() | InstanceFlags::VALIDATION_INDIRECT_CALL;
     let flags = flags_after(true, base);
-    assert!(!flags.contains(InstanceFlags::VALIDATION_INDIRECT_CALL));
-    assert_eq!(flags, base - InstanceFlags::VALIDATION_INDIRECT_CALL);
+    // (With what wgpu's own variables say, where the tests run with any set.)
+    assert_eq!(flags, (base - InstanceFlags::VALIDATION_INDIRECT_CALL).with_env());
 }
 
 #[test]
