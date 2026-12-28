@@ -183,3 +183,95 @@ fn a_look_that_fails_says_why_and_offers_no_import() {
     assert!(says(&h, "not a folder"));
     assert!(shown(&h));
 }
+
+/// Every shape drawn in the last frame, out of the groups they are in.
+fn drawn(h: &Harness<'static, MailApp>) -> Vec<egui::Shape> {
+    fn of(shape: &egui::Shape, out: &mut Vec<egui::Shape>) {
+        match shape {
+            egui::Shape::Vec(all) => all.iter().for_each(|s| of(s, out)),
+            one => out.push(one.clone()),
+        }
+    }
+    let mut out = Vec::new();
+    h.output().shapes.iter().for_each(|s| of(&s.shape, &mut out));
+    out
+}
+
+/// Up to the import's answer: `entries` read in full and put in.
+fn import(h: &mut Harness<'static, MailApp>, jobs: &Jobs, entries: &[Value]) {
+    let read = |count_only| load_entries(entries, Some("Old"), count_only, &Progress::default()).unwrap();
+    open(h);
+    jobs.lock().unwrap()[0].2.send(Ok(read(true))).unwrap();
+    h.run_steps(4);
+    assert!(!says(h, "`skipped`"), "a note for scripts, not for the owner");
+    click(h, "Import");
+    jobs.lock().unwrap()[1].2.send(Ok(read(false))).unwrap();
+    h.run_steps(4);
+}
+
+#[test]
+fn what_was_left_out_stays_on_screen_with_the_reasons_until_it_is_closed() {
+    let (mut h, jobs) = window();
+    let before = fingerprint(&h);
+    let deep = format!("{}Lost", "d/".repeat(14));
+    let mut entries = vec![
+        json!({"path": "M/Inbox", "data": b64(&mbox(3, "in"))}),
+        json!({"path": deep, "data": b64(&mbox(1, "lost"))}),
+        json!({"path": "M/Inbox.msf", "data": b64("an index")}),
+    ];
+    entries.extend((0..60).map(|i| json!({"path": format!("M/Odd{i}.mbox"), "data": b64("no mailbox")})));
+    import(&mut h, &jobs, &entries);
+    assert_eq!(fingerprint(&h).0, before.0 + 3, "the rest is in");
+    assert!(shown(&h), "it stays until it is read");
+    assert!(says(&h, "Imported 3 messages") && says(&h, "not everything came in"));
+    assert!(says(&h, "Lost: nested too deeply"), "a file and why");
+    assert!(says(&h, "Odd0.mbox: called a mailbox"));
+    assert!(!says(&h, "Inbox.msf"), "a file that is no mail is no loss");
+    // (The stand-in's hold on the progress goes with its thread.)
+    jobs.lock().unwrap().clear();
+    assert!(!h.state().session.importing());
+    // Long as the list is, Close is in the window.
+    let close = h.get_by_role_and_label(Role::Button, "Close").rect();
+    assert!(close.max.y < 900.0, "{close:?}");
+    let orange = crate::theme::Tokens::get(&h.ctx).orange;
+    assert!(format!("{:?}", drawn(&h)).contains(&format!("{orange:?}")), "the warning's mark is drawn");
+    click(&mut h, "Close");
+    assert!(!shown(&h));
+}
+
+#[test]
+fn the_status_line_says_no_more_than_is_so() {
+    let said = |v: Value| crate::feedback("file.importFolderTree", &v).unwrap();
+    let mut v = json!({"messages": 5, "name": "Old", "skippedCount": 0, "leftOut": 0, "stopped": true});
+    let one_too_large = said(v.clone());
+    assert!(one_too_large.contains("not everything came in") && !one_too_large.contains("0 files"), "{one_too_large}");
+    v["skippedCount"] = json!(2);
+    v["leftOut"] = json!(1);
+    assert!(!said(v.clone()).contains("limit"), "a file that couldn't be read is no limit");
+    v["stopped"] = json!(false);
+    assert!(said(v.clone()).contains("2 files left out"));
+    v["skippedCount"] = json!(0);
+    assert!(said(v).ends_with("Old"));
+}
+
+#[test]
+fn how_much_is_left_to_read_is_seen_in_light_and_dark() {
+    let (mut h, jobs) = window();
+    open(&mut h);
+    jobs.lock().unwrap()[0].2.send(Ok(parsed(true))).unwrap();
+    h.run_steps(4);
+    click(&mut h, "Import");
+    for theme in ["light", "dark"] {
+        h.state_mut().execute("ui.theme", json!({"value": theme})).unwrap();
+        h.run_steps(4);
+        let t = crate::theme::Tokens::get(&h.ctx);
+        let bar = drawn(&h).into_iter().find_map(|s| match s {
+            egui::Shape::Rect(r) if r.fill == t.border_strong && r.rect.width() > 400.0 => Some(r.fill),
+            _ => None,
+        });
+        let empty = bar.expect("the whole length of the bar is drawn");
+        for beside in [t.menu, t.accent] {
+            assert!(crate::reading::colors::contrast(empty, beside) >= 1.5, "{theme}");
+        }
+    }
+}

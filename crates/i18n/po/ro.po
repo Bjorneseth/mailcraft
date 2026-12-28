@@ -317,12 +317,6 @@ msgstr[1] "+{n} destinatari în plus"
 msgstr[2] "+{n} de destinatari în plus"
 
 #. interface
-#: crates/ui-egui/src/lib.rs
-#, fuzzy
-msgid ", stopped at a limit"
-msgstr ", oprit la o limită"
-
-#. interface
 #: crates/ui-egui/src/sync_panel.rs
 #, fuzzy
 msgid ", {n} sent"
@@ -4490,7 +4484,7 @@ msgid "Clock"
 msgstr "Ceas"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "Închidere"
@@ -27893,8 +27887,9 @@ msgstr "un favorit nu poate fi pus înaintea lui însuși"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "a file is being imported into this mailbox: wait for it to finish, then save to another place"
-msgstr ""
+msgstr "se importă un fișier în această cutie poștală: așteptați să se termine, apoi salvați în alt loc"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
@@ -28293,7 +28288,7 @@ msgid "and"
 msgstr "și"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "and {n} more"
 msgid_plural "and {n} more"
@@ -28365,6 +28360,12 @@ msgstr "corpul conține {words}"
 msgid "calendar"
 msgstr "calendar"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "called a mailbox, but doesn't start like one"
+msgstr "are nume de cutie poștală, dar nu începe ca una"
+
 #. why a command can't run
 #: crates/engine/src/gmail.rs
 #, fuzzy
@@ -28372,10 +28373,16 @@ msgid "can't be done in the browser"
 msgstr "nu se poate face în browser"
 
 #. interface
-#: crates/ui-egui/src/security.rs
+#: crates/ui-egui/src/import_tree.rs crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "can't be read"
 msgstr "nu poate fi citit"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "can't be read, or changed while it was read"
+msgstr "nu poate fi citit sau s-a schimbat în timpul citirii"
 
 #. what a command says
 #: crates/engine/src/import_mbox.rs crates/engine/src/import_tree.rs
@@ -29075,6 +29082,12 @@ msgstr "adresa sa este pe acest computer sau într-o rețea privată"
 msgid "its card has a photo, or something else that can't be moved to another kind of server and would be lost"
 msgstr "fișa sa conține o fotografie sau altceva ce nu poate fi mutat pe un alt tip de server și s-ar pierde"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "its folder couldn't be made"
+msgstr "dosarul lui nu a putut fi creat"
+
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs
 #, fuzzy
@@ -29226,6 +29239,12 @@ msgstr "necesită un cont Gmail"
 #, fuzzy
 msgid "needs two mailboxes at least (a shared mailbox counts)"
 msgstr "necesită cel puțin două cutii poștale (o cutie partajată se pune la socoteală)"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "nested too deeply"
+msgstr "imbricat prea adânc"
 
 #. name
 #: crates/engine/src/agent.rs
@@ -29600,10 +29619,22 @@ msgid "not an address that can be sent to"
 msgstr "nu este o adresă la care se poate trimite"
 
 #. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "not everything came in"
+msgstr "nu s-a importat totul"
+
+#. interface
 #: crates/ui-egui/src/ews_setup.rs
 #, fuzzy
 msgid "not known until the first Send/Receive"
 msgstr "necunoscut până la prima Trimitere/primire"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "not looked at, nor what comes after it: more files and folders than one import looks at"
+msgstr "neexaminat, la fel ca tot ce urmează: mai multe fișiere și dosare decât examinează un import"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -29777,6 +29808,12 @@ msgstr "organizer"
 #, fuzzy
 msgid "other people's calendars open under a Microsoft work or school account"
 msgstr "calendarele altor persoane se deschid sub un cont Microsoft de serviciu sau de școală"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "over what one import takes"
+msgstr "peste cât acceptă un import"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -30480,8 +30517,9 @@ msgstr "browserul nu poate citi dosare după cale"
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "the browser imports files of up to {mb} MB; MailCraft on a computer imports larger ones"
-msgstr ""
+msgstr "browserul importă fișiere de până la {mb} MB; MailCraft pe un computer importă fișiere mai mari"
 
 #. what a command says
 #: crates/engine/src/cmd/writing_tools.rs
@@ -30988,13 +31026,15 @@ msgstr "cutia poștală nu este păstrată într-un fișier, deci conținutul di
 
 #. what a command says
 #: crates/engine/src/io.rs
+#, fuzzy
 msgid "the mailbox was moved to another file while the file was read, so nothing was imported: import it again"
-msgstr ""
+msgstr "cutia poștală a fost mutată în alt fișier în timpul citirii fișierului, așa că nu s-a importat nimic: importați-l din nou"
 
 #. what a command says
 #: crates/engine/src/import_tree.rs
+#, fuzzy
 msgid "the mailbox was moved to another file while the folder was read, so nothing was imported: import it again"
-msgstr ""
+msgstr "cutia poștală a fost mutată în alt fișier în timpul citirii dosarului, așa că nu s-a importat nimic: importați-l din nou"
 
 #. interface
 #: crates/ui-egui/src/send_later.rs
@@ -32172,8 +32212,9 @@ msgstr "această cutie poștală nu mai are loc pentru încă un mesaj criptat"
 
 #. what a command says
 #: crates/engine/src/import_mbox.rs crates/engine/src/import_tree.rs
+#, fuzzy
 msgid "this mailbox holds as many messages as it can: nothing was imported"
-msgstr ""
+msgstr "această cutie poștală conține câte mesaje poate: nu s-a importat nimic"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -32330,6 +32371,12 @@ msgstr "către {recipient}"
 #, fuzzy
 msgid "token"
 msgstr "token"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "too large for a mailbox that isn't in a file yet: save the mailbox to a file first"
+msgstr "prea mare pentru o cutie poștală care nu este încă într-un fișier: salvați mai întâi cutia poștală într-un fișier"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -34021,6 +34068,15 @@ msgstr[0] "{n} mesaj arhivat"
 msgstr[1] "{n} mesaje arhivate"
 msgstr[2] "{n} de mesaje arhivate"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{n} message came in, the rest is over what one import takes"
+msgid_plural "{n} messages came in, the rest is over what one import takes"
+msgstr[0] "{n} mesaj a fost importat, restul depășește cât acceptă un import"
+msgstr[1] "{n} mesaje au fost importate, restul depășește cât acceptă un import"
+msgstr[2] "{n} de mesaje au fost importate, restul depășește cât acceptă un import"
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -34104,11 +34160,12 @@ msgstr[2] "{n} de mesaje sunt descărcate din nou de pe server."
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "{n} message is left out: it is larger than {mb} MB."
 msgid_plural "{n} messages are left out: each is larger than {mb} MB."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "{n} mesaj a fost omis: depășește {mb} MB."
+msgstr[1] "{n} mesaje au fost omise: fiecare depășește {mb} MB."
+msgstr[2] "{n} de mesaje au fost omise: fiecare depășește {mb} MB."
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -34325,11 +34382,12 @@ msgstr[2] "Încă {n} de foldere cu astfel de documente nu au putut fi șterse."
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest."
 msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Încă {n} mesaj din fișier nu a fost importat: are mai multe decât acceptă un import. Importați-l din nou pentru rest."
+msgstr[1] "Încă {n} mesaje din fișier nu au fost importate: are mai multe decât acceptă un import. Importați-l din nou pentru rest."
+msgstr[2] "Încă {n} de mesaje din fișier nu au fost importate: are mai multe decât acceptă un import. Importați-l din nou pentru rest."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs
@@ -34801,8 +34859,9 @@ msgstr "{n},{tenth} MB"
 
 #. what a command says
 #: crates/engine/src/import_mbox.rs
+#, fuzzy
 msgid "{path} changed while it was read, so nothing was imported: import it again once no other program writes to it"
-msgstr ""
+msgstr "{path} s-a schimbat în timpul citirii, așa că nu s-a importat nimic: importați-l din nou când niciun alt program nu mai scrie în el"
 
 #. what a command says
 #: crates/engine/src/cmd/mod.rs
@@ -34812,14 +34871,21 @@ msgstr "{path} este mai mare de {mb} MB"
 
 #. what a command says
 #: crates/engine/src/import_mbox.rs
+#, fuzzy
 msgid "{path} is larger than {mb} MB, the most that is imported into a mailbox that isn't saved yet: save the mailbox to a file first, then import again"
-msgstr ""
+msgstr "{path} depășește {mb} MB, maximul importat într-o cutie poștală încă nesalvată: salvați mai întâi cutia poștală într-un fișier, apoi importați din nou"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "{path} isn't a mailbox; bring it in with File › Import"
 msgstr "{path} nu este o cutie poștală; aduceți-l cu Fișier › Import"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{path}: {why}"
+msgstr "{path}: {why}"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -34905,8 +34971,8 @@ msgstr "{said}; {already}"
 #. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid "{said}; {left}{more}"
-msgstr "{said}; {left}{more}"
+msgid "{said}; {left}"
+msgstr "{said}; {left}"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -35160,6 +35226,14 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Linii"
+
+#, fuzzy
+#~ msgid ", stopped at a limit"
+#~ msgstr ", oprit la o limită"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"

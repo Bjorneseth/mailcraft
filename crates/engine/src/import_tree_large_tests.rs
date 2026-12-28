@@ -191,7 +191,8 @@ fn a_file_that_starts_with_blank_lines_or_a_byte_order_mark_comes_in() {
 fn a_file_written_to_while_it_is_read_is_left_out_and_said() {
     use std::sync::atomic::{AtomicBool, Ordering};
     let dir = Temp::new("tree-grows");
-    let root = tree(&dir, &[("A", 2_000)]);
+    // (A file before it, whole, with some of the same content.)
+    let root = tree(&dir, &[("A", 2_000), ("1", 40)]);
     let mut s = kept_session(&dir);
     let room = crate::import_tree::Room::of(&s).unwrap();
     let progress = std::sync::Arc::new(crate::import_tree::Progress::default());
@@ -202,7 +203,7 @@ fn a_file_written_to_while_it_is_read_is_left_out_and_said() {
         use std::io::Write;
         let mut file = std::fs::OpenOptions::new().append(true).open(to).unwrap();
         while !over.load(Ordering::Relaxed) {
-            if seen.counts().2 > 0 {
+            if seen.counts().2 > 40 {
                 file.write_all(&mbox(1, "late")).unwrap();
             }
             std::thread::sleep(std::time::Duration::from_millis(1));
@@ -212,8 +213,37 @@ fn a_file_written_to_while_it_is_read_is_left_out_and_said() {
     done.store(true, Ordering::Relaxed);
     writer.join().unwrap();
     let r = crate::import_tree::finish(&mut s, parsed.unwrap(), false).unwrap();
-    assert_eq!((r["messages"].as_u64(), r["stopped"].as_bool()), (Some(0), Some(true)), "{r}");
+    assert_eq!((r["messages"].as_u64(), r["stopped"].as_bool()), (Some(40), Some(true)), "{r}");
     assert!(r["skipped"][0]["why"].as_str().unwrap().contains("changed while it was read"), "{r}");
+    assert_eq!(dir.blobs(), 40, "nothing stays on disk but what the whole file names");
+    let ids: Vec<_> = s.mailbox.messages.keys().copied().collect();
+    assert!(ids.into_iter().all(|id| s.loaded_message(id).is_ok_and(|m| m.attachments[0].data.len() == 3_000)));
+}
+
+#[test]
+fn a_tree_read_and_not_put_in_leaves_nothing_on_disk() {
+    let dir = Temp::new("tree-back");
+    let root = tree(&dir, &[("A", 40), ("B", 40)]);
+    let s = kept_session(&dir);
+    let room = crate::import_tree::Room::of(&s).unwrap();
+    let parsed = crate::import_tree::load_path(&root, None, false, &room, &crate::import_tree::Progress::default()).unwrap();
+    assert!(dir.blobs() > 0);
+    drop(parsed);
+    assert_eq!(dir.blobs(), 0);
+}
+
+#[test]
+fn mail_left_out_is_listed_before_files_that_are_no_mail() {
+    let dir = Temp::new("tree-order");
+    let root = tree(&dir, &[("A", 2)]);
+    let at = std::path::Path::new(&root);
+    for i in 0..300 {
+        std::fs::write(at.join(format!("B{i:03}.msf")), b"an index").unwrap();
+    }
+    std::fs::write(at.join("Z.mbox"), b"not a mailbox").unwrap();
+    let r = plain_session().run("file.importFolderTree", &json!({"path": root})).unwrap();
+    assert_eq!((r["skipped"][0]["path"].as_str(), r["skipped"][0]["leftOut"].as_bool()), (Some("Z.mbox"), Some(true)), "{}", r["skipped"][0]);
+    assert_eq!((r["leftOut"].as_u64(), r["skippedCount"].as_u64()), (Some(1), Some(301)));
 }
 
 /// Whether a file under `dir` holds `bytes`.

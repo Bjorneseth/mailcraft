@@ -40,6 +40,9 @@ impl Drop for ImportMbox {
     /// A dialog that goes away (Cancel, Escape, the close button) stops the reading.
     fn drop(&mut self) {
         self.progress.cancel();
+        if let Phase::Reading(rx) = std::mem::replace(&mut self.phase, Phase::Said(String::new())) {
+            crate::import_tree::let_go(rx);
+        }
     }
 }
 
@@ -124,10 +127,11 @@ impl ImportMbox {
             return true;
         }
         let t = Tokens::get(ui.ctx());
-        ui.add(egui::Label::new(RichText::new(self.name.as_str()).strong()).truncate());
+        let size = egui::TextStyle::Body.resolve(ui.style()).size;
+        ui.add(egui::Label::new(RichText::new(self.name.as_str()).font(crate::theme::semibold(size))).truncate());
         let reading = match &self.phase {
             Phase::Said(said) => {
-                ui.label(said.as_str());
+                crate::import_tree::warning(ui, &t, said);
                 false
             }
             Phase::Reading(_) => {
@@ -137,7 +141,7 @@ impl ImportMbox {
                     crate::software::spinner(ui, ui.spacing().interact_size.y, None);
                     ui.label(tln!(messages, "{n} message", "{n} messages"));
                 });
-                ui.add(egui::ProgressBar::new((read as f32 / total.max(1) as f32).clamp(0.0, 1.0)));
+                crate::import_tree::progress_bar(ui, read as f32 / total.max(1) as f32);
                 ui.label(RichText::new(tl!("Nothing is added to your mail until it has all been read.")).color(t.text_dim));
                 true
             }

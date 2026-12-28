@@ -317,12 +317,6 @@ msgstr[1] "+{n} další příjemci"
 msgstr[2] "+{n} dalších příjemců"
 
 #. interface
-#: crates/ui-egui/src/lib.rs
-#, fuzzy
-msgid ", stopped at a limit"
-msgstr ", zastaveno na limitu"
-
-#. interface
 #: crates/ui-egui/src/sync_panel.rs
 #, fuzzy
 msgid ", {n} sent"
@@ -4490,7 +4484,7 @@ msgid "Clock"
 msgstr "Hodiny"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_mbox.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "Zavřít"
@@ -27897,8 +27891,9 @@ msgstr "oblíbenou položku nelze umístit před sebe samu"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
+#, fuzzy
 msgid "a file is being imported into this mailbox: wait for it to finish, then save to another place"
-msgstr ""
+msgstr "do této schránky se importuje soubor: počkejte na dokončení a pak uložte jinam"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
@@ -28297,7 +28292,7 @@ msgid "and"
 msgstr "a"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "and {n} more"
 msgid_plural "and {n} more"
@@ -28369,6 +28364,12 @@ msgstr "tělo obsahuje {words}"
 msgid "calendar"
 msgstr "kalendář"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "called a mailbox, but doesn't start like one"
+msgstr "jmenuje se jako schránka, ale nezačíná tak"
+
 #. why a command can't run
 #: crates/engine/src/gmail.rs
 #, fuzzy
@@ -28376,10 +28377,16 @@ msgid "can't be done in the browser"
 msgstr "v prohlížeči to nelze provést"
 
 #. interface
-#: crates/ui-egui/src/security.rs
+#: crates/ui-egui/src/import_tree.rs crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "can't be read"
 msgstr "nelze přečíst"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "can't be read, or changed while it was read"
+msgstr "nelze přečíst, nebo se během čtení změnilo"
 
 #. what a command says
 #: crates/engine/src/import_mbox.rs crates/engine/src/import_tree.rs
@@ -29080,6 +29087,12 @@ msgstr "jeho adresa je na tomto počítači nebo v soukromé síti"
 msgid "its card has a photo, or something else that can't be moved to another kind of server and would be lost"
 msgstr "jeho karta obsahuje fotografii nebo něco jiného, co nelze přesunout na jiný druh serveru a bylo by ztraceno"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "its folder couldn't be made"
+msgstr "složku se nepodařilo vytvořit"
+
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs
 #, fuzzy
@@ -29231,6 +29244,12 @@ msgstr "vyžaduje účet Gmail"
 #, fuzzy
 msgid "needs two mailboxes at least (a shared mailbox counts)"
 msgstr "vyžaduje alespoň dvě poštovní schránky (sdílená schránka se počítá)"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "nested too deeply"
+msgstr "vnořeno příliš hluboko"
 
 #. name
 #: crates/engine/src/agent.rs
@@ -29605,10 +29624,22 @@ msgid "not an address that can be sent to"
 msgstr "není adresa, na kterou lze odeslat"
 
 #. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "not everything came in"
+msgstr "nebylo importováno vše"
+
+#. interface
 #: crates/ui-egui/src/ews_setup.rs
 #, fuzzy
 msgid "not known until the first Send/Receive"
 msgstr "neznámé do prvního Odeslat/přijmout"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "not looked at, nor what comes after it: more files and folders than one import looks at"
+msgstr "neprohlédnuto, ani to, co následuje: více souborů a složek, než jeden import prohlédne"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -29782,6 +29813,12 @@ msgstr "organizátor"
 #, fuzzy
 msgid "other people's calendars open under a Microsoft work or school account"
 msgstr "kalendáře jiných lidí se otevírají pod pracovním nebo školním účtem Microsoft"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "over what one import takes"
+msgstr "nad rámec toho, co jeden import přijme"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -30485,8 +30522,9 @@ msgstr "prohlížeč neumí číst složky podle cesty"
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "the browser imports files of up to {mb} MB; MailCraft on a computer imports larger ones"
-msgstr ""
+msgstr "prohlížeč importuje soubory do {mb} MB; MailCraft v počítači importuje i větší"
 
 #. what a command says
 #: crates/engine/src/cmd/writing_tools.rs
@@ -30994,13 +31032,15 @@ msgstr "poštovní schránka se neuchovává v souboru, takže obsah mimo pamě�
 
 #. what a command says
 #: crates/engine/src/io.rs
+#, fuzzy
 msgid "the mailbox was moved to another file while the file was read, so nothing was imported: import it again"
-msgstr ""
+msgstr "schránka byla během čtení souboru přesunuta do jiného souboru, takže se nic neimportovalo: importujte ho znovu"
 
 #. what a command says
 #: crates/engine/src/import_tree.rs
+#, fuzzy
 msgid "the mailbox was moved to another file while the folder was read, so nothing was imported: import it again"
-msgstr ""
+msgstr "schránka byla během čtení složky přesunuta do jiného souboru, takže se nic neimportovalo: importujte ji znovu"
 
 #. interface
 #: crates/ui-egui/src/send_later.rs
@@ -32178,8 +32218,9 @@ msgstr "v této poštovní schránce už není místo pro další zašifrovanou 
 
 #. what a command says
 #: crates/engine/src/import_mbox.rs crates/engine/src/import_tree.rs
+#, fuzzy
 msgid "this mailbox holds as many messages as it can: nothing was imported"
-msgstr ""
+msgstr "tato schránka obsahuje tolik zpráv, kolik může: nic se neimportovalo"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -32336,6 +32377,12 @@ msgstr "pro {recipient}"
 #, fuzzy
 msgid "token"
 msgstr "token"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "too large for a mailbox that isn't in a file yet: save the mailbox to a file first"
+msgstr "příliš velké pro schránku, která ještě není v souboru: nejprve uložte schránku do souboru"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -34027,6 +34074,15 @@ msgstr[0] "{n} zpráva archivována"
 msgstr[1] "{n} zprávy archivovány"
 msgstr[2] "{n} zpráv archivováno"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{n} message came in, the rest is over what one import takes"
+msgid_plural "{n} messages came in, the rest is over what one import takes"
+msgstr[0] "importována {n} zpráva, zbytek přesahuje, co jeden import přijme"
+msgstr[1] "importovány {n} zprávy, zbytek přesahuje, co jeden import přijme"
+msgstr[2] "importováno {n} zpráv, zbytek přesahuje, co jeden import přijme"
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -34110,11 +34166,12 @@ msgstr[2] "{n} zpráv se znovu stahuje ze svých serverů."
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "{n} message is left out: it is larger than {mb} MB."
 msgid_plural "{n} messages are left out: each is larger than {mb} MB."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "{n} zpráva je vynechána: je větší než {mb} MB."
+msgstr[1] "{n} zprávy jsou vynechány: každá je větší než {mb} MB."
+msgstr[2] "{n} zpráv je vynecháno: každá je větší než {mb} MB."
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -34331,11 +34388,12 @@ msgstr[2] "{n} dalších složek obsahujících takové dokumenty se nepodařilo
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest."
 msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Další {n} zpráva v souboru nebyla importována: je jich více, než jeden import přijme. Zbytek získáte dalším importem."
+msgstr[1] "Další {n} zprávy v souboru nebyly importovány: je jich více, než jeden import přijme. Zbytek získáte dalším importem."
+msgstr[2] "Dalších {n} zpráv v souboru nebylo importováno: je jich více, než jeden import přijme. Zbytek získáte dalším importem."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs
@@ -34807,8 +34865,9 @@ msgstr "{n},{tenth} MB"
 
 #. what a command says
 #: crates/engine/src/import_mbox.rs
+#, fuzzy
 msgid "{path} changed while it was read, so nothing was imported: import it again once no other program writes to it"
-msgstr ""
+msgstr "{path} se během čtení změnil, takže se nic neimportovalo: importujte ho znovu, až do něj nebude zapisovat jiný program"
 
 #. what a command says
 #: crates/engine/src/cmd/mod.rs
@@ -34818,14 +34877,21 @@ msgstr "{path} je větší než {mb} MB"
 
 #. what a command says
 #: crates/engine/src/import_mbox.rs
+#, fuzzy
 msgid "{path} is larger than {mb} MB, the most that is imported into a mailbox that isn't saved yet: save the mailbox to a file first, then import again"
-msgstr ""
+msgstr "{path} je větší než {mb} MB, což je nejvíce, co se importuje do dosud neuložené schránky: nejprve uložte schránku do souboru a pak importujte znovu"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "{path} isn't a mailbox; bring it in with File › Import"
 msgstr "{path} není poštovní schránka; přeneste ji pomocí Soubor › Import"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{path}: {why}"
+msgstr "{path}: {why}"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -34911,8 +34977,8 @@ msgstr "{said}; {already}"
 #. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid "{said}; {left}{more}"
-msgstr "{said}; {left}{more}"
+msgid "{said}; {left}"
+msgstr "{said}; {left}"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -35166,6 +35232,14 @@ msgstr "−Binární"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Řádky"
+
+#, fuzzy
+#~ msgid ", stopped at a limit"
+#~ msgstr ", zastaveno na limitu"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"

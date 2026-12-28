@@ -118,6 +118,20 @@ fn a_file_that_goes_wrong_says_why_until_it_is_closed() {
     until(&mut h, "the answer", |app| !app.session.importing());
     h.run_steps(4);
     assert!(h.query_by_label_contains("has no messages").is_some());
+    let drawn = format!("{:?}", h.output().shapes);
+    let t = crate::theme::Tokens::get(&h.ctx);
+    assert!(drawn.contains(&format!("{:?}", t.orange)), "a mark beside what went wrong, not only words");
+    let name = crate::files::file_name(&file.0.to_string_lossy());
+    assert!(
+        h.output().shapes.iter().any(|s| match &s.shape {
+            egui::Shape::Text(text) => {
+                text.galley.text() == name
+                    && text.galley.job.sections.iter().all(|s| s.format.font_id.family == egui::FontFamily::Name("semibold".into()))
+            }
+            _ => false,
+        }),
+        "the file's name is in the heavier face"
+    );
     h.get_by_label("Close").click();
     h.run_steps(4);
     assert!(h.state().dialog.is_none());

@@ -38,7 +38,9 @@ impl<R: std::io::Read> std::io::Read for Watched<'_, R> {
 /// whole (the caller bounds the bytes then).
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) struct Spill {
-    keep_at: Option<PathBuf>,
+    /// What goes to disk, taken away again unless its messages come in.
+    #[cfg(not(target_arch = "wasm32"))]
+    written: Option<crate::store::Written>,
     held_cap: u64,
     headers_cap: u64,
     /// Bytes of headers (as JSON) of what went to disk, in all.
@@ -65,7 +67,22 @@ impl Batch {
 
 impl Spill {
     pub(crate) fn new(keep_at: Option<PathBuf>, held_cap: u64, headers_cap: u64) -> Spill {
-        Spill { keep_at, held_cap, headers_cap, headers: 0, full: false }
+        #[cfg(target_arch = "wasm32")]
+        let _ = keep_at;
+        Spill {
+            #[cfg(not(target_arch = "wasm32"))]
+            written: keep_at.map(|at| crate::store::Written::beside(&at)),
+            held_cap,
+            headers_cap,
+            headers: 0,
+            full: false,
+        }
+    }
+
+    /// What was written, for whoever holds its messages from here on.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn into_written(self) -> Option<crate::store::Written> {
+        self.written
     }
 
     /// `out`'s last message came in, from `raw` bytes of the file.
@@ -91,12 +108,12 @@ impl Spill {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn put_on_disk(&mut self, out: &mut [Arc<Message>], batch: &mut Batch) -> Result<(), CmdError> {
-        let Some(at) = &self.keep_at else { return Ok(()) };
+        let Some(written) = &self.written else { return Ok(()) };
         let part = out.get_mut(batch.whole..).unwrap_or_default();
         if part.is_empty() {
             return Ok(());
         }
-        crate::store::stash_messages(at, part).map_err(crate::cmd::fail)?;
+        crate::store::stash_messages(written, part).map_err(crate::cmd::fail)?;
         self.headers = part.iter().map(|m| json_len(m)).fold(self.headers, u64::saturating_add);
         *batch = Batch { whole: out.len(), held: 0 };
         self.full |= self.headers > self.headers_cap;

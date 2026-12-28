@@ -8,7 +8,7 @@
 //! save would put it there, and what stays in memory is what an open mailbox holds of them: their
 //! headers. Nothing goes into the mailbox before the whole file is read ([`Read`], put in by
 //! [`crate::io::import_read`] in one step), so an import that fails or is cancelled leaves it as it
-//! was; content already written is named by nothing, and a sweep of a later start removes it.
+//! was, and the content already written is taken away again ([`crate::store::Written`]).
 //!
 //! The reading takes no `Session`: the window does it on a thread. The file is hostile: a message
 //! over [`Caps::message`] bytes is passed over and counted, as are the messages after the most one
@@ -95,6 +95,8 @@ pub struct Read {
     pub(crate) too_large: usize,
     /// Not looked at, after the most one import takes.
     pub(crate) not_read: usize,
+    /// (After the messages, which name it: let go of last.)
+    pub(crate) written: Option<crate::store::Written>,
 }
 
 /// Whether the file at `path`, called `name`, is an mbox, as [`Format::detect`] says (a mailbox is
@@ -164,8 +166,9 @@ pub fn read(job: Job, progress: &Progress) -> Result<Read, CmdError> {
 /// [`read`], from any reader.
 pub(crate) fn read_from(input: impl BufRead, job: Job, progress: &Progress) -> Result<Read, CmdError> {
     let Job { path, name, folder, keep_at, mut have, keep_header, caps } = job;
+    // (Before the messages, so that it is let go of after them.)
     let mut spill = Spill::new(keep_at.clone(), caps.held, caps.headers);
-    let mut out = Read { name, folder, keep_at, messages: Vec::new(), already: 0, too_large: 0, not_read: 0 };
+    let mut out = Read { name, folder, keep_at, messages: Vec::new(), already: 0, too_large: 0, not_read: 0, written: None };
     let (mut batch, mut full) = (Batch::default(), false);
     let mut mbox = MboxReader::new(input, caps.message);
     while let Some(item) = mbox.next() {
@@ -209,6 +212,7 @@ pub(crate) fn read_from(input: impl BufRead, job: Job, progress: &Progress) -> R
     if batch.spilled() {
         spill.flush(&mut out.messages, &mut batch)?;
     }
+    out.written = spill.into_written();
     Ok(out)
 }
 

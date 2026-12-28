@@ -179,12 +179,16 @@ fn an_error_or_a_cancel_part_way_changes_nothing() {
     let s = kept(&dir);
     let new = || job(&s, &path, &path, None).unwrap().with_caps(small);
     let half = text.len() / 2;
-    let e = read_from(BufReader::new(Meddled { text: text.as_bytes(), after: half, then: Some(|| ()) }), new(), &Progress::default());
+    let on_disk = std::cell::Cell::new(0);
+    let look = || on_disk.set(dir.blobs());
+    let e = read_from(BufReader::new(Meddled { text: text.as_bytes(), after: half, then: Some(look) }), new(), &Progress::default());
     assert!(e.err().unwrap().to_string().contains("the drive went"));
-    assert!(dir.blobs() > 0, "content had gone to disk by then");
+    assert!(on_disk.get() > 0, "content had gone to disk by then");
+    assert_eq!(dir.blobs(), 0, "and is taken away again");
     let progress = Progress::default();
     let cancel = Meddled { text: text.as_bytes(), after: half, then: Some(|| progress.cancel()) };
     assert_eq!(read_from(BufReader::new(cancel), new(), &progress).err().unwrap().to_string(), "cancelled");
+    assert_eq!(dir.blobs(), 0);
     let cancelled = Progress::default();
     cancelled.cancel();
     assert_eq!(read(new(), &cancelled).err().unwrap().to_string(), "cancelled");
@@ -302,4 +306,97 @@ fn a_mailbox_file_called_mbox_is_not_imported_as_mail() {
     let e = s.run("file.import", &json!({"path": named})).unwrap_err().to_string();
     assert!(e.contains("whole mailbox"), "{e}");
     assert!(s.mailbox.messages.is_empty());
+}
+
+/// Every message is here whole, its attachment read from disk.
+fn whole(s: &mut Session, n: usize) -> bool {
+    let ids: Vec<_> = s.mailbox.messages.keys().copied().collect();
+    ids.len() == n && ids.into_iter().all(|id| s.loaded_message(id).is_ok_and(|m| m.attachments[0].data.len() == 3_000))
+}
+
+/// The invariant of `store::Written`: what a reading that doesn't come in wrote goes, and nothing
+/// that was there before, or that the mailbox, an undo step or another reading names.
+#[test]
+fn a_reading_let_go_of_takes_back_only_what_it_wrote_and_nothing_names() {
+    let dir = Temp::new("mbox-back");
+    let (some, all) = (dir.0.join("some.mbox"), dir.0.join("all.mbox"));
+    std::fs::write(&some, mbox(0..20)).unwrap();
+    std::fs::write(&all, mbox(0..40)).unwrap();
+    // (Another folder than the one the first import goes to, so that nothing is there already.)
+    let reading = |s: &Session, path: &std::path::Path, folder: Option<u64>| {
+        let path = path.display().to_string();
+        read(job(s, &path, &path, folder).unwrap().with_caps(small), &Progress::default()).unwrap()
+    };
+    let mut s = kept(&dir);
+    let other = s.mailbox.folders.iter().map(|f| f.id).find(|f| *f != s.view.folder && !s.mailbox.is_send_queue(*f));
+    // Another reading of the same mail, not put in yet: begun after, and before.
+    let first = reading(&s, &all, other);
+    let a = reading(&s, &some, None);
+    drop(first);
+    s.staged_mbox = Some(a);
+    s.run("file.import", &json!({"staged": true})).unwrap();
+    assert!(whole(&mut s, 20), "what another reading asked for stays");
+    let before = dir.blobs();
+    // The mailbox, not saved yet.
+    drop(reading(&s, &all, other));
+    assert!(whole(&mut s, 20));
+    // Saved.
+    s.run("file.save", &json!({"path": dir.mailbox()})).unwrap();
+    drop(reading(&s, &all, other));
+    assert!(whole(&mut s, 20));
+    // Named by nothing but the step to redo.
+    s.run("edit.undo", &json!({})).unwrap();
+    s.run("file.save", &json!({"path": dir.mailbox()})).unwrap();
+    drop(reading(&s, &all, other));
+    s.run("edit.redo", &json!({})).unwrap();
+    assert!(whole(&mut s, 20));
+    assert_eq!(dir.blobs(), before, "what was there is there, and nothing more");
+}
+
+/// The same content asked for by an import that comes in while a reading of it is let go of.
+#[test]
+fn what_a_later_import_took_over_from_a_reading_stays() {
+    let dir = Temp::new("mbox-over");
+    let path = write(&dir, &mbox(0..20));
+    let mut s = kept(&dir);
+    let new = |s: &Session| read(job(s, &path, &path, None).unwrap().with_caps(small), &Progress::default()).unwrap();
+    let (wrote, found) = (new(&s), new(&s));
+    s.staged_mbox = Some(found);
+    s.run("file.import", &json!({"staged": true})).unwrap();
+    s.run("file.save", &json!({"path": dir.mailbox()})).unwrap();
+    drop(wrote);
+    assert!(whole(&mut s, 20));
+    let back = crate::io::open_path(&dir.mailbox()).unwrap();
+    assert!(back.messages.values().all(|m| m.attachments[0].data.len() == 3_000));
+}
+
+/// Content that was there before a reading, though nothing this program knows of names it, is not
+/// the reading's to take away.
+#[test]
+fn content_that_was_there_before_a_reading_stays() {
+    let dir = Temp::new("mbox-there");
+    let path = write(&dir, &mbox(0..20));
+    let s = kept(&dir);
+    let new = || read(job(&s, &path, &path, None).unwrap().with_caps(small), &Progress::default()).unwrap();
+    let earlier = new();
+    earlier.written.as_ref().unwrap().keep();
+    drop(earlier);
+    store::end_session_for_test(&dir.mailbox());
+    let there = dir.blobs();
+    assert!(there > 0);
+    drop(new());
+    assert_eq!(dir.blobs(), there);
+}
+
+/// Content a .pst import writes ahead too, which no message names yet: the later asker's.
+#[test]
+fn content_somebody_else_asked_for_since_stays() {
+    let dir = Temp::new("mbox-asked");
+    let path = write(&dir, &mbox(0..20));
+    let s = kept(&dir);
+    let reading = read(job(&s, &path, &path, None).unwrap().with_caps(small), &Progress::default()).unwrap();
+    let file = noise(3, 3_000);
+    store::stash(&dir.mailbox(), &store::Digest::of(&file), &file).unwrap();
+    drop(reading);
+    assert_eq!(dir.blobs(), 1, "the one asked for, and nothing else");
 }

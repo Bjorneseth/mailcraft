@@ -40,7 +40,9 @@ pub const MAX_UNSAVED_TREE_BYTES: u64 = if cfg!(test) { 200_000 } else { 1 << 30
 /// Bytes of messages held whole before their content goes to disk.
 const HELD: u64 = if cfg!(test) { 10_000 } else { 64 << 20 };
 /// Most skipped files listed by name in the answer (the rest are counted).
-const MAX_LISTED: usize = 50;
+const MAX_LISTED: usize = 200;
+/// Why the first of the files and folders past [`MAX_TREE_ENTRIES`] is left out.
+const NOT_LOOKED_AT: &str = "not looked at, nor what comes after it: more files and folders than one import looks at";
 /// Longest a folder's name is kept, in characters.
 const MAX_FOLDER_NAME: usize = 120;
 
@@ -132,6 +134,19 @@ pub struct Parsed {
     count_only: bool,
     /// The mailbox file the messages' content was written beside, if it was.
     keep_at: Option<std::path::PathBuf>,
+    /// (After the messages, which name it: let go of last.)
+    #[cfg(not(target_arch = "wasm32"))]
+    written: Option<crate::store::Written>,
+    in_part: Vec<InPart>,
+}
+
+/// A file that came in, but not all of it.
+struct InPart {
+    path: String,
+    /// Messages taken, when there were more than are.
+    stopped_after: Option<usize>,
+    /// Messages larger than one may be.
+    too_large: usize,
 }
 
 /// Where a file's bytes are.
@@ -330,7 +345,7 @@ fn walk_dir(root: &std::path::Path, w: &mut Walk, progress: &Progress) -> Result
         progress.folders.fetch_add(1, Ordering::Relaxed);
         let above = dirs.iter().map(|d| dir_name(d)).collect::<Vec<_>>().join("/");
         let mut names: Vec<std::ffi::OsString> = match std::fs::read_dir(&dir) {
-            Ok(rd) => rd.filter_map(|e| e.map(|e| e.file_name()).map_err(|_| w.skip(above.clone(), "can't be read to its end")).ok()).collect(),
+            Ok(rd) => rd.filter_map(|e| e.map(|e| e.file_name()).map_err(|_| w.skip(above.clone(), "can't be read")).ok()).collect(),
             Err(_) => {
                 w.skip(above, "can't be read");
                 continue;
@@ -345,6 +360,7 @@ fn walk_dir(root: &std::path::Path, w: &mut Walk, progress: &Progress) -> Result
             if seen > MAX_TREE_ENTRIES {
                 w.notes.push(format!("stopped looking after {MAX_TREE_ENTRIES} files and folders"));
                 w.cut = true;
+                w.skip(os.to_string_lossy().to_string(), NOT_LOOKED_AT);
                 return Ok(());
             }
             let name = os.to_string_lossy().to_string();
@@ -399,6 +415,7 @@ fn from_entries(list: &[Value], w: &mut Walk, progress: &Progress) -> Result<(),
         if i >= MAX_TREE_ENTRIES {
             w.notes.push(format!("stopped looking after {MAX_TREE_ENTRIES} files"));
             w.cut = true;
+            w.skip(p::str(e, "path").unwrap_or("").chars().take(80).collect(), NOT_LOOKED_AT);
             break;
         }
         let raw = p::str(e, "path").unwrap_or("");
@@ -417,7 +434,7 @@ fn from_entries(list: &[Value], w: &mut Walk, progress: &Progress) -> Result<(),
             continue;
         };
         let Ok(bytes) = base64_decode(data) else {
-            w.skip(raw.chars().take(80).collect(), "isn't readable");
+            w.skip(raw.chars().take(80).collect(), "can't be read");
             continue;
         };
         if !looks_like_mbox(bytes.get(..2048).unwrap_or(&bytes)) {
@@ -536,7 +553,6 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
     w.found.sort_by_cached_key(order_key);
     let mut names = Names::default();
     let found = std::mem::take(&mut w.found);
-    let mut files = Vec::new();
     let mut messages_total = 0usize;
     let mut stopped = w.cut;
     let keep_at = room.keep_at.clone().filter(|_| !count_only);
@@ -544,7 +560,11 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
     let headers = crate::store::headers_cap();
     #[cfg(target_arch = "wasm32")]
     let headers = u64::MAX;
+    // (Before the messages, so that it is let go of after them.)
     let mut spill = Spill::new(keep_at.clone(), HELD, headers);
+    let mut files = Vec::new();
+    let mut in_part = Vec::new();
+    let mut unread = false;
     for f in found {
         progress.check()?;
         let shown = f.dirs.iter().map(|d| dir_name(d)).chain(std::iter::once(file_name(&f.name))).collect::<Vec<_>>().join("/");
@@ -587,6 +607,7 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
         let got = match got? {
             got if whole && !got.broken => got,
             _ => {
+                unread = true;
                 w.skip(shown, "can't be read, or changed while it was read");
                 continue;
             }
@@ -601,10 +622,33 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
             stopped = true;
             w.notes.push(format!("{shown}: {} message(s) over {} MB left out", got.too_large, crate::io::MAX_FILE >> 20));
         }
+        if got.more || got.too_large > 0 {
+            in_part.push(InPart { path: shown, stopped_after: got.more.then_some(got.ids.len()), too_large: got.too_large });
+        }
         messages_total += got.ids.len();
         files.push(ParsedFile { dirs, name, ids: got.ids, messages: got.messages });
     }
-    Ok(Parsed { top, files, skipped: w.skipped, notes: w.notes, stopped, count_only, keep_at })
+    #[cfg(not(target_arch = "wasm32"))]
+    let written = spill.into_written();
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(written) = written.as_ref().filter(|_| unread) {
+        // What went to disk of a file that is left out. (What the others name stays.)
+        written.take_back();
+    }
+    #[cfg(target_arch = "wasm32")]
+    let _ = unread;
+    Ok(Parsed {
+        top,
+        files,
+        skipped: w.skipped,
+        notes: w.notes,
+        stopped,
+        count_only,
+        keep_at,
+        #[cfg(not(target_arch = "wasm32"))]
+        written,
+        in_part,
+    })
 }
 
 /// Whether a read stopped early on purpose (the file was not read to its end, so its length
@@ -683,12 +727,16 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
     if !dry && parsed.count_only {
         return Err(fail("that was only looked at, not read in full"));
     }
-    let Parsed { top, files, skipped, notes, mut stopped, keep_at, .. } = parsed;
     // Content written beside a mailbox file is for that file.
     #[cfg(not(target_arch = "wasm32"))]
-    if keep_at.is_some() && keep_at != s.path {
+    if parsed.keep_at.is_some() && parsed.keep_at != s.path {
         return Err(fail("the mailbox was moved to another file while the folder was read, so nothing was imported: import it again"));
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(written) = &parsed.written {
+        written.keep();
+    }
+    let Parsed { top, files, skipped, notes, mut stopped, keep_at, in_part, .. } = parsed;
     #[cfg(target_arch = "wasm32")]
     let _ = &keep_at;
     let mut w = Walk { skipped, notes, ..Walk::default() };
@@ -813,7 +861,12 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
         // What came in, for the log: never a name, an address or a subject.
         log::info!("import: folder of mbox files, {added} imported, {duplicates} already there, into this computer");
     }
-    let listed: Vec<Value> = w.skipped.iter().take(MAX_LISTED).map(|(path, why)| json!({"path": path, "why": why})).collect();
+    // (Mail left out is listed before what is no mail, which may be a great many files.)
+    w.skipped.sort_by_key(|(_, why)| !is_left_out(why));
+    let listed: Vec<Value> =
+        w.skipped.iter().take(MAX_LISTED).map(|(path, why)| json!({"path": path, "why": why, "leftOut": is_left_out(why)})).collect();
+    let in_part: Vec<Value> =
+        in_part.iter().take(MAX_LISTED).map(|f| json!({"path": f.path, "stoppedAfter": f.stopped_after, "tooLarge": f.too_large})).collect();
     let folders: Vec<Value> = tallies
         .iter()
         .map(|t| json!({"path": t.path, "files": t.files, "messages": t.found, "added": t.added, "duplicates": t.duplicates}))
@@ -827,6 +880,8 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
         "duplicates": duplicates,
         "skipped": listed,
         "skippedCount": w.skipped.len(),
+        "leftOut": left,
+        "inPart": in_part,
         "notes": w.notes,
         "stopped": stopped,
     }))

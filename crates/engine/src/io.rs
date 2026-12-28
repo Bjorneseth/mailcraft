@@ -703,9 +703,12 @@ pub(crate) fn looked_in(mb: &Mailbox, aimed: Id) -> Vec<Id> {
 /// reads a file: it is quick enough for the window's thread.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn import_read(s: &mut Session, read: crate::import_mbox::Read) -> Result<Value, CmdError> {
-    let crate::import_mbox::Read { name, folder, keep_at, messages, already, too_large, not_read } = read;
-    if keep_at != s.path {
+    if read.keep_at != s.path {
         return Err(fail("the mailbox was moved to another file while the file was read, so nothing was imported: import it again"));
+    }
+    let crate::import_mbox::Read { name, folder, messages, already, too_large, not_read, written, .. } = read;
+    if let Some(written) = &written {
+        written.keep();
     }
     // (Asked for again as they come in, so that a save taken before doesn't end their protection.)
     if let Some(path) = &s.path {

@@ -419,12 +419,17 @@ pub(crate) fn left_out(v: &Value) -> Option<String> {
         ));
     }
     if let Some(c) = n("tooLarge") {
-        said.push(crate::i18n::fmt(
-            &tln!(c, "{n} message is left out: it is larger than {mb} MB.", "{n} messages are left out: each is larger than {mb} MB."),
-            &[("mb", &(mailcraft_engine::io::MAX_FILE >> 20).to_string())],
-        ));
+        said.push(too_large(c));
     }
     (!said.is_empty()).then(|| said.join(" "))
+}
+
+/// That `n` messages of a file are larger than one may be.
+pub(crate) fn too_large(n: u64) -> String {
+    crate::i18n::fmt(
+        &tln!(n, "{n} message is left out: it is larger than {mb} MB.", "{n} messages are left out: each is larger than {mb} MB."),
+        &[("mb", &(mailcraft_engine::io::MAX_FILE >> 20).to_string())],
+    )
 }
 
 /// The most files attached from one pick: a person picks a handful, a stuck key a great many.

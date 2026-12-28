@@ -347,8 +347,9 @@ fn move_out(mut m: Message, keep: &mut dyn FnMut(Arc<Vec<u8>>) -> Result<Content
 /// named on them instead of held (#3366: an import larger than memory). Each file is protected from
 /// every sweep as [`stash`] says, and held for as long as the messages are. A message of which a
 /// virus scanner refuses a part keeps all of its content in memory, as a save would leave the part
-/// out. After an error the messages are as they were.
-pub(crate) fn stash_messages(path: &Path, messages: &mut [Arc<Message>]) -> Result<(), String> {
+/// out. After an error the messages are as they were. `written` keeps what was written here.
+pub(crate) fn stash_messages(written: &Written, messages: &mut [Arc<Message>]) -> Result<(), String> {
+    let path = written.path.as_path();
     let file = resolve(path);
     let done = while_form_stays(|| {
         vault_of(&file)?;
@@ -358,8 +359,7 @@ pub(crate) fn stash_messages(path: &Path, messages: &mut [Arc<Message>]) -> Resu
             let mut refused = false;
             let moved = move_out(Message::clone(messages.get(i)?), &mut |bytes| {
                 let r = Ref::of(&bytes);
-                protect(path, &r.hash);
-                put(&dir, &r, &bytes).map_err(|e| {
+                written.put(&dir, &r, &bytes).map_err(|e| {
                     refused = refused_by_scanner(&dir, &r, &e);
                     format!("{}: {e}", dir.display())
                 })?;
