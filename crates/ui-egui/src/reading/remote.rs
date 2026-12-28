@@ -60,7 +60,8 @@ pub const MAX_MESSAGE_BYTES: usize = 24 * 1024 * 1024;
 pub const MAX_BYTES: usize = 8 * 1024 * 1024;
 /// How many pictures are on their way at a time.
 pub const AT_A_TIME: usize = 4;
-/// How long the host is waited on for one picture, in milliseconds (it gives up sooner by itself).
+/// How long the host is waited on for one picture, in milliseconds (it gives up by itself after 30 s, or
+/// after as long as this for one fetched over `http` with the owner's yes).
 pub const PATIENCE_MS: f64 = 60_000.0;
 /// How long an account's server that says it is busy is asked for no more pictures, in seconds, when it
 /// doesn't say how long; and the longest it is, whatever it says.

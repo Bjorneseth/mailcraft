@@ -9949,6 +9949,12 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "Konusu: “{subject}”. Metni: “{body}”."
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Its text and attachments are in a folder with “{name}” in its name. If there are several, try one at a time, the highest number at the end first. If there is a folder with the old name already, rename that one first, and give both their names back if the mail is still missing."
+msgstr "Metinler ve ekler, adında “{name}” bulunan bir klasördedir. Birden fazlaysa, sonundaki sayı en yüksek olandan başlayarak birer birer deneyin. Eski adı taşıyan bir klasör zaten varsa önce onun adını değiştirin; posta hâlâ eksikse ikisinin de adını geri verin."
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"
