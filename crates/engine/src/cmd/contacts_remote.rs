@@ -853,14 +853,16 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
     // (What an Exchange server's folder brought without a position, a read not to its end, is
     // newer than the position kept: one taken in and gone again from the server since is no change
     // since that, and the folder would be found unchanged with it still here. So it is read again
-    // until a whole read stands, #3093 with #3027.)
+    // until a whole read stands, #3093 with #3027. The word of when is said away, not of which
+    // reader: with no reader, the merge takes a value kept only here for one never sent and sends
+    // it up again (#3444).)
     if ews
         && !download.complete
         && position_unsaid
         && !download.contacts.is_empty()
-        && let Some(f) = mailbox.contact_folders.iter_mut().find(|f| f.id == folder && f.read_as != 0)
+        && let Some(f) = mailbox.contact_folders.iter_mut().find(|f| f.id == folder && f.read_at != 0)
     {
-        f.read_as = 0;
+        f.read_at = 0;
         merged.checked = true;
     }
     note_waiting(mailbox);
