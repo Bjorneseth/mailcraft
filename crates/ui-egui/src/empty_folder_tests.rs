@@ -75,7 +75,38 @@ fn deleted_items_with_only_folders_asks_with_the_count_of_their_mail() {
     ask(&mut w, "folder.empty", bin);
     say_yes(&mut w);
     assert!(w.state().session.mailbox.folder(clients).is_none() && w.state().session.mailbox.folder(under).is_none());
-    assert_eq!(status(&w), "2 messages removed");
+    assert_eq!(status(&w), "2 messages removed, 2 folders removed");
+}
+
+/// A standard folder a JMAP server has in its Trash stays, so it neither turns Empty Folder off nor
+/// has the question say that the server is told (its mail isn't what goes).
+#[test]
+fn a_standard_folder_a_jmap_server_has_in_deleted_items_does_not_stop_the_rest() {
+    let mut w = window();
+    let app = w.state_mut();
+    let (_, bin) = account(app, AccountKind::Jmap);
+    let mb = &mut app.session.mailbox;
+    let archive = mb.folder_of_kind(mb.folder(bin).unwrap().account, FolderKind::Archive).unwrap();
+    let f = mb.folder_mut(archive).unwrap();
+    f.set_parent(Some(bin));
+    f.server = Some(mailcraft_model::ServerFolder { id: "archive".into(), ..Default::default() });
+    let kept = mail(app, archive, 1)[0];
+    app.session.mailbox.message_mut(kept).unwrap().server = Some(mailcraft_model::sync::ServerMessage { id: "m".into(), ..Default::default() });
+    let clients = folder(app, bin, "Clients");
+    mail(app, clients, 1);
+    app.execute("folder.select", json!({"id": bin})).unwrap();
+    assert!(app.enabled("folder.empty"));
+    assert!(!app.session.mailbox.emptying_stays_on_server(bin), "nor in the folder's own menu");
+    let text = asked(app, "folder.empty", bin).unwrap();
+    assert!(text.ends_with("will be permanently deleted: 1 message, 1 folder."), "{text}");
+    ask(&mut w, "folder.empty", bin);
+    say_yes(&mut w);
+    let mb = &mut w.state_mut().session.mailbox;
+    assert!(mb.folder(clients).is_none() && mb.message(kept).is_some());
+    // One the owner made that the server has still can't go.
+    let theirs = folder(w.state_mut(), bin, "Theirs");
+    w.state_mut().session.mailbox.folder_mut(theirs).unwrap().server = Some(mailcraft_model::ServerFolder { id: "t".into(), ..Default::default() });
+    assert!(!w.state().enabled("folder.empty"));
 }
 
 #[test]

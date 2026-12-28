@@ -747,7 +747,8 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
         "folder.empty" => {
             let f = folder("id")?;
             // Whatever goes is asked about, folders alone too (#3342), and said as it goes (#3363).
-            let messages = mailcraft_engine::cmd::folder::emptied(&app.session, f.id).len();
+            let going = mailcraft_engine::cmd::folder::emptied(&app.session, f.id);
+            let messages = going.len();
             let folders = mailcraft_engine::cmd::folder::emptied_with(&app.session, f.id).len();
             if messages == 0 && folders == 0 {
                 return None;
@@ -765,8 +766,7 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
             // (Of a JMAP account, only when its server has some of it: what is this computer's
             // alone, a draft or mail brought in from a file, is removed nowhere else.)
             let jmap = mb.account(f.account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Jmap);
-            let going = mb.subtree(f.id);
-            let theirs = || mb.messages.values().any(|m| m.server.is_some() && going.contains(&m.folder));
+            let theirs = || going.iter().any(|m| mb.message(*m).is_some_and(|m| m.server.is_some()));
             // (An IMAP server isn't told of a folder that goes, nor of the mail in it: #2664. Of a
             // JMAP account only folders its server doesn't have can go, and its mail goes there.)
             let told = folders == 0 || mb.queues_deletions(f.account);

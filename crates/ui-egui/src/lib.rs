@@ -8708,8 +8708,9 @@ fn feedback(id: &str, v: &Value) -> Option<String> {
             // (To Deleted Items, #3363.)
             (c, _) if v.get("permanently").and_then(Value::as_bool) == Some(false) => tln!(c, "{n} message moved", "{n} messages moved"),
             // (Only folders with nothing in them went, #3342.)
-            (0, c) if c > 0 => tln!(c, "{n} folder removed", "{n} folders removed"),
-            (c, _) => tln!(c, "{n} message removed", "{n} messages removed"),
+            (0, f) if f > 0 => tln!(f, "{n} folder removed", "{n} folders removed"),
+            (c, 0) => tln!(c, "{n} message removed", "{n} messages removed"),
+            (c, f) => format!("{}, {}", tln!(c, "{n} message removed", "{n} messages removed"), tln!(f, "{n} folder removed", "{n} folders removed")),
         }),
         // Copies only this computer had of mail its server has (#1401).
         "mail.removeImportedDuplicates" => Some({
