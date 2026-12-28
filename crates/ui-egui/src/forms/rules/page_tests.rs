@@ -143,6 +143,29 @@ fn delete_rule_asks_first() {
     assert_eq!(names(&h), ["Beta"]);
 }
 
+/// The question's Delete is the red button of a delete that is for good, and Cancel stays plain.
+#[test]
+fn delete_rules_question_has_the_red_button() {
+    fn fills(shape: &egui::epaint::Shape, out: &mut Vec<(egui::Rect, egui::Color32)>) {
+        match shape {
+            egui::epaint::Shape::Rect(r) => out.push((r.rect, r.fill)),
+            egui::epaint::Shape::Vec(v) => v.iter().for_each(|s| fills(s, out)),
+            _ => {}
+        }
+    }
+    let mut h = window(&["Alpha"]);
+    h.get_by_label("More for the rule Alpha").click();
+    h.run_steps(3);
+    h.get_by_label("Delete Rule").click();
+    h.run_steps(3);
+    let danger = crate::theme::Tokens::get(&h.ctx).danger;
+    let mut drawn = Vec::new();
+    h.output().shapes.iter().for_each(|c| fills(&c.shape, &mut drawn));
+    let red = |at: egui::Pos2| drawn.iter().any(|(r, fill)| *fill == danger && r.contains(at));
+    assert!(red(h.get_by_label("Delete").rect().center()));
+    assert!(!red(h.get_by_label("Cancel").rect().center()));
+}
+
 /// A rule deleted elsewhere while its question is up (an agent, the server's answer): the
 /// question goes, and its Delete can't reach another rule (#786).
 #[test]

@@ -6519,7 +6519,8 @@ pub(crate) mod rules {
                 ui.add_space(6.0);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let cancel = ui.add(egui::Button::new(tl!("Cancel")).min_size(vec2(72.0, 26.0)));
-                    let delete = ui.add(egui::Button::new(tl!("Delete")).min_size(vec2(72.0, 26.0)));
+                    // (Red: the rule is gone for good, #3440.)
+                    let delete = crate::widgets::danger_button(ui, tl!("Delete"), vec2(72.0, 26.0));
                     app.hit.add("questionCancel", 0, cancel.rect);
                     app.hit.add("questionAction", 0, delete.rect);
                     if cancel.clicked() {
