@@ -54,6 +54,12 @@ msgstr "「{field}」はヘッダー フィールドの名前ではありませ�
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "「{flag}」はフラグとして使用できません"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "「{folder}」とその中のメールはそのまま残ります。"
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy
@@ -7094,8 +7100,12 @@ msgstr "ここにあるすべてを 1 つの .mailcraft ファイルに"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
-msgid "Everything in \"{folder}\" will be permanently deleted."
-msgstr "「{folder}」内のすべてが完全に削除されます。"
+msgid "Everything in \"{folder}\" will be permanently deleted: {what}."
+msgstr "「{folder}」内のすべてが完全に削除されます: {what}。"
+
+#, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "「{folder}」内のすべてが完全に削除されます。"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -22190,6 +22200,12 @@ msgstr "メールボックスの暗号化の変更で残ったファイルはな
 msgid "The folder \"{folder}\" and everything in it will be deleted."
 msgstr "フォルダー「{folder}」とその中のすべてが削除されます。"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The folder \"{folder}\" and everything in it will be permanently deleted: {what}."
+msgstr "フォルダー「{folder}」とその中のすべてが完全に削除されます: {what}。"
+
 #. what a command says
 #: crates/engine/src/cmd/graph_mail.rs
 #, fuzzy
@@ -23908,6 +23924,13 @@ msgstr "ユーザー名が長すぎるか、名前に使えない文字が含ま
 #, fuzzy
 msgid "The window isn't up yet."
 msgstr "ウィンドウはまだ表示されていません。"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The {n} message in \"{folder}\" goes to Deleted Items."
+msgid_plural "The {n} messages in \"{folder}\" go to Deleted Items."
+msgstr[0] "「{folder}」内のメッセージ {n} 通を削除済みアイテムに移動します。"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -33923,6 +33946,13 @@ msgid "{n} folder is no longer on its mail server; it's kept on this computer in
 msgid_plural "{n} folders are no longer on their mail server; they're kept on this computer in \"{kept}\", with the mail only this computer has: {names}"
 msgstr[0] "{n} 個のフォルダーはメール サーバーにもうありません。このコンピューターにしかないメールと共に \"{kept}\" に保持されます: {names}"
 
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "{n} folder removed"
+msgid_plural "{n} folders removed"
+msgstr[0] "フォルダー {n} 個を削除しました"
+
 #. what a command says
 #: crates/engine/src/cmd/gone_folders.rs
 #, fuzzy
@@ -34147,8 +34177,8 @@ msgid "{n} message isn't moved: its mail server has moved or removed it since, o
 msgid_plural "{n} messages aren't moved: their mail server has moved or removed them since, or the folders they were to go to are gone or won't take them."
 msgstr[0] "{n} 通のメッセージは移動しませんでした。その後メール サーバー側で移動または削除されたか、移動先のフォルダーが無くなったか受け付けなかったためです。"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "{n} message moved"
 msgid_plural "{n} messages moved"

@@ -3437,10 +3437,12 @@ impl Mailbox {
 
     /// Whether emptying the folder `id` would take a folder that holds what a JMAP account's
     /// server has ([`Mailbox::folder_stays_on_server`]): one in Deleted Items. The mail in the
-    /// folder itself goes, and its server is told ([`Mailbox::queues_deletions`]).
+    /// folder itself goes, and its server is told ([`Mailbox::queues_deletions`]). (Not a standard
+    /// folder, or one of the server's own, in it: emptying leaves those.)
     pub fn emptying_stays_on_server(&self, id: Id) -> bool {
         let deleted = self.folder(id).is_some_and(|f| f.kind == FolderKind::Deleted);
-        deleted && self.folders.iter().any(|c| c.parent == Some(id) && self.folder_stays_on_server(c.id))
+        let goes = |c: &Folder| c.parent == Some(id) && c.kind == FolderKind::Custom && !c.server_owned();
+        deleted && self.folders.iter().any(|c| goes(c) && self.folder_stays_on_server(c.id))
     }
 
     /// Move a message to another folder, once [`Mailbox::move_message`] lets it.

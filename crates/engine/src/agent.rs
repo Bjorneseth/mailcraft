@@ -3371,8 +3371,17 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
         "folder.empty" => {
             let f = p::id_strict(params, "id").map(|f| f.unwrap_or(s.view.folder)).unwrap_or_default();
             let name = s.mailbox.folder(f).map(|f| quoted(&f.name)).unwrap_or_else(|| "a folder".to_string());
-            let n = crate::cmd::folder::emptied(s, f).len();
-            format!("permanently empty {name} and the {} in it", plural(n, "{n} message", "{n} messages"))
+            // Every message that goes, those in the folders that go with it too.
+            let messages = plural(crate::cmd::folder::emptied(s, f).len(), "{n} message", "{n} messages");
+            let folders = match crate::cmd::folder::emptied_with(s, f).len() {
+                0 => String::new(),
+                n => format!(" and {}", plural(n, "{n} folder", "{n} folders")),
+            };
+            if crate::cmd::folder::empties_for_good(s, f) {
+                format!("permanently empty {name} and the {messages}{folders} in it")
+            } else {
+                format!("move the {messages} in {name} to Deleted Items")
+            }
         }
         "folder.delete" => {
             let f = p::id_strict(params, "id").map(|f| f.unwrap_or(s.view.folder)).unwrap_or_default();

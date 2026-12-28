@@ -269,6 +269,8 @@ pub(super) enum Shape {
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Held {
     folder: Id,
+    /// Whether an emptying is for good, rather than to Deleted Items (#3363).
+    for_good: bool,
     /// The effect of a folder deletion as shown when the owner was asked.
     delete_effect: Option<super::FolderDeleteEffect>,
     /// The messages that go with it.
@@ -416,7 +418,8 @@ impl Shown {
         }
         if self.object == Object::FolderContent {
             let (Some(shown), Some(now)) = (&self.held, held(s, id, params)) else { return changed() };
-            if shown.folder != now.folder || shown.delete_effect != now.delete_effect {
+            // (A yes to a move to Deleted Items is none to a deletion for good.)
+            if shown.folder != now.folder || shown.delete_effect != now.delete_effect || (now.for_good && !shown.for_good) {
                 return changed();
             }
             if now.messages.is_subset(&shown.messages) && now.folders.is_subset(&shown.folders) {
@@ -489,6 +492,7 @@ fn held(s: &Session, id: &str, params: &Value) -> Option<Held> {
     let delete_effect = (id == "folder.delete").then(|| super::folder_delete_effect(s, folder, &messages));
     Some(Held {
         folder,
+        for_good: id == "folder.empty" && crate::cmd::folder::empties_for_good(s, folder),
         delete_effect,
         messages: messages.into_iter().collect(),
         folders: folders.into_iter().collect(),

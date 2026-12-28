@@ -167,6 +167,8 @@ mod drag_out_tests;
 mod drag_pointer;
 #[cfg(test)]
 mod drag_pointer_tests;
+#[cfg(test)]
+mod empty_folder_tests;
 pub mod encryption;
 #[cfg(test)]
 mod encryption_tests;
@@ -207,6 +209,8 @@ mod font_index;
 mod foreign_sign_in_tests;
 #[cfg_attr(target_arch = "wasm32", path = "mailbox_encryption_none.rs")]
 pub mod mailbox_encryption;
+#[cfg(test)]
+mod permanent_question_tests;
 pub mod run_stop;
 mod signature_checks;
 pub mod signature_files;
@@ -8752,7 +8756,14 @@ fn feedback(id: &str, v: &Value) -> Option<String> {
             (said, left) => said.or(left),
         },
         "people.fromMessage" if v.get("existing").and_then(Value::as_bool) == Some(true) => Some(tl!("Already in your contacts").to_string()),
-        "folder.empty" => n("removed").map(|c| tln!(c, "{n} message removed", "{n} messages removed")),
+        "folder.empty" => Some(match (n("removed")?, n("folders").unwrap_or(0)) {
+            // (To Deleted Items, #3363.)
+            (c, _) if v.get("permanently").and_then(Value::as_bool) == Some(false) => tln!(c, "{n} message moved", "{n} messages moved"),
+            // (Only folders with nothing in them went, #3342.)
+            (0, f) if f > 0 => tln!(f, "{n} folder removed", "{n} folders removed"),
+            (c, 0) => tln!(c, "{n} message removed", "{n} messages removed"),
+            (c, f) => format!("{}, {}", tln!(c, "{n} message removed", "{n} messages removed"), tln!(f, "{n} folder removed", "{n} folders removed")),
+        }),
         // Copies only this computer had of mail its server has (#1401).
         "mail.removeImportedDuplicates" => Some({
             let said = match (n("removed").unwrap_or(0), v.get("preview").and_then(Value::as_bool) == Some(true)) {

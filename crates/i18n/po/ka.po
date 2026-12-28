@@ -52,6 +52,12 @@ msgstr "„{field}“ სათაურის ველის სახელ�
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "„{flag}“ დროშად ვერ გამოდგება"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "„{folder}“ და მასში არსებული ფოსტა დარჩება."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy
@@ -7111,8 +7117,12 @@ msgstr "აქ არსებული ყველაფერი ერთ .m
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
-msgid "Everything in \"{folder}\" will be permanently deleted."
-msgstr "საქაღალდეში „{folder}“ ყველაფერი სამუდამოდ წაიშლება."
+msgid "Everything in \"{folder}\" will be permanently deleted: {what}."
+msgstr "საქაღალდეში „{folder}“ ყველაფერი სამუდამოდ წაიშლება: {what}."
+
+#, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "საქაღალდეში „{folder}“ ყველაფერი სამუდამოდ წაიშლება."
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -22229,6 +22239,12 @@ msgstr "საფოსტო ყუთის დაშიფვრის ცვ
 msgid "The folder \"{folder}\" and everything in it will be deleted."
 msgstr "საქაღალდე „{folder}“ და მასში არსებული ყველაფერი წაიშლება."
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The folder \"{folder}\" and everything in it will be permanently deleted: {what}."
+msgstr "საქაღალდე „{folder}“ და მასში არსებული ყველაფერი სამუდამოდ წაიშლება: {what}."
+
 #. what a command says
 #: crates/engine/src/cmd/graph_mail.rs
 #, fuzzy
@@ -23955,6 +23971,14 @@ msgstr "მომხმარებლის სახელი ზედმე�
 #, fuzzy
 msgid "The window isn't up yet."
 msgstr "ფანჯარა ჯერ არ გახსნილა."
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The {n} message in \"{folder}\" goes to Deleted Items."
+msgid_plural "The {n} messages in \"{folder}\" go to Deleted Items."
+msgstr[0] "საქაღალდე „{folder}“-ის წერილები ({n}) წაშლილებში გადავა."
+msgstr[1] "საქაღალდე „{folder}“-ის წერილები ({n}) წაშლილებში გადავა."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -34053,6 +34077,14 @@ msgid_plural "{n} folders are no longer on their mail server; they're kept on th
 msgstr[0] "{n} საქაღალდე აღარ არის თავის საფოსტო სერვერზე; ის ინახება ამ კომპიუტერზე „{kept}“-ში, იმ ფოსტით, რომელიც მხოლოდ ამ კომპიუტერზეა: {names}"
 msgstr[1] "{n} საქაღალდე აღარ არის თავის საფოსტო სერვერზე; ისინი ინახება ამ კომპიუტერზე „{kept}“-ში, იმ ფოსტით, რომელიც მხოლოდ ამ კომპიუტერზეა: {names}"
 
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "{n} folder removed"
+msgid_plural "{n} folders removed"
+msgstr[0] "წაშლილი საქაღალდე: {n}"
+msgstr[1] "წაშლილი საქაღალდე: {n}"
+
 #. what a command says
 #: crates/engine/src/cmd/gone_folders.rs
 #, fuzzy
@@ -34309,8 +34341,8 @@ msgid_plural "{n} messages aren't moved: their mail server has moved or removed 
 msgstr[0] "{n} წერილი არ გადაიტანება: ფოსტის სერვერმა ის მას შემდეგ გადაიტანა ან წაშალა, ან სამიზნე საქაღალდე აღარ არსებობს ან არ იღებს მას."
 msgstr[1] "{n} წერილი არ გადაიტანება: ფოსტის სერვერმა ისინი მას შემდეგ გადაიტანა ან წაშალა, ან სამიზნე საქაღალდეები აღარ არსებობს ან არ იღებენ მათ."
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "{n} message moved"
 msgid_plural "{n} messages moved"

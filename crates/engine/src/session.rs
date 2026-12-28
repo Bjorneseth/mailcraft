@@ -1843,7 +1843,7 @@ pub struct Session {
     /// set by the window while an agent's command runs: a command that takes one away is undone,
     /// as the owner wasn't asked about it (#494). Never saved.
     pub owner_changing: Vec<Id>,
-    /// The messages and folders the owner was shown in an agent's question, set by the window
+    /// The messages and folders the owner was shown in a question, set by the window
     /// while the command the owner said yes to runs: a folder emptied on that yes takes none but
     /// these, and what came into it meanwhile stays ([`crate::agent::bind`]). Never saved.
     pub only_shown: Option<crate::agent::bind::Only>,

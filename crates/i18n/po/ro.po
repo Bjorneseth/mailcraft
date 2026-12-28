@@ -52,6 +52,12 @@ msgstr "„{field}” nu este numele unui câmp de antet"
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "„{flag}” nu poate fi folosit ca marcaj"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "„{folder}” și mesajele din ea rămân."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy
@@ -7126,8 +7132,12 @@ msgstr "Totul de aici într-un singur fișier .mailcraft"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
-msgid "Everything in \"{folder}\" will be permanently deleted."
-msgstr "Tot conținutul din „{folder}” va fi șters definitiv."
+msgid "Everything in \"{folder}\" will be permanently deleted: {what}."
+msgstr "Tot conținutul din „{folder}” va fi șters definitiv: {what}."
+
+#, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "Tot conținutul din „{folder}” va fi șters definitiv."
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -22264,6 +22274,12 @@ msgstr "Fișierele rămase după modificarea criptării cutiei poștale au fost 
 msgid "The folder \"{folder}\" and everything in it will be deleted."
 msgstr "Dosarul „{folder}” și tot conținutul lui vor fi șterse."
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The folder \"{folder}\" and everything in it will be permanently deleted: {what}."
+msgstr "Dosarul „{folder}” și tot conținutul lui vor fi șterse definitiv: {what}."
+
 #. what a command says
 #: crates/engine/src/cmd/graph_mail.rs
 #, fuzzy
@@ -24000,6 +24016,15 @@ msgstr "Numele de utilizator este prea lung sau conține un caracter pe care un 
 #, fuzzy
 msgid "The window isn't up yet."
 msgstr "Fereastra nu este încă deschisă."
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The {n} message in \"{folder}\" goes to Deleted Items."
+msgid_plural "The {n} messages in \"{folder}\" go to Deleted Items."
+msgstr[0] "{n} mesaj din „{folder}” ajunge în Elemente șterse."
+msgstr[1] "Cele {n} mesaje din „{folder}” ajung în Elemente șterse."
+msgstr[2] "Cele {n} de mesaje din „{folder}” ajung în Elemente șterse."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -34171,6 +34196,15 @@ msgstr[0] "{n} dosar nu mai este pe serverul său de e-mail; este păstrat pe ac
 msgstr[1] "{n} dosare nu mai sunt pe serverul lor de e-mail; sunt păstrate pe acest computer în \"{kept}\", cu mesajele pe care le are doar acest computer: {names}"
 msgstr[2] "{n} de dosare nu mai sunt pe serverul lor de e-mail; sunt păstrate pe acest computer în \"{kept}\", cu mesajele pe care le are doar acest computer: {names}"
 
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "{n} folder removed"
+msgid_plural "{n} folders removed"
+msgstr[0] "{n} dosar eliminat"
+msgstr[1] "{n} dosare eliminate"
+msgstr[2] "{n} de dosare eliminate"
+
 #. what a command says
 #: crates/engine/src/cmd/gone_folders.rs
 #, fuzzy
@@ -34459,8 +34493,8 @@ msgstr[0] "{n} mesaj nu este mutat: serverul de e-mail l-a mutat sau l-a elimina
 msgstr[1] "{n} mesaje nu sunt mutate: serverul de e-mail le-a mutat sau le-a eliminat între timp, ori dosarele de destinație nu mai există sau nu le acceptă."
 msgstr[2] "{n} de mesaje nu sunt mutate: serverul de e-mail le-a mutat sau le-a eliminat între timp, ori dosarele de destinație nu mai există sau nu le acceptă."
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "{n} message moved"
 msgid_plural "{n} messages moved"

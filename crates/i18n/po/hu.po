@@ -55,6 +55,12 @@ msgstr "A \"{field}\" nem egy fejléc neve."
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "\"{flag}\" nem használható zászlóként"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "A(z) „{folder}” és a benne lévő levelek megmaradnak."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy
@@ -7100,8 +7106,12 @@ msgstr "Minden adat egyetlen .mailcraft fájlban"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
-msgid "Everything in \"{folder}\" will be permanently deleted."
-msgstr "A \"{folder}\" minden részletét véglegesen törölni fogjuk."
+msgid "Everything in \"{folder}\" will be permanently deleted: {what}."
+msgstr "A(z) „{folder}” mappában minden véglegesen törlődik: {what}."
+
+#, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "A \"{folder}\" minden részletét véglegesen törölni fogjuk."
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -22196,6 +22206,12 @@ msgstr "A postafiók titkosításának módosításából maradt fájlok eltűnt
 msgid "The folder \"{folder}\" and everything in it will be deleted."
 msgstr "A \"{folder}\" mappát és benne mindent törölnek."
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The folder \"{folder}\" and everything in it will be permanently deleted: {what}."
+msgstr "A(z) „{folder}” mappa és minden, ami benne van, véglegesen törlődik: {what}."
+
 #. what a command says
 #: crates/engine/src/cmd/graph_mail.rs
 #, fuzzy
@@ -23923,6 +23939,14 @@ msgstr "A felhasználónév túl hosszú, vagy van benne egy olyan karakter, ami
 #, fuzzy
 msgid "The window isn't up yet."
 msgstr "Az ablak még nincs felhúzva."
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The {n} message in \"{folder}\" goes to Deleted Items."
+msgid_plural "The {n} messages in \"{folder}\" go to Deleted Items."
+msgstr[0] "A(z) „{folder}” mappában lévő {n} üzenet a Törölt elemek mappába kerül."
+msgstr[1] "A(z) „{folder}” mappában lévő {n} üzenet a Törölt elemek mappába kerül."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -34013,6 +34037,14 @@ msgid_plural "{n} folders are no longer on their mail server; they're kept on th
 msgstr[0] "{n} mappa már nincs a levelezőkiszolgálóján; ezen a számítógépen marad itt: \"{kept}\", azokkal a levelekkel, amelyek csak ezen a számítógépen vannak meg: {names}"
 msgstr[1] "{n} mappa már nincs a levelezőkiszolgálóján; ezen a számítógépen marad itt: \"{kept}\", azokkal a levelekkel, amelyek csak ezen a számítógépen vannak meg: {names}"
 
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "{n} folder removed"
+msgid_plural "{n} folders removed"
+msgstr[0] "{n} mappa eltávolítva"
+msgstr[1] "{n} mappa eltávolítva"
+
 #. what a command says
 #: crates/engine/src/cmd/gone_folders.rs
 #, fuzzy
@@ -34269,8 +34301,8 @@ msgid_plural "{n} messages aren't moved: their mail server has moved or removed 
 msgstr[0] "{n} üzenet nem kerül áthelyezésre: a levelezőkiszolgáló azóta áthelyezte vagy eltávolította, vagy a célmappa már nem létezik, vagy nem fogadja be."
 msgstr[1] "{n} üzenet nem kerül áthelyezésre: a levelezőkiszolgáló azóta áthelyezte vagy eltávolította őket, vagy a célmappák már nem léteznek, vagy nem fogadják be őket."
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "{n} message moved"
 msgid_plural "{n} messages moved"

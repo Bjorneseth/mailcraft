@@ -50,6 +50,12 @@ msgstr "\"{field}\" n'est pas le nom d'un champ d'en-tête"
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "\"{flag}\" ne peut pas être utilisé comme indicateur"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "« {folder} » et le courrier qu'elle contient sont conservés."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 msgid "\"{line}\" is not an IMAP response"
@@ -6719,8 +6725,8 @@ msgstr "Tout ce qui est ici dans un seul fichier .mailcraft"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
-msgid "Everything in \"{folder}\" will be permanently deleted."
-msgstr "Tout le contenu de « {folder} » sera supprimé définitivement."
+msgid "Everything in \"{folder}\" will be permanently deleted: {what}."
+msgstr "Tout le contenu de « {folder} » sera supprimé définitivement : {what}."
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -21623,6 +21629,12 @@ msgstr "Les fichiers laissés par le changement de chiffrement de la boîte aux 
 msgid "The folder \"{folder}\" and everything in it will be deleted."
 msgstr "Le dossier « {folder} » et tout son contenu seront supprimés."
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The folder \"{folder}\" and everything in it will be permanently deleted: {what}."
+msgstr "Le dossier « {folder} » et tout son contenu seront supprimés définitivement : {what}."
+
 #. what a command says
 #: crates/engine/src/cmd/graph_mail.rs
 #, fuzzy
@@ -23349,6 +23361,14 @@ msgstr "Le nom d'utilisateur est trop long ou contient un caractère qu'un nom n
 #, fuzzy
 msgid "The window isn't up yet."
 msgstr "La fenêtre n'est pas encore ouverte."
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The {n} message in \"{folder}\" goes to Deleted Items."
+msgid_plural "The {n} messages in \"{folder}\" go to Deleted Items."
+msgstr[0] "{n} message de « {folder} » va dans Éléments supprimés."
+msgstr[1] "Les {n} messages de « {folder} » vont dans Éléments supprimés."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -33362,7 +33382,7 @@ msgstr[0] "{n} fichier ou dossier supprimé"
 msgstr[1] "{n} fichiers et dossiers supprimés"
 
 #. interface
-#: crates/ui-egui/src/import_tree.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "{n} folder"
 msgid_plural "{n} folders"
@@ -33376,6 +33396,14 @@ msgid "{n} folder is no longer on its mail server; it's kept on this computer in
 msgid_plural "{n} folders are no longer on their mail server; they're kept on this computer in \"{kept}\", with the mail only this computer has: {names}"
 msgstr[0] "{n} dossier n'est plus sur son serveur de messagerie ; il est conservé sur cet ordinateur dans \"{kept}\", avec les messages que seul cet ordinateur possède : {names}"
 msgstr[1] "{n} dossiers ne sont plus sur leur serveur de messagerie ; ils sont conservés sur cet ordinateur dans \"{kept}\", avec les messages que seul cet ordinateur possède : {names}"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "{n} folder removed"
+msgid_plural "{n} folders removed"
+msgstr[0] "{n} dossier supprimé"
+msgstr[1] "{n} dossiers supprimés"
 
 #. what a command says
 #: crates/engine/src/cmd/gone_folders.rs
@@ -33514,7 +33542,7 @@ msgstr[0] "{n} fichier de boîte aux lettres"
 msgstr[1] "{n} fichiers de boîte aux lettres"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "{n} message"
 msgid_plural "{n} messages"
@@ -33633,8 +33661,8 @@ msgid_plural "{n} messages aren't moved: their mail server has moved or removed 
 msgstr[0] "{n} message n’est pas déplacé : son serveur de messagerie l’a déplacé ou supprimé depuis, ou son dossier de destination n’existe plus ou le refuse."
 msgstr[1] "{n} messages ne sont pas déplacés : leur serveur de messagerie les a déplacés ou supprimés depuis, ou leurs dossiers de destination n’existent plus ou les refusent."
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "{n} message moved"
 msgid_plural "{n} messages moved"
@@ -34639,6 +34667,10 @@ msgstr "−Lignes"
 
 #~ msgid "YYYY-MM-DD"
 #~ msgstr "AAAA-MM-JJ"
+
+#, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "Tout le contenu de « {folder} » sera supprimé définitivement."
 
 #, fuzzy
 #~ msgid "Marked as read"
