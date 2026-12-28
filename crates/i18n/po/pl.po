@@ -19764,6 +19764,11 @@ msgid "Sign in with Microsoft once more to let MailCraft read the folders you ke
 msgstr "Zaloguj się jeszcze raz przez Microsoft, aby MailCraft mógł odczytać foldery z Ulubionych w Outlooku. Są tylko odczytywane, nigdy zmieniane, a reszta pozostaje bez zmian."
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Sign in with OAuth 2.0 instead"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Sign in with Send/Receive first, then change your automatic replies."
@@ -26194,6 +26199,11 @@ msgstr "Aktualizowanie konta {account}"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+msgid "Use Exchange instead"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Use Google sign-in instead"
 msgstr "Zamiast tego użyj logowania Google"
@@ -27329,6 +27339,11 @@ msgstr "Twoje certyfikaty i klucze"
 #, fuzzy
 msgid "Your data was removed"
 msgstr "Twoje dane zostały usunięte"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs

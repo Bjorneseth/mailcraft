@@ -19700,6 +19700,11 @@ msgid "Sign in with Microsoft once more to let MailCraft read the folders you ke
 msgstr "MailCraft が Outlook のお気に入りに入れているフォルダーを読み取れるよう、Microsoft でもう一度サインインしてください。読み取るだけで変更はなく、それ以外はそのままです。"
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Sign in with OAuth 2.0 instead"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Sign in with Send/Receive first, then change your automatic replies."
@@ -26069,6 +26074,11 @@ msgstr "{account}を更新しています"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+msgid "Use Exchange instead"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Use Google sign-in instead"
 msgstr "代わりに Google サインインを使用"
@@ -27198,6 +27208,11 @@ msgstr "自分の証明書と鍵"
 #, fuzzy
 msgid "Your data was removed"
 msgstr "データが削除されました"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs
