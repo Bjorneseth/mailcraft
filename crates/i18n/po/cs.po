@@ -35592,605 +35592,553 @@ msgid "−Lines"
 msgstr "−Řádky"
 
 #, fuzzy
-#~ msgid ", stopped at a limit"
-#~ msgstr ", zastaveno na limitu"
-
-#, fuzzy
-#~ msgid "Everything in \"{folder}\" will be permanently deleted."
-#~ msgstr "Vše ve složce „{folder}“ bude trvale odstraněno."
-
-#, fuzzy
-#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-#~ msgstr "Importováno: {what}; zastaveno po {count}: soubor obsahuje víc, než pojme jeden import"
-
-#, fuzzy
-#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-#~ msgstr "do této poštovní schránky se importuje soubor .pst: počkejte, až skončí, a pak ji uložte jinam"
-
-#, fuzzy
-#~ msgid "{said}; {left}{more}"
-#~ msgstr "{said}; {left}{more}"
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "Účty Zimbra zatím nemohou odesílat a přijímat: tato část ještě není hotová"
-
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "výsledek patří jinému serveru Zimbra"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "výsledek je pro jiný účet"
-
-#, fuzzy
-#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
-#~ msgstr "Opakovanou událost nebo poradu na kalendářovém serveru zatím odsud nelze změnit: změňte ji na serveru."
-
-#, fuzzy
-#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
-#~ msgstr "Na kalendářovém serveru lze odsud zatím měnit jen název, čas, místo, popis, připomenutí, kategorie a soukromí schůzky: zbytek změňte na serveru."
-
-#, fuzzy
-#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
-#~ msgstr "Jeden den opakované události na kalendářovém serveru zatím odsud nelze smazat: smažte celou řadu, nebo ten den na serveru."
-
-#, fuzzy
-#~ msgid "Marked as read"
-#~ msgstr "Označeno jako přečtené"
-
-#, fuzzy
-#~ msgid "a sign-in with {provider} comes back through a loopback port only"
-#~ msgstr "přihlášení u {provider} se vrací jen přes port zpětné smyčky"
-
-#, fuzzy
-#~ msgid "Its mail server didn't accept the password. Nothing is sent or received until you type it again."
-#~ msgstr "Poštovní server účtu heslo nepřijal. Dokud ho nezadáte znovu, nic se neodesílá ani nepřijímá."
-
-#, fuzzy
-#~ msgid "The password of {address} has to be typed again: its mail server didn't accept the one MailCraft had."
-#~ msgstr "Heslo k účtu {address} je třeba zadat znovu: poštovní server nepřijal to, které MailCraft měl."
-
-#, fuzzy
-#~ msgid "Add a Microsoft account to read your mail here."
-#~ msgstr "Přidejte účet Microsoft, abyste zde mohli číst poštu."
-
-#, fuzzy
-#~ msgid "Its mail on this phone and its sign-in are removed. Nothing is deleted from Microsoft's servers, and you can add the account again later."
-#~ msgstr "Jeho pošta v tomto telefonu a jeho přihlášení se odstraní. Ze serverů Microsoftu se nic neodstraní a účet můžete později přidat znovu."
-
-#, fuzzy
-#~ msgid "Only a Microsoft account signs in on the phone for now."
-#~ msgstr "V telefonu se zatím přihlašuje jen účet Microsoft."
-
-#~ msgid "YYYY-MM-DD"
-#~ msgstr "RRRR-MM-DD"
-
-#, fuzzy
-#~ msgid "Received between takes one day or two (YYYY-MM-DD), the earlier first."
-#~ msgstr "Přijato mezi bere jeden nebo dva dny (RRRR-MM-DD), dřívější první."
-
-#, fuzzy
-#~ msgid "Use YYYY-MM-DD"
-#~ msgstr "Použijte RRRR-MM-DD"
-
-#~ msgid "An encrypted mailbox was kept here, and its encrypted content is still beside it. But its file is gone, or another one that isn't encrypted is in its place. A cloud drive may not have brought it here yet, or someone may have replaced it."
-#~ msgstr "Byla tu zašifrovaná poštovní schránka a její zašifrovaný obsah je stále vedle ní. Její soubor však chybí, nebo je na jeho místě jiný, který není zašifrovaný. Cloudový disk ho sem možná ještě nepřenesl, nebo ho někdo nahradil."
-
-#, fuzzy
-#~ msgid "Files from a change of its encryption are still beside it, and don't fit the mailbox file there is now: the file may have been replaced, or changed on another computer. MailCraft leaves them alone, because they may hold the only copy of some mail."
-#~ msgstr "Vedle schránky jsou stále soubory ze změny jejího šifrování a neodpovídají jejímu nynějšímu souboru: ten mohl být nahrazen nebo změněn na jiném počítači. MailCraft je nechává být, protože v nich může být jediná kopie některých zpráv."
-
-#, fuzzy
-#~ msgid "Files from a change of its encryption are still beside it, and may hold mail that isn't encrypted. MailCraft tries to remove them again when the mailbox is next opened."
-#~ msgstr "Vedle poštovní schránky jsou stále soubory ze změny jejího šifrování a mohou obsahovat nezašifrovanou poštu. MailCraft se je pokusí znovu odebrat při příštím otevření schránky."
-
-#, fuzzy
-#~ msgid "Files written for the change couldn't be removed again, and may hold mail that isn't encrypted. Close what may be using them (a backup, a virus scanner): MailCraft tries again when the mailbox is next opened."
-#~ msgstr "Soubory zapsané kvůli změně se nepodařilo znovu odebrat a mohou obsahovat nezašifrovanou poštu. Zavřete to, co je možná používá (zálohování, antivirový program): MailCraft to zkusí znovu při příštím otevření schránky."
-
-#, fuzzy
-#~ msgid "an encrypted mailbox was kept here, and the file in its place isn't encrypted; its encrypted content is still beside it: open it in MailCraft's window to say what to do"
-#~ msgstr "byla tu zašifrovaná poštovní schránka a soubor na jejím místě není zašifrovaný; její zašifrovaný obsah je stále vedle něj: otevřete ho v okně MailCraftu a rozhodněte, co s ním"
-
-#, fuzzy
-#~ msgid "files from an earlier change of the mailbox's encryption are beside it, and don't fit the mailbox file there is now; nothing was changed, and they are left alone"
-#~ msgstr "vedle poštovní schránky jsou soubory z dřívější změny jejího šifrování a neodpovídají jejímu nynějšímu souboru; nic se nezměnilo a zůstávají, jak jsou"
-
-#, fuzzy
-#~ msgid "These are still there, because they couldn't be removed or hold something that couldn't be read or isn't MailCraft's. They may hold mail that isn't encrypted. Remove them yourself once you don't need them:"
-#~ msgstr "Tyto položky tu stále jsou, protože je nešlo odebrat nebo obsahují něco, co nešlo přečíst nebo co nepatří MailCraftu. Může v nich být nezašifrovaná pošta. Až je nebudete potřebovat, odeberte je sami:"
-
-#, fuzzy
-#~ msgid "Files from before its encryption changed are still beside it. MailCraft tries to remove them again when the mailbox is next opened."
-#~ msgstr "Vedle poštovní schránky jsou stále soubory z doby před změnou jejího šifrování. MailCraft se je pokusí znovu odebrat při příštím otevření schránky."
-
-#, fuzzy
-#~ msgid "part of the mailbox's content isn't on this computer just now (a cloud drive put it away, a disk or share isn't connected, or its folder is still being copied); nothing was changed: bring it back, and try again"
-#~ msgstr "část obsahu poštovní schránky teď není v tomto počítači (odložil ji cloudový disk, není připojen disk nebo sdílená složka, nebo se její složka ještě kopíruje); nic se nezměnilo: vraťte ji zpět a zkuste to znovu"
-
-#, fuzzy
-#~ msgid "No credential store answered (on Linux, GNOME Keyring or KWallet provides one)"
-#~ msgstr "Žádné úložiště přihlašovacích údajů neodpovědělo (v Linuxu ho poskytuje GNOME Keyring nebo KWallet)"
-
-#, fuzzy
-#~ msgid "{n} remembered sign-in could not be removed from the credential store"
-#~ msgid_plural "{n} remembered sign-ins could not be removed from the credential store"
-#~ msgstr[0] "{n} zapamatované přihlášení nešlo odebrat z úložiště přihlašovacích údajů"
-#~ msgstr[1] "{n} zapamatovaná přihlášení nešlo odebrat z úložiště přihlašovacích údajů"
-#~ msgstr[2] "{n} zapamatovaných přihlášení nešlo odebrat z úložiště přihlašovacích údajů"
-
-#, fuzzy
-#~ msgid "Preview: calendars are read-only for now."
-#~ msgstr "Zkušební verze: kalendáře jsou zatím jen pro čtení."
-
-#, fuzzy
-#~ msgid "Add address"
-#~ msgstr "Přidat adresu"
-
-#, fuzzy
-#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
-#~ msgstr "Adresy, ze kterých váš poštovní server dovolí tomuto účtu odesílat se stejným přihlášením, například aliasy. Odpovědi se odesílají z adresy, na kterou zpráva přišla."
-
-#, fuzzy
-#~ msgid "Other addresses you send from"
-#~ msgstr "Další adresy odesílatele"
-
-#, fuzzy
-#~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
-#~ msgstr "{service} heslo nepřijal. {service} vyžaduje heslo aplikace: vytvořte ho na stránce zabezpečení (postup je níže) a vložte sem místo svého běžného hesla."
-
-#, fuzzy
-#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
-#~ msgstr "1. Otevřete stránku zabezpečení účtu AOL a přihlaste se k účtu, který přidáváte."
-
-#, fuzzy
-#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
-#~ msgstr "1. Otevřete stránku zabezpečení účtu Yahoo a přihlaste se k účtu, který přidáváte."
-
-#, fuzzy
-#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
-#~ msgstr "2. Zvolte Vygenerovat heslo aplikace (nebo Vytvořit heslo aplikace), zadejte název, například MailCraft, a heslo vytvořte."
-
-#, fuzzy
-#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
-#~ msgstr "2. V části Externí připojení zvolte Vytvořit heslo aplikace, zadejte název, například MailCraft, a stiskněte Vygenerovat heslo."
-
-#, fuzzy
-#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
-#~ msgstr "3. Zkopírujte heslo, které AOL zobrazí jen jednou, a vložte ho sem."
-
-#, fuzzy
-#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
-#~ msgstr "3. Zkopírujte heslo, které Yahoo zobrazí jen jednou, a vložte ho sem."
-
-#, fuzzy
-#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
-#~ msgstr "Pokud tato možnost chybí, AOL hesla aplikací pro tento účet nenabízí."
-
-#, fuzzy
-#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
-#~ msgstr "Pokud tato možnost chybí, Yahoo hesla aplikací pro tento účet nenabízí."
-
-#, fuzzy
-#~ msgid "Use a {service} app password, not your everyday account password."
-#~ msgstr "Použijte heslo aplikace služby {service}, ne své běžné heslo k účtu."
-
-#~ msgid "During development, Google may restrict sign-in to approved test users. In testing mode, Google refresh tokens may expire after seven days."
-#~ msgstr "Během vývoje může Google omezit přihlášení na schválené testovací uživatele. V testovacím režimu mohou obnovovací tokeny Googlu vypršet po sedmi dnech."
-
-#, fuzzy
-#~ msgid "Google sign-in is open only to invited testers while Google reviews MailCraft."
-#~ msgstr "Přihlášení přes Google je otevřené jen pozvaným testerům, dokud Google MailCraft posuzuje."
-
-#, fuzzy
-#~ msgid "If Google says the app is in testing, ask the developer to add your email as a test user. If your organization blocks MailCraft, ask its Workspace administrator. Those pages may not return here: cancel, then retry when access is granted or use an app password if allowed."
-#~ msgstr "Pokud Google hlásí, že je aplikace v testování, požádejte vývojáře, aby váš e-mail přidal jako testovacího uživatele. Pokud vaše organizace MailCraft blokuje, obraťte se na jejího správce Workspace. Tyto stránky se sem nemusí vrátit: zrušte to a zkuste znovu, až bude přístup udělen, nebo použijte heslo aplikace, je-li povoleno."
-
-#, fuzzy
-#~ msgid "If MailCraft is still in Google's testing mode, ask its developer to add this address to the Test users list. If your organization blocked access, ask your Google Workspace administrator. Your mailbox was not changed."
-#~ msgstr "Pokud je MailCraft stále v testovacím režimu Googlu, požádejte jeho vývojáře, aby tuto adresu přidal do seznamu testovacích uživatelů. Pokud přístup zablokovala vaše organizace, obraťte se na správce Google Workspace. Vaše poštovní schránka se nezměnila."
-
-#, fuzzy
-#~ msgid "Saving sends nothing itself. MailCraft then reads the servers on its own. Giving an account other servers can't be undone, and nor can anything done before it."
-#~ msgstr "Samotné uložení nic neodesílá. MailCraft potom servery čte sám. Změnu serverů účtu nelze vrátit zpět a nelze vrátit ani nic, co bylo provedeno před ní."
-
-#, fuzzy
-#~ msgid "Calendars from Google can't be read this way. Type the address of another server that keeps calendars for you."
-#~ msgstr "Kalendáře Googlu takto číst nelze. Zadejte adresu jiného serveru, na kterém máte kalendáře."
-
-#, fuzzy
-#~ msgid "Forget these addresses and what was read from them. The calendars and contacts on the servers stay as they are."
-#~ msgstr "Zapomenout tyto adresy a vše, co z nich bylo načteno. Kalendáře a kontakty na serverech zůstanou beze změny."
-
-#, fuzzy
-#~ msgid "Saving sends nothing. Contacts aren't read yet: the address is kept for when they are."
-#~ msgstr "Uložení nic neodesílá. Kontakty se zatím nečtou: adresa se uchová, až se číst budou."
-
-#, fuzzy
-#~ msgid "Find signs in to one server at a time: leave one of the two addresses empty."
-#~ msgstr "Hledání se přihlašuje vždy jen k jednomu serveru: jednu z obou adres nechte prázdnou."
-
-#, fuzzy
-#~ msgid "Preview: calendars are read-only for now, and contacts aren't read yet."
-#~ msgstr "Zkušební verze: kalendáře jsou zatím jen pro čtení a kontakty se ještě nenačítají."
-
-#, fuzzy
-#~ msgid "Saving sends nothing itself. MailCraft then reads the calendars on its own."
-#~ msgstr "Samotné uložení nic neodesílá. MailCraft potom kalendáře čte sám."
-
-#, fuzzy
-#~ msgid "The contacts are on another server. Its password isn't needed yet."
-#~ msgstr "Kontakty jsou na jiném serveru. Jeho heslo zatím není potřeba."
-
-#, fuzzy
-#~ msgid "{n} calendar read"
-#~ msgid_plural "{n} calendars read"
-#~ msgstr[0] "{n} kalendář načten"
-#~ msgstr[1] "{n} kalendáře načteny"
-#~ msgstr[2] "{n} kalendářů načteno"
-
-#, fuzzy
-#~ msgid "a shared mailbox is kept in step as the account it is opened through is: change that account's"
-#~ msgstr "sdílená schránka se udržuje v souladu stejně jako účet, přes který se otevírá: změňte nastavení toho účtu"
-
-#, fuzzy
-#~ msgid "Outlook"
-#~ msgstr "Outlook"
-
-#~ msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
-#~ msgstr "Odesílá se tak, jak je napsán, bez čehokoli, co se spouští nebo sleduje. Obrázky se načítají ze své webové adresy a programy příjemců rozhodnou, zda je načtou. Zpráva, kterou píšete, ukazuje zjednodušenou kopii tohoto podpisu; pokud ji tam upravíte, odešle se místo něj tato kopie."
-
-#~ msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
-#~ msgstr "Tato složka obsahuje jen složky jiných lidí: pošta a nové složky patří do složek uvnitř ní"
-
-#, fuzzy
-#~ msgid "Automatic replies are kept on the mail server, and MailCraft can set them only for accounts that sign in with Microsoft so far: IMAP has no standard way to set them (Sieve vacation replies may come later)"
-#~ msgstr "Automatické odpovědi jsou uloženy na poštovním serveru a MailCraft je zatím umí nastavit jen u účtů, které se přihlašují přes Microsoft: IMAP nemá standardní způsob, jak je nastavit (odpovědi o nepřítomnosti přes Sieve možná přibudou později)"
-
-#, fuzzy
-#~ msgid "no Microsoft or Exchange server account keeps mail offline"
-#~ msgstr "žádný účet Microsoft ani účet serveru Exchange neuchovává poštu offline"
-
-#, fuzzy
-#~ msgid "{name} isn't a Microsoft or Exchange server account"
-#~ msgstr "{name} není účet Microsoft ani účet serveru Exchange"
-
-#, fuzzy
-#~ msgid "GNOME requires SMTP authentication, but this server does not offer a supported sign-in."
-#~ msgstr "GNOME vyžaduje ověření SMTP, ale tento server nenabízí podporované přihlášení."
-
-#, fuzzy
-#~ msgid "it is a drawing of a kind that isn't shown (SVG)"
-#~ msgstr "je to kresba druhu, který se nezobrazuje (SVG)"
-
-#, fuzzy
-#~ msgid "Couldn't reach Microsoft to open the calendar of {address}. Try again in a moment."
-#~ msgstr "Nepodařilo se spojit s Microsoftem a otevřít kalendář {address}. Zkuste to za chvíli znovu."
-
-#, fuzzy
-#~ msgid "The e-mail address of the person whose calendar you want to open"
-#~ msgstr "E-mailová adresa osoby, jejíž kalendář chcete otevřít"
-
-#, fuzzy
-#~ msgid "{address} is a Microsoft 365 group. MailCraft can't open a group's calendar yet."
-#~ msgstr "{address} je skupina Microsoft 365. MailCraft zatím neumí otevřít kalendář skupiny."
-
-#, fuzzy
-#~ msgid "Printing {n} page on {printer}. Only the first {n} page is printed: the rest is left out"
-#~ msgid_plural "Printing {n} pages on {printer}. Only the first {n} pages are printed: the rest is left out"
-#~ msgstr[0] "Tiskne se {n} strana na {printer}. Vytiskne se jen první strana: zbytek se vynechá"
-#~ msgstr[1] "Tisknou se {n} strany na {printer}. Vytisknou se jen první {n} strany: zbytek se vynechá"
-#~ msgstr[2] "Tiskne se {n} stran na {printer}. Vytiskne se jen prvních {n} stran: zbytek se vynechá"
-
-#, fuzzy
-#~ msgid "There was also text and files that weren't encrypted, and nobody signed them. They aren't shown here."
-#~ msgstr "Byl tam také text a soubory, které nebyly zašifrovány a nikdo je nepodepsal. Nejsou zde zobrazeny."
-
-#, fuzzy
-#~ msgid "There was also {n} file that wasn't encrypted. It isn't shown here."
-#~ msgid_plural "There were also {n} files that weren't encrypted. They aren't shown here."
-#~ msgstr[0] "Byl tam také {n} soubor, který nebyl zašifrován. Není zde zobrazen."
-#~ msgstr[1] "Byly tam také {n} soubory, které nebyly zašifrovány. Nejsou zde zobrazeny."
-#~ msgstr[2] "Bylo tam také {n} souborů, které nebyly zašifrovány. Nejsou zde zobrazeny."
-
-#, fuzzy
-#~ msgid "Off: each time a message is opened, its pictures are downloaded again, and their server sees each opening."
-#~ msgstr "Vypnuto: při každém otevření zprávy se její obrázky stáhnou znovu a jejich server vidí každé otevření."
-
-#, fuzzy
-#~ msgid "With this off, a picture from the web is held in memory only while it is shown, and nothing is written to this computer's disk. The same picture is then downloaded again each time you open the message, so its server learns about each opening, not just the first. Pictures already kept stay until you clear them."
-#~ msgstr "Je-li to vypnuto, obrázek z webu se drží jen v paměti, dokud je zobrazen, a na disk tohoto počítače se nic nezapisuje. Stejný obrázek se pak stahuje znovu při každém otevření zprávy, takže jeho server se dozví o každém otevření, ne jen o prvním. Již uložené obrázky zůstanou, dokud je nevymažete."
-
-#, fuzzy
-#~ msgid "New rule"
-#~ msgstr "Nové pravidlo"
-
-#, fuzzy
-#~ msgid "this account doesn't send mail from here, so its messages can't be Digitally signed: turn Sign off"
-#~ msgstr "tento účet odsud neodesílá poštu, takže jeho zprávy nelze digitálně podepsat: vypněte Podepsat"
-
-#, fuzzy
-#~ msgid "The setting couldn't be changed."
-#~ msgstr "Nastavení se nepodařilo změnit."
-
-#, fuzzy
-#~ msgid "It is held in memory until MailCraft closes, and never saved. Send Again sends the message that waits for it."
-#~ msgstr "Je uložen v paměti, dokud se MailCraft nezavře, a nikdy se neukládá. Odeslat znovu odešle zprávu, která na něj čeká."
-
-#, fuzzy
-#~ msgid "The smartcard {token} needs its PIN to add a Digital signature."
-#~ msgstr "Čipová karta {token} potřebuje svůj PIN, aby mohla přidat digitální podpis."
-
-#, fuzzy
-#~ msgid "Read-only"
-#~ msgstr "Jen pro čtení"
-
-#, fuzzy
-#~ msgid "Calendars and contacts on a server are not read or written yet in this version."
-#~ msgstr "Kalendáře a kontakty na serveru se v této verzi zatím nečtou ani nezapisují."
-
-#, fuzzy
-#~ msgid "Kept on this phone only: it is not sent to your account."
-#~ msgstr "Uloženo jen v tomto telefonu: neodesílá se do vašeho účtu."
-
-#, fuzzy
-#~ msgid "{n} contact is put back on this computer only: too many changes are waiting to be sent."
-#~ msgid_plural "{n} contacts are put back on this computer only: too many changes are waiting to be sent."
-#~ msgstr[0] "{n} kontakt je vrácen jen do tohoto počítače: na odeslání čeká příliš mnoho změn."
-#~ msgstr[1] "{n} kontakty jsou vráceny jen do tohoto počítače: na odeslání čeká příliš mnoho změn."
-#~ msgstr[2] "{n} kontaktů je vráceno jen do tohoto počítače: na odeslání čeká příliš mnoho změn."
-
-#, fuzzy
-#~ msgid "This account's server keeps this contact. Changes made here aren't sent back yet, so it can't be edited or deleted here. Favorite and categories are kept on this computer."
-#~ msgstr "Tento kontakt uchovává server tohoto účtu. Změny provedené zde se zatím neodesílají zpět, takže ho zde nelze upravit ani odstranit. Oblíbené a kategorie se uchovávají v tomto počítači."
-
-#, fuzzy
-#~ msgid "contact"
-#~ msgstr "kontakt"
-
-#, fuzzy
-#~ msgid "Use a 12-hour clock (3:05 PM)"
-#~ msgstr "Použít 12hodinový formát času (3:05 PM)"
-
-#, fuzzy
-#~ msgid "Its {n} rule goes too; one its server keeps stays there."
-#~ msgid_plural "Its {n} rules go too; those its server keeps stay there."
-#~ msgstr[0] "Odstraní se i jeho {n} pravidlo; pokud ho uchovává jeho server, zůstane tam."
-#~ msgstr[1] "Odstraní se i jeho {n} pravidla; ta, která uchovává jeho server, tam zůstanou."
-#~ msgstr[2] "Odstraní se i jeho {n} pravidel; ta, která uchovává jeho server, tam zůstanou."
-
-#, fuzzy
-#~ msgid "New mail Gmail puts in Social, Promotions, Updates or Forums arrives without an alert."
-#~ msgstr "Nová pošta, kterou Gmail zařadí do kategorií Sociální sítě, Reklamy, Aktualizace nebo Fóra, přichází bez upozornění."
-
-#, fuzzy
-#~ msgid "a rule can't move mail to an Outbox: that would send it"
-#~ msgstr "pravidlo nemůže přesunout poštu do složky Pošta k odeslání: odeslala by se"
-
-#, fuzzy
-#~ msgid "{n} message matched"
-#~ msgid_plural "{n} messages matched"
-#~ msgstr[0] "{n} zpráva odpovídá"
-#~ msgstr[1] "{n} zprávy odpovídají"
-#~ msgstr[2] "{n} zpráv odpovídá"
-
-#, fuzzy
-#~ msgid "As the people you write to see it"
-#~ msgstr "Jak to vidí lidé, kterým píšete"
-
-#, fuzzy
-#~ msgid "Allow MailCraft to read other people's calendars on the page that opened in your browser…"
-#~ msgstr "Povolte MailCraftu číst kalendáře jiných lidí na stránce, která se otevřela v prohlížeči…"
-
-#, fuzzy
-#~ msgid "Allow MailCraft to read shared mailboxes' calendars on the page that opened in your browser…"
-#~ msgstr "Povolte MailCraftu číst kalendáře sdílených poštovních schránek na stránce, která se otevřela v prohlížeči…"
-
-#, fuzzy
-#~ msgid "Allow MailCraft to send from shared mailboxes on the page that opened in your browser…"
-#~ msgstr "Povolte MailCraftu odesílat ze sdílených poštovních schránek na stránce, která se otevřela v prohlížeči…"
-
-#, fuzzy
-#~ msgid "Ask for permission to read the calendars of shared mailboxes: Microsoft's page opens in your browser. Without it, nothing of this mailbox's calendars is read."
-#~ msgstr "Požádejte o oprávnění číst kalendáře sdílených poštovních schránek: v prohlížeči se otevře stránka Microsoftu. Bez něj se z kalendářů této poštovní schránky nic nenačte."
-
-#, fuzzy
-#~ msgid "Mail from the shared mailbox waits: {error}"
-#~ msgstr "Pošta ze sdílené poštovní schránky čeká: {error}"
-
-#, fuzzy
-#~ msgid "Other people's calendars weren't allowed: {error}"
-#~ msgstr "Kalendáře jiných lidí nebyly povoleny: {error}"
-
-#, fuzzy
-#~ msgid "Send from a Shared Mailbox"
-#~ msgstr "Odeslat ze sdílené poštovní schránky"
-
-#, fuzzy
-#~ msgid "Shared mailboxes weren't allowed: {error}"
-#~ msgstr "Sdílené poštovní schránky nebyly povoleny: {error}"
-
-#, fuzzy
-#~ msgid "Shared mailboxes' calendars weren't allowed: {error}"
-#~ msgstr "Kalendáře sdílených poštovních schránek nebyly povoleny: {error}"
-
-#, fuzzy
-#~ msgid "Show a Shared Mailbox's Calendars"
-#~ msgstr "Zobrazit kalendáře sdílené poštovní schránky"
-
-#, fuzzy
-#~ msgid "That isn't a shared mailbox"
-#~ msgstr "To není sdílená poštovní schránka"
-
-#, fuzzy
-#~ msgid "The calendars of the shared mailbox wait: {error}"
-#~ msgstr "Kalendáře sdílené poštovní schránky čekají: {error}"
-
-#, fuzzy
-#~ msgid ""
-#~ "To answer or send meetings from {address}, MailCraft needs your permission to send from shared mailboxes. Microsoft's page opens in your browser to ask you, once.\n"
-#~ "\n"
-#~ "Whether the answer goes as {address} or on its behalf is your organisation's choice. Until you allow it, the answer waits on this computer, and nothing is sent from your own address."
-#~ msgstr ""
-#~ "Aby mohl odpovídat na schůzky nebo je odesílat z {address}, potřebuje MailCraft vaše oprávnění k odesílání ze sdílených poštovních schránek. V prohlížeči se otevře stránka Microsoftu, která se vás jednou zeptá.\n"
-#~ "\n"
-#~ "Zda odpověď odejde jako {address}, nebo jejím jménem, rozhoduje vaše organizace. Dokud to nepovolíte, odpověď čeká v tomto počítači a z vaší vlastní adresy se nic neodešle."
-
-#, fuzzy
-#~ msgid ""
-#~ "To open other people's calendars, MailCraft needs your permission to read the calendars people share with you. Microsoft's page opens in your browser to ask you, once.\n"
-#~ "\n"
-#~ "What you open is kept on this computer only: it doesn't appear in Outlook or on your other devices."
-#~ msgstr ""
-#~ "Aby mohl otevírat kalendáře jiných lidí, potřebuje MailCraft vaše oprávnění číst kalendáře, které s vámi lidé sdílejí. V prohlížeči se otevře stránka Microsoftu, která se vás jednou zeptá.\n"
-#~ "\n"
-#~ "Co otevřete, se uchovává jen v tomto počítači: nezobrazí se v Outlooku ani na vašich dalších zařízeních."
-
-#, fuzzy
-#~ msgid ""
-#~ "To send from {address}, MailCraft needs your permission to send from shared mailboxes. Microsoft's page opens in your browser to ask you, once.\n"
-#~ "\n"
-#~ "Whether your mail goes as {address} or on its behalf is your organisation's choice. Until you allow it, the mail waits in its Outbox, and nothing is sent from your own address."
-#~ msgstr ""
-#~ "Aby mohl odesílat z {address}, potřebuje MailCraft vaše oprávnění k odesílání ze sdílených poštovních schránek. V prohlížeči se otevře stránka Microsoftu, která se vás jednou zeptá.\n"
-#~ "\n"
-#~ "Zda pošta odejde jako {address}, nebo jejím jménem, rozhoduje vaše organizace. Dokud to nepovolíte, pošta čeká ve své složce Pošta k odeslání a z vaší vlastní adresy se nic neodešle."
-
-#, fuzzy
-#~ msgid ""
-#~ "To show the calendars of {address}, MailCraft needs your permission to read the calendars of shared mailboxes. Microsoft's page opens in your browser to ask you, once.\n"
-#~ "\n"
-#~ "What you may see of a calendar is for its owner and your organisation to decide: this changes nothing about that. Until you allow it, nothing of {address}'s calendars is read."
-#~ msgstr ""
-#~ "Aby mohl zobrazit kalendáře {address}, potřebuje MailCraft vaše oprávnění číst kalendáře sdílených poštovních schránek. V prohlížeči se otevře stránka Microsoftu, která se vás jednou zeptá.\n"
-#~ "\n"
-#~ "Co z kalendáře smíte vidět, rozhoduje jeho vlastník a vaše organizace: na tom se nic nemění. Dokud to nepovolíte, z kalendářů {address} se nic nečte."
-
-#, fuzzy
-#~ msgid "Your organisation doesn't allow MailCraft to read shared mailboxes' calendars"
-#~ msgstr "Vaše organizace MailCraftu nepovoluje číst kalendáře sdílených poštovních schránek"
-
-#, fuzzy
-#~ msgid "Your organisation's administrator has to approve reading other people's calendars once: File › Info"
-#~ msgstr "Správce vaší organizace musí jednou schválit čtení kalendářů jiných lidí: Soubor › Informace"
-
-#, fuzzy
-#~ msgid "Your organisation's administrator has to approve reading shared mailboxes once: File › Info"
-#~ msgstr "Správce vaší organizace musí jednou schválit čtení sdílených poštovních schránek: Soubor › Informace"
-
-#, fuzzy
-#~ msgid "Your organisation's administrator has to approve reading shared mailboxes' calendars once: File › Info"
-#~ msgstr "Správce vaší organizace musí jednou schválit čtení kalendářů sdílených poštovních schránek: Soubor › Informace"
-
-#, fuzzy
-#~ msgid "Signatures are kept on this computer. They can't be kept in step with Outlook: on another device set them up there, or paste one from Outlook on the web (Settings › Signatures)."
-#~ msgstr "Podpisy se uchovávají v tomto počítači. Nelze je synchronizovat s Outlookem: na jiném zařízení je nastavte tam, nebo jeden vložte z Outlooku na webu (Nastavení › Podpisy)."
-
-#, fuzzy
-#~ msgid "Allow MailCraft to change your automatic replies on the page that opened in your browser…"
-#~ msgstr "Povolte MailCraftu měnit vaše automatické odpovědi na stránce, která se otevřela v prohlížeči…"
-
-#, fuzzy
-#~ msgid "Allow MailCraft to keep your rules on the server on the page that opened in your browser…"
-#~ msgstr "Povolte MailCraftu uchovávat vaše pravidla na serveru na stránce, která se otevřela v prohlížeči…"
-
-#, fuzzy
-#~ msgid "Allow MailCraft to keep your tasks in step with Microsoft To Do on the page that opened in your browser…"
-#~ msgstr "Povolte MailCraftu synchronizovat vaše úkoly s Microsoft To Do na stránce, která se otevřela v prohlížeči…"
-
-#, fuzzy
-#~ msgid "Ask for permission to change the rules on the server: Microsoft's page opens in your browser. Without it, new rules stay on this computer and nothing of them is sent."
-#~ msgstr "Požádejte o oprávnění měnit pravidla na serveru: v prohlížeči se otevře stránka Microsoftu. Bez něj nová pravidla zůstanou v tomto počítači a nic z nich se neodešle."
-
-#, fuzzy
-#~ msgid "Ask for permission to change your automatic replies: Microsoft's page opens in your browser. Reading them doesn't need it."
-#~ msgstr "Požádejte o oprávnění měnit automatické odpovědi: v prohlížeči se otevře stránka Microsoftu. Ke čtení není potřeba."
-
-#, fuzzy
-#~ msgid "Keep Rules on the Server"
-#~ msgstr "Uchovávat pravidla na serveru"
-
-#, fuzzy
-#~ msgid "Keep Tasks in Step with Microsoft To Do"
-#~ msgstr "Synchronizovat úkoly s Microsoft To Do"
-
-#, fuzzy
-#~ msgid "Rules stay on this computer for now: {error}"
-#~ msgstr "Pravidla zatím zůstávají v tomto počítači: {error}"
-
-#, fuzzy
-#~ msgid "Rules weren't allowed on the server: {error}"
-#~ msgstr "Pravidla na serveru nebyla povolena: {error}"
-
-#, fuzzy
-#~ msgid "Tasks weren't allowed to be kept in step: {error}"
-#~ msgstr "Synchronizace úkolů nebyla povolena: {error}"
-
-#, fuzzy
-#~ msgid "The colour is set in Outlook"
-#~ msgstr "Barva se nastavuje v Outlooku"
-
-#, fuzzy
-#~ msgid "This account doesn't keep its rules on its server"
-#~ msgstr "Tento účet neuchovává pravidla na svém serveru"
-
-#, fuzzy
-#~ msgid ""
-#~ "To change the automatic replies of {address}, MailCraft needs your permission to change your mailbox settings. Microsoft's page opens in your browser to ask you, once.\n"
-#~ "\n"
-#~ "MailCraft changes only your automatic replies and the rules of your Inbox with it, never your categories or working hours. Reading your automatic replies doesn't need it."
-#~ msgstr ""
-#~ "Aby mohl měnit automatické odpovědi {address}, potřebuje MailCraft vaše oprávnění ke změně nastavení poštovní schránky. V prohlížeči se otevře stránka Microsoftu, která se vás jednou zeptá.\n"
-#~ "\n"
-#~ "MailCraft s ním mění jen vaše automatické odpovědi a pravidla Doručené pošty, nikdy kategorie ani pracovní dobu. Ke čtení automatických odpovědí ho nepotřebuje."
-
-#, fuzzy
-#~ msgid ""
-#~ "To keep the rules of {address} on its server, where they run even while MailCraft is closed and show in Outlook on the web and on your phone, MailCraft needs your permission to change your mailbox settings, where Microsoft keeps the rules. Microsoft's page opens in your browser to ask you, once.\n"
-#~ "\n"
-#~ "Until you allow it, your rules stay on this computer and nothing of them is sent to Microsoft."
-#~ msgstr ""
-#~ "Aby mohl uchovávat pravidla {address} na jejím serveru, kde běží, i když je MailCraft zavřený, a zobrazují se v Outlooku na webu i v telefonu, potřebuje MailCraft vaše oprávnění ke změně nastavení poštovní schránky, kde Microsoft pravidla uchovává. V prohlížeči se otevře stránka Microsoftu, která se vás jednou zeptá.\n"
-#~ "\n"
-#~ "Dokud to nepovolíte, pravidla zůstávají v tomto počítači a nic z nich se Microsoftu neodesílá."
-
-#, fuzzy
-#~ msgid "Your organisation doesn't allow MailCraft to keep rules on the server"
-#~ msgstr "Vaše organizace MailCraftu nepovoluje uchovávat pravidla na serveru"
-
-#, fuzzy
-#~ msgid "Your organisation doesn't allow MailCraft to keep tasks in step with Microsoft To Do"
-#~ msgstr "Vaše organizace MailCraftu nepovoluje synchronizovat úkoly s Microsoft To Do"
-
-#, fuzzy
-#~ msgid "Your organisation doesn't let MailCraft change automatic replies"
-#~ msgstr "Vaše organizace MailCraftu nedovoluje měnit automatické odpovědi"
-
-#, fuzzy
-#~ msgid "Your organisation's administrator has to approve MailCraft changing automatic replies once: File › Info"
-#~ msgstr "Správce vaší organizace musí jednou schválit, že MailCraft smí měnit automatické odpovědi: Soubor › Informace"
-
-#, fuzzy
-#~ msgid "Your organisation's administrator has to approve keeping rules on the server once: File › Info"
-#~ msgstr "Správce vaší organizace musí jednou schválit uchovávání pravidel na serveru: Soubor › Informace"
-
-#, fuzzy
-#~ msgid "Your organisation's administrator has to approve keeping tasks in step with Microsoft To Do once: File › Info"
-#~ msgstr "Správce vaší organizace musí jednou schválit synchronizaci úkolů s Microsoft To Do: Soubor › Informace"
-
-#, fuzzy
-#~ msgid "Show a notification when a calendar reminder falls due. Off, none is shown; the reminders themselves stay in the calendar."
-#~ msgstr "Zobrazit oznámení, když nastane čas připomenutí v kalendáři. Pokud je vypnuto, nezobrazí se žádné; samotná připomenutí zůstávají v kalendáři."
-
-#, fuzzy
-#~ msgid "details is true or false"
-#~ msgstr "details je true nebo false"
-
-#~ msgid "{address} is a Microsoft 365 group. Its calendar opens once your organisation's administrator allows MailCraft to read groups (Group.Read.All); it waits on your list until then."
-#~ msgstr "{address} je skupina Microsoft 365. Její kalendář se otevře, jakmile správce vaší organizace povolí aplikaci MailCraft číst skupiny (Group.Read.All); do té doby čeká ve vašem seznamu."
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
 
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
 
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
+
+#, fuzzy
+#~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
+#~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
