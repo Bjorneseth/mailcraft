@@ -587,6 +587,10 @@ pub struct EwsFetchRequest {
     pub trusted: String,
     /// The server ids of the messages to fetch, in the order they are wanted.
     pub ids: Vec<String>,
+    /// The change key each draft among `ids` has here, by its id (#3129): the answer says it back
+    /// ([`GraphFetchResult::versions`](super::GraphFetchResult::versions)).
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub versions: std::collections::BTreeMap<String, String>,
     /// Nobody is waiting: it gets the share of requests background work has.
     #[serde(skip_serializing_if = "is_false")]
     pub background: bool,
@@ -631,6 +635,10 @@ pub struct EwsFolderDeltas {
     /// are here aren't removed. The place of a folder in `changed` is among them when the list doesn't have it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub named_only: Vec<String>,
+    /// The server has more folders than are listed, and these are some of them (#3144): a delta that
+    /// ends in no state. The next run reads the list from its start, whatever state was kept.
+    #[serde(skip_serializing_if = "is_false")]
+    pub in_part: bool,
     /// The ids of the server's own folders (its distinguished ones: the Inbox and the other
     /// special folders, Conversation History, Sync Issues and the like, #779), whether or not the
     /// delta brings them: such a folder is never renamed, moved or deleted
@@ -979,6 +987,7 @@ impl EwsMailResult {
             folders.unreadable_in.extend(more.unreadable_in);
             folders.unreadable_anywhere |= more.unreadable_anywhere;
             folders.named_only.extend(more.named_only);
+            folders.in_part |= more.in_part;
             folders.well_known.extend(more.well_known);
         }
         if !piece.hierarchy.is_empty() {

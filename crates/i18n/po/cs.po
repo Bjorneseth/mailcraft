@@ -25046,6 +25046,12 @@ msgstr "Tato zpráva je zašifrována způsobem, který MailCraft zatím neumí 
 msgid "This message is in Junk E-mail: delete it rather than unsubscribing."
 msgstr "Tato zpráva je v Nevyžádané poště: raději ji odstraňte, než abyste odhlašovali odběr."
 
+#. interface
+#: crates/ui-egui/src/reading.rs
+#, fuzzy
+msgid "This message is too large to download. Read it in another mail program or on the web."
+msgstr "Tato zpráva je příliš velká ke stažení. Přečtěte si ji v jiném poštovním programu nebo na webu."
+
 #. what a command says
 #: crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
@@ -35046,6 +35052,12 @@ msgstr "Zpráva „{subject}“ je šifrovaná: co říká, je uchováno jen v p
 #, fuzzy
 msgid "“{subject}” is kept Encrypted and its Encrypted message isn't on this computer, so it can't be forwarded as an attachment"
 msgstr "„{subject}“ je uložena zašifrovaně a její zašifrovaná zpráva na tomto počítači není, takže ji nelze přeposlat jako přílohu"
+
+#. what a command says
+#: crates/engine/src/cmd/ews_mail.rs
+#, fuzzy
+msgid "“{subject}” is larger than {most}, the most MailCraft downloads: only what its server lists of it is here, and the message stays on the server"
+msgstr "„{subject}“ je větší než {most}, což je nejvíce, co MailCraft stahuje: je zde jen to, co o ní uvádí její server, a zpráva zůstává na serveru"
 
 #. what a command says
 #: crates/engine/src/cmd/attach_item.rs crates/engine/src/cmd/compose.rs

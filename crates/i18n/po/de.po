@@ -23795,6 +23795,12 @@ msgstr "Diese Nachricht ist auf eine Weise verschlüsselt, die MailCraft noch ni
 msgid "This message is in Junk E-mail: delete it rather than unsubscribing."
 msgstr "Diese Nachricht ist im Ordner Junk-E-Mail: löschen Sie sie, statt sich abzumelden."
 
+#. interface
+#: crates/ui-egui/src/reading.rs
+#, fuzzy
+msgid "This message is too large to download. Read it in another mail program or on the web."
+msgstr "Diese Nachricht ist zu groß zum Herunterladen. Lesen Sie sie in einem anderen E-Mail-Programm oder im Web."
+
 #. what a command says
 #: crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
@@ -33242,6 +33248,12 @@ msgstr "„{subject}“ ist verschlüsselt: Der Inhalt wird nur im Arbeitsspeich
 #, fuzzy
 msgid "“{subject}” is kept Encrypted and its Encrypted message isn't on this computer, so it can't be forwarded as an attachment"
 msgstr "„{subject}“ wird verschlüsselt aufbewahrt, und die verschlüsselte Nachricht ist nicht auf diesem Computer, daher kann sie nicht als Anlage weitergeleitet werden"
+
+#. what a command says
+#: crates/engine/src/cmd/ews_mail.rs
+#, fuzzy
+msgid "“{subject}” is larger than {most}, the most MailCraft downloads: only what its server lists of it is here, and the message stays on the server"
+msgstr "„{subject}“ ist größer als {most}, das Meiste, was MailCraft herunterlädt: Hier ist nur, was der Server davon auflistet, und die Nachricht bleibt auf dem Server"
 
 #. what a command says
 #: crates/engine/src/cmd/attach_item.rs crates/engine/src/cmd/compose.rs

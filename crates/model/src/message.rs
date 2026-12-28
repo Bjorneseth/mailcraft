@@ -489,7 +489,10 @@ pub struct Message {
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
     pub synced: Option<RemoteFlags>,
     /// For an IMAP message too large to download, of which only the header is here: its size on
-    /// the server in bytes, as the server gave it (`RFC822.SIZE`); 0 for every other message.
+    /// the server in bytes, as the server gave it (`RFC822.SIZE`); 0 for every other message. For
+    /// an Exchange server account's, found too large when it was fetched (#3129): the size its
+    /// server lists, or just past the most that is taken when that is less; it stays
+    /// [`Message::unfetched`], so that nothing takes it for whole, and isn't asked for again.
     /// A synchronisation sets it from what the server says; unlike the header [`NOT_DOWNLOADED`],
     /// which any sender can write into a message, nothing in a message's MIME can. A mailbox file
     /// (one opened from elsewhere too) or a synchronisation result given to `sync.apply` can hold
@@ -933,6 +936,13 @@ impl Message {
     pub fn clear_held(&mut self) {
         self.held.clear();
         self.held_unsent = false;
+    }
+
+    /// Whether it isn't fetched and never will be: too large to take ([`Message::not_downloaded`]), of
+    /// an account whose server knows it by an id (#3129). An IMAP message with that mark may be asked
+    /// for again: its server says anew how large it is.
+    pub fn never_coming(&self) -> bool {
+        self.unfetched && self.not_downloaded > 0 && (self.server.is_some() || self.moving_out.is_some())
     }
 
     /// Whether the message waits for its Send time (#950) at the clock's `now`: it has one and it

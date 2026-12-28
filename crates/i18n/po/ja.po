@@ -24938,6 +24938,12 @@ msgstr "このメッセージは、MailCraft がまだ開けない方式で暗�
 msgid "This message is in Junk E-mail: delete it rather than unsubscribing."
 msgstr "このメッセージは迷惑メールにあります。配信停止せずに削除してください。"
 
+#. interface
+#: crates/ui-egui/src/reading.rs
+#, fuzzy
+msgid "This message is too large to download. Read it in another mail program or on the web."
+msgstr "このメッセージは大きすぎるためダウンロードできません。別のメールソフトまたは Web でお読みください。"
+
 #. what a command says
 #: crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
@@ -34600,6 +34606,12 @@ msgstr "「{subject}」は暗号化されています。内容はメモリ内に
 #, fuzzy
 msgid "“{subject}” is kept Encrypted and its Encrypted message isn't on this computer, so it can't be forwarded as an attachment"
 msgstr "「{subject}」は暗号化して保存されており、その暗号化されたメッセージがこのコンピューターにないため、添付ファイルとして転送できません"
+
+#. what a command says
+#: crates/engine/src/cmd/ews_mail.rs
+#, fuzzy
+msgid "“{subject}” is larger than {most}, the most MailCraft downloads: only what its server lists of it is here, and the message stays on the server"
+msgstr "「{subject}」は MailCraft がダウンロードできる上限の {most} を超えています。ここにあるのはサーバーが一覧で示す内容だけで、メッセージはサーバーに残ります"
 
 #. what a command says
 #: crates/engine/src/cmd/attach_item.rs crates/engine/src/cmd/compose.rs

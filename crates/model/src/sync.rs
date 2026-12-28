@@ -673,9 +673,19 @@ pub struct GraphFetchResult {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub failed: Vec<String>,
     /// Of `failed`, those larger than the request's [`GraphFetchRequest::most_bytes`] (or the
-    /// host's own cap): they wait until the owner opens them on a device that takes them.
+    /// host's own cap): they wait until the owner opens them on a device that takes them. An
+    /// Exchange server account's are not asked for again ([`crate::Message::not_downloaded`]).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub too_large: Vec<String>,
+    /// Of `failed`, an Exchange server account's whose answer passed what is read of one (#3129): too
+    /// large to download when the server lists them as such too, else only not given.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub past_limit: Vec<String>,
+    /// The change key each draft had when it was asked for, by its id, as the request gave them
+    /// ([`EwsFetchRequest::versions`], #3129): what comes of a version that isn't the one here any
+    /// more, whole or not, says nothing of the one that is.
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub versions: std::collections::BTreeMap<String, String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub errors: Vec<String>,
     /// The server could not be reached: whatever wasn't fetched waits until it can.

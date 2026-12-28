@@ -32,7 +32,8 @@ use mailcraft_model::sync::{
 use mailcraft_model::{Action, FolderKind, Id, Mailbox, Pending, Queued};
 
 use super::graph_down::{self, Down, ServerIndex};
-use super::jmap_down::{MAX_BATCH, MAX_BUSY, MAX_FETCHED, MAX_MESSAGE, MAX_PREVIEW, MAX_TEXT, line, lines, people, person};
+pub(crate) use super::jmap_down::MAX_MESSAGE;
+use super::jmap_down::{MAX_BATCH, MAX_BUSY, MAX_FETCHED, MAX_PREVIEW, MAX_TEXT, line, lines, people, person};
 
 /// Longest name of a folder kept, in characters.
 const MAX_NAME: usize = 255;
@@ -185,6 +186,9 @@ pub(crate) fn bounded_fetch(mut result: GraphFetchResult) -> GraphFetchResult {
             return false;
         }
         if f.mime.is_empty() || f.mime.len() > MAX_MESSAGE {
+            if !f.mime.is_empty() {
+                result.too_large.push(f.id.clone());
+            }
             refused.push(f.id.clone());
             return false;
         }
@@ -192,9 +196,13 @@ pub(crate) fn bounded_fetch(mut result: GraphFetchResult) -> GraphFetchResult {
         brought = brought.saturating_add(f.mime.len());
         !full
     });
-    for ids in [&mut result.missing, &mut result.failed] {
+    for ids in [&mut result.missing, &mut result.failed, &mut result.too_large, &mut result.past_limit] {
         ids.retain(|id| is_id(id));
         ids.truncate(MAX_FETCHED);
+    }
+    // (One that came is not too large, whatever else is said of it.)
+    for ids in [&mut result.failed, &mut result.too_large, &mut result.past_limit] {
+        ids.retain(|id| !result.fetched.iter().any(|f| f.id == *id));
     }
     result.failed.extend(refused);
     result.errors = lines(&result.errors);

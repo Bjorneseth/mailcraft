@@ -20741,6 +20741,11 @@ msgstr ""
 msgid "This message is in Junk E-mail: delete it rather than unsubscribing."
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/reading.rs
+msgid "This message is too large to download. Read it in another mail program or on the web."
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/calendar/invitation.rs
 msgid "This message isn't an invitation that can be answered."
@@ -28983,6 +28988,11 @@ msgstr ""
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
 msgid "“{subject}” is kept Encrypted and its Encrypted message isn't on this computer, so it can't be forwarded as an attachment"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/ews_mail.rs
+msgid "“{subject}” is larger than {most}, the most MailCraft downloads: only what its server lists of it is here, and the message stays on the server"
 msgstr ""
 
 #. what a command says
