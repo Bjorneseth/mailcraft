@@ -20,6 +20,8 @@ use crate::{CmdError, Registry};
 
 /// Undo steps kept.
 const MAX_HISTORY: usize = 100;
+/// The most parts of one message looked for in the content folder when it is opened (#3255).
+const MOST_LOOKED_FOR: usize = 64;
 
 /// Most messages [`Session::keep_for_now`] holds on a device beyond its limits for a session.
 pub const MOST_KEPT_FOR_NOW: usize = 5_000;
@@ -993,6 +995,10 @@ pub struct Compose {
     /// and told to no command.
     #[serde(skip)]
     pub names_left_out: bool,
+    /// The draft it was opened from is an earlier version, from its server
+    /// ([`mailcraft_model::sync::ServerDraft::earlier`]): the window says so. Not kept.
+    #[serde(skip)]
+    pub earlier_draft: bool,
     /// Delay Delivery (#950, `compose.delay`): the message is not sent before this time (seconds
     /// since 1970). A time that has passed by the time of Send is no delay.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -4086,7 +4092,7 @@ impl Session {
         }
         let kind = self.mailbox.account(copy.account).map(|a| a.kind);
         // (A draft no server gives again would be written on, and sent, with an empty file.)
-        if !crate::cmd::mail::check_again::content_lost(kind, &mut copy) {
+        if !crate::cmd::mail::check_again::content_lost(kind, &mut copy, |_| true) {
             copy.incomplete |= copy.draft;
         }
         Ok(Arc::new(copy))
@@ -4433,9 +4439,11 @@ impl Session {
 
     /// The messages whose text, HTML or a file is surely `gone` from the content folder (#3100,
     /// `store::check_parts`) are fetched whole again where a server still has them
-    /// ([`crate::cmd::mail::check_again::content_lost`]); the rest stay unavailable. Outside the
-    /// history: nothing the owner did. Returns how many were asked for again.
+    /// ([`crate::cmd::mail::check_again::content_lost`]); the rest stay unavailable. A draft that
+    /// was asked for before and can be read again isn't any more ([`Session::words_back`]). Outside
+    /// the history: nothing the owner did. Returns how many were asked for again.
     pub fn ask_for_lost_content(&mut self, gone: &[ContentRef]) -> usize {
+        self.words_back(None);
         let gone: HashSet<ContentRef> = gone.iter().copied().collect();
         if gone.is_empty() {
             return 0;
@@ -4453,7 +4461,7 @@ impl Session {
             let Some(m) = self.mailbox.message(id) else { continue };
             let kind = self.mailbox.account(m.account).map(|a| a.kind);
             let mut copy = Message::clone(m);
-            if crate::cmd::mail::check_again::content_lost(kind, &mut copy) {
+            if crate::cmd::mail::check_again::content_lost(kind, &mut copy, |r| gone.contains(r)) {
                 self.put_message(id, copy);
                 asked += 1;
             }
@@ -4464,6 +4472,100 @@ impl Session {
             self.dirty = true;
         }
         asked
+    }
+
+    /// The drafts (of `account`, or of all) that wait for their server's words, their own being gone
+    /// ([`crate::cmd::mail::check_again::wants_words`]), are looked at once more, before an answer is
+    /// taken in and once the mailbox is open: one whose own text or HTML can be read after all (the
+    /// folder is there again, a virus scanner gave the file back) keeps it, and waits for nothing. It
+    /// is in memory then, so that the next save writes it should its file go again. Outside the
+    /// history. Returns how many there were.
+    pub(crate) fn words_back(&mut self, account: Option<Id>) -> usize {
+        use crate::cmd::mail::check_again::{no_words_come, wants_words, words_here};
+        let waits = |m: &Message| account.is_none_or(|a| a == m.account) && wants_words(m);
+        let waiting: Vec<Id> = self.mailbox.messages.iter().filter(|(_, m)| waits(m)).map(|(id, _)| *id).collect();
+        let mut back = 0;
+        for id in waiting {
+            let Some(m) = self.mailbox.message(id) else { continue };
+            let mut copy = Message::clone(m);
+            self.read_words(&mut copy);
+            if !words_here(&copy) {
+                continue;
+            }
+            no_words_come(&mut copy);
+            let brought = in_memory(&copy).saturating_sub(in_memory(m));
+            log::info!("message {id}: its text can be read again; its server's isn't taken");
+            self.put_message(id, copy);
+            self.display_failed.remove(&id);
+            self.loads += 1;
+            self.used(id, brought);
+            back += 1;
+        }
+        if back > 0 {
+            self.rev += 1;
+            self.dirty = true;
+        }
+        back
+    }
+
+    /// Bring the text and HTML of `m` into it as far as they can be read now, whether or not they
+    /// could be before. What can't be stays named.
+    fn read_words(&self, m: &mut Message) {
+        let Some(mut kept) = m.kept.as_deref().copied() else { return };
+        let read = |r: Option<ContentRef>| r.and_then(|r| self.fetch(&r).ok()).map(|bytes| text_of(&bytes));
+        if (m.body.text.is_empty() || m.body.text == crate::store_placeholder())
+            && let Some(text) = read(kept.text)
+        {
+            (m.body.text, kept.text) = (text, None);
+        }
+        if m.body.html.is_none()
+            && let Some(html) = read(kept.html)
+        {
+            (m.body.html, kept.html) = (Some(html), None);
+        }
+        if m.hidden_text.is_empty()
+            && let Some(hidden) = read(kept.hidden)
+        {
+            (m.hidden_text, kept.hidden) = (hidden, None);
+        }
+        kept.failed = kept.text.is_some() || kept.html.is_some();
+        if kept.text.is_some() && m.body.text.is_empty() {
+            m.body.text = crate::store_placeholder().to_string();
+        }
+        kept.text_hash = mailcraft_model::text_hash(&m.body.text);
+        m.kept = (!kept.is_empty()).then(|| Box::new(kept));
+    }
+
+    /// Message `id`, which the owner opened, is fetched whole again when its text, HTML or a file is
+    /// gone from the content folder, or went with the folder (#3255,
+    /// [`crate::io::ContentSource::gone_with_folder`]), and a server still has it
+    /// ([`crate::cmd::mail::check_again::content_lost`]). That one alone: a folder that is not there
+    /// asks for nothing until a message is opened. Whether it was asked for.
+    pub(crate) fn ask_for_opened(&mut self, id: Id) -> bool {
+        let Some(m) = self.mailbox.message(id).filter(|m| !m.unfetched) else { return false };
+        let kind = self.mailbox.account(m.account).map(|a| a.kind);
+        if kind == Some(mailcraft_model::AccountKind::Local) {
+            return false;
+        }
+        let kept = m.kept.as_deref();
+        let noted = kept.is_some_and(|k| k.failed);
+        let text = kept.and_then(|k| k.text).filter(|_| noted || m.body.text.is_empty());
+        let html = kept.and_then(|k| k.html).filter(|_| m.body.html.is_none());
+        let files = m.attachments.iter().filter(|a| !a.is_loaded()).filter_map(|a| a.kept);
+        let Ok((path, source)) = self.content_origin() else { return false };
+        // (So many are looked for: a message with more is asked for by one of these.)
+        if !text.into_iter().chain(html).chain(files).take(MOST_LOOKED_FOR).any(|r| source.gone_with_folder(path, &r)) {
+            return false;
+        }
+        let mut copy = Message::clone(m);
+        if !crate::cmd::mail::check_again::content_lost(kind, &mut copy, |r| source.gone_with_folder(path, r)) {
+            return false;
+        }
+        self.put_message(id, copy);
+        // What it says of the message is saved, and what was worked out from it is due again.
+        self.rev += 1;
+        self.dirty = true;
+        true
     }
 
     /// Put `m`, message `id` with more or less of its content in memory, in the place of the
@@ -6982,7 +7084,7 @@ fn changes_owners_message(before: Option<&Compose>, now: Option<&Compose>) -> bo
     (saved.dirty, saved.draft, saved.autosaved) = (now.dirty, now.draft, now.autosaved);
     // (What a save kept of it, and of a copy a server had, is the save's, not the owner's edit.)
     (saved.draft_sealed, saved.clear_copy_deleted) = (now.draft_sealed, now.clear_copy_deleted);
-    saved.names_left_out = now.names_left_out;
+    (saved.names_left_out, saved.earlier_draft) = (now.names_left_out, now.earlier_draft);
     saved != *now && !as_it_was(&saved, now)
 }
 

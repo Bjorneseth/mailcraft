@@ -23971,6 +23971,12 @@ msgid "The test appointment is gone again. Nothing else in the calendar was read
 msgstr "测试约会已被删除。日历中的其他内容均未被读取或更改。"
 
 #. interface
+#: crates/ui-egui/src/reading.rs
+#, fuzzy
+msgid "The text of this draft is an earlier version, from the server: what was written since was lost."
+msgstr "此草稿的文本是服务器上的早期版本：之后写的内容已丢失。"
+
+#. interface
 #: crates/ui-egui/src/find_replace.rs
 #, fuzzy
 msgid "The text wasn't found."

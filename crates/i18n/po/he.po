@@ -24029,6 +24029,12 @@ msgid "The test appointment is gone again. Nothing else in the calendar was read
 msgstr "פעילות הבדיקה הוסרה שוב. דבר אחר בלוח השנה לא נקרא ולא שונה."
 
 #. interface
+#: crates/ui-egui/src/reading.rs
+#, fuzzy
+msgid "The text of this draft is an earlier version, from the server: what was written since was lost."
+msgstr "הטקסט של טיוטה זו הוא גרסה קודמת, מהשרת: מה שנכתב מאז אבד."
+
+#. interface
 #: crates/ui-egui/src/find_replace.rs
 #, fuzzy
 msgid "The text wasn't found."

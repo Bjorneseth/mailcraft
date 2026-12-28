@@ -24074,6 +24074,12 @@ msgid "The test appointment is gone again. Nothing else in the calendar was read
 msgstr "Programarea de test a dispărut din nou. Nimic altceva din calendar nu a fost citit sau modificat."
 
 #. interface
+#: crates/ui-egui/src/reading.rs
+#, fuzzy
+msgid "The text of this draft is an earlier version, from the server: what was written since was lost."
+msgstr "Textul acestei schițe este o versiune anterioară, de pe server: ce s-a scris de atunci s-a pierdut."
+
+#. interface
 #: crates/ui-egui/src/find_replace.rs
 #, fuzzy
 msgid "The text wasn't found."

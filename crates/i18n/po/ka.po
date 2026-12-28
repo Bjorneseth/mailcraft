@@ -24029,6 +24029,12 @@ msgid "The test appointment is gone again. Nothing else in the calendar was read
 msgstr "სატესტო ჩანაწერი ისევ წაიშალა. კალენდარში სხვა არაფერი წაკითხულა ან შეცვლილა."
 
 #. interface
+#: crates/ui-egui/src/reading.rs
+#, fuzzy
+msgid "The text of this draft is an earlier version, from the server: what was written since was lost."
+msgstr "ამ მონახაზის ტექსტი სერვერიდან მიღებული წინა ვერსიაა: მას შემდეგ დაწერილი დაიკარგა."
+
+#. interface
 #: crates/ui-egui/src/find_replace.rs
 #, fuzzy
 msgid "The text wasn't found."

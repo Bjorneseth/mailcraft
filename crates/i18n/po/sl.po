@@ -24126,6 +24126,12 @@ msgid "The test appointment is gone again. Nothing else in the calendar was read
 msgstr "Preizkusnega sestanka spet ni. V koledarju ni bilo prebrano ali spremenjeno nič drugega."
 
 #. interface
+#: crates/ui-egui/src/reading.rs
+#, fuzzy
+msgid "The text of this draft is an earlier version, from the server: what was written since was lost."
+msgstr "Besedilo tega osnutka je starejša različica s strežnika: kar je bilo napisano pozneje, je izgubljeno."
+
+#. interface
 #: crates/ui-egui/src/find_replace.rs
 #, fuzzy
 msgid "The text wasn't found."
