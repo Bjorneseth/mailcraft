@@ -377,6 +377,7 @@ fn mail(text: &str) -> Vec<(String, String)> {
 fn a_name_with_other_characters_in_it_is_linked_whole() {
     for (address, to) in [
         ("o'brien@example.org", "o'brien@example.org"),
+        ("a!!b@example.org", "a!!b@example.org"),
         ("Pat.O'Brien-Lind+mail@example.org", "Pat.O'Brien-Lind+mail@example.org"),
         ("r&d@example.org", "r%26d@example.org"),
         ("c#dev@example.org", "c%23dev@example.org"),
@@ -392,6 +393,7 @@ fn a_name_with_other_characters_in_it_is_linked_whole() {
         }
         assert_eq!(super::to_text(&super::from_text(address)), address);
     }
+    assert_eq!(mail("a!!b@example.org!"), [pair("a!!b@example.org", "a!!b@example.org")]);
     assert_eq!(found("<p>to o'<b>brien</b>@example.org</p>"), [pair("o'brien@example.org", "mailto:o'brien@example.org")]);
 }
 
@@ -417,6 +419,7 @@ fn quotes_and_marks_around_an_address_are_not_in_it() {
         "ada@example.org's",
         // Written without spaces between the words, as these scripts are.
         "\u{8bf7}\u{8054}\u{7cfb}ada@example.org",
+        "ada@example.org\u{8bf7}",
     ] {
         assert_eq!(mail(text), ada, "{text}");
     }
@@ -445,10 +448,21 @@ fn the_end_of_a_longer_address_is_no_link() {
         "jose\u{301}.garcia@example.org",
         "zo\u{eb}'s@example.org",
         "o'\u{200b}brien@example.org",
+        "o''brien@example.org'",
+        // Nor is the start of a longer domain.
+        "ada@shop.fr\u{e9}d\u{e9}ric.example",
+        "ada@a.shop.\u{e9}vian.example",
+        "ada@shop.fre\u{301}.example",
         long.as_str(),
     ] {
         assert_eq!(found(&format!("<p>{}</p>", super::escape(text))), [], "{text}");
     }
+}
+
+/// A sender's link that goes on with a domain leaves no link to a shorter one beside it.
+#[test]
+fn an_address_that_runs_into_a_link_is_no_link() {
+    assert_eq!(found("<p>ada@shop.fr<a href=\"https://example.org/\">\u{e9}.example</a></p>"), []);
 }
 
 /// A sender's link whose text reads as an address, and whose own address is read as another, says

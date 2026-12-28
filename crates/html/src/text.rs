@@ -210,9 +210,9 @@ pub(crate) fn is_atext(c: char) -> bool {
     c.is_ascii_alphanumeric() || "!#$%&'*+-/=?^_`{|}~".contains(c)
 }
 
-/// Whether `c` before an address says that the address goes on to the left of what ASCII has of
-/// it: a letter that has a case, or an accent (of that range, U+034F shows nothing). Scripts
-/// without case are often written without a space before an address.
+/// Whether `c` beside an address says that the address goes on past what ASCII has of it: a letter
+/// that has a case, or an accent (of that range, U+034F shows nothing). Scripts without case are
+/// often written without a space beside an address.
 pub(crate) fn is_cased(c: char) -> bool {
     !c.is_ascii() && (c.is_lowercase() || c.is_uppercase() || matches!(c, '\u{300}'..='\u{34e}' | '\u{350}'..='\u{36f}'))
 }
@@ -238,10 +238,10 @@ fn local_start(text: &str, at: usize, floor: usize, end: usize) -> Option<usize>
     // Marks with no word before them stand around the address: `'ada@example.org'`.
     let Some(word) = b.get(whole..start)?.iter().position(u8::is_ascii_alphanumeric) else { return Some(start) };
     let word = whole + word;
-    // So does a pair of them that opens after another mark: `to='ada@example.org'`.
+    // So does a pair of them that opens after an equals sign: `to='ada@example.org'`.
     let mark = *b.get(start - 1)?;
     let closes = b.get(end) == Some(&if mark == b'{' { b'}' } else { mark }) && !b.get(end + 1).is_some_and(u8::is_ascii_alphanumeric);
-    if closes && !b.get(start - 2)?.is_ascii_alphanumeric() {
+    if closes && b.get(start - 2) == Some(&b'=') {
         return Some(start);
     }
     // The word goes with the rest (`o'brien`), but not where the mark may as well part the two
@@ -277,6 +277,10 @@ fn email_at(text: &str, at: usize, floor: usize) -> Hit {
     let mut end = at + 1;
     while end - at <= 255 && b.get(end).is_some_and(|c| c.is_ascii_alphanumeric() || matches!(*c, b'-' | b'.')) {
         end += 1;
+    }
+    // The domain goes on in letters ASCII doesn't have: what is before them is another's.
+    if text.get(end..).and_then(|rest| rest.chars().next()).is_some_and(is_cased) {
+        return Hit::None;
     }
     while end > at + 1 && b.get(end - 1).is_some_and(|c| matches!(*c, b'-' | b'.')) {
         end -= 1;
