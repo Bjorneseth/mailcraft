@@ -779,6 +779,12 @@ pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
             pen.line_c(&[(5.0, 5.0), (15.0, 15.0)], k);
             pen.line_c(&[(15.0, 5.0), (5.0, 15.0)], k);
         }
+        // The standby sign for Exit (#3375): a ring open at the top, with the line through the
+        // opening. Drawn here, not taken from any mail program.
+        "exit" | "quit" => {
+            pen.arc(10.0, 10.5, 7.0, 312.0, 588.0, c);
+            pen.line(&[(10.0, 2.5), (10.0, 10.5)]);
+        }
         "tentative" => pen.question(10.0, 10.0, 1.2, c),
         // Modules and navigation
         "calendar" | "appointment" => {
@@ -1441,6 +1447,8 @@ pub const NAMES: &[&str] = &[
     "close",
     "decline",
     "cancel",
+    "exit",
+    "quit",
     "tentative",
     "calendar",
     "appointment",

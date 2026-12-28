@@ -91,6 +91,8 @@ mod auto_replies_ews_tests;
 mod auto_replies_tests;
 pub mod backstage;
 #[cfg(test)]
+mod backstage_exit_tests;
+#[cfg(test)]
 mod calendar_clipboard_wiring_tests;
 mod calendar_sync;
 pub mod calendar_view;

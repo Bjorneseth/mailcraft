@@ -7100,6 +7100,12 @@ msgstr "Exchange サーバー {host}"
 msgid "Exchange server · no usable server address"
 msgstr "Exchange サーバー · 使用できるサーバー アドレスがありません"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Exit"
+msgstr "終了"
+
 #. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy

@@ -7119,6 +7119,12 @@ msgstr "Exchange sunucusu {host}"
 msgid "Exchange server · no usable server address"
 msgstr "Exchange sunucusu · kullanılabilir sunucu adresi yok"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Exit"
+msgstr "Çık"
+
 #. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
