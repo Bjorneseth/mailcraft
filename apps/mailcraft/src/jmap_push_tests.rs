@@ -264,3 +264,27 @@ fn a_watch_stopped_between_two_openings_ends_at_once() {
     let notes = rx.recv_timeout(Duration::from_secs(3)).unwrap();
     assert_eq!(notes, [IdleNote::Arrived, IdleNote::Arrived, IdleNote::Ended(IdleEnd::Stopped)]);
 }
+
+#[test]
+fn a_watch_stopped_while_its_session_is_awaited_ends_before_the_session_gives_up() {
+    // A server that takes the connection and the request and never answers.
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let session = format!("http://127.0.0.1:{}/jmap/session", listener.local_addr().unwrap().port());
+    std::thread::spawn(move || {
+        let held: Vec<_> = listener.incoming().flatten().collect();
+        std::thread::sleep(Duration::from_secs(120));
+        drop(held);
+    });
+    let cancel = Arc::new(AtomicBool::new(false));
+    let flag = cancel.clone();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let watch_request = request(&session, USER, true);
+    std::thread::spawn(move || {
+        let _ = tx.send(watch_all(&watch_request, TOKEN, &flag, Timing::default()));
+    });
+    std::thread::sleep(Duration::from_millis(500));
+    cancel.store(true, Ordering::Relaxed);
+    // (A session is given 30 seconds; the stop is heard far sooner, whatever the machine.)
+    let notes = rx.recv_timeout(Duration::from_secs(15)).unwrap();
+    assert_eq!(notes.last(), Some(&IdleNote::Ended(IdleEnd::Stopped)));
+}

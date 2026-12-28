@@ -229,9 +229,66 @@ fn a_stop_ends_the_wait_for_the_head_and_for_the_body_at_once() {
 #[test]
 fn only_a_get_without_a_body_and_plain_http_only_to_this_computer() {
     let request = Request { method: "POST", url: "http://127.0.0.1:9/", fields: &[], body: &[], max_response: 0, trusted: "" };
-    assert!(https::listen(&request, Duration::from_secs(1), &|| false).is_err());
+    // (Port 9 refuses the connection, so only the guard's own error proves that nothing was tried.)
+    assert!(matches!(https::listen(&request, Duration::from_secs(1), &|| false).unwrap_err(), crate::NetError::Config(_)));
     let request = Request { method: "GET", url: "http://127.0.0.1:9/", fields: &[], body: b"x", max_response: 0, trusted: "" };
-    assert!(https::listen(&request, Duration::from_secs(1), &|| false).is_err());
+    assert!(matches!(https::listen(&request, Duration::from_secs(1), &|| false).unwrap_err(), crate::NetError::Config(_)));
     let error = https::listen(&get("http://mail.example.org/events", &[]), Duration::from_secs(1), &|| false).unwrap_err();
     assert!(matches!(error, crate::NetError::Config(_)));
+}
+
+/// A TCP server that takes the connection and says nothing: a TLS handshake that never comes.
+fn mute() -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        let held: Vec<_> = listener.incoming().flatten().collect();
+        std::thread::sleep(Duration::from_secs(60));
+        drop(held);
+    });
+    format!("https://127.0.0.1:{port}/events")
+}
+
+#[test]
+fn a_stop_during_the_tls_handshake_is_heard_before_the_handshake_gives_up() {
+    let url = mute();
+    let flag = Arc::new(AtomicBool::new(false));
+    let setter = flag.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(300));
+        setter.store(true, Ordering::Relaxed);
+    });
+    let began = Instant::now();
+    let error = https::listen(&get(&url, &[]), Duration::from_secs(60), &|| flag.load(Ordering::Relaxed)).unwrap_err();
+    assert!(https::is_stopped(&error), "{error}");
+    // (The handshake alone is given 30 seconds; far below that, whatever the machine.)
+    assert!(began.elapsed() < Duration::from_secs(15));
+}
+
+#[test]
+fn connecting_and_the_handshake_are_within_the_one_time_the_call_has() {
+    let url = mute();
+    let began = Instant::now();
+    let error = https::listen(&get(&url, &[]), Duration::from_secs(1), &|| false).unwrap_err();
+    assert!(!https::is_stopped(&error), "{error}");
+    assert!(began.elapsed() < Duration::from_secs(15));
+}
+
+#[test]
+fn a_stop_already_given_sends_nothing() {
+    let (url, seen) = server(vec![Step::Send(HEAD_CHUNKED), Step::Wait(500)]);
+    let error = https::listen(&get(&url, &[]), Duration::from_secs(5), &|| true).unwrap_err();
+    assert!(https::is_stopped(&error), "{error}");
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(seen.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_line_of_the_framing_that_comes_late_is_refused() {
+    // The size line begins, and its end comes after the time a line is given.
+    let (url, _) = server(vec![Step::Send(HEAD_CHUNKED), Step::Send(b"1"), Step::Wait(1500), Step::Send(b"\r\nx\r\n0\r\n\r\n")]);
+    let (_, mut body) = https::listen(&get(&url, &[]), Duration::from_secs(5), &|| false).unwrap();
+    body.set_line_patience(Duration::from_millis(300));
+    let error = body.next(Duration::from_secs(60), &|| false).unwrap_err();
+    assert!(https::is_silent(&error), "{error}");
 }
