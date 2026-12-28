@@ -75,6 +75,12 @@ fn a_narrow_single_line_keeps_the_sender_and_shortens_the_date() {
     harness.state_mut().execute("file.options", json!({"listDates": "auto"})).unwrap();
     harness.run_steps(3);
     let automatic = widths(&mut harness);
+    // A day of the past week with its time (`Mon 4:00 PM`) is wider than the whole date, which stays.
+    harness.state_mut().execute("file.options", json!({"listDates": "date"})).unwrap();
+    harness.run_steps(3);
+    let dates = widths(&mut harness);
+    let time = |rows: &[(Id, f32, f32)], id| rows.iter().find(|(other, ..)| *other == id).unwrap().2;
+    assert!(crowded.iter().any(|(id, ..)| time(&dates, *id) < time(&automatic, *id) - 5.0), "{dates:?} {automatic:?}");
     harness.state_mut().execute("file.options", json!({"listDates": "dateTime"})).unwrap();
     for (id, sender, _) in &crowded {
         let (_, usual, _) = automatic.iter().find(|(other, ..)| other == id).unwrap();

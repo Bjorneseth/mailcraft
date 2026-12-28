@@ -1687,13 +1687,17 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     let mut one_date_w = 0.0;
     if one && quick.is_none() {
         // The whole date (#2868) leaves the sender's name its least room; where it can't, the
-        // date is as short as Automatic says it.
+        // date is as short as Automatic says it, if that is shorter.
         let importance = m.importance != Importance::Normal;
         let marks = [warned, seal.is_some(), meeting.is_some(), files, importance, m.pinned, m.answered || m.forwarded];
         let marks_w = marks.into_iter().filter(|&on| on).count() as f32 * MARK_STEP;
         let date_w = p.layout_no_wrap(date.clone(), date_font.clone(), date_color).size().x;
         if sender_line_end - date_w - 10.0 - marks_w - 4.0 < left + ONE_LINE_SENDER_MIN {
-            date = crate::dates::mail_label(&app.session, m.account, mailcraft_engine::list::when(&m));
+            // (A day of the past week with its time can be the longer of the two.)
+            let short = crate::dates::mail_label(&app.session, m.account, mailcraft_engine::list::when(&m));
+            if p.layout_no_wrap(short.clone(), date_font.clone(), date_color).size().x < date_w {
+                date = short;
+            }
         }
         let at = p.text(pos2(sender_line_end, line1), Align2::RIGHT_CENTER, &date, date_font.clone(), date_color);
         app.hit.add("messageTime", row.id, at);
