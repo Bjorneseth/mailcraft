@@ -9,8 +9,8 @@
 //! ([`crate::dav_cards`], [`crate::dav_raw`]) and is read again: a text that differs from it by such
 //! marks alone becomes what it says now. A path (`C:\reports`) stays, and nothing is guessed. An
 //! event whose document isn't kept is asked for again; a contact without its card is anyway
-//! ([`super::dav_contacts`]). Of a subscribed calendar nothing is kept: its file is asked for
-//! whatever its server says of it having changed.
+//! ([`super::dav_contacts`]). Of a subscribed calendar nothing is kept: its file is asked for once
+//! more, whatever its server says of it having changed ([`mailcraft_ical::READER`]).
 //!
 //! **No change of the owner's.** The mailbox's items are put right in place: nothing is noted for a
 //! server. Where a change waits to be sent, the server's copy it was made on is put right with it, so
@@ -58,9 +58,9 @@ fn unmarked(text: &mut String, were: &HashSet<String>, own: &HashSet<String>) {
 }
 
 /// Puts right what an earlier version read of the contacts and calendar servers' items. How many
-/// were, with the subscribed calendars to be read again.
+/// were.
 pub(super) fn put_right(s: &mut Session) -> usize {
-    contacts(s).saturating_add(events(s)).saturating_add(subscriptions(&mut s.mailbox))
+    contacts(s).saturating_add(events(s))
 }
 
 // ---- contacts -------------------------------------------------------------------------------
@@ -120,17 +120,21 @@ fn put_contact(c: &mut Contact, right: &[ContactField], was: &Contact, now: &Con
 }
 
 /// `card`, which was sent and may have arrived, as the server has it then: the fields that had not
-/// been changed with those of `now`, and the others with their marks, which went there in words. An
-/// address that had not been changed went as the line it was.
+/// been changed with those of `now`, and the others with their marks, which went there in words. A
+/// part of an address (a street) that had not been changed went as it was.
 fn put_sent(card: &mut Contact, right: &[ContactField], was: &Contact, now: &Contact) {
     for f in right {
         if !f.differs(card, was) {
             f.copy(now, card);
         } else if *f == ContactField::Addresses {
-            for a in &mut card.addresses {
-                let same = |(b, _): &(PostalAddress, PostalAddress)| address(a) == address(&mut b.clone());
-                if let Some((_, right)) = was.addresses.iter().cloned().zip(now.addresses.iter().cloned()).find(same) {
-                    *a = right;
+            // (Which part of an address, as it was read and as it is read now.)
+            let mut marks = Vec::new();
+            for (mut was, mut now) in was.addresses.iter().cloned().zip(now.addresses.iter().cloned()) {
+                marks.extend(address(&mut was).into_iter().zip(address(&mut now)).enumerate().map(|(i, (was, now))| (i, was.clone(), now.clone())));
+            }
+            for (i, part) in card.addresses.iter_mut().flat_map(|a| address(a).into_iter().enumerate()) {
+                if let Some((.., now)) = marks.iter().find(|(at, was, now)| *at == i && was == part && only_marks(was, now)) {
+                    part.clone_from(now);
                 }
             }
         }
@@ -278,19 +282,6 @@ fn events(s: &mut Session) -> usize {
         });
     }
     done
-}
-
-/// The subscribed calendars with marks in them are read again at their next look, changed or not.
-fn subscriptions(mailbox: &mut Mailbox) -> usize {
-    let found: HashSet<Id> = mailbox.events.values().filter(|e| marked_event(e)).map(|e| e.calendar).collect();
-    let mut asked = 0usize;
-    for subscription in mailbox.calendars.iter_mut().filter(|c| found.contains(&c.id)).filter_map(|c| c.subscription.as_mut()) {
-        if !(subscription.etag.is_empty() && subscription.last_modified.is_empty()) {
-            (subscription.etag, subscription.last_modified) = (String::new(), String::new());
-            asked = asked.saturating_add(1);
-        }
-    }
-    asked
 }
 
 #[cfg(test)]

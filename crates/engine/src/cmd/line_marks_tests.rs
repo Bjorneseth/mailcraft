@@ -192,14 +192,15 @@ fn a_card_sent_before_is_still_known_when_it_arrived() {
     let c = d.contact();
     d.s.run("people.edit", &json!({"id": c, "notes": "x"})).unwrap();
     d.s.mailbox.contact_mut(c).unwrap().notes = "Rings twice\\r\nBack door\\r".into();
-    // An address beside the one that has marks, whose line goes as it is.
+    // The city of the address that has marks, whose street goes as it is, and one beside it.
+    d.s.mailbox.contact_mut(c).unwrap().addresses[0].city = "Lakeside".into();
     let more = mailcraft_model::PostalAddress { label: "home".into(), city: "Riverton".into(), ..Default::default() };
     d.s.mailbox.contact_mut(c).unwrap().addresses.push(more);
     d.s.mailbox.contact_changes[0].fields.insert(mailcraft_model::contact_sync::ContactField::Addresses);
     assert_eq!(d.ask(true).writes.len(), 1);
     // As an earlier version sent it and read it back: only the lines that changed were written.
     let note = "NOTE:Rings twice\\\\r\\nBack door\\\\r\r\nADR;TYPE=HOME:;;;Riverton;;;\r\nEND:VCARD\r\n";
-    let raw = format!("{}{note}", &CARD[..CARD.find("NOTE:").unwrap()]);
+    let raw = format!("{}{note}", CARD[..CARD.find("NOTE:").unwrap()].replace("Riverton", "Lakeside"));
     let there = super::super::dav_contacts::person_of(&DavChange { raw: Some(raw), ..Default::default() }).unwrap().0;
     let card = d.s.mailbox.contact_changes[0].unsure.as_deref_mut().unwrap().card.as_deref_mut().unwrap();
     card.title = "Head\\r of stores".into();
@@ -301,24 +302,30 @@ fn other_items_stay_as_they_are() {
     assert_eq!(d.s.mailbox.contact(c).unwrap().notes, "Other\\r\nwords");
 }
 
+/// Once, whether or not a text of it has a `\r` of its own: a calendar read as it is read now is
+/// asked for as ever at every opening after.
 #[test]
-fn a_subscribed_calendar_with_marks_is_fetched_whatever_its_server_says() {
+fn a_subscribed_calendar_is_fetched_once_more_whatever_its_server_says() {
     let mut s = Session::empty();
-    let ids: Vec<Id> = ["a", "b"]
-        .iter()
-        .map(|n| s.run("calendar.subscribe", &json!({"address": format!("https://{n}.example.org/x.ics")})).unwrap()["id"].as_u64().unwrap())
-        .collect();
-    let plan = PLAN.replace("VERSION:2.0", "VERSION:2.0\r\nX-WR-CALNAME:Club\\r\\nfixtures");
-    for id in &ids {
+    let id = s.run("calendar.subscribe", &json!({"address": "https://a.example.org/x.ics"})).unwrap()["id"].as_u64().unwrap();
+    let plan = PLAN.replace("VERSION:2.0", "VERSION:2.0\r\nX-WR-CALNAME:Club\\r\\nfixtures").replace("SUMMARY:", "SUMMARY:C:\\\\reports ");
+    let read = |s: &mut Session| {
         s.run("sync.applySubscription", &json!({"calendar": id, "outcome": {"kind": "changed", "text": plan, "etag": "\"1\""}})).unwrap();
-    }
-    assert_eq!(s.mailbox.calendar(ids[0]).unwrap().name, "Club fixtures");
-    let e = s.mailbox.events.values().find(|e| e.calendar == ids[0]).unwrap().id;
-    assert_eq!(s.mailbox.event(e).unwrap().description, "Bring slides\nand tea\n");
-    s.mailbox.event_mut(e).unwrap().description = "Bring slides\\r\nand tea\\r\n".into();
-    after_opening(&mut s);
-    let etag = |id: Id| s.mailbox.calendar(id).unwrap().subscription.as_ref().unwrap().etag.clone();
-    assert_eq!((etag(ids[0]).as_str(), etag(ids[1]).as_str()), ("", "\"1\""));
+    };
+    let asks = |s: &mut Session| {
+        after_opening(s);
+        s.run("sync.subscriptionRequest", &json!({"all": true})).unwrap()["requests"][0]["etag"].clone()
+    };
+    read(&mut s);
+    assert_eq!(s.mailbox.calendar(id).unwrap().name, "Club fixtures");
+    let e = s.mailbox.events.values().find(|e| e.calendar == id).unwrap().clone();
+    assert_eq!(e.description, "Bring slides\nand tea\n");
+    assert!(e.title.contains("C:\\reports"), "{}", e.title);
+    // As the version before read it.
+    s.mailbox.calendars.iter_mut().find(|c| c.id == id).unwrap().subscription.as_mut().unwrap().reader = 1;
+    assert_eq!(asks(&mut s), "");
+    read(&mut s);
+    assert_eq!((asks(&mut s), asks(&mut s)), (json!("\"1\""), json!("\"1\"")));
 }
 
 #[test]
