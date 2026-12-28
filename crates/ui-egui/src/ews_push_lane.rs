@@ -165,7 +165,14 @@ impl MailApp {
             && self.sync_run.is_none_or(|(whose, ..)| whose != account)
             && self.ews_secret(account).is_some()
             && (!quiet || self.can_sync_quietly(account))
+            // (One the server's news marked for a light run, or a change here for one that only
+            // goes up, waits for the round's own run, which reads it as marked: whole here, it
+            // would read every folder, the calendar and the contacts, #2594, #3027 review.)
+            && !(quiet && (self.session.driver.round.light_next.contains(&account) || self.session.driver.round.push_only_next.contains(&account)))
         {
+            // (Read whole: a mark left would make the account's next run read less.)
+            self.session.driver.round.light_next.remove(&account);
+            self.session.driver.round.push_only_next.remove(&account);
             self.start_front_extra(account, quiet);
             return;
         }
@@ -249,7 +256,7 @@ impl MailApp {
     fn hand_extra(&mut self, account: Id, request: EwsMailRequest, secret: String, push_only: bool, quiet: bool, baseline: usize) -> bool {
         let cancel = Arc::new(AtomicBool::new(false));
         let sent = Some(secret.clone());
-        let job = EwsJob { request, secret, cancel: cancel.clone(), on_screen: self.ews_on_screen.clone() };
+        let job = EwsJob { request, secret: secret.into(), cancel: cancel.clone(), on_screen: self.ews_on_screen.clone() };
         let Ok(pieces) = self.hand_ews(account, job) else { return false };
         self.ews_extra.push(ExtraRun {
             account,
