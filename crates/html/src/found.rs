@@ -33,8 +33,9 @@ const COPY_FLOOR: usize = 16 * 1024;
 ///
 /// - what the sender linked already, nor an address that runs into a link of the sender's: what
 ///   is read there as one address would lead to two places;
-/// - an address across a line break, a picture, a paragraph or a table cell, or across the place
-///   where text is raised or lowered: one ends there, as a footnote's mark is no part of it;
+/// - an address across a line break, a picture, a paragraph or a table cell;
+/// - a superscript or a subscript ([`Span::rise`]) as a part of an address on the line: a
+///   footnote's number against an address is none of it, and the address ends there;
 /// - an address with an invisible character in it, or with one between it and more of what looks
 ///   like the same address: what is shown would not be where it goes;
 /// - anything after a character that changes the direction of the text in its paragraph (an
@@ -92,20 +93,21 @@ impl Finder {
     /// The addresses in the text of `spans` that are to be links, in order.
     fn find(&mut self, spans: &[Span]) -> Vec<Found> {
         self.text.clear();
-        // Where each span ends in the text, and where the sender's links are.
+        // Where each span ends in the text, where the sender's links are, and the runs of text that
+        // stand on the line or off it.
         let mut ends = Vec::with_capacity(spans.len());
         let mut senders: Vec<Range<usize>> = Vec::new();
-        // Where the text goes on higher or lower than before it, and the paragraph's end.
-        let (mut steps, mut rise) = (Vec::new(), None);
+        let mut runs: Vec<(i8, Range<usize>)> = Vec::new();
         for span in spans {
             let start = self.text.len();
-            if !span.text.is_empty() && rise.replace(span.rise).is_some_and(|before| before != span.rise) {
-                steps.push(start);
-            }
             self.text.push_str(&span.text);
             ends.push(self.text.len());
             if span.link.is_some() && !span.text.is_empty() {
                 senders.push(start..self.text.len());
+            }
+            match runs.last_mut() {
+                Some((rise, run)) if *rise == span.rise || span.text.is_empty() => run.end = self.text.len(),
+                _ => runs.push((span.rise, start..self.text.len())),
             }
         }
         let text = self.text.as_str();
@@ -113,19 +115,11 @@ impl Finder {
         let straight = text.find(turns).unwrap_or(text.len());
         let mut senders = senders.iter().peekable();
         let mut found = Vec::new();
-        steps.push(text.len());
-        let mut from = 0;
-        let level = steps.into_iter().flat_map(|to| {
-            let start = std::mem::replace(&mut from, to);
-            let part = text.get(start..to).unwrap_or("");
-            // (One that only seems to start there, as what is before it runs into it, is no link.)
-            let runs_in = text.get(..start).is_some_and(|before| before.ends_with(runs_on));
-            let addresses = addresses(part)
-                .enumerate()
-                .filter(move |(n, (at, _))| !(*n == 0 && runs_in && part.get(..at.start).is_some_and(|before| before.chars().all(runs_on))));
-            addresses.map(move |(_, (at, url))| (at.start.saturating_add(start)..at.end.saturating_add(start), url))
+        let written = runs.iter().flat_map(|(_, run)| {
+            let placed = |at: usize| at.saturating_add(run.start);
+            addresses(text.get(run.clone()).unwrap_or("")).map(move |(at, url)| (placed(at.start)..placed(at.end), url))
         });
-        for (at, url) in level {
+        for (at, url) in written {
             if self.links == 0 || at.end > straight {
                 break;
             }

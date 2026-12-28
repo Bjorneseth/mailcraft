@@ -80,10 +80,6 @@ fn an_address_ends_where_text_is_raised_or_lowered() {
     // One that is raised itself is whole.
     assert_eq!(found("<p>Notes<sup>1 https://example.org/page</sup></p>"), page());
     assert_eq!(found("<p><sup>1</sup> https://example.org/page and <sup>2</sup>, ada.lovelace@example.org</p>").len(), 2);
-    // The end of a longer one is none.
-    assert_eq!(found("<p>ada<sup>.lovelace@example.org</sup></p>"), []);
-    assert_eq!(found("<p>ada.<sub>lovelace@example.org</sub></p>"), []);
-    assert_eq!(found("<p>x<sup>https://example.org/page</sup></p>"), []);
 }
 
 #[test]
@@ -111,6 +107,24 @@ fn an_address_in_several_spans_is_one_link() {
     assert_eq!(blocks[0].text(), "Ada Lovelace <ada.lovelace@example.org<mailto:ada.lovelace@example.org>>");
     let address = "ada.lovelace@example.org".to_string();
     assert_eq!(links(&blocks), [(address.clone(), ADA.to_string(), true), (address, ADA.to_string(), true)]);
+}
+
+/// A footnote's number stands against the address before or after it, off the line: it is no part
+/// of the address. Smaller text on the line still is, and so is bold text.
+#[test]
+fn a_superscript_or_a_subscript_is_no_part_of_an_address() {
+    let page = pair("https://example.org/page", "https://example.org/page");
+    for note in ["<sup>1</sup>", "<sub>1</sub>", "<sup><b>1</b></sup>", "<b><sup>1</sup></b>"] {
+        assert_eq!(found(&format!("<p>See https://example.org/page{note} for more.</p>")), std::slice::from_ref(&page), "{note}");
+        assert_eq!(found(&format!("<p>See https://example.org/<b>page</b>{note}</p>")), std::slice::from_ref(&page), "{note}");
+        assert_eq!(found(&format!("<p>{note}https://example.org/page</p>")), std::slice::from_ref(&page), "{note}");
+        assert_eq!(found(&format!("<p>{note}ada.lovelace@example.org</p>")), [pair("ada.lovelace@example.org", ADA)], "{note}");
+    }
+    let whole = [pair("https://example.org/page1", "https://example.org/page1")];
+    assert_eq!(found("<p>See https://example.org/<b>page</b>1</p>"), whole);
+    assert_eq!(found("<p>See https://example.org/page<small>1</small></p>"), whole);
+    // An address in a superscript is one.
+    assert_eq!(found("<p>Ada<sup>https://example.org/<b>page</b></sup></p>"), [page]);
 }
 
 #[test]
@@ -463,6 +477,8 @@ fn the_end_of_a_longer_address_is_no_link() {
         "'Ada'ada@example.org",
         "jos\u{e9}.garcia@example.org",
         "jose\u{301}.garcia@example.org",
+        "jose\u{1ab0}.garcia@example.org",
+        "mi\u{1c5}.garcia@example.org",
         "zo\u{eb}'s@example.org",
         "o'\u{200b}brien@example.org",
         "o''brien@example.org'",
@@ -470,13 +486,14 @@ fn the_end_of_a_longer_address_is_no_link() {
         "ada@shop.fr\u{e9}d\u{e9}ric.example",
         "ada@a.shop.\u{e9}vian.example",
         "ada@shop.fre\u{301}.example",
+        "ada@shop.fr\u{1ab0}.example",
+        "ada@shop.fr\u{1c5}.example",
         long.as_str(),
     ] {
         assert_eq!(found(&format!("<p>{}</p>", super::escape(text))), [], "{text}");
     }
 }
 
-/// A sender's link that goes on with a domain leaves no link to a shorter one beside it.
 /// A letter with an accent of any of Unicode's blocks for them, or a titlecase letter, goes on with
 /// the address as an accented letter does. A script without case, marks and all, does not.
 #[test]
@@ -490,6 +507,7 @@ fn an_accent_or_a_titlecase_letter_goes_on_with_an_address() {
     }
 }
 
+/// A sender's link that goes on with a domain leaves no link to a shorter one beside it.
 #[test]
 fn an_address_that_runs_into_a_link_is_no_link() {
     assert_eq!(found("<p>ada@shop.fr<a href=\"https://example.org/\">\u{e9}.example</a></p>"), []);
