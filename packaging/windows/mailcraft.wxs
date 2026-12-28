@@ -74,9 +74,11 @@
          steer where an elevated install writes (never HKCU, never a value the user can set). The
          search runs before the old version is removed. An INSTALLFOLDER given on the command line
          is already set and wins; the default under Program Files stays for a first install and
-         when the registered folder is gone (the search finds nothing then). -->
-    <Property Id="PREVIOUSINSTALLFOLDER">
-      <RegistrySearch Id="PreviousInstallFolder" Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\mailcraft.exe" Type="directory" Win64="yes" />
+         when the registered folder is gone (the search finds nothing then). The value names the
+         program's file: a search of the type `file` with no FileSearch in it gives that file's
+         folder. It looks in the registry of the package's own bitness, where the value is written. -->
+    <Property Id="PREVIOUSINSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="PreviousInstallFolder" Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\mailcraft.exe" Type="file" />
     </Property>
     <SetProperty Id="INSTALLFOLDER" Value="[PREVIOUSINSTALLFOLDER]" After="AppSearch" Sequence="both"
         Condition="PREVIOUSINSTALLFOLDER AND NOT INSTALLFOLDER AND NOT Installed" />

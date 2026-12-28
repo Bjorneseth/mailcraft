@@ -737,13 +737,16 @@ fn the_os_error_is_logged_as_a_number() {
 #[test]
 fn the_package_keeps_the_folder_of_the_install_it_replaces() {
     let wxs = include_str!("../../../packaging/windows/mailcraft.wxs");
-    // The search: HKLM only (never HKCU, which any user can write), the 64-bit view, the
-    // directory the registered program is in.
+    // The search: HKLM only (never HKCU, which any user can write). The value is the
+    // program's file, whose folder a search of the type `file` gives.
     let search = wxs.split("<RegistrySearch").nth(1).expect("a registry search");
     let search = search.split("/>").next().unwrap_or_default();
     assert!(search.contains(r#"Root="HKLM""#), "{search}");
     assert!(search.contains(r"Software\Microsoft\Windows\CurrentVersion\App Paths\mailcraft.exe"), "{search}");
-    assert!(search.contains(r#"Type="directory""#), "{search}");
+    assert!(search.contains(r#"Type="file""#), "{search}");
+    // (WiX 5 has no such attribute: the package wouldn't build.)
+    assert!(!search.contains("Win64"), "{search}");
+    assert!(!wxs.contains("<FileSearch"), "it would give the file, not its folder");
     assert!(wxs.matches("<RegistrySearch").count() == 1, "one search only");
     // The folder it finds is taken only when none was given and nothing is installed yet.
     let set = wxs.split("<SetProperty Id=\"INSTALLFOLDER\"").nth(1).expect("INSTALLFOLDER set from the search");
