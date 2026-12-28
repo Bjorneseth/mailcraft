@@ -2659,7 +2659,7 @@ pub struct MailApp {
     /// What the Exchange server run under way told the owner went wrong, each line once (#1834
     /// review, #3303).
     ews_run_said: Vec<String>,
-    /// What a run that read only some (it only went up, stopped, or read one folder) told the owner
+    /// What a run that was to read only some (it only went up, or read one folder) told the owner
     /// went wrong, by account: the whole run after it says it again, so that it isn't taken away
     /// before it could be read (#3303). Kept in memory only.
     ews_carried: std::collections::HashMap<Id, Vec<String>>,

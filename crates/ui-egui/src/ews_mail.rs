@@ -478,8 +478,9 @@ impl MailApp {
         self.keep_sync_problems(account, &said);
     }
 
-    /// A run of `account` that read only some is over: what it `said` is said again by the whole
-    /// run after it ([`MailApp::note_ews_run_ended`]).
+    /// A run of `account` that was to read only some is over: what it `said` is said again by the
+    /// whole run after it ([`MailApp::note_ews_run_ended`]). (Not of one that was to read
+    /// everything and failed: once the next goes through, what stopped it is over.)
     pub(crate) fn note_ews_part_ended(&mut self, account: Id, said: &[String]) {
         let carried = self.ews_carried.entry(account).or_default();
         for line in said {
@@ -654,7 +655,7 @@ impl MailApp {
                 self.keep_accepted_password(account);
                 self.ews_certificate.remove(&account);
                 self.note_ews_run_ended(account, &said);
-            } else {
+            } else if self.ews_run_marks.0 || self.ews_run_marks.1 {
                 self.note_ews_part_ended(account, &said);
             }
             // (Stopped to make way for something that goes first, and started again after it, a

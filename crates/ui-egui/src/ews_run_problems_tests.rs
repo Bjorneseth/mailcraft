@@ -103,3 +103,16 @@ fn a_line_from_a_run_that_only_went_up_stays_through_the_whole_run_after_it() {
     bring(&mut a, &pipes, ada, vec![whole(ada, ADA)]);
     assert_eq!(a.account_problem_lines(ada), [""; 0]);
 }
+
+/// What a run that was to read everything and failed said is over once the next one goes through.
+#[test]
+fn a_line_from_a_whole_run_that_failed_goes_with_the_next_that_goes_through() {
+    let (mut a, _, pipes) = app();
+    let ada = account(&mut a, ADA, "M1");
+    a.execute("ui.sync", json!({"account": ada})).unwrap();
+    bring(&mut a, &pipes, ada, vec![kept(ada, ADA), EwsMailResult { partial: false, ..piece(ada, ADA) }]);
+    assert_eq!(says_it(&a, ada), 1, "{:?}", a.account_problem_lines(ada));
+    a.execute("ui.sync", json!({"account": ada})).unwrap();
+    bring(&mut a, &pipes, ada, vec![whole(ada, ADA)]);
+    assert_eq!(a.account_problem_lines(ada), [""; 0]);
+}

@@ -495,7 +495,7 @@ impl MailApp {
             self.ews_certificate.remove(&account);
             let said = self.ews_extra.get_mut(at).map(|run| std::mem::take(&mut run.said)).unwrap_or_default();
             self.note_ews_run_ended(account, &said);
-        } else {
+        } else if push_only {
             let said = self.ews_extra.get_mut(at).map(|run| std::mem::take(&mut run.said)).unwrap_or_default();
             self.note_ews_part_ended(account, &said);
         }
