@@ -4494,12 +4494,12 @@ fn take_in(
             // What the server said of it before it was read to the end (#276), or nothing.
             f.imap_status = delta.status.map(|status| mailcraft_model::ImapStatus { at: clock.now, ..status });
         }
-        if reset {
-            f.imap_status = None;
-            f.gmail_sorted_at = 0;
-        }
         if let Some(all) = delta.gmail_sorted {
             f.gmail_sorted_at = if all { clock.now } else { 0 };
+        }
+        if reset {
+            // (One kept over the new numbers has the category it had: the next run reads all.)
+            (f.imap_status, f.gmail_sorted_at) = (None, 0);
         }
         f.not_opened = false;
         if reset || delta.not_here.is_some() {

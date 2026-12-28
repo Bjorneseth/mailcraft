@@ -144,6 +144,30 @@ fn a_reading_of_every_category_holds_for_an_hour() {
     assert!(!holds(&s));
 }
 
+/// #3404: a message with a change its server hasn't heard of stays when the Inbox is numbered anew,
+/// with the category it had. All are read at the next run, also when this one read them all.
+#[test]
+fn an_inbox_numbered_anew_has_every_category_read_again() {
+    let (mut s, account, inbox) = sorted_inbox();
+    let holds = |s: &Session| crate::cmd::account::sync_request(s, account).unwrap().folders.iter().any(|f| f.gmail_sorted);
+    let read_all = |validity: u32, new: Vec<Message>, gmail: Vec<GmailSorted>| FolderDelta {
+        uid_validity: validity,
+        gmail_sorted: Some(true),
+        ..inbox_delta(inbox, new, gmail)
+    };
+    apply(&mut s, account, vec![read_all(7, Vec::new(), Vec::new())]);
+    assert!(holds(&s));
+    let social = by_uid(&s, account, 2).id;
+    s.run("mail.markRead", &json!({"ids": [social], "value": true})).unwrap();
+    // The same message under its new number, put in another category meanwhile.
+    let copy = Message { uid: 12, gmail_category: Some(GmailCategory::Updates), ..message(2, "Party photos", None) };
+    apply(&mut s, account, vec![read_all(8, vec![copy], Vec::new())]);
+    assert_eq!((by_uid(&s, account, 12).id, by_uid(&s, account, 12).gmail_category), (social, Some(GmailCategory::Social)));
+    assert!(!holds(&s));
+    apply(&mut s, account, vec![read_all(8, Vec::new(), vec![GmailSorted { uid: 12, ..sorted(2, GmailCategory::Updates) }])]);
+    assert_eq!((by_uid(&s, account, 12).gmail_category, holds(&s)), (Some(GmailCategory::Updates), true));
+}
+
 /// #3404: a message moved out of the Inbox and back before its server heard of it has no category
 /// any more, and may be older than those looked at every time: all are read at the next run.
 #[test]
