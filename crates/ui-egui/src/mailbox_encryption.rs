@@ -239,7 +239,7 @@ pub(crate) fn asked(app: &mut MailApp, id: &str) -> Result<Value, String> {
     if !enabled(app) {
         return Err(tl!("The mailbox's encryption can't be changed here: it isn't kept in a file of this computer").to_string());
     }
-    if app.session.importing_pst() {
+    if app.session.importing() {
         return Err(tl!("Wait for the import to finish first").to_string());
     }
     let Some(path) = app.session.path.clone() else { return Err(String::new()) };

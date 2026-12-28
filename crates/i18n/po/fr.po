@@ -274,10 +274,8 @@ msgid_plural "+{n} more recipients"
 msgstr[0] "+{n} autre destinataire"
 msgstr[1] "+{n} autres destinataires"
 
-#. interface
-#: crates/ui-egui/src/lib.rs
-msgid ", stopped at a limit"
-msgstr ", arrêté à une limite"
+#~ msgid ", stopped at a limit"
+#~ msgstr ", arrêté à une limite"
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -8961,11 +8959,9 @@ msgstr "{what} importé(s) dans le dossier local Importés : déplacez-les dans 
 msgid "Imported {what} into the new folder {name}"
 msgstr "{what} importé(s) dans le nouveau dossier {name}"
 
-#. interface
-#: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-msgstr "{what} importé(s) ; arrêt après {count} : le fichier contient plus qu'une importation n'en prend"
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "{what} importé(s) ; arrêt après {count} : le fichier contient plus qu'une importation n'en prend"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -23155,6 +23151,14 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "La signature est alors envoyée sous la forme de texte plus simple affichée ici, et non telle qu'elle a été conçue"
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "La signature de {n} message ne peut pas être vérifiée : cette boîte aux lettres n’a pas de place pour ce qu’il faut."
+msgstr[1] "Les signatures de {n} messages ne peuvent pas être vérifiées : cette boîte aux lettres n’a pas de place pour ce qu’il faut."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -27245,11 +27249,9 @@ msgstr "`value` vaut true ou false"
 msgid "`verified` is true or false"
 msgstr "`verified` vaut true ou false"
 
-#. what a command says
-#: crates/engine/src/cmd/file.rs
 #, fuzzy
-msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-msgstr "un fichier .pst est en cours d'import dans cette boîte aux lettres : attendez la fin, puis enregistrez ailleurs"
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr "un fichier .pst est en cours d'import dans cette boîte aux lettres : attendez la fin, puis enregistrez ailleurs"
 
 #. what a command says
 #: crates/engine/src/import_pst.rs
@@ -27383,6 +27385,12 @@ msgstr "Un brouillon ne peut pas avoir de rappel : envoyez-le d'abord, ou utilis
 #, fuzzy
 msgid "a favourite can't be put before itself"
 msgstr "un favori ne peut pas être placé avant lui-même"
+
+#. what a command says
+#: crates/engine/src/cmd/file.rs
+#, fuzzy
+msgid "a file is being imported into this mailbox: wait for it to finish, then save to another place"
+msgstr "un fichier est en cours d'importation dans cette boîte aux lettres : attendez la fin, puis enregistrez à un autre endroit"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
@@ -27847,6 +27855,12 @@ msgstr "le corps contient {words}"
 msgid "calendar"
 msgstr "calendrier"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "called a mailbox, but doesn't start like one"
+msgstr "porte le nom d'une boîte aux lettres, mais ne commence pas comme telle"
+
 #. why a command can't run
 #: crates/engine/src/gmail.rs
 #, fuzzy
@@ -27857,6 +27871,12 @@ msgstr "ne peut pas être fait dans le navigateur"
 #: crates/ui-egui/src/security.rs
 msgid "can't be read"
 msgstr "impossible à lire"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "can't be read, or changed while it was read"
+msgstr "illisible, ou modifié pendant la lecture"
 
 #. what a command says
 #: crates/engine/src/import_tree.rs
@@ -28556,6 +28576,12 @@ msgstr "son adresse est sur cet ordinateur ou sur un réseau privé"
 msgid "its card has a photo, or something else that can't be moved to another kind of server and would be lost"
 msgstr "sa carte contient une photo, ou autre chose qui ne peut pas être déplacé vers un autre type de serveur et serait perdu"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "its folder couldn't be made"
+msgstr "son dossier n'a pas pu être créé"
+
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs
 #, fuzzy
@@ -28707,6 +28733,12 @@ msgstr "nécessite un compte Gmail"
 #, fuzzy
 msgid "needs two mailboxes at least (a shared mailbox counts)"
 msgstr "nécessite au moins deux boîtes aux lettres (une boîte partagée compte)"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "nested too deeply"
+msgstr "imbriqué trop profondément"
 
 #. name
 #: crates/engine/src/agent.rs
@@ -29081,10 +29113,22 @@ msgid "not an address that can be sent to"
 msgstr "pas une adresse à laquelle on peut envoyer"
 
 #. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "not everything came in"
+msgstr "tout n'a pas été importé"
+
+#. interface
 #: crates/ui-egui/src/ews_setup.rs
 #, fuzzy
 msgid "not known until the first Send/Receive"
 msgstr "inconnu avant le premier Envoyer/Recevoir"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "not looked at, nor what comes after it: more files and folders than one import looks at"
+msgstr "non examiné, ni ce qui suit : plus de fichiers et de dossiers qu'une importation n'en examine"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -29265,6 +29309,12 @@ msgstr "organizer"
 #, fuzzy
 msgid "other people's calendars open under a Microsoft work or school account"
 msgstr "les calendriers d'autres personnes s'ouvrent avec un compte professionnel ou scolaire Microsoft"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "over what one import takes"
+msgstr "au-delà de ce qu'une importation accepte"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -29968,6 +30018,12 @@ msgstr "le navigateur ne peut pas conserver de copie de la boîte aux lettres à
 msgid "the browser can't read folders by path"
 msgstr "le navigateur ne peut pas lire les dossiers par chemin"
 
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "the browser imports files of up to {mb} MB; MailCraft on a computer imports larger ones"
+msgstr "le navigateur importe des fichiers de {mb} Mo au plus ; MailCraft sur un ordinateur en importe de plus grands"
+
 #. what a command says
 #: crates/engine/src/cmd/writing_tools.rs
 #, fuzzy
@@ -30436,6 +30492,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "le nom du serveur de messagerie ne peut pas être envoyé avec une connexion"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "la boîte aux lettres a changé pendant la lecture du fichier, rien n'a donc été importé : importez-le de nouveau"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "la boîte aux lettres a changé pendant la lecture du dossier, rien n'a donc été importé : importez-le de nouveau"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -30470,6 +30538,18 @@ msgstr "la boîte aux lettres est ouverte dans un autre MailCraft : fermez-la l�
 #, fuzzy
 msgid "the mailbox isn't kept in a file, so content outside memory can't be read"
 msgstr "la boîte aux lettres n'est pas conservée dans un fichier ; le contenu hors mémoire ne peut donc pas être lu"
+
+#. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox was moved to another file while the file was read, so nothing was imported: import it again"
+msgstr "la boîte aux lettres a été déplacée vers un autre fichier pendant la lecture du fichier, rien n'a donc été importé : importez-le de nouveau"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox was moved to another file while the folder was read, so nothing was imported: import it again"
+msgstr "la boîte aux lettres a été déplacée vers un autre fichier pendant la lecture du dossier, rien n'a donc été importé : importez-le de nouveau"
 
 #. interface
 #: crates/ui-egui/src/send_later.rs
@@ -31647,6 +31727,12 @@ msgstr "cette boîte aux lettres n'est pas joignable via Microsoft Graph (Mailbo
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "cette boîte aux lettres n’a plus de place pour un autre message chiffré"
 
+#. what a command says
+#: crates/engine/src/import_mbox.rs crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "this mailbox holds as many messages as it can: nothing was imported"
+msgstr "cette boîte aux lettres contient autant de messages que possible : rien n'a été importé"
+
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -31800,6 +31886,12 @@ msgstr "à {recipient}"
 #, fuzzy
 msgid "token"
 msgstr "jeton"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "too large for a mailbox that isn't in a file yet: save the mailbox to a file first"
+msgstr "trop volumineux pour une boîte aux lettres qui n'est pas encore dans un fichier : enregistrez d'abord la boîte aux lettres dans un fichier"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -32869,6 +32961,14 @@ msgstr "{name} : ce n'est pas un fichier de message"
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name} : ce n'est pas un fichier de message, de calendrier ou de contact que MailCraft sait lire"
 
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "{n} message chiffré est laissé de côté : cette boîte aux lettres n’a pas de place pour lui."
+msgstr[1] "{n} messages chiffrés sont laissés de côté : cette boîte aux lettres n’a pas de place pour eux."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
 #, fuzzy
@@ -33429,6 +33529,14 @@ msgid_plural "{n} messages archived"
 msgstr[0] "{n} message archivé"
 msgstr[1] "{n} messages archivés"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{n} message came in, the rest is over what one import takes"
+msgid_plural "{n} messages came in, the rest is over what one import takes"
+msgstr[0] "{n} message importé, le reste dépasse ce qu'une importation accepte"
+msgstr[1] "{n} messages importés, le reste dépasse ce qu'une importation accepte"
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -33500,6 +33608,14 @@ msgid "{n} message is downloaded again from its server."
 msgid_plural "{n} messages are downloaded again from their server."
 msgstr[0] "{n} message est de nouveau téléchargé depuis son serveur."
 msgstr[1] "{n} messages sont de nouveau téléchargés depuis leur serveur."
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} message is left out: it is larger than {mb} MB."
+msgid_plural "{n} messages are left out: each is larger than {mb} MB."
+msgstr[0] "{n} message est laissé de côté : il dépasse {mb} Mo."
+msgstr[1] "{n} messages sont laissés de côté : chacun dépasse {mb} Mo."
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -33698,6 +33814,14 @@ msgid "{n} more folder of such documents couldn't be removed."
 msgid_plural "{n} more folders of such documents couldn't be removed."
 msgstr[0] "{n} autre dossier contenant de tels documents n'a pas pu être supprimé."
 msgstr[1] "{n} autres dossiers contenant de tels documents n'ont pas pu être supprimés."
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "{n} autre message du fichier n'a pas été importé : il en contient plus qu'une importation n'en accepte. Une nouvelle importation peut en ajouter d'autres ; les messages sans ID ou sans date sont importés deux fois."
+msgstr[1] "{n} autres messages du fichier n'ont pas été importés : il en contient plus qu'une importation n'en accepte. Une nouvelle importation peut en ajouter d'autres ; les messages sans ID ou sans date sont importés deux fois."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs
@@ -34121,16 +34245,34 @@ msgid "{n}.{tenth} MB"
 msgstr "{n},{tenth} Mo"
 
 #. what a command says
+#: crates/engine/src/import_mbox.rs
+#, fuzzy
+msgid "{path} changed while it was read, so nothing was imported: import it again once no other program writes to it"
+msgstr "{path} a été modifié pendant la lecture, rien n'a donc été importé : importez-le de nouveau quand aucun autre programme n'y écrira"
+
+#. what a command says
 #: crates/engine/src/cmd/mod.rs
 #, fuzzy
 msgid "{path} is larger than {mb} MB"
 msgstr "{path} dépasse {mb} Mo"
 
 #. what a command says
+#: crates/engine/src/import_mbox.rs
+#, fuzzy
+msgid "{path} is larger than {mb} MB, the most that is imported into a mailbox that isn't saved yet: save the mailbox to a file first, then import again"
+msgstr "{path} dépasse {mb} Mo, le maximum importé dans une boîte aux lettres pas encore enregistrée : enregistrez d'abord la boîte aux lettres dans un fichier, puis importez de nouveau"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "{path} isn't a mailbox; bring it in with File › Import"
 msgstr "{path} n'est pas une boîte aux lettres ; importez-le avec Fichier › Importer"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{path}: {why}"
+msgstr "{path} : {why}"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -34213,8 +34355,12 @@ msgstr "{said} ; {already}"
 #. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid "{said}; {left}{more}"
-msgstr "{said} ; {left}{more}"
+msgid "{said}; {left}"
+msgstr "{said} ; {left}"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said} ; {left}{more}"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -35256,4 +35402,3 @@ msgstr "−Lignes"
 #, fuzzy
 #~ msgid "details is true or false"
 #~ msgstr "details vaut true ou false"
-

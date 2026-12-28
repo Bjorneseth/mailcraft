@@ -316,11 +316,9 @@ msgstr[0] "+{n} další příjemce"
 msgstr[1] "+{n} další příjemci"
 msgstr[2] "+{n} dalších příjemců"
 
-#. interface
-#: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid ", stopped at a limit"
-msgstr ", zastaveno na limitu"
+#~ msgid ", stopped at a limit"
+#~ msgstr ", zastaveno na limitu"
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -9423,11 +9421,9 @@ msgstr "Importováno do místní složky Importováno: {what}; přesuňte to do 
 msgid "Imported {what} into the new folder {name}"
 msgstr "Importováno do nové složky {name}: {what}"
 
-#. interface
-#: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-msgstr "Importováno: {what}; zastaveno po {count}: soubor obsahuje víc, než pojme jeden import"
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "Importováno: {what}; zastaveno po {count}: soubor obsahuje víc, než pojme jeden import"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -23807,6 +23803,15 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "Podpis se pak odešle jako zde zobrazený jednodušší text, ne tak, jak byl navržen"
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "Podpis {n} zprávy nelze ověřit: v této poštovní schránce není místo pro to, co je k tomu potřeba."
+msgstr[1] "Podpisy {n} zpráv nelze ověřit: v této poštovní schránce není místo pro to, co je k tomu potřeba."
+msgstr[2] "Podpisy {n} zpráv nelze ověřit: v této poštovní schránce není místo pro to, co je k tomu potřeba."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -27964,11 +27969,9 @@ msgstr "`value` je true nebo false"
 msgid "`verified` is true or false"
 msgstr "`verified` je true nebo false"
 
-#. what a command says
-#: crates/engine/src/cmd/file.rs
 #, fuzzy
-msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-msgstr "do této poštovní schránky se importuje soubor .pst: počkejte, až skončí, a pak ji uložte jinam"
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr "do této poštovní schránky se importuje soubor .pst: počkejte, až skončí, a pak ji uložte jinam"
 
 #. what a command says
 #: crates/engine/src/import_pst.rs
@@ -28102,6 +28105,12 @@ msgstr "koncept nemůže mít připomenutí: nejprve ho odešlete, nebo použijt
 #, fuzzy
 msgid "a favourite can't be put before itself"
 msgstr "oblíbenou položku nelze umístit před sebe samu"
+
+#. what a command says
+#: crates/engine/src/cmd/file.rs
+#, fuzzy
+msgid "a file is being imported into this mailbox: wait for it to finish, then save to another place"
+msgstr "do této schránky se importuje soubor: počkejte na dokončení a pak uložte jinam"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
@@ -28572,6 +28581,12 @@ msgstr "tělo obsahuje {words}"
 msgid "calendar"
 msgstr "kalendář"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "called a mailbox, but doesn't start like one"
+msgstr "jmenuje se jako schránka, ale nezačíná tak"
+
 #. why a command can't run
 #: crates/engine/src/gmail.rs
 #, fuzzy
@@ -28583,6 +28598,12 @@ msgstr "v prohlížeči to nelze provést"
 #, fuzzy
 msgid "can't be read"
 msgstr "nelze přečíst"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "can't be read, or changed while it was read"
+msgstr "nelze přečíst, nebo se během čtení změnilo"
 
 #. what a command says
 #: crates/engine/src/import_tree.rs
@@ -29291,6 +29312,12 @@ msgstr "jeho adresa je na tomto počítači nebo v soukromé síti"
 msgid "its card has a photo, or something else that can't be moved to another kind of server and would be lost"
 msgstr "jeho karta obsahuje fotografii nebo něco jiného, co nelze přesunout na jiný druh serveru a bylo by ztraceno"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "its folder couldn't be made"
+msgstr "složku se nepodařilo vytvořit"
+
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs
 #, fuzzy
@@ -29443,6 +29470,12 @@ msgstr "vyžaduje účet Gmail"
 #, fuzzy
 msgid "needs two mailboxes at least (a shared mailbox counts)"
 msgstr "vyžaduje alespoň dvě poštovní schránky (sdílená schránka se počítá)"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "nested too deeply"
+msgstr "vnořeno příliš hluboko"
 
 #. name
 #: crates/engine/src/agent.rs
@@ -29817,10 +29850,22 @@ msgid "not an address that can be sent to"
 msgstr "není adresa, na kterou lze odeslat"
 
 #. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "not everything came in"
+msgstr "nebylo importováno vše"
+
+#. interface
 #: crates/ui-egui/src/ews_setup.rs
 #, fuzzy
 msgid "not known until the first Send/Receive"
 msgstr "neznámé do prvního Odeslat/přijmout"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "not looked at, nor what comes after it: more files and folders than one import looks at"
+msgstr "neprohlédnuto, ani to, co následuje: více souborů a složek, než jeden import prohlédne"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -30001,6 +30046,12 @@ msgstr "organizátor"
 #, fuzzy
 msgid "other people's calendars open under a Microsoft work or school account"
 msgstr "kalendáře jiných lidí se otevírají pod pracovním nebo školním účtem Microsoft"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "over what one import takes"
+msgstr "nad rámec toho, co jeden import přijme"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -30705,6 +30756,12 @@ msgstr "prohlížeč nemůže uchovat kopii poštovní schránky vedle ní: pře
 msgid "the browser can't read folders by path"
 msgstr "prohlížeč neumí číst složky podle cesty"
 
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "the browser imports files of up to {mb} MB; MailCraft on a computer imports larger ones"
+msgstr "prohlížeč importuje soubory do {mb} MB; MailCraft v počítači importuje i větší"
+
 #. what a command says
 #: crates/engine/src/cmd/writing_tools.rs
 #, fuzzy
@@ -31174,6 +31231,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "název poštovního serveru nelze odeslat s přihlášením"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "schránka se během čtení souboru změnila, takže se nic neimportovalo: importujte ho znovu"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "schránka se během čtení složky změnila, takže se nic neimportovalo: importujte ji znovu"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -31208,6 +31277,18 @@ msgstr "poštovní schránka je otevřená v jiném MailCraftu: zavřete ji tam 
 #, fuzzy
 msgid "the mailbox isn't kept in a file, so content outside memory can't be read"
 msgstr "poštovní schránka se neuchovává v souboru, takže obsah mimo paměť nelze přečíst"
+
+#. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox was moved to another file while the file was read, so nothing was imported: import it again"
+msgstr "schránka byla během čtení souboru přesunuta do jiného souboru, takže se nic neimportovalo: importujte ho znovu"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox was moved to another file while the folder was read, so nothing was imported: import it again"
+msgstr "schránka byla během čtení složky přesunuta do jiného souboru, takže se nic neimportovalo: importujte ji znovu"
 
 #. interface
 #: crates/ui-egui/src/send_later.rs
@@ -32391,6 +32472,12 @@ msgstr "tato poštovní schránka není přes Microsoft Graph dostupná (Mailbox
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "v této poštovní schránce už není místo pro další zašifrovanou zprávu"
 
+#. what a command says
+#: crates/engine/src/import_mbox.rs crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "this mailbox holds as many messages as it can: nothing was imported"
+msgstr "tato schránka obsahuje tolik zpráv, kolik může: nic se neimportovalo"
+
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -32546,6 +32633,12 @@ msgstr "pro {recipient}"
 #, fuzzy
 msgid "token"
 msgstr "token"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "too large for a mailbox that isn't in a file yet: save the mailbox to a file first"
+msgstr "příliš velké pro schránku, která ještě není v souboru: nejprve uložte schránku do souboru"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -33619,6 +33712,15 @@ msgstr "{name}: není soubor zprávy"
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name}: není soubor zprávy, kalendáře ani kontaktu, který MailCraft čte"
 
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "{n} zašifrovaná zpráva je vynechána: v této poštovní schránce pro ni není místo."
+msgstr[1] "{n} zašifrované zprávy jsou vynechány: v této poštovní schránce pro ně není místo."
+msgstr[2] "{n} zašifrovaných zpráv je vynecháno: v této poštovní schránce pro ně není místo."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
 #, fuzzy
@@ -34246,6 +34348,15 @@ msgstr[0] "{n} zpráva archivována"
 msgstr[1] "{n} zprávy archivovány"
 msgstr[2] "{n} zpráv archivováno"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{n} message came in, the rest is over what one import takes"
+msgid_plural "{n} messages came in, the rest is over what one import takes"
+msgstr[0] "importována {n} zpráva, zbytek přesahuje, co jeden import přijme"
+msgstr[1] "importovány {n} zprávy, zbytek přesahuje, co jeden import přijme"
+msgstr[2] "importováno {n} zpráv, zbytek přesahuje, co jeden import přijme"
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -34326,6 +34437,15 @@ msgid_plural "{n} messages are downloaded again from their server."
 msgstr[0] "{n} zpráva se znovu stahuje ze svého serveru."
 msgstr[1] "{n} zprávy se znovu stahují ze svých serverů."
 msgstr[2] "{n} zpráv se znovu stahuje ze svých serverů."
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} message is left out: it is larger than {mb} MB."
+msgid_plural "{n} messages are left out: each is larger than {mb} MB."
+msgstr[0] "{n} zpráva je vynechána: je větší než {mb} MB."
+msgstr[1] "{n} zprávy jsou vynechány: každá je větší než {mb} MB."
+msgstr[2] "{n} zpráv je vynecháno: každá je větší než {mb} MB."
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -34548,6 +34668,15 @@ msgid_plural "{n} more folders of such documents couldn't be removed."
 msgstr[0] "{n} další složku obsahující takové dokumenty se nepodařilo odstranit."
 msgstr[1] "{n} další složky obsahující takové dokumenty se nepodařilo odstranit."
 msgstr[2] "{n} dalších složek obsahujících takové dokumenty se nepodařilo odstranit."
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "Další {n} zpráva v souboru nebyla importována: je jich více, než jeden import přijme. Další import může přidat více zpráv; zprávy bez ID nebo data se importují dvakrát."
+msgstr[1] "Další {n} zprávy v souboru nebyly importovány: je jich více, než jeden import přijme. Další import může přidat více zpráv; zprávy bez ID nebo data se importují dvakrát."
+msgstr[2] "Dalších {n} zpráv v souboru nebylo importováno: je jich více, než jeden import přijme. Další import může přidat více zpráv; zprávy bez ID nebo data se importují dvakrát."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs
@@ -35018,16 +35147,34 @@ msgid "{n}.{tenth} MB"
 msgstr "{n},{tenth} MB"
 
 #. what a command says
+#: crates/engine/src/import_mbox.rs
+#, fuzzy
+msgid "{path} changed while it was read, so nothing was imported: import it again once no other program writes to it"
+msgstr "{path} se během čtení změnil, takže se nic neimportovalo: importujte ho znovu, až do něj nebude zapisovat jiný program"
+
+#. what a command says
 #: crates/engine/src/cmd/mod.rs
 #, fuzzy
 msgid "{path} is larger than {mb} MB"
 msgstr "{path} je větší než {mb} MB"
 
 #. what a command says
+#: crates/engine/src/import_mbox.rs
+#, fuzzy
+msgid "{path} is larger than {mb} MB, the most that is imported into a mailbox that isn't saved yet: save the mailbox to a file first, then import again"
+msgstr "{path} je větší než {mb} MB, což je nejvíce, co se importuje do dosud neuložené schránky: nejprve uložte schránku do souboru a pak importujte znovu"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "{path} isn't a mailbox; bring it in with File › Import"
 msgstr "{path} není poštovní schránka; přeneste ji pomocí Soubor › Import"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{path}: {why}"
+msgstr "{path}: {why}"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -35113,8 +35260,12 @@ msgstr "{said}; {already}"
 #. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid "{said}; {left}{more}"
-msgstr "{said}; {left}{more}"
+msgid "{said}; {left}"
+msgstr "{said}; {left}"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said}; {left}{more}"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -35953,4 +36104,3 @@ msgstr "−Řádky"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "Některé zprávy nešlo vytáhnout z okna: ty, které nejsou stažené celé, a všechny za prvními 20. Ty uložte přes Uložit zprávu jako."
-

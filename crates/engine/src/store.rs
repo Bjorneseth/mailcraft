@@ -96,6 +96,8 @@ pub mod seal;
 #[path = "store_stream.rs"]
 mod stream;
 
+pub(crate) use stream::{lighten, stash_messages};
+
 use index::{Coll, Fp, Key, Tail};
 
 /// Largest mailbox file read in this form (16 GB; the JSON forms stop at [`MAX_MAILBOX_JSON`]).
@@ -1632,7 +1634,8 @@ pub fn stash(path: &Path, hash: &Digest, bytes: &[u8]) -> Result<ContentRef, Str
     })
 }
 
-fn stash_in(path: &Path, dir: &Path, r: &Ref, bytes: &[u8]) -> Result<ContentRef, String> {
+/// The content folder `dir`, made when it isn't there, for [`stash`] to write into.
+fn make_blob_dir(dir: &Path) -> Result<(), String> {
     // A content folder that is a link is never written through.
     if fs::symlink_metadata(dir).is_ok_and(|m| m.file_type().is_symlink()) {
         return Err(format!("{}: the content folder is a link", dir.display()));
@@ -1643,6 +1646,11 @@ fn stash_in(path: &Path, dir: &Path, r: &Ref, bytes: &[u8]) -> Result<ContentRef
     {
         return Err(format!("{}: {e}", dir.display()));
     }
+    Ok(())
+}
+
+fn stash_in(path: &Path, dir: &Path, r: &Ref, bytes: &[u8]) -> Result<ContentRef, String> {
+    make_blob_dir(dir)?;
     // (Even for content that is there: its time is renewed, and its presence is looked at.)
     protect(path, &r.hash);
     put(dir, r, bytes).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -1660,8 +1668,15 @@ pub fn protect(path: &Path, hash: &Digest) {
 /// [`protect`], for every content `m` keeps on disk (named on it, not in memory): a message no
 /// saved file names yet, which may be replaced or changed before the save that names it.
 pub fn protect_kept(path: &Path, m: &Message) {
+    for r in &kept_refs(m) {
+        protect_ref(path, r);
+    }
+}
+
+/// Every content `m` keeps on disk.
+fn kept_refs(m: &Message) -> Vec<ContentRef> {
     if !names_kept(m) {
-        return;
+        return Vec::new();
     }
     let mut refs: Vec<ContentRef> = Vec::new();
     if let Some(k) = m.kept.as_deref() {
@@ -1670,9 +1685,7 @@ pub fn protect_kept(path: &Path, m: &Message) {
     refs.extend(m.attachments.iter().filter_map(|a| a.kept));
     refs.extend(m.original.as_ref().and_then(|o| o.kept));
     refs.extend(m.header_block.kept);
-    for r in &refs {
-        protect_ref(path, r);
-    }
+    refs
 }
 
 /// [`protect`], for the content a message names by its [`ContentRef`].
@@ -1748,6 +1761,15 @@ fn copy_content_now(from: &Path, to: &Path, mailbox: &Mailbox) -> Result<usize, 
         copied += 1;
     }
     Ok(copied)
+}
+
+/// Whether there is nothing of a mailbox at `path` yet: no file, and no content folder either (one
+/// without its file is of a mailbox file that is elsewhere for now). Asked before a run that calls
+/// [`remove_unwritten`] when it fails.
+pub fn nothing_at(path: &Path) -> bool {
+    let file = resolve(path);
+    let gone = |p: &Path| fs::symlink_metadata(p).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
+    gone(&file) && gone(&blob_dir(&file))
 }
 
 /// Take away what a run wrote ahead of a mailbox file that was never saved: the content folder
@@ -2778,6 +2800,9 @@ fn available_memory() -> Option<u64> {
 thread_local! {
     /// 0: the machine's; `u64::MAX`: unknown; else the bytes available.
     pub(crate) static TEST_AVAILABLE: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    /// What [`max_json_items`] and [`headers_cap`] are to say (0: as ever).
+    pub(crate) static TEST_ITEMS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static TEST_HEADERS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
 /// Items a mailbox is always read with from JSON, whatever the budget (250 MB at a kilobyte each).
@@ -2789,7 +2814,40 @@ const MIN_JSON_ITEMS: usize = 250_000;
 /// which a one-line `{}` message already costs. A file with more is refused while it is read, not
 /// after it has used the memory.
 pub(crate) fn max_json_items() -> usize {
+    #[cfg(test)]
+    if TEST_ITEMS.get() > 0 {
+        return TEST_ITEMS.get();
+    }
     usize::try_from(body_budget().saturating_mul(4) / mailcraft_model::MIN_ITEM_BYTES).unwrap_or(usize::MAX).max(MIN_JSON_ITEMS)
+}
+
+/// How many of [`max_json_items`] the file of `mb` takes: all that is counted as it is read.
+pub(crate) fn items_of(mb: &Mailbox) -> usize {
+    fn lists<T>(of: &std::collections::BTreeMap<Id, Vec<T>>) -> usize {
+        of.values().map(|l| l.len().saturating_add(1)).fold(0, usize::saturating_add)
+    }
+    let renames = mb.category_renames.values().map(|l| l.len().saturating_add(1)).fold(0, usize::saturating_add);
+    [
+        mb.accounts.len(),
+        mb.account_order.len(),
+        mb.folders.len(),
+        mb.messages.len(),
+        mb.contacts.len(),
+        mb.events.len(),
+        mb.tasks.len(),
+        mb.notes.len(),
+        mb.journal.len(),
+        mb.categories.len(),
+        mb.junk_accounts.len(),
+        lists(&mb.account_categories),
+        lists(&mb.server_categories),
+        lists(&mb.synced_categories),
+        lists(&mb.local_categories),
+        lists(&mb.category_sweeps),
+        renames,
+    ]
+    .into_iter()
+    .fold(0, usize::saturating_add)
 }
 
 /// Bytes of parsed values (every list element, map entry and compound value of the mailbox, at any
@@ -2831,6 +2889,16 @@ const MAX_ELEMENTS: u64 = 32 << 30;
 /// parsed values. One for the whole of a file, whatever its form and however many threads read it.
 pub(crate) fn open_budget() -> Arc<Budget> {
     Budget::new(max_json_items(), max_json_bytes())
+}
+
+/// The most bytes (as JSON) the headers of messages brought in at once may keep in memory: what the
+/// mail of a mailbox read as a stream may.
+pub(crate) fn headers_cap() -> u64 {
+    #[cfg(test)]
+    if TEST_HEADERS.get() > 0 {
+        return TEST_HEADERS.get();
+    }
+    stream::kept_cap(0)
 }
 
 /// The error for a mailbox file that couldn't be read: that it would cost more memory than it may,
@@ -4973,6 +5041,168 @@ pub(crate) fn forget_with_cap_for_test(path: &Path, rev: u64, refs: Vec<ContentR
     forget_with_cap(path, rev, refs, cap)
 }
 
+/// The content a reading of a file of mail wrote ahead beside the mailbox file at `path` (#3366),
+/// so that when this is let go of, what no message that came into the mailbox names goes again
+/// ([`Written::take_back`]): all of it, unless [`Written::keep`] was called.
+///
+/// **The invariant.** A content file goes only when all of this is so, looked at with the locks held
+/// that a save and whoever else writes content ahead take first; whenever one can't be told, the
+/// file stays, for a sweep:
+/// 1. this reading wrote it: no file had its name when the reading first asked for it, nobody else
+///    had asked for it ([`Shared::ahead`]), and it was this reading that then put it there;
+/// 2. nobody asked for it since: not another reading, a .pst import, or an import putting its
+///    messages into the mailbox (each asks before it looks for the file, so one that comes later
+///    finds it gone and writes it), nor renewed its time (a save, here or of another program);
+/// 3. nothing names it: not the mailbox file now or at some time before, a file kept aside, or a
+///    message still in memory (the mailbox's, an Undo or Redo step's, another reading's).
+///
+/// What stays though this reading alone asked for it (it couldn't be removed, or what names it
+/// couldn't be told) is no longer protected once this is let go of: a later sweep takes it.
+pub(crate) struct Written {
+    path: PathBuf,
+    /// What the reading asked for: when it last did, `None` once it is somebody else's too; and the
+    /// file's time once the reading has written it.
+    asked: Mutex<HashMap<Digest, (Option<u64>, Option<SystemTime>)>>,
+    /// What the messages put into the mailbox name ([`Written::comes_in`]).
+    came_in: Mutex<HashSet<Digest>>,
+}
+
+impl Written {
+    pub(crate) fn beside(path: &Path) -> Written {
+        Written { path: path.to_path_buf(), asked: Mutex::default(), came_in: Mutex::default() }
+    }
+
+    /// `m` is being put into the mailbox. (What it names is asked for again, so that a save taken
+    /// before doesn't end its protection.)
+    pub(crate) fn comes_in(&self, m: &Message) {
+        let refs = kept_refs(m);
+        if refs.is_empty() {
+            return;
+        }
+        let shared = shared(&self.path);
+        let (mut ahead, mut asked, mut came_in) = (lock(&shared.ahead), lock(&self.asked), lock(&self.came_in));
+        for hash in refs.iter().map(|r| Digest(r.sha256)) {
+            let seq = next_seq();
+            let before = ahead.insert(hash, seq);
+            if let Some((last, _)) = asked.get_mut(&hash) {
+                *last = last.filter(|last| before == Some(*last)).map(|_| seq);
+            }
+            came_in.insert(hash);
+        }
+    }
+
+    /// The messages that came in ([`Written::comes_in`]) are in the mailbox for good, and what they
+    /// name with them.
+    pub(crate) fn keep(&self) {
+        let came_in = std::mem::take(&mut *lock(&self.came_in));
+        lock(&self.asked).retain(|hash, _| !came_in.contains(hash));
+    }
+
+    /// [`protect`] the content `r` and [`put`] it under `dir`.
+    fn put(&self, dir: &Path, r: &Ref, bytes: &[u8]) -> std::io::Result<()> {
+        let at = blob_path(dir, &r.hash).map(|(_, file)| file);
+        {
+            let shared = shared(&self.path);
+            let mut ahead = lock(&shared.ahead);
+            let mut asked = lock(&self.asked);
+            let seq = next_seq();
+            let before = ahead.insert(r.hash, seq);
+            let (last, written) = asked.get(&r.hash).copied().unwrap_or_else(|| {
+                let none = at.as_ref().is_some_and(|f| fs::symlink_metadata(f).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound));
+                (if none && before.is_none() { Some(seq) } else { None }, None)
+            });
+            // (Asked for the first time, or last by this reading itself.)
+            let ours = last.is_some_and(|last| last == seq || before == Some(last));
+            asked.insert(r.hash, (ours.then_some(seq), written));
+        }
+        let wrote = put(dir, r, bytes)?;
+        if let Some((Some(_), written)) = lock(&self.asked).get_mut(&r.hash)
+            && (wrote || written.is_some())
+        {
+            *written = at.and_then(|f| fs::symlink_metadata(f).ok()).and_then(|m| m.modified().ok());
+        }
+        Ok(())
+    }
+
+    /// Remove what the reading wrote and nothing names (the invariant above). How many files went.
+    pub(crate) fn take_back(&self) -> usize {
+        if !lock(&self.asked).values().any(|(ours, written)| ours.is_some() && written.is_some()) {
+            return 0;
+        }
+        let shared = shared(&self.path);
+        // (Held to the end: no save of this program is between writing content and naming it.)
+        let mut st = lock(&shared.state);
+        let file = resolve(&self.path);
+        if vault_of(&file).is_err() {
+            return 0;
+        }
+        let Some((mut named, _)) = named_now(&st, &file) else { return 0 };
+        named.extend(st.named_before.iter().copied());
+        named.extend(st.pins.kept());
+        named.extend(lock(&shared.held).kept());
+        let dir = blob_dir(&file);
+        let mut removed = 0usize;
+        // (Out of its lock: whoever writes takes `ahead` before it.)
+        let mut asked = std::mem::take(&mut *lock(&self.asked));
+        asked.retain(|hash, (ours, written)| {
+            let (Some(seq), Some(written)) = (*ours, *written) else { return true };
+            if named.contains(hash) {
+                return true;
+            }
+            let Some((_, stale)) = blob_path(&dir, hash) else { return true };
+            // (Held while the file goes: whoever asks for it now does so before or after.)
+            let mut ahead = lock(&shared.ahead);
+            let untouched = ahead.get(hash) == Some(&seq)
+                && fs::symlink_metadata(&stale).is_ok_and(|m| m.file_type().is_file() && m.modified().ok() == Some(written));
+            if !untouched || fs::remove_file(&stale).is_err() {
+                return true;
+            }
+            ahead.remove(hash);
+            removed += 1;
+            false
+        });
+        *lock(&self.asked) = asked;
+        removed
+    }
+}
+
+impl Drop for Written {
+    fn drop(&mut self) {
+        let removed = self.take_back();
+        if removed > 0 {
+            log::info!("{}: removed {removed} content file(s) of mail that didn't come in", self.path.display());
+        }
+        let left = std::mem::take(&mut *lock(&self.asked));
+        if !left.is_empty() {
+            let shared = shared(&self.path);
+            let mut ahead = lock(&shared.ahead);
+            for (hash, (ours, _)) in &left {
+                if ours.is_some() && ahead.get(hash) == ours.as_ref() {
+                    ahead.remove(hash);
+                }
+            }
+        }
+    }
+}
+
+/// What the mailbox file `file` and those kept aside beside it name, and whether the file is as
+/// this program last had it; `None` when that can't be told.
+fn named_now(st: &State, file: &Path) -> Option<(HashSet<Digest>, bool)> {
+    let (kept_aside, _) = named_by_kept_aside(file)?;
+    let known = st.disk.as_ref().is_some_and(Disk::appendable) && st.stamp.as_ref().is_some_and(|s| s.still(file));
+    // (A file read as a stream is of the one-file form, which names no content and can be
+    // gigabytes: it is not read through again.)
+    let mut named: HashSet<Digest> = if known {
+        st.live.keys().copied().collect()
+    } else if st.streamed {
+        return None;
+    } else {
+        named_by(file).ok().flatten()?.0
+    };
+    named.extend(kept_aside);
+    Some((named, known))
+}
+
 /// The mailbox at `path` was saved as it was in state `rev`: the content let go of up to then
 /// ([`forget_when_saved`]) that nothing names any more is removed from disk now. What was removed.
 pub fn forget_due(path: &Path, rev: u64) -> Swept {
@@ -4993,20 +5223,8 @@ pub fn forget_due(path: &Path, rev: u64) -> Swept {
     if vault_of(&file).is_err() {
         return swept;
     }
-    let Some((kept_aside, _)) = named_by_kept_aside(&file) else { return swept };
-    let known = st.disk.as_ref().is_some_and(Disk::appendable) && st.stamp.as_ref().is_some_and(|s| s.still(&file));
-    // (A file read as a stream is of the one-file form, which names no content and can be
-    // gigabytes: it is not read through again.)
-    let named: Option<HashSet<Digest>> = if known {
-        Some(st.live.keys().copied().collect())
-    } else if st.streamed {
-        None
-    } else {
-        named_by(&file).ok().flatten().map(|(named, _)| named)
-    };
     // Without knowing what the file names, nothing goes: the sweep looks again later.
-    let Some(mut named) = named else { return swept };
-    named.extend(kept_aside);
+    let Some((mut named, known)) = named_now(&st, &file) else { return swept };
     // What can't be fetched again: anything but a message its server has (by its id there).
     let own = |m: &Message| !m.server.as_ref().is_some_and(|s| !s.id.is_empty()) || m.moving_out.is_some();
     named.extend(st.pins.kept_where(own));

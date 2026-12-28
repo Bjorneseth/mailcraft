@@ -317,11 +317,9 @@ msgid_plural "+{n} more recipients"
 msgstr[0] "+{n} további címzett"
 msgstr[1] "+{n} további címzett"
 
-#. interface
-#: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid ", stopped at a limit"
-msgstr ", megállt egy határon"
+#~ msgid ", stopped at a limit"
+#~ msgstr ", megállt egy határon"
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -9384,11 +9382,9 @@ msgstr "Importált {what} a helyi mappába Importált: mozgassa a fiókba, hogy 
 msgid "Imported {what} into the new folder {name}"
 msgstr "Importálás kész: {what}. Az új mappa neve: {name}."
 
-#. interface
-#: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-msgstr "Importált {what}, {count} után leállt: az aktában egynél több importfelvétel szerepel"
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "Importált {what}, {count} után leállt: az aktában egynél több importfelvétel szerepel"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -23729,6 +23725,14 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "Ilyenkor az üzenet az itt látható egyszerű szövegként tartalmazza az aláírást, az eredeti formázás nélkül."
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "{n} üzenet aláírása nem ellenőrizhető: ebben a postafiókban nincs hely ahhoz, ami ehhez kell."
+msgstr[1] "{n} üzenet aláírása nem ellenőrizhető: ebben a postafiókban nincs hely ahhoz, ami ehhez kell."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -27861,11 +27865,9 @@ msgstr "A `value` értéke true vagy false"
 msgid "`verified` is true or false"
 msgstr "A `verified` értéke true vagy false"
 
-#. what a command says
-#: crates/engine/src/cmd/file.rs
 #, fuzzy
-msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-msgstr "a .pst fájlt importálják ebbe a postafiókába: várd meg, amíg befejezi, majd mentsd el egy másik helyre"
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr "a .pst fájlt importálják ebbe a postafiókába: várd meg, amíg befejezi, majd mentsd el egy másik helyre"
 
 #. what a command says
 #: crates/engine/src/import_pst.rs
@@ -27999,6 +28001,12 @@ msgstr "Piszkozathoz nem adható emlékeztető: előbb küldd el, vagy használd
 #, fuzzy
 msgid "a favourite can't be put before itself"
 msgstr "egy kedvenc nem tehető saját maga elé"
+
+#. what a command says
+#: crates/engine/src/cmd/file.rs
+#, fuzzy
+msgid "a file is being imported into this mailbox: wait for it to finish, then save to another place"
+msgstr "egy fájl importálása folyik ebbe a postaládába: várja meg, amíg befejeződik, majd mentsen máshová"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
@@ -28465,6 +28473,12 @@ msgstr "a szöveg tartalmazza: {words}"
 msgid "calendar"
 msgstr "naptár"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "called a mailbox, but doesn't start like one"
+msgstr "postaládának nevezik, de nem úgy kezdődik"
+
 #. why a command can't run
 #: crates/engine/src/gmail.rs
 #, fuzzy
@@ -28476,6 +28490,12 @@ msgstr "Nem lehet böngészni."
 #, fuzzy
 msgid "can't be read"
 msgstr "Nem lehet olvasni."
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "can't be read, or changed while it was read"
+msgstr "nem olvasható, vagy olvasás közben megváltozott"
 
 #. what a command says
 #: crates/engine/src/import_tree.rs
@@ -29183,6 +29203,12 @@ msgstr "a címe ezen a számítógépen vagy egy magánhálózaton van"
 msgid "its card has a photo, or something else that can't be moved to another kind of server and would be lost"
 msgstr "a kártyáján fénykép van, vagy más olyasmi, ami nem helyezhető át másfajta kiszolgálóra, és elveszne"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "its folder couldn't be made"
+msgstr "a mappáját nem sikerült létrehozni"
+
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs
 #, fuzzy
@@ -29334,6 +29360,12 @@ msgstr "Gmail-fiókra van szüksége"
 #, fuzzy
 msgid "needs two mailboxes at least (a shared mailbox counts)"
 msgstr "legalább két postafiók szükséges (a megosztott postafiók is számít)"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "nested too deeply"
+msgstr "túl mélyen beágyazva"
 
 #. name
 #: crates/engine/src/agent.rs
@@ -29708,10 +29740,22 @@ msgid "not an address that can be sent to"
 msgstr "nem olyan cím, amelyre küldeni lehet"
 
 #. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "not everything came in"
+msgstr "nem minden lett importálva"
+
+#. interface
 #: crates/ui-egui/src/ews_setup.rs
 #, fuzzy
 msgid "not known until the first Send/Receive"
 msgstr "nem ismert az első Küldés/fogadóig"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "not looked at, nor what comes after it: more files and folders than one import looks at"
+msgstr "nem lett megvizsgálva, és ami utána jön, az sem: több fájl és mappa, mint amennyit egy importálás megvizsgál"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -29892,6 +29936,12 @@ msgstr "szervező"
 #, fuzzy
 msgid "other people's calendars open under a Microsoft work or school account"
 msgstr "más emberek naptárai Microsoft munka vagy iskolai fiók alatt nyílnak"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "over what one import takes"
+msgstr "több, mint amennyit egy importálás elfogad"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -30595,6 +30645,12 @@ msgstr "a böngésző nem tudja megtartani a postafiók egy példányát: kapcso
 msgid "the browser can't read folders by path"
 msgstr "a böngésző nem tud a mappákat útirányban olvasni"
 
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "the browser imports files of up to {mb} MB; MailCraft on a computer imports larger ones"
+msgstr "a böngésző legfeljebb {mb} MB-os fájlokat importál; a számítógépen futó MailCraft nagyobbakat is"
+
 #. what a command says
 #: crates/engine/src/cmd/writing_tools.rs
 #, fuzzy
@@ -31064,6 +31120,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "a levelezőkiszolgáló neve nem küldhető el bejelentkezéssel"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "a postaláda a fájl olvasása közben megváltozott, ezért semmi sem lett importálva: importálja újra"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "a postaláda a mappa olvasása közben megváltozott, ezért semmi sem lett importálva: importálja újra"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -31098,6 +31166,18 @@ msgstr "a postafiók egy másik MailCraftban van megnyitva: zárja be ott, és p
 #, fuzzy
 msgid "the mailbox isn't kept in a file, so content outside memory can't be read"
 msgstr "A postafiókát nem tartják egy fájlban, így a külső memória tartalma nem olvasható"
+
+#. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox was moved to another file while the file was read, so nothing was imported: import it again"
+msgstr "a postaládát a fájl olvasása közben másik fájlba helyezték át, ezért semmi sem lett importálva: importálja újra"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox was moved to another file while the folder was read, so nothing was imported: import it again"
+msgstr "a postaládát a mappa olvasása közben másik fájlba helyezték át, ezért semmi sem lett importálva: importálja újra"
 
 #. interface
 #: crates/ui-egui/src/send_later.rs
@@ -32281,6 +32361,12 @@ msgstr "a postafiók nem érhető el a Microsoft Graphon keresztül (MailboxNotE
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "ebben a postafiókban nincs több hely újabb titkosított üzenet számára"
 
+#. what a command says
+#: crates/engine/src/import_mbox.rs crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "this mailbox holds as many messages as it can: nothing was imported"
+msgstr "ez a postaláda annyi üzenetet tartalmaz, amennyit csak tud: semmi sem lett importálva"
+
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -32434,6 +32520,12 @@ msgstr "címzett: {recipient}"
 #, fuzzy
 msgid "token"
 msgstr "token"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "too large for a mailbox that isn't in a file yet: save the mailbox to a file first"
+msgstr "túl nagy egy még fájlba nem mentett postaládához: előbb mentse a postaládát fájlba"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -33505,6 +33597,14 @@ msgstr "{name}: nem üzenetfájl"
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name}: nem üzenet, naptár vagy kapcsolat fájl MailCraft olvassa"
 
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "{n} titkosított üzenet kimaradt: ebben a postafiókban nincs hely a számára."
+msgstr[1] "{n} titkosított üzenet kimaradt: ebben a postafiókban nincs hely a számukra."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
 #, fuzzy
@@ -34065,6 +34165,14 @@ msgid_plural "{n} messages archived"
 msgstr[0] "{n} üzenet archiválva"
 msgstr[1] "{n} üzenet archiválva"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{n} message came in, the rest is over what one import takes"
+msgid_plural "{n} messages came in, the rest is over what one import takes"
+msgstr[0] "{n} üzenet importálva, a többi meghaladja, amit egy importálás elfogad"
+msgstr[1] "{n} üzenet importálva, a többi meghaladja, amit egy importálás elfogad"
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -34136,6 +34244,14 @@ msgid "{n} message is downloaded again from its server."
 msgid_plural "{n} messages are downloaded again from their server."
 msgstr[0] "{n} üzenet újra letöltődik a kiszolgálójáról."
 msgstr[1] "{n} üzenet újra letöltődik a kiszolgálójáról."
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} message is left out: it is larger than {mb} MB."
+msgid_plural "{n} messages are left out: each is larger than {mb} MB."
+msgstr[0] "{n} üzenet kimaradt: nagyobb, mint {mb} MB."
+msgstr[1] "{n} üzenet kimaradt: mindegyik nagyobb, mint {mb} MB."
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -34334,6 +34450,14 @@ msgid "{n} more folder of such documents couldn't be removed."
 msgid_plural "{n} more folders of such documents couldn't be removed."
 msgstr[0] "További {n}, ilyen dokumentumokat tartalmazó mappát nem sikerült eltávolítani."
 msgstr[1] "További {n}, ilyen dokumentumokat tartalmazó mappát nem sikerült eltávolítani."
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "A fájl további {n} üzenete nem lett importálva: több van benne, mint amennyit egy importálás elfogad. Az ismételt importálás továbbiakat hozhat be; az azonosító vagy dátum nélküli üzenetek kétszer kerülnek be."
+msgstr[1] "A fájl további {n} üzenete nem lett importálva: több van benne, mint amennyit egy importálás elfogad. Az ismételt importálás továbbiakat hozhat be; az azonosító vagy dátum nélküli üzenetek kétszer kerülnek be."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs
@@ -34758,16 +34882,34 @@ msgid "{n}.{tenth} MB"
 msgstr "{n},{tenth} MB"
 
 #. what a command says
+#: crates/engine/src/import_mbox.rs
+#, fuzzy
+msgid "{path} changed while it was read, so nothing was imported: import it again once no other program writes to it"
+msgstr "{path} olvasás közben megváltozott, ezért semmi sem lett importálva: importálja újra, amikor más program már nem ír bele"
+
+#. what a command says
 #: crates/engine/src/cmd/mod.rs
 #, fuzzy
 msgid "{path} is larger than {mb} MB"
 msgstr "A {path} nagyobb, mint a {mb} MB"
 
 #. what a command says
+#: crates/engine/src/import_mbox.rs
+#, fuzzy
+msgid "{path} is larger than {mb} MB, the most that is imported into a mailbox that isn't saved yet: save the mailbox to a file first, then import again"
+msgstr "{path} nagyobb, mint {mb} MB, a legtöbb, ami egy még nem mentett postaládába importálható: előbb mentse a postaládát fájlba, majd importáljon újra"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "{path} isn't a mailbox; bring it in with File › Import"
 msgstr "A(z) {path} nem postafiók. A Fájl › Importálás menüpontban importálhatja."
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{path}: {why}"
+msgstr "{path}: {why}"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -34852,8 +34994,12 @@ msgstr "{said}; {already}"
 #. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid "{said}; {left}{more}"
-msgstr "{said}; {left}{more}"
+msgid "{said}; {left}"
+msgstr "{said}; {left}"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said}; {left}{more}"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -35746,4 +35892,3 @@ msgstr "−Sorok"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "Néhány üzenetet nem lehetett kihúzni az ablakból: azokat, amelyek nincsenek teljesen letöltve, és az első 20 utániakat. Ezeket az Üzenet mentése másként paranccsal mentse."
-

@@ -38,6 +38,8 @@ mod hidden_text_tests;
 #[cfg(test)]
 mod iso_2022_jp_tests;
 #[cfg(test)]
+mod mbox_tests;
+#[cfg(test)]
 mod private_headers_tests;
 #[cfg(test)]
 mod protected_tests;
@@ -139,7 +141,7 @@ pub fn field_value(header: &[u8], name: &str) -> Option<String> {
     fields.iter().find(|f| f.name.eq_ignore_ascii_case(name)).map(|f| f.value.trim().to_string()).filter(|value| !value.is_empty())
 }
 pub use encrypting::{NOT_ENCRYPTED, entity_to_encrypt, is_encrypted, multipart_encrypted, smime_enveloped};
-pub use mbox::{MboxMessages, count_mbox, mbox_messages, parse_mbox, write_mbox};
+pub use mbox::{MboxItem, MboxMessages, MboxReader, count_mbox, mbox_messages, parse_mbox, write_mbox};
 pub use media::media_type_for;
 pub use message::{Address, Attachment, Body, FlagStatus, Importance, Message, Timestamp};
 pub use parse::{MAX_CATEGORIES, MAX_READ_HEADER, MAX_RECIPIENTS, message_file_name, parse};

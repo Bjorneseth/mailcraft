@@ -252,6 +252,8 @@ mod host_said_tests;
 pub mod i18n;
 pub mod icons;
 mod idle_watch;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod import_mbox;
 pub mod import_pst;
 pub mod import_tree;
 mod inbox_pass;
@@ -8728,75 +8730,27 @@ fn feedback(id: &str, v: &Value) -> Option<String> {
                 ),
                 None => said,
             };
-            Some(match (left, stopped) {
-                (0, false) => said,
-                (left, _) => {
-                    let left = tln!(left, "{n} file left out", "{n} files left out");
-                    i18n::fmt(
-                        tl!("{said}; {left}{more}"),
-                        &[("said", &said), ("left", &left), ("more", if stopped { tl!(", stopped at a limit") } else { "" })],
-                    )
-                }
+            // Mail left out is said as such (the window's dialog says which, and why); files that
+            // are no mail are only counted.
+            let left = match (stopped, left) {
+                (true, _) => Some(tl!("not everything came in").to_string()),
+                (false, 0) => None,
+                (false, left) => Some(tln!(left, "{n} file left out", "{n} files left out")),
+            };
+            let said = match left {
+                Some(left) => i18n::fmt(tl!("{said}; {left}"), &[("said", &said), ("left", &left)]),
+                None => said,
+            };
+            Some(match files::unchecked(v) {
+                Some(unchecked) => format!("{said}. {unchecked}"),
+                None => said,
             })
         }
-        "file.import" => {
-            let mut parts = Vec::new();
-            let counts: [(&str, fn(u64) -> String); 4] = [
-                ("messages", |c| tln!(c, "{n} message", "{n} messages")),
-                ("events", |c| tln!(c, "{n} event", "{n} events")),
-                ("tasks", |c| tln!(c, "{n} task", "{n} tasks")),
-                ("contacts", |c| tln!(c, "{n} contact", "{n} contacts")),
-            ];
-            for (key, said) in counts {
-                if let Some(c) = n(key).filter(|c| *c > 0) {
-                    parts.push(said(c));
-                }
-            }
-            // What the folder held already was left out (#1401): said, and alone when nothing
-            // else came in.
-            let already = n("already").filter(|c| *c > 0).map(|c| tln!(c, "{n} message was already here", "{n} messages were already here"));
-            if parts.is_empty() {
-                return already.map(|already| i18n::fmt(tl!("Nothing new imported: {already}"), &[("already", &already)]));
-            }
-            let what = match &already {
-                Some(already) => i18n::fmt(tl!("{what} ({already})"), &[("what", &parts.join(", ")), ("already", already)]),
-                None => parts.join(", "),
-            };
-            // Mail meant for an account a server keeps went to a local folder (R3 spec S30,
-            // #1401); moved into a Microsoft or an IMAP account from there, it is put on the
-            // server (#451). Drafts stay in their own mailbox, this computer's.
-            let local = v.get("local").and_then(Value::as_bool) == Some(true);
-            if local && v.get("drafts").and_then(Value::as_bool) == Some(true) {
-                return Some(i18n::fmt(
-                    tl!("Imported {what} into Drafts on this computer: a draft stays on this computer until it is sent"),
-                    &[("what", &what)],
-                ));
-            }
-            if local {
-                return Some(match v.get("account").and_then(Value::as_str) {
-                    Some("microsoft") | None => i18n::fmt(
-                        tl!("Imported {what} into a local folder: move it into the account to put it on Microsoft's server"),
-                        &[("what", &what)],
-                    ),
-                    Some("imap") => i18n::fmt(
-                        tl!("Imported {what} into the local folder Imported: move it into the account to put it on its server"),
-                        &[("what", &what)],
-                    ),
-                    Some(_) => i18n::fmt(tl!("Imported {what} into the local folder Imported, on this computer"), &[("what", &what)]),
-                });
-            }
-            if let Some(c) = n("stoppedAfter") {
-                let count = tln!(c, "{n} message", "{n} messages");
-                return Some(i18n::fmt(
-                    tl!("Imported {what}; stopped after {count}: the file has more than one import takes"),
-                    &[("what", &what), ("count", &count)],
-                ));
-            }
-            // (And which of the events aren't on all their days, in the engine's words.)
-            let messages: Vec<&str> = v.get("messages").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
-            let imported = i18n::fmt(tl!("Imported {what}"), &[("what", &what)]);
-            Some(if messages.is_empty() { imported } else { format!("{imported}. {}", messages.join(" ")) })
-        }
+        // What didn't come in is said whatever else is (#3366).
+        "file.import" => match (imported(v), files::left_out(v)) {
+            (Some(said), Some(left)) => Some(format!("{said}. {left}")),
+            (said, left) => said.or(left),
+        },
         "people.fromMessage" if v.get("existing").and_then(Value::as_bool) == Some(true) => Some(tl!("Already in your contacts").to_string()),
         "folder.empty" => n("removed").map(|c| tln!(c, "{n} message removed", "{n} messages removed")),
         // Copies only this computer had of mail its server has (#1401).
@@ -8837,6 +8791,58 @@ fn feedback(id: &str, v: &Value) -> Option<String> {
         }
         _ => None,
     }
+}
+
+/// What an import (`file.import`'s answer `v`) brought in, and where; `None` when it was nothing.
+fn imported(v: &Value) -> Option<String> {
+    let n = |k: &str| v.get(k).and_then(Value::as_u64);
+    let mut parts = Vec::new();
+    let counts: [(&str, fn(u64) -> String); 4] = [
+        ("messages", |c| tln!(c, "{n} message", "{n} messages")),
+        ("events", |c| tln!(c, "{n} event", "{n} events")),
+        ("tasks", |c| tln!(c, "{n} task", "{n} tasks")),
+        ("contacts", |c| tln!(c, "{n} contact", "{n} contacts")),
+    ];
+    for (key, said) in counts {
+        if let Some(c) = n(key).filter(|c| *c > 0) {
+            parts.push(said(c));
+        }
+    }
+    // What the folder held already was left out (#1401): said, and alone when nothing
+    // else came in.
+    let already = n("already").filter(|c| *c > 0).map(|c| tln!(c, "{n} message was already here", "{n} messages were already here"));
+    if parts.is_empty() {
+        return already.map(|already| i18n::fmt(tl!("Nothing new imported: {already}"), &[("already", &already)]));
+    }
+    let what = match &already {
+        Some(already) => i18n::fmt(tl!("{what} ({already})"), &[("what", &parts.join(", ")), ("already", already)]),
+        None => parts.join(", "),
+    };
+    // Mail meant for an account a server keeps went to a local folder (R3 spec S30,
+    // #1401); moved into a Microsoft or an IMAP account from there, it is put on the
+    // server (#451). Drafts stay in their own mailbox, this computer's.
+    let local = v.get("local").and_then(Value::as_bool) == Some(true);
+    if local && v.get("drafts").and_then(Value::as_bool) == Some(true) {
+        return Some(i18n::fmt(
+            tl!("Imported {what} into Drafts on this computer: a draft stays on this computer until it is sent"),
+            &[("what", &what)],
+        ));
+    }
+    if local {
+        return Some(match v.get("account").and_then(Value::as_str) {
+            Some("microsoft") | None => {
+                i18n::fmt(tl!("Imported {what} into a local folder: move it into the account to put it on Microsoft's server"), &[("what", &what)])
+            }
+            Some("imap") => {
+                i18n::fmt(tl!("Imported {what} into the local folder Imported: move it into the account to put it on its server"), &[("what", &what)])
+            }
+            Some(_) => i18n::fmt(tl!("Imported {what} into the local folder Imported, on this computer"), &[("what", &what)]),
+        });
+    }
+    // (And which of the events aren't on all their days, in the engine's words.)
+    let messages: Vec<&str> = v.get("messages").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
+    let imported = i18n::fmt(tl!("Imported {what}"), &[("what", &what)]);
+    Some(if messages.is_empty() { imported } else { format!("{imported}. {}", messages.join(" ")) })
 }
 
 /// Wall-clock milliseconds since the Unix epoch: the system clock, or the browser's on the web.

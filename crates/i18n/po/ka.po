@@ -314,11 +314,9 @@ msgid_plural "+{n} more recipients"
 msgstr[0] "+{n} სხვა მიმღები"
 msgstr[1] "+{n} სხვა მიმღები"
 
-#. interface
-#: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid ", stopped at a limit"
-msgstr ", შეჩერდა ზღვარზე"
+#~ msgid ", stopped at a limit"
+#~ msgstr ", შეჩერდა ზღვარზე"
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -9403,11 +9401,9 @@ msgstr "{what} იმპორტირებულია ლოკალურ 
 msgid "Imported {what} into the new folder {name}"
 msgstr "{what} იმპორტირებულია ახალ საქაღალდეში {name}"
 
-#. interface
-#: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-msgstr "იმპორტირებულია: {what}; შეჩერდა {count}-ის შემდეგ: ფაილში იმაზე მეტია, ვიდრე ერთი იმპორტი იტევს"
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "იმპორტირებულია: {what}; შეჩერდა {count}-ის შემდეგ: ფაილში იმაზე მეტია, ვიდრე ერთი იმპორტი იტევს"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -23761,6 +23757,14 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "ამ შემთხვევაში ხელმოწერა აქ ნაჩვენები გამარტივებული ტექსტით იგზავნება და არა ისე, როგორც დაპროექტდა"
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "{n} წერილის ხელმოწერის შემოწმება შეუძლებელია: ამ საფოსტო ყუთში არ არის ადგილი იმისთვის, რაც ამას სჭირდება."
+msgstr[1] "{n} წერილის ხელმოწერების შემოწმება შეუძლებელია: ამ საფოსტო ყუთში არ არის ადგილი იმისთვის, რაც ამას სჭირდება."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -27901,11 +27905,9 @@ msgstr "`value` არის true ან false"
 msgid "`verified` is true or false"
 msgstr "`verified` არის true ან false"
 
-#. what a command says
-#: crates/engine/src/cmd/file.rs
 #, fuzzy
-msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-msgstr "ამ საფოსტო ყუთში .pst ფაილი შემოდის: დაელოდეთ დასრულებას, შემდეგ სხვა ადგილას შეინახეთ"
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr "ამ საფოსტო ყუთში .pst ფაილი შემოდის: დაელოდეთ დასრულებას, შემდეგ სხვა ადგილას შეინახეთ"
 
 #. what a command says
 #: crates/engine/src/import_pst.rs
@@ -28039,6 +28041,12 @@ msgstr "მონახაზს შეხსენება ვერ ექნ
 #, fuzzy
 msgid "a favourite can't be put before itself"
 msgstr "რჩეულს საკუთარი თავის წინ ვერ მოათავსებთ"
+
+#. what a command says
+#: crates/engine/src/cmd/file.rs
+#, fuzzy
+msgid "a file is being imported into this mailbox: wait for it to finish, then save to another place"
+msgstr "ამ საფოსტო ყუთში ფაილი იმპორტირდება: დაელოდეთ დასრულებას, შემდეგ შეინახეთ სხვა ადგილას"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
@@ -28505,6 +28513,12 @@ msgstr "ტექსტი შეიცავს {words}"
 msgid "calendar"
 msgstr "კალენდარი"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "called a mailbox, but doesn't start like one"
+msgstr "საფოსტო ყუთი ჰქვია, მაგრამ ასე არ იწყება"
+
 #. why a command can't run
 #: crates/engine/src/gmail.rs
 #, fuzzy
@@ -28516,6 +28530,12 @@ msgstr "ბრაუზერში ვერ შესრულდება"
 #, fuzzy
 msgid "can't be read"
 msgstr "ვერ იკითხება"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "can't be read, or changed while it was read"
+msgstr "ვერ იკითხება, ან წაკითხვისას შეიცვალა"
 
 #. what a command says
 #: crates/engine/src/import_tree.rs
@@ -29223,6 +29243,12 @@ msgstr "მისი მისამართი ამ კომპიუტე
 msgid "its card has a photo, or something else that can't be moved to another kind of server and would be lost"
 msgstr "მის ბარათში არის ფოტო ან სხვა რამ, რისი გადატანაც სხვა ტიპის სერვერზე შეუძლებელია და დაიკარგებოდა"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "its folder couldn't be made"
+msgstr "მისი საქაღალდე ვერ შეიქმნა"
+
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs
 #, fuzzy
@@ -29374,6 +29400,12 @@ msgstr "საჭიროა Gmail ანგარიში"
 #, fuzzy
 msgid "needs two mailboxes at least (a shared mailbox counts)"
 msgstr "საჭიროა მინიმუმ ორი საფოსტო ყუთი (გაზიარებული ყუთიც ითვლება)"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "nested too deeply"
+msgstr "ზედმეტად ღრმად არის ჩალაგებული"
 
 #. name
 #: crates/engine/src/agent.rs
@@ -29748,10 +29780,22 @@ msgid "not an address that can be sent to"
 msgstr "ამ მისამართზე გაგზავნა შეუძლებელია"
 
 #. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "not everything came in"
+msgstr "ყველაფერი არ იმპორტირდა"
+
+#. interface
 #: crates/ui-egui/src/ews_setup.rs
 #, fuzzy
 msgid "not known until the first Send/Receive"
 msgstr "უცნობია პირველ „გაგზავნა/მიღებამდე“"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "not looked at, nor what comes after it: more files and folders than one import looks at"
+msgstr "არ შემოწმებულა, არც ის, რაც შემდეგ მოდის: ფაილები და საქაღალდეები იმაზე მეტია, რასაც ერთი იმპორტი ამოწმებს"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -29932,6 +29976,12 @@ msgstr "ორგანიზატორი"
 #, fuzzy
 msgid "other people's calendars open under a Microsoft work or school account"
 msgstr "სხვა ადამიანების კალენდრები იხსნება Microsoft-ის სამსახურის ან სასწავლებლის ანგარიშით"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "over what one import takes"
+msgstr "აღემატება იმას, რასაც ერთი იმპორტი იღებს"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -30635,6 +30685,12 @@ msgstr "ბრაუზერი საფოსტო ყუთის ასლ
 msgid "the browser can't read folders by path"
 msgstr "ბრაუზერი საქაღალდეებს ბილიკით ვერ კითხულობს"
 
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "the browser imports files of up to {mb} MB; MailCraft on a computer imports larger ones"
+msgstr "ბრაუზერი იმპორტირებს {mb} მბ-მდე ფაილებს; MailCraft კომპიუტერზე უფრო დიდებსაც იმპორტირებს"
+
 #. what a command says
 #: crates/engine/src/cmd/writing_tools.rs
 #, fuzzy
@@ -31104,6 +31160,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "საფოსტო სერვერის სახელის გაგზავნა შესვლასთან ერთად შეუძლებელია"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "ფაილის კითხვისას საფოსტო ყუთი შეიცვალა, ამიტომ არაფერი იმპორტირებულა: ხელახლა იმპორტირეთ"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "საქაღალდის კითხვისას საფოსტო ყუთი შეიცვალა, ამიტომ არაფერი იმპორტირებულა: ხელახლა იმპორტირეთ"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -31138,6 +31206,18 @@ msgstr "საფოსტო ყუთი სხვა MailCraft-შია გ�
 #, fuzzy
 msgid "the mailbox isn't kept in a file, so content outside memory can't be read"
 msgstr "საფოსტო ყუთი ფაილში არ ინახება, ამიტომ მეხსიერების გარეთ არსებული შიგთავსის წაკითხვა შეუძლებელია"
+
+#. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox was moved to another file while the file was read, so nothing was imported: import it again"
+msgstr "ფაილის კითხვისას საფოსტო ყუთი სხვა ფაილში გადავიდა, ამიტომ არაფერი იმპორტირებულა: ხელახლა იმპორტირეთ"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox was moved to another file while the folder was read, so nothing was imported: import it again"
+msgstr "საქაღალდის კითხვისას საფოსტო ყუთი სხვა ფაილში გადავიდა, ამიტომ არაფერი იმპორტირებულა: ხელახლა იმპორტირეთ"
 
 #. interface
 #: crates/ui-egui/src/send_later.rs
@@ -32321,6 +32401,12 @@ msgstr "ეს საფოსტო ყუთი Microsoft Graph-ით მი�
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "ამ საფოსტო ყუთში აღარ არის ადგილი კიდევ ერთი დაშიფრული წერილისთვის"
 
+#. what a command says
+#: crates/engine/src/import_mbox.rs crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "this mailbox holds as many messages as it can: nothing was imported"
+msgstr "ეს საფოსტო ყუთი უკვე შეიცავს მაქსიმალური რაოდენობის წერილს: არაფერი იმპორტირებულა"
+
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -32474,6 +32560,12 @@ msgstr "ადრესატი: {recipient}"
 #, fuzzy
 msgid "token"
 msgstr "ტოკენის"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "too large for a mailbox that isn't in a file yet: save the mailbox to a file first"
+msgstr "ზედმეტად დიდია საფოსტო ყუთისთვის, რომელიც ჯერ ფაილში არ არის: ჯერ შეინახეთ საფოსტო ყუთი ფაილში"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -33545,6 +33637,14 @@ msgstr "{name}: წერილის ფაილი არ არის"
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name}: არ არის წერილის, კალენდრის ან კონტაქტის ფაილი, რომელსაც MailCraft კითხულობს"
 
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "{n} დაშიფრული წერილი გამოტოვებულია: ამ საფოსტო ყუთში მისთვის ადგილი არ არის."
+msgstr[1] "{n} დაშიფრული წერილი გამოტოვებულია: ამ საფოსტო ყუთში მათთვის ადგილი არ არის."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
 #, fuzzy
@@ -34105,6 +34205,14 @@ msgid_plural "{n} messages archived"
 msgstr[0] "დაარქივებული წერილი: {n}"
 msgstr[1] "დაარქივებული წერილი: {n}"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{n} message came in, the rest is over what one import takes"
+msgid_plural "{n} messages came in, the rest is over what one import takes"
+msgstr[0] "იმპორტირდა {n} წერილი, დანარჩენი აღემატება იმას, რასაც ერთი იმპორტი იღებს"
+msgstr[1] "იმპორტირდა {n} წერილი, დანარჩენი აღემატება იმას, რასაც ერთი იმპორტი იღებს"
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -34176,6 +34284,14 @@ msgid "{n} message is downloaded again from its server."
 msgid_plural "{n} messages are downloaded again from their server."
 msgstr[0] "სერვერიდან ხელახლა ჩამოიტვირთება წერილი: {n}."
 msgstr[1] "სერვერიდან ხელახლა ჩამოიტვირთება წერილი: {n}."
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} message is left out: it is larger than {mb} MB."
+msgid_plural "{n} messages are left out: each is larger than {mb} MB."
+msgstr[0] "{n} წერილი გამოტოვებულია: ის {mb} მბ-ზე დიდია."
+msgstr[1] "{n} წერილი გამოტოვებულია: თითოეული {mb} მბ-ზე დიდია."
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -34374,6 +34490,14 @@ msgid "{n} more folder of such documents couldn't be removed."
 msgid_plural "{n} more folders of such documents couldn't be removed."
 msgstr[0] "ასეთი დოკუმენტების კიდევ {n} საქაღალდის წაშლა ვერ მოხერხდა."
 msgstr[1] "ასეთი დოკუმენტების კიდევ {n} საქაღალდის წაშლა ვერ მოხერხდა."
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "ფაილის კიდევ {n} წერილი არ იმპორტირებულა: მასში იმაზე მეტია, რასაც ერთი იმპორტი იღებს. ხელახალმა იმპორტმა შეიძლება მეტი დაამატოს; წერილები ID-ის ან თარიღის გარეშე ორჯერ იმპორტირდება."
+msgstr[1] "ფაილის კიდევ {n} წერილი არ იმპორტირებულა: მასში იმაზე მეტია, რასაც ერთი იმპორტი იღებს. ხელახალმა იმპორტმა შეიძლება მეტი დაამატოს; წერილები ID-ის ან თარიღის გარეშე ორჯერ იმპორტირდება."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs
@@ -34798,16 +34922,34 @@ msgid "{n}.{tenth} MB"
 msgstr "{n},{tenth} მბ"
 
 #. what a command says
+#: crates/engine/src/import_mbox.rs
+#, fuzzy
+msgid "{path} changed while it was read, so nothing was imported: import it again once no other program writes to it"
+msgstr "{path} წაკითხვისას შეიცვალა, ამიტომ არაფერი იმპორტირებულა: ხელახლა იმპორტირეთ, როცა სხვა პროგრამა მასში აღარ წერს"
+
+#. what a command says
 #: crates/engine/src/cmd/mod.rs
 #, fuzzy
 msgid "{path} is larger than {mb} MB"
 msgstr "{path} {mb} მბ-ზე დიდია"
 
 #. what a command says
+#: crates/engine/src/import_mbox.rs
+#, fuzzy
+msgid "{path} is larger than {mb} MB, the most that is imported into a mailbox that isn't saved yet: save the mailbox to a file first, then import again"
+msgstr "{path} {mb} მბ-ზე დიდია, რაც მაქსიმუმია ჯერ შეუნახავ საფოსტო ყუთში იმპორტისთვის: ჯერ შეინახეთ საფოსტო ყუთი ფაილში, შემდეგ ხელახლა იმპორტირეთ"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "{path} isn't a mailbox; bring it in with File › Import"
 msgstr "{path} საფოსტო ყუთი არ არის; შემოიტანეთ მენიუდან ფაილი › იმპორტი"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{path}: {why}"
+msgstr "{path}: {why}"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -34892,8 +35034,12 @@ msgstr "{said}; {already}"
 #. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid "{said}; {left}{more}"
-msgstr "{said}; {left}{more}"
+msgid "{said}; {left}"
+msgstr "{said}; {left}"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said}; {left}{more}"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -35785,4 +35931,3 @@ msgstr "−სტრ."
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "ზოგიერთი შეტყობინების ფანჯრის გარეთ გადატანა ვერ მოხერხდა: ისინი, რომლებიც სრულად ჩამოტვირთული არ არის, და პირველ 20-ს მიღმა მყოფი ყველა. შეინახეთ ისინი ბრძანებით „შეტყობინების შენახვა როგორც“."
-

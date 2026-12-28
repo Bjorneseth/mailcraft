@@ -214,7 +214,9 @@ impl Held {
 /// The mailbox files `run`'s commands write, in turn, `opened` the file it opened (#2432):
 /// `file.save` and `file.saveAs` write the file they name, and `file.save` without one the file the
 /// mailbox is open from at that point, which `file.open`, `file.new` and saving to a named file
-/// change (as `cmd::file` changes `Session::path`).
+/// change (as `cmd::file` changes `Session::path`). An import of an mbox file, or of a folder of
+/// them, writes their content beside that file too, before any save (#3366): so may any import by a
+/// path, as what the file is can change before it is read.
 fn written_by(opened: Option<&str>, cmds: &[(String, Value)]) -> Vec<String> {
     let mut at = opened.map(str::to_string);
     let mut written = Vec::new();
@@ -235,16 +237,23 @@ fn written_by(opened: Option<&str>, cmds: &[(String, Value)]) -> Vec<String> {
                     at.get_or_insert(path);
                 }
             }
+            "file.import" if named.is_some() => written.extend(at.clone()),
+            "file.importFolderTree" if named.is_some() && params.get("dryRun").and_then(Value::as_bool) != Some(true) => written.extend(at.clone()),
             _ => {}
         }
     }
     written
 }
 
-/// An error, for the error stream and the exit status, when the copy `file.saveAs` wrote (its answer
+/// An error, for the error stream and the exit status, when something was `left` out.
+fn all_there(left: Vec<String>) -> Result<(), Failure> {
+    if left.is_empty() { Ok(()) } else { Err(Failure::Error(left.join("\n"))) }
+}
+
+/// What to say, as an error ([`all_there`]), when the copy `file.saveAs` wrote (its answer
 /// `r`) is without something of the mailbox: nothing else tells it from a whole one, and nobody
 /// reads what a scheduled copy says.
-fn whole_copy(id: &str, r: &Value) -> Result<(), Failure> {
+fn whole_copy(id: &str, r: &Value) -> Option<String> {
     let n = |k: &str| r.get(k).and_then(Value::as_u64).filter(|_| id == "file.saveAs").unwrap_or(0);
     let held = match n("held") {
         0 => String::new(),
@@ -252,9 +261,9 @@ fn whole_copy(id: &str, r: &Value) -> Result<(), Failure> {
         n => format!("; {n} messages still to be sent or uploaded are held back in it"),
     };
     match n("unavailable") {
-        0 => Ok(()),
-        1 => Err(format!("the copy is not complete: 1 file of the mailbox couldn't be read{held}").into()),
-        n => Err(format!("the copy is not complete: {n} files of the mailbox couldn't be read{held}").into()),
+        0 => None,
+        1 => Some(format!("the copy is not complete: 1 file of the mailbox couldn't be read{held}")),
+        n => Some(format!("the copy is not complete: {n} files of the mailbox couldn't be read{held}")),
     }
 }
 
@@ -668,6 +677,47 @@ fn export_command(out: &str, id: Option<u64>) -> Result<(&'static str, Value), S
     })
 }
 
+/// What of a file of mail `file.import` (its answer `r`) left out though it isn't here: said, and
+/// the exit code says so too, as a script may delete the file next (#3366).
+fn left_out(r: &Value) -> Option<String> {
+    let n = |k: &str| r.get(k).and_then(Value::as_u64).unwrap_or(0);
+    let mut why = Vec::new();
+    match n("notRead") {
+        0 => {}
+        rest => why.push(format!(
+            "{rest} more message(s) than one import takes (importing the file again may bring in more; mail with no Message-ID or date comes in twice)"
+        )),
+    }
+    match n("tooLarge") {
+        0 => {}
+        large => why.push(format!("{large} message(s) over {} MB left out", mailcraft_engine::io::MAX_FILE >> 20)),
+    }
+    match n("noRoom") {
+        0 => {}
+        sealed => why.push(format!("{sealed} encrypted message(s) left out: the mailbox has no room for them")),
+    }
+    (!why.is_empty()).then(|| format!("not all of it was imported: {}", why.join("; ")))
+}
+
+/// Say how many signed messages an import (its answer `r`) brought in without what a check of their
+/// signature needs: nothing is lost of what they say, so it is no failure.
+fn say_unchecked(r: &Value) {
+    if let Some(n) = r.get("unchecked").and_then(Value::as_u64).filter(|n| *n > 0) {
+        eprintln!("the signature of {n} message(s) can't be checked: the mailbox has no room for what that takes");
+    }
+}
+
+/// The same for `file.importFolderTree` (#3368): a tree that was not all taken in (a file over a
+/// cap, a cap on the messages, a file that couldn't be read) says `stopped`; a look (`dryRun`)
+/// changes nothing and is no failure.
+fn tree_left_out(r: &Value) -> Option<String> {
+    if r.get("dryRun").and_then(Value::as_bool) == Some(true) || r.get("stopped").and_then(Value::as_bool) != Some(true) {
+        return None;
+    }
+    let notes: Vec<&str> = r.get("notes").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
+    Some(format!("not all of the folder was imported: {}", notes.join("; ")))
+}
+
 fn run(args: &[String]) -> Result<(), Failure> {
     let cmd = args.first().map(String::as_str).unwrap_or("");
     let rest: Vec<String> = args.iter().skip(1).cloned().collect();
@@ -725,13 +775,27 @@ fn run(args: &[String]) -> Result<(), Failure> {
             let _held = hold(mailbox)?;
             let mut s = open_or_new(mailbox)?;
             go_to_folder(&mut s, &rest)?;
-            for file in pos.iter().skip(1) {
-                let r = s.run("file.import", &json!({"path": file})).map_err(|e| format!("{file}: {e}"))?;
-                eprintln!("{file}: {r}");
-            }
-            s.run("file.save", &json!({"path": mailbox}))?;
+            // (A large mbox writes content beside the mailbox before the save: into a mailbox file
+            // that isn't there yet and doesn't come to be, it leaves nothing behind.)
+            let new_file = mailcraft_engine::store::nothing_at(std::path::Path::new(mailbox));
+            let mut import = || -> Result<Vec<String>, String> {
+                let mut left = Vec::new();
+                for file in pos.iter().skip(1) {
+                    let r = s.run("file.import", &json!({"path": file})).map_err(|e| format!("{file}: {e}"))?;
+                    eprintln!("{file}: {r}");
+                    say_unchecked(&r);
+                    left.extend(left_out(&r).map(|why| format!("{file}: {why}")));
+                }
+                s.run("file.save", &json!({"path": mailbox})).map_err(|e| e.to_string())?;
+                Ok(left)
+            };
+            let left = import().inspect_err(|_| {
+                if new_file {
+                    mailcraft_engine::store::remove_unwritten(std::path::Path::new(mailbox));
+                }
+            })?;
             eprintln!("wrote {mailbox}");
-            Ok(())
+            if left.is_empty() { Ok(()) } else { Err(Failure::Error(left.join("\n"))) }
         }
         "import-pst" => {
             let pos = positionals("import-pst", &rest, &[flag("--dry-run"), value("--under")])?;
@@ -749,9 +813,9 @@ fn run(args: &[String]) -> Result<(), Failure> {
             let password = std::env::var("MAILCRAFT_PST_PASSWORD").ok();
             // A batch at a time, as the window does (#815): attachments go to the mailbox's
             // content folder as they are read, so a large file doesn't fill the memory.
-            // An import into a mailbox file that isn't there yet, and doesn't end in a saved one,
+            // An import into a mailbox that isn't there yet, and doesn't end in a saved one,
             // leaves no content folder behind.
-            let new_file = !std::path::Path::new(mailbox).exists();
+            let new_file = mailcraft_engine::store::nothing_at(std::path::Path::new(mailbox));
             let undo = |e: String| {
                 if new_file {
                     mailcraft_engine::store::remove_unwritten(std::path::Path::new(mailbox));
@@ -786,6 +850,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
         "convert" => {
             let pos = positionals("convert", &rest, &[])?;
             let (input, out) = (pos.first().ok_or_else(missing)?, pos.get(1).ok_or_else(missing)?);
+            let mut left = None;
             // A mailbox opens; anything else is imported into an empty one.
             let mut s = match mailcraft_engine::io::Format::from_extension(input) {
                 Some(mailcraft_engine::io::Format::Mailbox) => open(input)?,
@@ -796,6 +861,8 @@ fn run(args: &[String]) -> Result<(), Failure> {
                     for line in read.get("messages").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
                         eprintln!("{line}");
                     }
+                    say_unchecked(&read);
+                    left = left_out(&read);
                     s
                 }
             };
@@ -804,7 +871,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
             let (command, params) = export_command(out, only)?;
             let r = s.run(command, &params)?;
             eprintln!("wrote {out}");
-            whole_copy(command, &r)
+            all_there(left.map(|why| format!("{input}: {why}")).into_iter().chain(whole_copy(command, &r)).collect())
         }
         "run" => {
             positionals("run", &rest, &[value("--file"), flag("--sample"), value("--cmd"), value("--save"), flag("--print")])?;
@@ -834,22 +901,31 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 (None, false) => trusting(Session::new(Mailbox::with_local_account("", ""))),
             };
             let print = rest.iter().any(|a| a == "--print");
-            // (A copy that isn't whole stops nothing that comes after it.)
-            let mut whole = Ok(());
+            // (An import or a copy that isn't whole stops nothing that comes after it.)
+            let mut left = Vec::new();
             for (id, params) in cmds {
                 let r = s.run(&id, &params).map_err(|e| format!("{id}: {e}"))?;
-                whole = whole.and(whole_copy(&id, &r));
+                let why = match id.as_str() {
+                    "file.import" => left_out(&r),
+                    "file.importFolderTree" => tree_left_out(&r),
+                    _ => None,
+                };
+                left.extend(why.map(|why| format!("{id}: {why}")));
+                left.extend(whole_copy(&id, &r));
+                if matches!(id.as_str(), "file.import" | "file.importFolderTree") {
+                    say_unchecked(&r);
+                }
                 if print && let Err(e) = print_json(&json!({"command": id, "result": r})) {
-                    // (Nobody reading what is printed is no error; a copy that isn't whole still is.)
-                    return whole.and(Err(e));
+                    // (Nobody reading what is printed is no error; what isn't whole still is.)
+                    return all_there(left).and(Err(e));
                 }
             }
             if let Some(out) = arg_value(&rest, "--save") {
                 let r = s.run("file.saveAs", &json!({"path": out}))?;
                 eprintln!("wrote {out}");
-                whole = whole.and(whole_copy("file.saveAs", &r));
+                left.extend(whole_copy("file.saveAs", &r));
             }
-            whole
+            all_there(left)
         }
         "sync" => {
             let pos = positionals("sync", &rest, &[value("--account")])?;

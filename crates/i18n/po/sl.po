@@ -318,11 +318,9 @@ msgstr[1] "+{n} dodatna prejemnika"
 msgstr[2] "+{n} dodatni prejemniki"
 msgstr[3] "+{n} dodatnih prejemnikov"
 
-#. interface
-#: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid ", stopped at a limit"
-msgstr ", ustavljeno pri omejitvi"
+#~ msgid ", stopped at a limit"
+#~ msgstr ", ustavljeno pri omejitvi"
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -9447,11 +9445,9 @@ msgstr "Uvoženo {what} v lokalno mapo Uvoženo: premaknite to v račun, da bo n
 msgid "Imported {what} into the new folder {name}"
 msgstr "Uvoženo {what} v novo mapo {name}"
 
-#. interface
-#: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-msgstr "Uvoženo {what}; ustavljeno po {count}: datoteka vsebuje več, kot sprejme en uvoz"
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "Uvoženo {what}; ustavljeno po {count}: datoteka vsebuje več, kot sprejme en uvoz"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -23856,6 +23852,16 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "Podpis se nato pošlje kot preprostejše besedilo, prikazano tukaj, ne v zasnovani obliki"
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "Podpisa {n} sporočila ni mogoče preveriti: v tem poštnem predalu ni prostora za to, kar je potrebno."
+msgstr[1] "Podpisov {n} sporočil ni mogoče preveriti: v tem poštnem predalu ni prostora za to, kar je potrebno."
+msgstr[2] "Podpisov {n} sporočil ni mogoče preveriti: v tem poštnem predalu ni prostora za to, kar je potrebno."
+msgstr[3] "Podpisov {n} sporočil ni mogoče preveriti: v tem poštnem predalu ni prostora za to, kar je potrebno."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -28030,11 +28036,9 @@ msgstr "`value` je true ali false"
 msgid "`verified` is true or false"
 msgstr "`verified` je true ali false"
 
-#. what a command says
-#: crates/engine/src/cmd/file.rs
 #, fuzzy
-msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-msgstr "datoteka .pst se uvaža v ta nabiralnik: počakajte, da se konča, nato shranite na drugo mesto"
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr "datoteka .pst se uvaža v ta nabiralnik: počakajte, da se konča, nato shranite na drugo mesto"
 
 #. what a command says
 #: crates/engine/src/import_pst.rs
@@ -28168,6 +28172,12 @@ msgstr "osnutek ne more imeti opomnika: najprej ga pošljite ali v samem sporoč
 #, fuzzy
 msgid "a favourite can't be put before itself"
 msgstr "priljubljene ni mogoče postaviti pred samo sebe"
+
+#. what a command says
+#: crates/engine/src/cmd/file.rs
+#, fuzzy
+msgid "a file is being imported into this mailbox: wait for it to finish, then save to another place"
+msgstr "v ta nabiralnik se uvaža datoteka: počakajte, da se konča, nato shranite drugam"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
@@ -28642,6 +28652,12 @@ msgstr "telo vsebuje {words}"
 msgid "calendar"
 msgstr "koledar"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "called a mailbox, but doesn't start like one"
+msgstr "imenuje se kot nabiralnik, a se ne začne kot nabiralnik"
+
 #. why a command can't run
 #: crates/engine/src/gmail.rs
 #, fuzzy
@@ -28653,6 +28669,12 @@ msgstr "tega ni mogoče narediti v brskalniku"
 #, fuzzy
 msgid "can't be read"
 msgstr "ni mogoče prebrati"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "can't be read, or changed while it was read"
+msgstr "ni mogoče prebrati ali pa se je med branjem spremenilo"
 
 #. what a command says
 #: crates/engine/src/import_tree.rs
@@ -29362,6 +29384,12 @@ msgstr "njegov naslov je na tem računalniku ali v zasebnem omrežju"
 msgid "its card has a photo, or something else that can't be moved to another kind of server and would be lost"
 msgstr "njegova kartica vsebuje fotografijo ali kaj drugega, česar ni mogoče premakniti na drugo vrsto strežnika in bi se izgubilo"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "its folder couldn't be made"
+msgstr "njegove mape ni bilo mogoče ustvariti"
+
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs
 #, fuzzy
@@ -29515,6 +29543,12 @@ msgstr "potrebuje račun Gmail"
 #, fuzzy
 msgid "needs two mailboxes at least (a shared mailbox counts)"
 msgstr "potrebuje vsaj dva nabiralnika (skupni nabiralnik šteje)"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "nested too deeply"
+msgstr "pregloboko ugnezdeno"
 
 #. name
 #: crates/engine/src/agent.rs
@@ -29889,10 +29923,22 @@ msgid "not an address that can be sent to"
 msgstr "ni naslov, na katerega je mogoče poslati"
 
 #. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "not everything came in"
+msgstr "ni bilo uvoženo vse"
+
+#. interface
 #: crates/ui-egui/src/ews_setup.rs
 #, fuzzy
 msgid "not known until the first Send/Receive"
 msgstr "ni znano do prvega Pošlji/prejmi"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "not looked at, nor what comes after it: more files and folders than one import looks at"
+msgstr "ni pregledano, tudi kar sledi ne: več datotek in map, kot jih pregleda en uvoz"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -30073,6 +30119,12 @@ msgstr "organizator"
 #, fuzzy
 msgid "other people's calendars open under a Microsoft work or school account"
 msgstr "koledarji drugih oseb se odprejo pod službenim ali šolskim računom Microsoft"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "over what one import takes"
+msgstr "več, kot sprejme en uvoz"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -30778,6 +30830,12 @@ msgstr "brskalnik ne more hraniti kopije poštnega predala poleg njega: preklopi
 msgid "the browser can't read folders by path"
 msgstr "brskalnik ne more brati map po poti"
 
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "the browser imports files of up to {mb} MB; MailCraft on a computer imports larger ones"
+msgstr "brskalnik uvaža datoteke do {mb} MB; MailCraft v računalniku uvaža večje"
+
 #. what a command says
 #: crates/engine/src/cmd/writing_tools.rs
 #, fuzzy
@@ -31247,6 +31305,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "imena poštnega strežnika ni mogoče poslati s prijavo"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "nabiralnik se je med branjem datoteke spremenil, zato ni bilo nič uvoženo: uvozite jo znova"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "nabiralnik se je med branjem mape spremenil, zato ni bilo nič uvoženo: uvozite jo znova"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -31281,6 +31351,18 @@ msgstr "poštni predal je odprt v drugem MailCraftu: zaprite ga tam in poskusite
 #, fuzzy
 msgid "the mailbox isn't kept in a file, so content outside memory can't be read"
 msgstr "poštni predal ni shranjen v datoteki, zato vsebine zunaj pomnilnika ni mogoče prebrati"
+
+#. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox was moved to another file while the file was read, so nothing was imported: import it again"
+msgstr "nabiralnik je bil med branjem datoteke premaknjen v drugo datoteko, zato ni bilo nič uvoženo: uvozite jo znova"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox was moved to another file while the folder was read, so nothing was imported: import it again"
+msgstr "nabiralnik je bil med branjem mape premaknjen v drugo datoteko, zato ni bilo nič uvoženo: uvozite jo znova"
 
 #. interface
 #: crates/ui-egui/src/send_later.rs
@@ -32464,6 +32546,12 @@ msgstr "tega poštnega predala ni mogoče doseči prek Microsoft Graph (MailboxN
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "v tem poštnem predalu ni več prostora za še eno šifrirano sporočilo"
 
+#. what a command says
+#: crates/engine/src/import_mbox.rs crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "this mailbox holds as many messages as it can: nothing was imported"
+msgstr "ta nabiralnik vsebuje toliko sporočil, kolikor jih lahko: nič ni bilo uvoženo"
+
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -32621,6 +32709,12 @@ msgstr "za {recipient}"
 #, fuzzy
 msgid "token"
 msgstr "žeton"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "too large for a mailbox that isn't in a file yet: save the mailbox to a file first"
+msgstr "preveliko za nabiralnik, ki še ni v datoteki: najprej shranite nabiralnik v datoteko"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -33696,6 +33790,16 @@ msgstr "{name}: ni datoteka sporočila"
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name}: ni datoteka sporočila, koledarja ali stikov, ki jo MailCraft bere"
 
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "{n} šifrirano sporočilo je izpuščeno: v tem poštnem predalu ni prostora zanj."
+msgstr[1] "{n} šifrirani sporočili sta izpuščeni: v tem poštnem predalu ni prostora zanju."
+msgstr[2] "{n} šifrirana sporočila so izpuščena: v tem poštnem predalu ni prostora zanje."
+msgstr[3] "{n} šifriranih sporočil je izpuščenih: v tem poštnem predalu ni prostora zanje."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
 #, fuzzy
@@ -34390,6 +34494,16 @@ msgstr[1] "{n} arhivirani sporočili"
 msgstr[2] "{n} arhivirana sporočila"
 msgstr[3] "{n} arhiviranih sporočil"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{n} message came in, the rest is over what one import takes"
+msgid_plural "{n} messages came in, the rest is over what one import takes"
+msgstr[0] "uvoženo je {n} sporočilo, preostanek presega, kar sprejme en uvoz"
+msgstr[1] "uvoženi sta {n} sporočili, preostanek presega, kar sprejme en uvoz"
+msgstr[2] "uvožena so {n} sporočila, preostanek presega, kar sprejme en uvoz"
+msgstr[3] "uvoženih je {n} sporočil, preostanek presega, kar sprejme en uvoz"
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -34479,6 +34593,16 @@ msgstr[0] "{n} sporočilo se znova prenaša s strežnika."
 msgstr[1] "{n} sporočili se znova prenašata s strežnika."
 msgstr[2] "{n} sporočila se znova prenašajo s strežnika."
 msgstr[3] "{n} sporočil se znova prenaša s strežnika."
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} message is left out: it is larger than {mb} MB."
+msgid_plural "{n} messages are left out: each is larger than {mb} MB."
+msgstr[0] "{n} sporočilo je izpuščeno: večje je od {mb} MB."
+msgstr[1] "{n} sporočili sta izpuščeni: vsako je večje od {mb} MB."
+msgstr[2] "{n} sporočila so izpuščena: vsako je večje od {mb} MB."
+msgstr[3] "{n} sporočil je izpuščenih: vsako je večje od {mb} MB."
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -34725,6 +34849,16 @@ msgstr[0] "Še {n} mape s takimi dokumenti ni bilo mogoče odstraniti."
 msgstr[1] "Še {n} mapi s takimi dokumenti ni bilo mogoče odstraniti."
 msgstr[2] "Še {n} map s takimi dokumenti ni bilo mogoče odstraniti."
 msgstr[3] "Še {n} map s takimi dokumenti ni bilo mogoče odstraniti."
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "Še {n} sporočilo v datoteki ni bilo uvoženo: ima jih več, kot jih sprejme en uvoz. Ponovni uvoz lahko doda še druga; sporočila brez ID-ja ali datuma se uvozijo dvakrat."
+msgstr[1] "Še {n} sporočili v datoteki nista bili uvoženi: ima jih več, kot jih sprejme en uvoz. Ponovni uvoz lahko doda še druga; sporočila brez ID-ja ali datuma se uvozijo dvakrat."
+msgstr[2] "Še {n} sporočila v datoteki niso bila uvožena: ima jih več, kot jih sprejme en uvoz. Ponovni uvoz lahko doda še druga; sporočila brez ID-ja ali datuma se uvozijo dvakrat."
+msgstr[3] "Še {n} sporočil v datoteki ni bilo uvoženih: ima jih več, kot jih sprejme en uvoz. Ponovni uvoz lahko doda še druga; sporočila brez ID-ja ali datuma se uvozijo dvakrat."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs
@@ -35241,16 +35375,34 @@ msgid "{n}.{tenth} MB"
 msgstr "{n},{tenth} MB"
 
 #. what a command says
+#: crates/engine/src/import_mbox.rs
+#, fuzzy
+msgid "{path} changed while it was read, so nothing was imported: import it again once no other program writes to it"
+msgstr "{path} se je med branjem spremenila, zato ni bilo nič uvoženo: uvozite jo znova, ko vanjo ne piše noben drug program"
+
+#. what a command says
 #: crates/engine/src/cmd/mod.rs
 #, fuzzy
 msgid "{path} is larger than {mb} MB"
 msgstr "{path} presega {mb} MB"
 
 #. what a command says
+#: crates/engine/src/import_mbox.rs
+#, fuzzy
+msgid "{path} is larger than {mb} MB, the most that is imported into a mailbox that isn't saved yet: save the mailbox to a file first, then import again"
+msgstr "{path} je večja od {mb} MB, kar je največ, kar se uvozi v še neshranjen nabiralnik: najprej shranite nabiralnik v datoteko, nato uvozite znova"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "{path} isn't a mailbox; bring it in with File › Import"
 msgstr "{path} ni poštni predal; uvozite ga z Datoteka › Uvozi"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{path}: {why}"
+msgstr "{path}: {why}"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -35337,8 +35489,12 @@ msgstr "{said}; {already}"
 #. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid "{said}; {left}{more}"
-msgstr "{said}; {left}{more}"
+msgid "{said}; {left}"
+msgstr "{said}; {left}"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said}; {left}{more}"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -36198,4 +36354,3 @@ msgstr "−Vrstice"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "Nekaterih sporočil ni bilo mogoče povleči iz okna: tistih, ki niso v celoti prenesena, in vseh po prvih 20. Shranite jih z ukazom Shrani sporočilo kot."
-

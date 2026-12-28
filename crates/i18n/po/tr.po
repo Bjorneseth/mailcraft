@@ -317,11 +317,9 @@ msgid_plural "+{n} more recipients"
 msgstr[0] "+{n} alıcı daha"
 msgstr[1] "+{n} alıcı daha"
 
-#. interface
-#: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid ", stopped at a limit"
-msgstr ", bir sınırda durduruldu"
+#~ msgid ", stopped at a limit"
+#~ msgstr ", bir sınırda durduruldu"
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -9406,11 +9404,9 @@ msgstr "{what} yerel İçe Aktarılanlar klasörüne içe aktarıldı: sunucusun
 msgid "Imported {what} into the new folder {name}"
 msgstr "{what} yeni {name} klasörüne içe aktarıldı"
 
-#. interface
-#: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-msgstr "{what} içe aktarıldı; {count} sonrasında durduruldu: dosyada tek seferde içe aktarılabilecekten fazlası var"
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "{what} içe aktarıldı; {count} sonrasında durduruldu: dosyada tek seferde içe aktarılabilecekten fazlası var"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -23765,6 +23761,14 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "İmza daha sonra tasarlandığı gibi değil, burada gösterilen daha sade metin olarak gönderilir"
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature of {n} message can't be checked: this mailbox has no room for what that takes."
+msgid_plural "The signatures of {n} messages can't be checked: this mailbox has no room for what that takes."
+msgstr[0] "{n} iletinin imzası denetlenemiyor: bu posta kutusunda bunun için gerekenlere yer yok."
+msgstr[1] "{n} iletinin imzaları denetlenemiyor: bu posta kutusunda bunun için gerekenlere yer yok."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -27903,11 +27907,9 @@ msgstr "`value` değeri true veya false olmalıdır"
 msgid "`verified` is true or false"
 msgstr "`verified` değeri true veya false olmalıdır"
 
-#. what a command says
-#: crates/engine/src/cmd/file.rs
 #, fuzzy
-msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-msgstr "bu posta kutusuna bir .pst dosyası içe aktarılıyor: bitmesini bekleyin, ardından başka bir yere kaydedin"
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr "bu posta kutusuna bir .pst dosyası içe aktarılıyor: bitmesini bekleyin, ardından başka bir yere kaydedin"
 
 #. what a command says
 #: crates/engine/src/import_pst.rs
@@ -28041,6 +28043,12 @@ msgstr "taslağa anımsatıcı eklenemez: önce gönderin ya da iletinin kendi i
 #, fuzzy
 msgid "a favourite can't be put before itself"
 msgstr "bir favori kendisinden önceye yerleştirilemez"
+
+#. what a command says
+#: crates/engine/src/cmd/file.rs
+#, fuzzy
+msgid "a file is being imported into this mailbox: wait for it to finish, then save to another place"
+msgstr "bu posta kutusuna bir dosya içe aktarılıyor: bitmesini bekleyin, sonra başka bir yere kaydedin"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
@@ -28507,6 +28515,12 @@ msgstr "gövde {words} içerir"
 msgid "calendar"
 msgstr "takvim"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "called a mailbox, but doesn't start like one"
+msgstr "adı posta kutusu, ama öyle başlamıyor"
+
 #. why a command can't run
 #: crates/engine/src/gmail.rs
 #, fuzzy
@@ -28518,6 +28532,12 @@ msgstr "tarayıcıda yapılamaz"
 #, fuzzy
 msgid "can't be read"
 msgstr "okunamıyor"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "can't be read, or changed while it was read"
+msgstr "okunamıyor veya okunurken değişti"
 
 #. what a command says
 #: crates/engine/src/import_tree.rs
@@ -29225,6 +29245,12 @@ msgstr "adresi bu bilgisayarda veya özel bir ağda"
 msgid "its card has a photo, or something else that can't be moved to another kind of server and would be lost"
 msgstr "kartında bir fotoğraf veya başka türden bir sunucuya taşınamayan ve kaybolacak başka bir şey var"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "its folder couldn't be made"
+msgstr "klasörü oluşturulamadı"
+
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs
 #, fuzzy
@@ -29376,6 +29402,12 @@ msgstr "bir Gmail hesabı gerektirir"
 #, fuzzy
 msgid "needs two mailboxes at least (a shared mailbox counts)"
 msgstr "en az iki posta kutusu gerekir (paylaşılan posta kutusu sayılır)"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "nested too deeply"
+msgstr "çok derin iç içe"
 
 #. name
 #: crates/engine/src/agent.rs
@@ -29750,10 +29782,22 @@ msgid "not an address that can be sent to"
 msgstr "gönderilebilecek bir adres değil"
 
 #. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "not everything came in"
+msgstr "her şey içe aktarılmadı"
+
+#. interface
 #: crates/ui-egui/src/ews_setup.rs
 #, fuzzy
 msgid "not known until the first Send/Receive"
 msgstr "ilk Gönder/Al işlemine kadar bilinmiyor"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "not looked at, nor what comes after it: more files and folders than one import looks at"
+msgstr "bakılmadı, sonrasına da: bir içe aktarmanın baktığından fazla dosya ve klasör var"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -29934,6 +29978,12 @@ msgstr "düzenleyen"
 #, fuzzy
 msgid "other people's calendars open under a Microsoft work or school account"
 msgstr "diğer kişilerin takvimleri bir Microsoft iş veya okul hesabı altında açılır"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "over what one import takes"
+msgstr "bir içe aktarmanın aldığından fazla"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -30637,6 +30687,12 @@ msgstr "tarayıcı posta kutusunun bir kopyasını yanında saklayamaz: masaüst
 msgid "the browser can't read folders by path"
 msgstr "tarayıcı klasörleri yola göre okuyamıyor"
 
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "the browser imports files of up to {mb} MB; MailCraft on a computer imports larger ones"
+msgstr "tarayıcı en fazla {mb} MB'lık dosyaları içe aktarır; bilgisayardaki MailCraft daha büyüklerini aktarır"
+
 #. what a command says
 #: crates/engine/src/cmd/writing_tools.rs
 #, fuzzy
@@ -31106,6 +31162,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "posta sunucusunun adı bir oturum açmayla gönderilemez"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "dosya okunurken posta kutusu değişti, bu yüzden hiçbir şey içe aktarılmadı: yeniden içe aktarın"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "klasör okunurken posta kutusu değişti, bu yüzden hiçbir şey içe aktarılmadı: yeniden içe aktarın"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -31140,6 +31208,18 @@ msgstr "posta kutusu başka bir MailCraft'ta açık: orada kapatın ve yeniden d
 #, fuzzy
 msgid "the mailbox isn't kept in a file, so content outside memory can't be read"
 msgstr "posta kutusu bir dosyada tutulmadığından bellek dışındaki içerik okunamıyor"
+
+#. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox was moved to another file while the file was read, so nothing was imported: import it again"
+msgstr "dosya okunurken posta kutusu başka bir dosyaya taşındı, bu yüzden hiçbir şey içe aktarılmadı: yeniden içe aktarın"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox was moved to another file while the folder was read, so nothing was imported: import it again"
+msgstr "klasör okunurken posta kutusu başka bir dosyaya taşındı, bu yüzden hiçbir şey içe aktarılmadı: yeniden içe aktarın"
 
 #. interface
 #: crates/ui-egui/src/send_later.rs
@@ -32323,6 +32403,12 @@ msgstr "bu posta kutusuna Microsoft Graph üzerinden ulaşılamıyor (MailboxNot
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "bu posta kutusunda başka bir Şifreli ileti için yer kalmadı"
 
+#. what a command says
+#: crates/engine/src/import_mbox.rs crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "this mailbox holds as many messages as it can: nothing was imported"
+msgstr "bu posta kutusunda olabilecek en fazla ileti var: hiçbir şey içe aktarılmadı"
+
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -32476,6 +32562,12 @@ msgstr "{recipient} alıcısına"
 #, fuzzy
 msgid "token"
 msgstr "belirteç"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "too large for a mailbox that isn't in a file yet: save the mailbox to a file first"
+msgstr "henüz bir dosyada olmayan bir posta kutusu için çok büyük: önce posta kutusunu bir dosyaya kaydedin"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -33547,6 +33639,14 @@ msgstr "{name}: ileti dosyası değil"
 msgid "{name}: not a message, calendar or contact file MailCraft reads"
 msgstr "{name}: MailCraft'ın okuyabileceği bir ileti, takvim veya kişi dosyası değil"
 
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} Encrypted message is left out: this mailbox has no room for it."
+msgid_plural "{n} Encrypted messages are left out: this mailbox has no room for them."
+msgstr[0] "{n} şifreli ileti dışarıda bırakıldı: bu posta kutusunda onun için yer yok."
+msgstr[1] "{n} şifreli ileti dışarıda bırakıldı: bu posta kutusunda onlar için yer yok."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
 #, fuzzy
@@ -34107,6 +34207,14 @@ msgid_plural "{n} messages archived"
 msgstr[0] "{n} ileti arşivlendi"
 msgstr[1] "{n} ileti arşivlendi"
 
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{n} message came in, the rest is over what one import takes"
+msgid_plural "{n} messages came in, the rest is over what one import takes"
+msgstr[0] "{n} ileti içe aktarıldı, kalanı bir içe aktarmanın aldığından fazla"
+msgstr[1] "{n} ileti içe aktarıldı, kalanı bir içe aktarmanın aldığından fazla"
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -34178,6 +34286,14 @@ msgid "{n} message is downloaded again from its server."
 msgid_plural "{n} messages are downloaded again from their server."
 msgstr[0] "{n} ileti sunucusundan yeniden indiriliyor."
 msgstr[1] "{n} ileti sunucusundan yeniden indiriliyor."
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} message is left out: it is larger than {mb} MB."
+msgid_plural "{n} messages are left out: each is larger than {mb} MB."
+msgstr[0] "{n} ileti dışarıda bırakıldı: {mb} MB'tan büyük."
+msgstr[1] "{n} ileti dışarıda bırakıldı: her biri {mb} MB'tan büyük."
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -34376,6 +34492,14 @@ msgid "{n} more folder of such documents couldn't be removed."
 msgid_plural "{n} more folders of such documents couldn't be removed."
 msgstr[0] "Bu tür belgeler içeren {n} klasör daha kaldırılamadı."
 msgstr[1] "Bu tür belgeler içeren {n} klasör daha kaldırılamadı."
+
+#. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "Dosyadaki {n} ileti daha içe aktarılmadı: bir içe aktarmanın aldığından fazlası var. Yeniden içe aktarmak daha fazlasını getirebilir; kimliği veya tarihi olmayan iletiler iki kez içe aktarılır."
+msgstr[1] "Dosyadaki {n} ileti daha içe aktarılmadı: bir içe aktarmanın aldığından fazlası var. Yeniden içe aktarmak daha fazlasını getirebilir; kimliği veya tarihi olmayan iletiler iki kez içe aktarılır."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs
@@ -34800,16 +34924,34 @@ msgid "{n}.{tenth} MB"
 msgstr "{n},{tenth} MB"
 
 #. what a command says
+#: crates/engine/src/import_mbox.rs
+#, fuzzy
+msgid "{path} changed while it was read, so nothing was imported: import it again once no other program writes to it"
+msgstr "{path} okunurken değişti, bu yüzden hiçbir şey içe aktarılmadı: başka bir program ona yazmadığında yeniden içe aktarın"
+
+#. what a command says
 #: crates/engine/src/cmd/mod.rs
 #, fuzzy
 msgid "{path} is larger than {mb} MB"
 msgstr "{path}, {mb} MB boyutundan büyük"
 
 #. what a command says
+#: crates/engine/src/import_mbox.rs
+#, fuzzy
+msgid "{path} is larger than {mb} MB, the most that is imported into a mailbox that isn't saved yet: save the mailbox to a file first, then import again"
+msgstr "{path}, henüz kaydedilmemiş bir posta kutusuna aktarılabilecek en büyük boyut olan {mb} MB'tan büyük: önce posta kutusunu bir dosyaya kaydedin, sonra yeniden içe aktarın"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "{path} isn't a mailbox; bring it in with File › Import"
 msgstr "{path} bir posta kutusu değil; Dosya › İçe Aktar ile içe aktarın"
+
+#. interface
+#: crates/ui-egui/src/import_tree.rs
+#, fuzzy
+msgid "{path}: {why}"
+msgstr "{path}: {why}"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -34894,8 +35036,12 @@ msgstr "{said}; {already}"
 #. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
-msgid "{said}; {left}{more}"
-msgstr "{said}; {left}{more}"
+msgid "{said}; {left}"
+msgstr "{said}; {left}"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said}; {left}{more}"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -35497,4 +35643,3 @@ msgstr "−Satır"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "Bazı iletiler pencerenin dışına sürüklenemedi: tamamen indirilmemiş olanlar ve ilk 20’den sonrakiler. Bunları İletiyi Farklı Kaydet ile kaydedin."
-
