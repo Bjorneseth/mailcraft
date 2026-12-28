@@ -271,8 +271,8 @@ fn result_row(app: &mut MailApp, ui: &mut Ui, index: usize, rect: Rect, shade: b
             sx -= 13.0;
         }
         let tail_end = super::end_before_tail(app, text_end, tail_from, sx);
-        let cap = if subject_room > 0.0 { time_end - subject_room } else { f32::MAX };
-        let subject_end = if lines > 0 { text_end.min(cap) } else { tail_end.min(cap) };
+        // (Never past the time's end, where a message row's Delete comes up.)
+        let subject_end = (if lines > 0 { text_end } else { tail_end }).min(time_end - subject_room);
         let subject = if m.subject.trim().is_empty() { tl!("(no subject)") } else { m.subject.as_str() };
         paint_clipped(p, pos2(left, line2), (subject_end - left).max(0.0), subject, font, color);
         if lines > 0 {

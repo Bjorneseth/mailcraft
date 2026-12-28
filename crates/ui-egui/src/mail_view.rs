@@ -70,8 +70,8 @@ const TIME_RIGHT: f32 = 24.0;
 /// Sender, subject and preview end this far from a row's right end, where the time's column
 /// starts: every row's text stops at the same place, whatever its time.
 const TEXT_RIGHT: f32 = 98.0;
-/// Where the subject and the preview end instead with View › Compact Rows (#2313), whose time is
-/// on the sender's line: where the line under the row does.
+/// Where the preview ends instead with View › Compact Rows (#2313), whose time is on the sender's
+/// line: where the line under the row does. (The subject ends under the time's end, clear of Delete.)
 const COMPACT_TEXT_RIGHT: f32 = 10.0;
 /// The clear space between the time and what is before it on its line.
 const TIME_GAP: f32 = 8.0;
@@ -1304,7 +1304,10 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     // time on the subject's line.
     let flag_target = Rect::from_center_size(pos2(rect.max.x - quick_inset(app, t.row_bar) - QUICK_TARGET.x / 2.0, line1), QUICK_TARGET);
     let time_end = time_end(app, rect);
-    let (flag_target, delete_rect) = quick_targets(flag_target, one, line1, line2, time_end, rect.max.y);
+    // With View › Compact Rows the preview runs under Delete, which stays above it.
+    let over_preview = app.session.prefs.compact_rows && lines > 0 && !nothing_said;
+    let quick_bottom = if over_preview { (rect.min.y + PREVIEW_TOP).max(line2) } else { rect.max.y };
+    let (flag_target, delete_rect) = quick_targets(flag_target, one, line1, line2, time_end, quick_bottom);
     let flagged = m.flag == FlagStatus::Flagged;
     // A completed message keeps its check mark under the pointer, and a click clears it rather
     // than flagging it again (#2001).
@@ -1845,9 +1848,9 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     let mut subject_end = if one {
         time_end
     } else if compact {
-        // Delete comes up at the line's end under the pointer: the subject stops short of it.
-        let end = if quick.is_some() { text_end.min(delete_rect.min.x) } else { text_end };
-        end.min(time_end - time_w)
+        // Delete comes up right of `time_end` under the pointer: a click on the subject never
+        // meets it. (Nor does the subject run into a time that is under its date.)
+        text_end.min(time_end - time_w)
     } else {
         text_end.min(time_end - date_w - TIME_GAP)
     };
