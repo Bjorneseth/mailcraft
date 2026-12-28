@@ -505,6 +505,21 @@ pub struct ServerMessage {
     /// asked again; moved anywhere else, it goes up as any move (#1928).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub refused_move: Option<Id>,
+    /// Sent here as this draft, and not listed as sent yet (#1175). `None` for every other message.
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "lenient")]
+    pub filing: Option<Box<Filing>>,
+}
+
+/// What tells the Sent Items copy of a draft sent here ([`ServerMessage::filing`], #1175), which the
+/// server may list a run after it says the draft left Drafts, under the draft's id or a new one.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Filing {
+    /// The Message-ID the server gave the draft, which its copy in Sent Items has too.
+    pub message_id: String,
+    /// When the server said it left Drafts, while it lay in Sent Items here: gone since, but not
+    /// removed for a while (`graph_down::sweep`).
+    pub left: Option<Timestamp>,
 }
 
 /// Most runs a message's server may refuse to say its conversation before it isn't asked again.

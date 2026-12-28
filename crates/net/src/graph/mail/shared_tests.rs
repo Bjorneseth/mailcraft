@@ -339,8 +339,16 @@ fn written(subject: &str) -> Box<Message> {
 
 #[test]
 fn a_shared_mailboxs_drafts_and_sends_are_made_in_it_and_never_in_the_owners_mailbox() {
+    // The server files a sent draft under the id it had, or under a new one (#1175).
+    for new_id in [false, true] {
+        drafts_and_sends_of_a_shared_mailbox(new_id);
+    }
+}
+
+fn drafts_and_sends_of_a_shared_mailbox(new_id: bool) {
     let server = StandIn::start().unwrap();
     server.state().add_other(SHARED, true);
+    server.state().new_id_on_send = new_id;
     let theirs = other_folder(&server, "inbox");
     let ids = server.state().other(SHARED).unwrap().mailbox.generate(&theirs, 2, NOW);
     // The owner's mailbox has the same ids: an answer made at `/me` would be of his message.
@@ -393,7 +401,9 @@ fn a_shared_mailboxs_drafts_and_sends_are_made_in_it_and_never_in_the_owners_mai
         let other = state.other(SHARED).unwrap();
         let sent_items = other.folders.iter().find(|f| f.well_known == "sentitems").unwrap().id.clone();
         assert_eq!(other.mailbox.messages.values().filter(|m| m.folder == sent_items).count(), 2);
-        assert!(!other.mailbox.messages.contains_key(&made), "the draft left its Drafts");
+        // (Under the id the draft had, or a new one.)
+        let kept = other.mailbox.messages.get(&made).map(|m| (m.folder.clone(), m.draft));
+        assert_eq!(kept, (!new_id).then_some((sent_items, false)), "the draft left its Drafts");
     }
     all_at_its_address(&server);
     assert_eq!(owners(&server), before, "the owner's Drafts and Sent Items are as they were");
