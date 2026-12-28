@@ -96,9 +96,11 @@ crates/engine/src/digital_signature/background.rs 2
 
 crates/engine/src/gmail.rs 2
 
+crates/engine/src/import_mbox.rs 1
+
 crates/engine/src/import_pst.rs 1
 
-crates/engine/src/io.rs 1
+crates/engine/src/io.rs 2
 
 crates/engine/src/list.rs 1
 
@@ -108,7 +110,7 @@ crates/engine/src/sender_warnings.rs 1
 
 crates/engine/src/session.rs 10
 
-crates/engine/src/store.rs 3
+crates/engine/src/store.rs 4
 
 crates/engine/src/sync_driver/ask.rs 1
 
