@@ -91,9 +91,10 @@ pub fn message_save_name(name: &str) -> String {
 /// its name, the next is `Site visit (2).eml`, then `(3)` (#3112; malard's version of it numbered
 /// them too). Names that differ only in case read alike, as they do to a Mac's or a Windows PC's
 /// folder. A number is never one another name already has, and none takes a name of `others`, the
-/// files listed beside them that aren't messages: those keep their names.
+/// files listed beside them that aren't messages: those keep their names, two of one name the
+/// numbers Save All gives them.
 pub fn numbered(names: &[String], others: &[String]) -> Vec<String> {
-    let mut used: std::collections::HashSet<String> = others.iter().map(|n| n.to_lowercase()).collect();
+    let mut used = written_as(others);
     let taken: std::collections::HashSet<String> = names.iter().map(|n| n.to_lowercase()).chain(used.iter().cloned()).collect();
     // The next number to try for each name: tried from 2 again for every one that reads alike, a
     // message with hundreds of them would be counted through in every frame its chips are drawn.
@@ -117,6 +118,26 @@ pub fn numbered(names: &[String], others: &[String]) -> Vec<String> {
             }
         })
         .collect()
+}
+
+/// The names, in small letters, that Save All writes files named `names` under into an empty
+/// folder: each its own, or the first number after it that none before it took.
+fn written_as(names: &[String]) -> std::collections::HashSet<String> {
+    let mut used = std::collections::HashSet::new();
+    // (The next number to try for each name, as in [`numbered`].)
+    let mut next: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for name in names {
+        let own = name.to_lowercase();
+        if used.insert(own.clone()) {
+            continue;
+        }
+        let n = next.entry(own).or_insert(2);
+        // (At most as many are passed over as there are names, so this ends.)
+        while !used.insert(with_number(name, *n).to_lowercase()) && *n <= names.len().saturating_add(2) {
+            *n = n.saturating_add(1);
+        }
+    }
+    used
 }
 
 /// `name` with ` (n)` before its extension: `Site visit (2).eml`.

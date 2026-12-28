@@ -558,6 +558,55 @@ fn what_is_asked_about_a_window_stays_about_that_window() {
     assert_eq!(file_windows(&app).iter().map(|w| w["id"].as_u64().unwrap()).collect::<Vec<_>>(), [behind]);
 }
 
+/// One frame in which window `window` of the system has the keyboard (none: the main window has).
+fn keyboard_in(app: &mut MailApp, window: Option<u64>) {
+    let ctx = egui::Context::default();
+    ctx.set_embed_viewports(false);
+    egui::Context::set_immediate_viewport_renderer(|ctx, mut viewport| {
+        let mut input = egui::RawInput { viewport_id: viewport.ids.this, ..Default::default() };
+        input.viewports.insert(viewport.ids.this, Default::default());
+        ctx.run_ui(input, |ui| (viewport.viewport_ui_cb)(ui)).drop_without_applying_deltas();
+    });
+    let numbers: Vec<u64> = crate::windows::inspect(app).as_array().unwrap().iter().map(|w| w["id"].as_u64().unwrap()).collect();
+    let mut input = egui::RawInput::default();
+    input.viewports.entry(egui::ViewportId::ROOT).or_default().focused = Some(window.is_none());
+    for (viewport, number) in crate::windows::viewports(app).into_iter().zip(numbers) {
+        input.viewports.entry(viewport).or_default().focused = Some(window == Some(number));
+    }
+    ctx.run_ui(input, |ui| crate::windows::show(app, ui.ctx())).drop_without_applying_deltas();
+}
+
+/// CodeRabbit on #3115: the message-file window in front is the one the owner was in last, though
+/// the main window has the keyboard since, or another was opened before it; one opened after that
+/// is in front of it, and once it is closed, another is.
+#[test]
+fn the_window_in_front_is_the_one_used_last() {
+    let (mut app, id, _, first, _) = opened_plans();
+    let front = |app: &MailApp| crate::windows::file_window(app, &json!({})).unwrap().0;
+    let open = |app: &mut MailApp| app.run("mail.openAttachment", json!({"id": id, "index": 0})).unwrap()["window"].as_u64().unwrap();
+    let second = open(&mut app);
+    keyboard_in(&mut app, Some(second));
+    assert_eq!(front(&app), second);
+    keyboard_in(&mut app, Some(first));
+    assert_eq!(front(&app), first);
+    keyboard_in(&mut app, None);
+    assert_eq!(front(&app), first, "the main window has the keyboard");
+    // What is asked for there is about it, also from a script whose params are no object.
+    let answer = answering(&mut app);
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(app.run("ui.saveAllWindowAttachments", json!([])).unwrap()["pending"], "fileDialog");
+    let third = open(&mut app);
+    assert_eq!(front(&app), third);
+    app.run("ui.closeWindow", json!({"window": first})).unwrap();
+    answer.lock().unwrap().take().unwrap().send(Some(vec![dir.path().display().to_string()])).unwrap();
+    assert!(crate::files::poll(&mut app).unwrap().is_err(), "its window is closed");
+    assert_eq!(app.run("ui.saveAllWindowAttachments", json!([])).unwrap()["pending"], "fileDialog");
+    answer.lock().unwrap().take().unwrap().send(Some(vec![dir.path().display().to_string()])).unwrap();
+    assert_eq!(crate::files::poll(&mut app).unwrap().unwrap()["path"], dir.path().display().to_string(), "into the folder picked");
+    app.run("ui.closeWindow", json!({"window": third})).unwrap();
+    assert_eq!(front(&app), second);
+}
+
 /// #2167 asks for `message/global` too, a message whose headers may be in UTF-8 (RFC 6532): it
 /// opens in a window, inside another attached message as well, and is saved as a message's file.
 #[test]

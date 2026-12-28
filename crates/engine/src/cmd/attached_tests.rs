@@ -551,6 +551,19 @@ fn an_attached_message_is_never_numbered_to_another_files_name() {
     // The file beside it has the name itself, whatever its letter case and wherever it is listed.
     s.mailbox.message_mut(id).unwrap().attachments = vec![file("Topic.eml", "message/rfc822"), file("topic.EML", "application/octet-stream")];
     assert_eq!(save(&mut s), ["Topic (2).eml", "topic.EML"]);
+    // Two files beside it that have the name: Save All numbers the second of them, and the message
+    // comes after both, wherever it is listed.
+    let (plain, message) = ("application/octet-stream", "message/rfc822");
+    for kinds in [[plain, plain, message], [message, plain, plain], [plain, message, plain]] {
+        s.mailbox.message_mut(id).unwrap().attachments = kinds.map(|mime| file("Topic.eml", mime)).into();
+        let at = kinds.iter().position(|kind| *kind == message).unwrap();
+        assert_eq!(s.run("mail.saveAttachment", &json!({"id": id, "index": at})).unwrap()["name"], "Topic (3).eml", "{kinds:?}");
+        let dir = Temp::new("two-beside");
+        let all = s.run("mail.saveAllAttachments", &json!({"id": id, "path": dir.0})).unwrap();
+        let mut all: Vec<&str> = all["files"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
+        assert_eq!(all.remove(at), "Topic (3).eml", "{kinds:?}");
+        assert_eq!(all, ["Topic.eml", "Topic (2).eml"], "{kinds:?}");
+    }
 }
 
 /// CodeRabbit on #3115: a subject of characters of several bytes each makes a name a folder takes
