@@ -174,7 +174,7 @@ fn a_providers_own_issuer_is_neither_asked_nor_offered() {
     signing_in(&mut a);
     let asked = discovering(&mut a, &[]);
     let mut h = at_password(a);
-    click(&mut h, "Sign in with your identity provider (OAuth 2.0) instead");
+    click(&mut h, "Sign in with OAuth 2.0 instead");
     wizard_mut(&mut h).oauth.as_mut().unwrap().issuer = "https://accounts.google.com".into();
     h.run_steps(2);
     assert!(says(&h, "issuer) address is Google's"));
@@ -196,7 +196,7 @@ fn found_addresses_that_are_a_providers_own_are_refused_without_being_agreed_to(
     let requests = signing_in(&mut a);
     discovering(&mut a, &["oauth2.googleapis.com"]);
     let mut h = at_password(a);
-    click(&mut h, "Sign in with your identity provider (OAuth 2.0) instead");
+    click(&mut h, "Sign in with OAuth 2.0 instead");
     wizard_mut(&mut h).oauth.as_mut().unwrap().issuer = ISSUER.into();
     wizard_mut(&mut h).client_id = "mailcraft".into();
     h.run_steps(2);
