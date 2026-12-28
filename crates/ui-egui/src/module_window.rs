@@ -27,12 +27,16 @@ pub(crate) const MODULES: [Module; 2] = [Module::Calendar, Module::People];
 /// The size such a window first opens at, in points.
 pub(crate) const SIZE: [f32; 2] = [1100.0, 760.0];
 
+/// The room between the panes and the window's left, right and bottom edges: the main window's,
+/// and the ribbon's.
+pub(crate) const MARGIN: i8 = 8;
+
 /// The least size of the calendar's window: under it the week's day names, the dates above them or
 /// the list of calendars can't be read. It fits a 1024×768 screen.
-const CALENDAR_MIN: [f32; 2] = [600.0, 500.0];
+const CALENDAR_MIN: [f32; 2] = [616.0, 508.0];
 
 /// The least size of the contacts' window: the list, and beside it what an empty card says.
-const PEOPLE_MIN: [f32; 2] = [480.0, 360.0];
+const PEOPLE_MIN: [f32; 2] = [496.0, 368.0];
 
 /// The least size of the window of `module`.
 pub(crate) fn min_size(module: Module) -> [f32; 2] {
@@ -263,6 +267,7 @@ pub(crate) fn contents(app: &mut MailApp, ui: &mut Ui, window: u64, module: &mut
     let layer = embedded.then(|| ui.layer_id());
     let (whole, status) = (ui.max_rect(), app.status_msg.clone());
     inside(app, &ctx, window, layer, module, |app| {
+        app.hit.add("moduleWindow", 0, whole);
         if keys {
             crate::calendar_view::after_search(app, &ctx);
             crate::keys::global_shortcuts(app, &ctx);
@@ -276,9 +281,13 @@ pub(crate) fn contents(app: &mut MailApp, ui: &mut Ui, window: u64, module: &mut
                 });
             }
             crate::ribbon::show_module(app, ui, window, shown, &TABS, &mut tab);
-            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |ui| match shown {
-                Module::People => crate::people_view::show(app, ui),
-                _ => crate::calendar_view::show(app, ui),
+            let margin = egui::Margin { left: MARGIN, right: MARGIN, top: 0, bottom: MARGIN };
+            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas).inner_margin(margin)).show(ui, |ui| {
+                app.hit.add("modulePanes", 0, ui.max_rect());
+                match shown {
+                    Module::People => crate::people_view::show(app, ui),
+                    _ => crate::calendar_view::show(app, ui),
+                }
             });
         });
         // Inside the main window they share its input: what was pressed was this window's.

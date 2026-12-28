@@ -6,7 +6,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use egui::{Align2, Color32, CornerRadius, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
+use egui::text::LayoutJob;
+use egui::{Align2, Color32, CornerRadius, Painter, Pos2, Rect, Sense, Shape, Stroke, TextFormat, Ui, pos2, vec2};
 use mailcraft_engine::Module;
 use mailcraft_engine::cmd::folder::sort_as_listed;
 use mailcraft_model::{Account, AccountKind, Folder, FolderKind, GmailCategory, Id, Mailbox, SearchFavorite};
@@ -1472,8 +1473,14 @@ fn favorites_note(app: &mut MailApp, ui: &mut Ui, account: Id, note: &Note) {
 /// The pane as a sheet lying on the window: the panel colour with a line along its top and left,
 /// rounded where the two meet beside the module bar and under the ribbon.
 fn sheet(painter: &Painter, r: Rect, t: &Tokens, fill: Color32) {
-    let radius = f32::from(SHEET_CORNER);
     painter.rect_filled(r, CornerRadius { nw: SHEET_CORNER, ne: 0, sw: SHEET_CORNER, se: 0 }, fill);
+    sheet_line(painter, r, t);
+}
+
+/// The line of [`sheet`]. A pane whose rows or headings are filled to its edges draws it again
+/// over them, so they don't break it.
+pub(crate) fn sheet_line(painter: &Painter, r: Rect, t: &Tokens) {
+    let radius = f32::from(SHEET_CORNER);
     // Up the left edge from where the bottom corner ends, round the corner, along the top: half a
     // pixel in, so the line is crisp. ([`sheet_foot`] draws the bottom corner and the foot's line.)
     let (left, top) = (r.min.x + 0.5, r.min.y + 0.5);
@@ -1489,8 +1496,8 @@ fn sheet(painter: &Painter, r: Rect, t: &Tokens, fill: Color32) {
 
 /// The start of a pane at the window's left, inside its panel (whose own frame is the window's
 /// colour): the sheet of its colour `fill` with its rounded corners and line, and the module bar
-/// at its foot. The pane's contents follow.
-pub(crate) fn left_sheet(app: &mut MailApp, ui: &mut Ui, t: &Tokens, fill: Color32) {
+/// at its foot. The pane's contents follow. The answer is the pane's rect, for [`sheet_line`].
+pub(crate) fn left_sheet(app: &mut MailApp, ui: &mut Ui, t: &Tokens, fill: Color32) -> Rect {
     let whole = ui.max_rect();
     // (Before the module bar: the pane's colour would paint over it.)
     sheet(ui.painter(), whole, t, fill);
@@ -1508,6 +1515,7 @@ pub(crate) fn left_sheet(app: &mut MailApp, ui: &mut Ui, t: &Tokens, fill: Color
             .show(ui, |_| {});
     }
     sheet_foot(ui.painter(), whole, t, if foot { FOOT_H } else { 0.0 });
+    whole
 }
 
 /// The pane at the window's left, at its foot: the line along the bottom, rounded where it meets
@@ -2073,20 +2081,43 @@ fn row_backdrop(ui: &Ui, t: &Tokens, row: Rect, selected: bool, resp: &egui::Res
     }
 }
 
-/// The count, flush right, in a pill: an unread count in the accent's soft colour, a total
-/// (Drafts, Junk) in a quiet grey one. Answers where the name must end.
+/// The count, flush right: an unread count in a pill of the accent's soft colour, a total
+/// (Drafts, Junk) as quiet text alone, since its brackets set it apart already. Answers where the
+/// name must end.
 fn count_pill(ui: &Ui, t: &Tokens, r: Rect, count: Count, selected: bool) -> f32 {
     if count == Count::Nothing {
         return r.max.x - COUNT_RIGHT;
     }
-    let (fill, ink) = if matches!(count, Count::Unread(_)) { (t.accent_soft, t.accent_soft_text) } else { (t.pill_quiet, t.text_dim) };
-    let fill = if selected && matches!(count, Count::Unread(_)) { t.surface } else { fill };
+    if let Count::Total(n) = count {
+        return total_count(ui, t, r, n);
+    }
+    let (fill, ink) = (if selected { t.surface } else { t.accent_soft }, t.accent_soft_text);
     let galley = ui.painter().layout_no_wrap(count.text(), bold(NAME_SIZE - 1.0), ink);
     let w = (galley.size().x + 12.0).max(20.0);
     let pill = Rect::from_center_size(pos2(r.max.x - COUNT_RIGHT + 4.0 - w / 2.0, r.center().y), vec2(w, 18.0));
     ui.painter().rect_filled(pill, 9.0, fill);
     ui.painter().galley(pill.center() - galley.size() / 2.0, galley, ink);
     pill.min.x - 6.0
+}
+
+/// A total: `[n]`, with a hair of room inside each bracket, centred on the row by what is seen of
+/// it. It ends where the digits of an unread pill with the same number end.
+fn total_count(ui: &Ui, t: &Tokens, r: Rect, n: usize) -> f32 {
+    /// Between a bracket and the digits.
+    const HAIR: f32 = 1.0;
+    let painter = ui.painter();
+    let digits = painter.layout_no_wrap(n.to_string(), bold(NAME_SIZE - 1.0), t.text_dim).size().x;
+    let right = r.max.x - COUNT_RIGHT + 4.0 - ((digits + 12.0).max(20.0) - digits) / 2.0;
+    let format = TextFormat::simple(regular(NAME_SIZE - 1.0), t.text_dim);
+    let mut job = LayoutJob::default();
+    job.append("[", 0.0, format.clone());
+    job.append(&n.to_string(), HAIR, format.clone());
+    job.append("]", HAIR, format);
+    let galley = painter.layout_job(job);
+    let seen = galley.mesh_bounds;
+    let at = pos2(right - seen.max.x, r.center().y - seen.center().y);
+    painter.galley(at, galley, t.text_dim);
+    at.x + seen.min.x - 6.0
 }
 
 #[cfg(test)]

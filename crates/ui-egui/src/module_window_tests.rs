@@ -754,3 +754,22 @@ fn a_modules_window_is_never_too_small_to_read() {
         assert!(shown.width() < width + 8.0, "{module:?} didn't shrink: {shown:?}");
     }
 }
+
+/// The panes stand clear of the window's edges, as they do in the main window.
+#[test]
+fn a_modules_panes_stand_clear_of_the_windows_edges() {
+    for module in ["calendar", "people"] {
+        let mut h = window();
+        let id = open(&mut h, module);
+        let whole = rect(&h, id, "moduleWindow", 0).expect("the window");
+        let panes = rect(&h, id, "modulePanes", 0).expect("its panes");
+        let margin = f32::from(crate::module_window::MARGIN);
+        assert_eq!(
+            (panes.left() - whole.left(), whole.right() - panes.right(), whole.bottom() - panes.bottom()),
+            (margin, margin, margin),
+            "{module}"
+        );
+        let side = rect(&h, id, "sidePane", 0).expect("the pane at the left");
+        assert_eq!((side.left(), side.bottom()), (panes.left(), panes.bottom()), "{module}");
+    }
+}

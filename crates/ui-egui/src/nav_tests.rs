@@ -1141,3 +1141,33 @@ fn an_imap_servers_subfolder_isnt_dragged_to_another_level() {
     let_go(&mut harness, heading);
     assert_eq!(harness.state().session.mailbox.folder(sub).unwrap().parent, Some(alpha));
 }
+
+/// A total is its brackets and digits alone, with no pill under them.
+#[test]
+fn a_total_has_no_pill() {
+    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    app.autosave = false;
+    let mut h =
+        egui_kittest::Harness::builder().with_accessibility_check(false).allow_missing_glyphs().with_size(egui::vec2(1280.0, 800.0)).build_ui_state(
+            |ui, app: &mut MailApp| {
+                let ctx = ui.ctx().clone();
+                app.logic(&ctx);
+                app.ui(ui);
+            },
+            app,
+        );
+    h.run_steps(3);
+    let shapes = &h.output().shapes;
+    let totals: Vec<egui::Rect> = shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::Shape::Text(t) if t.galley.text().starts_with('[') => Some(t.galley.mesh_bounds.translate(t.pos.to_vec2())),
+            _ => None,
+        })
+        .collect();
+    assert!(!totals.is_empty(), "the sample has a Drafts or Junk Email total");
+    let pill = |of: egui::Rect| {
+        shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Rect(r) if r.fill.a() > 0 && r.rect.height() == 18.0 && r.rect.contains(of.center())))
+    };
+    assert!(totals.iter().all(|t| !pill(*t)), "{totals:?}");
+}

@@ -533,3 +533,29 @@ fn a_home_number_reads_as_home_not_as_the_ribbon_tab() {
     assert_eq!(label_text("home"), "Privat");
     assert_eq!(tl!("Home"), "Start");
 }
+
+/// The headings and the chosen row are filled to the list's edge: the pane's line is drawn over
+/// them, so it has no gap at them.
+#[test]
+fn the_panes_line_is_drawn_over_the_headings() {
+    let mut h = super::testing::window("view.people");
+    let _ = h.state_mut().execute("ui.dismissReminder", serde_json::json!({"all": true}));
+    h.run_steps(3);
+    let pane = h.state().hit.rect_in(0, "sidePane", 0).expect("the pane at the left");
+    let shapes = &h.output().shapes;
+    let edge = shapes.iter().rposition(|s| matches!(&s.shape, egui::Shape::Path(p) if p.points.iter().any(|p| p.x == pane.left() + 0.5)));
+    let fills: Vec<usize> = shapes
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| {
+            matches!(&s.shape, egui::Shape::Rect(r) if r.fill.a() > 0
+                && (r.rect.left() - pane.left()).abs() < 0.5
+                && r.rect.right() <= pane.right() + 0.5
+                && r.rect.height() < 60.0
+                && pane.y_range().contains(r.rect.center().y))
+        })
+        .map(|(i, _)| i)
+        .collect();
+    assert!(!fills.is_empty(), "no heading in the list");
+    assert!(edge.is_some_and(|edge| fills.iter().all(|i| *i < edge)), "{edge:?} {fills:?}");
+}

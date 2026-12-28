@@ -1598,6 +1598,9 @@ pub fn apply(ctx: &egui::Context, preference: egui::ThemePreference, choice: &Th
         s.text_styles.insert(egui::TextStyle::Heading, semibold(17.0));
         s.text_styles.insert(egui::TextStyle::Monospace, mono(12.0));
         s.interaction.tooltip_delay = 0.45;
+        // No slanted lines in a resizable dialog's corner: they ran into the buttons at its foot.
+        // Its edges and corners still resize it, and the pointer says so.
+        s.visuals.resize_corner_size = 0.0;
     });
     ctx.options_mut(|o| {
         o.fallback_theme = egui::Theme::Light;
