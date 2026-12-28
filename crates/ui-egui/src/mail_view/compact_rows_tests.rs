@@ -126,43 +126,53 @@ fn a_rows_marks_keep_their_place_and_only_shorten_their_own_line() {
 /// end of a long subject or preview opens the message; the text and the time stay as they were.
 #[test]
 fn delete_never_comes_up_over_the_rows_text() {
-    let (app, plain, _) = with_long_messages(false);
-    let mut harness = window(app);
-    set(&mut harness, "view.compactRows", json!(true));
-    let (rect, time) = (at(&harness, "message", plain), at(&harness, "messageTime", plain));
-    let texts = long_texts(&harness, rect);
-    harness.event(egui::Event::PointerMoved(rect.center()));
-    harness.run_steps(3);
-    let (delete, flag) = (at(&harness, "messageDelete", plain), at(&harness, "messageFlag", plain));
-    assert_eq!(long_texts(&harness, rect), texts);
-    let (subject, preview) = (texts[0], texts[1]);
-    assert!(subject.max.x <= delete.min.x + 0.5, "the subject {subject:?} is under {delete:?}");
-    assert!(delete.max.y <= preview.min.y + 0.5, "the preview {preview:?} is under {delete:?}");
-    assert!(delete.height() >= 15.0, "still tall enough to hit: {delete:?}");
-    assert_eq!(at(&harness, "messageTime", plain), time);
-    assert!(time.max.x <= flag.min.x, "{time:?} {flag:?}");
+    // (Tighter Spacing and Classic Light move the lines and the preview up.)
+    for (tight, theme) in [(false, "light"), (true, "light"), (false, "classicLight"), (true, "classicLight")] {
+        let (app, plain, _) = with_long_messages(false);
+        let mut harness = window(app);
+        set(&mut harness, "view.compactRows", json!(true));
+        set(&mut harness, "view.density", json!(tight));
+        set(&mut harness, "ui.theme", json!(theme));
+        let (rect, time) = (at(&harness, "message", plain), at(&harness, "messageTime", plain));
+        let texts = long_texts(&harness, rect);
+        harness.event(egui::Event::PointerMoved(rect.center()));
+        harness.run_steps(3);
+        let (delete, flag) = (at(&harness, "messageDelete", plain), at(&harness, "messageFlag", plain));
+        assert_eq!(long_texts(&harness, rect), texts);
+        let (subject, preview) = (texts[0], texts[1]);
+        assert!(subject.max.x <= delete.min.x + 0.5, "the subject {subject:?} is under {delete:?}, {tight} {theme}");
+        assert!(delete.max.y <= preview.min.y + 0.5, "the preview {preview:?} is under {delete:?}, {tight} {theme}");
+        assert!(delete.height() >= 15.0, "still tall enough to hit: {delete:?}");
+        assert_eq!(at(&harness, "messageTime", plain), time);
+        assert!(time.max.x <= flag.min.x, "{time:?} {flag:?}");
+    }
 }
 
 /// The same with the whole date and time (#2868), whose time is under the date, on the subject's
 /// line: the subject stops before the time, and Delete is clear of all three.
 #[test]
 fn delete_never_comes_up_over_the_text_with_the_time_under_the_date() {
-    let (app, plain, _) = with_long_messages(false);
-    let mut harness = window(app);
-    set(&mut harness, "view.compactRows", json!(true));
-    harness.state_mut().execute("file.options", json!({"listDates": "dateTime"})).unwrap();
-    harness.run_steps(3);
-    let (rect, time) = (at(&harness, "message", plain), at(&harness, "messageTime", plain));
-    assert!(time.max.y > rect.min.y + SUBJECT_Y, "the time is on the subject's line: {time:?} {rect:?}");
-    let texts = long_texts(&harness, rect);
-    let (subject, preview) = (texts[0], texts[1]);
-    harness.event(egui::Event::PointerMoved(rect.center()));
-    harness.run_steps(3);
-    let delete = at(&harness, "messageDelete", plain);
-    assert_eq!(long_texts(&harness, rect), texts);
-    assert!(subject.max.x < time.max.x - 30.0, "the subject {subject:?} runs into the time {time:?}");
-    assert!(time.max.x <= delete.min.x + 0.5 && subject.max.x <= delete.min.x + 0.5, "{time:?} {subject:?} {delete:?}");
-    assert!(delete.max.y <= preview.min.y + 0.5, "the preview {preview:?} is under {delete:?}");
+    // (Tighter Spacing and Classic Light move the lines and the preview up.)
+    for (tight, theme) in [(false, "light"), (true, "light"), (false, "classicLight"), (true, "classicLight")] {
+        let (app, plain, _) = with_long_messages(false);
+        let mut harness = window(app);
+        set(&mut harness, "view.compactRows", json!(true));
+        set(&mut harness, "view.density", json!(tight));
+        set(&mut harness, "ui.theme", json!(theme));
+        harness.state_mut().execute("file.options", json!({"listDates": "dateTime"})).unwrap();
+        harness.run_steps(3);
+        let (rect, time) = (at(&harness, "message", plain), at(&harness, "messageTime", plain));
+        assert!(time.height() > 20.0, "the time is under the date: {time:?}");
+        let texts = long_texts(&harness, rect);
+        let (subject, preview) = (texts[0], texts[1]);
+        harness.event(egui::Event::PointerMoved(rect.center()));
+        harness.run_steps(3);
+        let delete = at(&harness, "messageDelete", plain);
+        assert_eq!(long_texts(&harness, rect), texts);
+        assert!(subject.max.x < time.max.x - 30.0, "the subject {subject:?} runs into the time {time:?}");
+        assert!(time.max.x <= delete.min.x + 0.5 && subject.max.x <= delete.min.x + 0.5, "{time:?} {subject:?} {delete:?}");
+        assert!(delete.max.y <= preview.min.y + 0.5, "the preview {preview:?} is under {delete:?}, {tight} {theme}");
+    }
 }
 
 /// A row of one line has its time on the sender's line already: nothing of it changes, and its
