@@ -348,3 +348,16 @@ proptest::proptest! {
         proptest::prop_assert_eq!(ours, autolink(&s));
     }
 }
+
+/// A mail address whose name reads like an escape (`%41` is an `A`) leads to that very address:
+/// its percent sign is written as one, in both kinds of message.
+#[test]
+fn a_percent_sign_in_a_mail_address_stays_itself() {
+    let (address, url) = ("ada%41b%@example.org", "mailto:ada%2541b%25@example.org");
+    assert_eq!(found(&format!("<p>to {address}</p>")), [pair(address, url)]);
+    assert_eq!(links(&text_blocks(&format!("to {address}"))), [(address.to_string(), url.to_string(), false)]);
+    // The text still says where the link goes, so it isn't said twice.
+    assert_eq!(super::to_text(&super::from_text(address)), address);
+    // A web address is as it is written.
+    assert_eq!(found("<p>https://example.org/a%41</p>"), [pair("https://example.org/a%41", "https://example.org/a%41")]);
+}

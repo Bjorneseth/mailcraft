@@ -14,7 +14,9 @@ use serde_json::json;
 
 use super::{NOW, Window, button, gap, html_message, in_frame, window};
 use crate::reading::Place;
+use crate::reading::copy_html::copied_html;
 use crate::reading::layout::{ItemKind, PIECE_CHARS, TextLink};
+use crate::reading::select::Point;
 use crate::reading::view::{self, Doc};
 use crate::reading::warnings::mismatched;
 use crate::{MailApp, Services};
@@ -154,4 +156,19 @@ fn a_paragraph_cut_for_its_length_keeps_its_links_and_its_text() {
         assert_eq!(links(&read).len(), mailcraft_html::MAX_FOUND_LINKS.min(PIECE_CHARS / 10));
         assert!(links(&quoted).is_empty());
     });
+}
+
+/// What is copied goes into mail the owner writes: it has the sender's links and look, and none of
+/// the links MailCraft made to read by.
+#[test]
+fn a_copy_has_the_senders_links_alone() {
+    let copy = |html: &str| {
+        let (harness, id) = open(html);
+        view::with_laid(&harness.ctx, Place::Pane, id, |laid| copied_html(laid, Point::START, Point::END)).unwrap()
+    };
+    assert_eq!(copy("<p>https://example.org/notes</p>"), None);
+    let html = copy("<p>See <b>www.example.org</b> or <a href=\"https://lumen.example/\">Lumen</a></p>").unwrap();
+    assert!(html.contains("<a href=\"https://lumen.example/\">Lumen</a>"), "{html}");
+    assert_eq!(html.matches("<a ").count(), 1, "{html}");
+    assert!(html.contains("<span style=\"font-weight:bold;\">www.example.org</span>"), "{html}");
 }

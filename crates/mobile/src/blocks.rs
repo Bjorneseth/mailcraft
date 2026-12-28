@@ -40,6 +40,10 @@ pub struct SpanView {
     /// A link drawn without its line: the message says so.
     #[uniffi(default = false)]
     pub bare: bool,
+    /// The link is one the core made of an address in the text ([`Span::found`]), not the
+    /// sender's: where only so many links are followed, the sender's come first.
+    #[uniffi(default = false)]
+    pub found: bool,
 }
 
 /// A kind of phone font.
@@ -281,6 +285,18 @@ fn span(s: &Span) -> SpanView {
             Generic::Condensed => FaceView::Condensed,
         },
         bare: s.bare,
+        found: s.found,
+    }
+}
+
+/// Text ends before `next`, for want of room: when that goes on an address the text before it
+/// (`shown`, from its end back) begins, what is shown of the address is no link, as it would lead
+/// to more than it says.
+fn unlink_cut<'a>(shown: impl Iterator<Item = &'a mut SpanView>, next: &SpanView) {
+    if next.found {
+        for s in shown.take_while(|s| s.found && s.link == next.link) {
+            (s.link, s.found) = (None, false);
+        }
     }
 }
 
@@ -536,17 +552,22 @@ fn pieces(v: BlockView, budget: &mut Budget) -> Vec<BlockView> {
         next.kind = BlockKindView::ListItem { marker: MarkerView::Nothing, depth };
     }
     let mut out: Vec<BlockView> = Vec::new();
-    let mut from = 0usize;
+    let (mut from, mut ended) = (0usize, 0usize);
     while from < text.len() {
         let (end, resume) = next_cut(&text, from).unwrap_or((text.len(), text.len()));
         let piece = spans_in(&text, &styles, &starts, from, end);
         if !piece.is_empty() {
             if !out.is_empty() && !budget.take() {
+                // (After a line break it is another address.)
+                if let Some(next) = piece.first().filter(|_| from == ended) {
+                    unlink_cut(out.iter_mut().rev().flat_map(|v| v.spans.iter_mut().rev()), next);
+                }
                 return out;
             }
             let like = if out.is_empty() { &first } else { &next };
             out.push(BlockView { spans: piece, ..like.clone() });
         }
+        ended = end;
         // Never stands still: a cut is always past `from`.
         from = resume.max(from.saturating_add(1));
     }
@@ -601,6 +622,7 @@ fn block(b: &Block, pictures: &Pictures<'_>, budget: &mut Budget, depth: usize) 
     let mut spans = Vec::new();
     for s in &b.spans {
         if !s.cut && !budget.take() {
+            unlink_cut(spans.iter_mut().rev(), &span(s));
             break;
         }
         spans.push(span(s));

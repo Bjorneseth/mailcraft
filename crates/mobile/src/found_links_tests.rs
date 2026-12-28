@@ -8,6 +8,7 @@ use mailcraft_model::{FolderKind, Message};
 
 use crate::Core;
 use crate::blocks::{BlockKindView, BlockView, MAX_NODES, Pictures, SpanView, views};
+use crate::compose::ComposeStart;
 use crate::fake_tests::{FakePlatform, block_on, now};
 
 fn spans(blocks: &[BlockView]) -> Vec<&SpanView> {
@@ -88,4 +89,62 @@ fn links_move_no_words_past_the_limit() {
     }
     // The limit fell before the long paragraph's end, and after it.
     assert!(tails > 0 && tails < 12, "{tails}");
+}
+
+/// What the phone shows of `html`, with the links made, and what of it leads somewhere.
+fn shown_and_linked(html: &str) -> (String, String) {
+    let mut blocks = mailcraft_html::parse(html);
+    mailcraft_html::link_addresses(&mut blocks);
+    let views = views(&blocks, &Pictures { has_part: &|_| false, width: 400, dark: false });
+    let spans = spans(&views);
+    let text = |linked: bool| spans.iter().filter(|s| !linked || s.link.is_some()).map(|s| s.text.as_str()).collect();
+    (text(false), text(true))
+}
+
+/// An address the phone's limit cuts short is no link: what is seen of it would lead to the whole.
+/// The limit falls between its spans, or between the blocks a long word is cut into.
+#[test]
+fn an_address_the_limit_cuts_short_is_no_link() {
+    let spans = "<p>to <b>ada</b><i>.lovelace</i><u>@example.org</u> now</p>".to_string();
+    let word = format!("<p>{}(https://example.org/notes)</p>", "x".repeat(3_990));
+    for (html, start, address) in [(spans, "ada", "ada.lovelace@example.org"), (word, "https:", "https://example.org/notes")] {
+        let (mut whole, mut parts) = (0, 0);
+        for more in 0..12 {
+            let html = format!("{}{}{html}", "<p>a<b>b</b>c</p>".repeat(MAX_NODES / 4 - 3), "<hr>".repeat(more));
+            let (shown, linked) = shown_and_linked(&html);
+            if shown.contains(address) {
+                assert_eq!(linked, address, "{more}");
+                whole += 1;
+            } else {
+                assert_eq!(linked, "", "{more}: {:?}", shown.get(shown.len().saturating_sub(40)..));
+                parts += usize::from(shown.contains(start));
+            }
+        }
+        assert!(whole > 0 && parts > 0, "{address}: {whole} whole, {parts} in part");
+    }
+}
+
+/// One that is whole keeps its link when the same address, on the next line, is left out.
+#[test]
+fn a_whole_address_before_the_limit_keeps_its_link() {
+    let html =
+        format!("{}<hr><hr><p>{} a@example.org<br>a@example.org and more</p>", "<p>a<b>b</b>c</p>".repeat(MAX_NODES / 4 - 1), "x".repeat(3_980));
+    let (shown, linked) = shown_and_linked(&html);
+    assert!(shown.ends_with("x a@example.org"), "{:?}", shown.get(shown.len().saturating_sub(40)..));
+    assert_eq!(linked, "a@example.org");
+}
+
+/// A message started from a found address is for the address that was shown.
+#[test]
+fn a_found_address_is_who_the_message_is_for() {
+    let address = "ada%41b@example.org";
+    let mut blocks = mailcraft_html::parse(&format!("<p>to {address}</p>"));
+    mailcraft_html::link_addresses(&mut blocks);
+    let link = blocks[0].spans.iter().find_map(|s| s.link.as_ref()).unwrap().to_string();
+    let core = Core::start(FakePlatform::new(), || {
+        mailcraft_engine::Session::at(mailcraft_model::Mailbox::with_local_account("Avery", "avery@example.org"), now(), 0)
+    })
+    .unwrap();
+    let view = block_on(core.compose_start(ComposeStart::New { account: 0, mailto: Some(link) })).unwrap();
+    assert_eq!(view.to.iter().map(|r| r.address.as_str()).collect::<Vec<_>>(), [address]);
 }

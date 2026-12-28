@@ -235,7 +235,8 @@ fn email_at(text: &str, at: usize, floor: usize) -> Hit {
     if !valid {
         return Hit::None;
     }
-    Hit::Link { start, end, url: format!("mailto:{local}@{domain}") }
+    // A percent sign in the name is itself, where a `mailto:` link reads an escape (RFC 6068).
+    Hit::Link { start, end, url: format!("mailto:{}@{domain}", local.replace('%', "%25")) }
 }
 
 /// Readable plain text from HTML, for search and replying in plain text (a message list shows
@@ -506,7 +507,9 @@ fn says_where(text: &str, url: &str) -> bool {
             .unwrap_or(s);
         s.trim_end_matches('/')
     }
-    bare(text).eq_ignore_ascii_case(bare(url))
+    // (A mail address is linked with its percent signs escaped, see `email_at`.)
+    let mail = starts_with_ignore_case(url, "mailto:") && text.contains('%');
+    bare(text).eq_ignore_ascii_case(bare(url)) || (mail && bare(text).replace('%', "%25").eq_ignore_ascii_case(bare(url)))
 }
 
 /// A plain-text body as an HTML fragment.
