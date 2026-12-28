@@ -794,6 +794,83 @@ fn a_copy_that_cannot_be_looked_for_waits_and_holds_up_no_other() {
     assert!(!r.gmail_keeps("Two") && !r.gmail_keeps("Three"));
 }
 
+/// #3392 review: a move whose copy never got to a server that won't say what its newest messages
+/// are, or breaks the connection when asked, waits a few runs and then goes up without that look:
+/// it never waits for ever. An undo of something else and a mailbox saved and opened again don't
+/// begin the wait anew.
+#[test]
+fn a_move_whose_copy_can_never_be_looked_for_goes_up_after_a_few_runs() {
+    for cut in [false, true] {
+        let mut r = Rig::new(&format!("never-looked-for-{cut}@example.org"));
+        let (other, work) = r.other_account(true);
+        other.world().mailbox("INBOX").messages.push(message(5, "", "Old"));
+        r.sync_of(work);
+        let (two, theirs) = (r.titled("Two"), r.inbox(work));
+        r.s.run("mail.move", &json!({"ids": [two], "folder": theirs})).unwrap();
+        if cut {
+            other.world().hang_up_on = Some("HEADER.FIELDS".into());
+        } else {
+            other.world().refuse = vec!["HEADER.FIELDS".into()];
+        }
+        for run in 1..=3 {
+            let (_, errors) = r.sync_said(work);
+            assert!(errors.iter().any(|e| e.starts_with("Couldn't look for \"Two\" in \"INBOX\" on the server")), "{cut} {run}: {errors:?}");
+            assert_eq!(on(&other, "INBOX"), ["Old"], "{cut} {run}");
+            r.sync();
+            assert!(r.gmail_keeps("Two"), "{cut} {run}");
+            if run == 1 {
+                let three = r.titled("Three");
+                r.s.run("mail.flag", &json!({"ids": [three]})).unwrap();
+                r.s.run("edit.undo", &json!({})).unwrap();
+            } else {
+                let saved = serde_json::to_value(&r.s.mailbox).unwrap();
+                r.reopened(&saved);
+            }
+        }
+        if !cut {
+            // Its answer is lost: it waits again, comes down meanwhile, and isn't put there twice.
+            other.world().hang_up_after = Some("APPEND".into());
+            r.sync_said(work);
+            assert_eq!(on(&other, "INBOX"), ["Old", "Two"]);
+            r.sync_said(work);
+        }
+        for _ in 0..2 {
+            r.sync_of(work);
+            r.sync();
+        }
+        assert_eq!(on(&other, "INBOX"), ["Old", "Two"], "{cut}");
+        assert_eq!((r.here("Two"), r.here("Old")), (1, 1), "{cut}");
+        assert!(!r.gmail_keeps("Two"), "{cut}");
+        assert!(r.s.mailbox.pending.is_empty() && r.s.mailbox.queued.is_empty(), "{cut}: {:?} {:?}", r.s.mailbox.pending, r.s.mailbox.queued);
+    }
+}
+
+/// #3392 review: nor is a move's copy put there while the server refuses the header of a message
+/// that may be it.
+#[test]
+fn a_copy_whose_header_the_server_refuses_is_not_put_there_twice() {
+    let mut r = Rig::new("header-refused@example.org");
+    let (other, work) = r.other_account(true);
+    let (two, theirs) = (r.titled("Two"), r.inbox(work));
+    r.s.run("mail.move", &json!({"ids": [two], "folder": theirs})).unwrap();
+    other.world().hang_up_after = Some("APPEND".into());
+    r.sync_said(work);
+    other.world().refuse = vec!["BODY.PEEK[HEADER])".into()];
+    let (_, errors) = r.sync_said(work);
+    assert!(errors.len() == 1 && errors[0].starts_with("Couldn't look for \"Two\" in \"INBOX\" on the server"), "{errors:?}");
+    // It came down all the same, and is moved for good, as when the server says that it has it: an
+    // undo takes nothing back.
+    let _ = r.s.run("edit.undo", &json!({}));
+    assert!(r.s.mailbox.message(two).is_some_and(|m| m.account == work && m.uid != 0));
+    other.world().refuse.clear();
+    for _ in 0..2 {
+        r.sync_of(work);
+        r.sync();
+    }
+    assert_eq!((on(&other, "INBOX"), r.here("Two")), (vec!["Two".to_string()], 1));
+    assert!(!r.gmail_keeps("Two"));
+}
+
 /// #3392 review: the server took the copy and said so, but not where, and the look for it there
 /// breaks the connection: it is placed all the same, and known by its marker when it comes down.
 #[test]

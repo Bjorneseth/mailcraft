@@ -1339,6 +1339,9 @@ impl<S: Read + Write> Imap<S> {
             return Err(ProtoError::Protocol(said!("not a set of messages")));
         }
         let last = self.selected.exists;
+        if last == 0 {
+            return Ok(Vec::new());
+        }
         let first = last.saturating_sub(count).saturating_add(1);
         let command = Command::new("FETCH").arg(&format!("{first}:*")).arg(&format!("(UID FLAGS BODY.PEEK[HEADER.FIELDS ({})])", fields.join(" ")));
         let mut wanted = Wanted::new("1:*", &self.selected).ok_or_else(|| ProtoError::Protocol(said!("not a set of messages")))?;
@@ -1820,6 +1823,12 @@ impl<S: Read + Write> Imap<S> {
     fn note_data(&mut self, values: &[Value]) {
         match (values.first().and_then(Value::atom), values.get(1).and_then(Value::atom)) {
             (Some(count), Some(word)) if word.eq_ignore_ascii_case("EXISTS") => self.selected.exists = count.parse().unwrap_or(0),
+            // One of those there went (no place beyond the last is one of them), and the ones after it move up.
+            (Some(place), Some(word)) if word.eq_ignore_ascii_case("EXPUNGE") => {
+                if place.parse().is_ok_and(|place: u32| (1..=self.selected.exists).contains(&place)) {
+                    self.selected.exists = self.selected.exists.saturating_sub(1);
+                }
+            }
             (Some(word), _) if word.eq_ignore_ascii_case("CAPABILITY") => {
                 self.capabilities = Some(values.iter().skip(1).filter_map(Value::atom).take(MAX_CAPABILITIES).map(str::to_ascii_uppercase).collect());
             }

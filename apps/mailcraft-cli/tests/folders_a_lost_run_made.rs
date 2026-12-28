@@ -1105,6 +1105,28 @@ fn the_look_finds_a_moved_message_as_the_server_has_it() {
     }
 }
 
+/// #3392 review: the message a moved one's Message-ID finds is deleted from another program before
+/// it is read: it is no mail of the folder's there.
+#[test]
+fn a_message_deleted_while_the_look_is_made_says_nothing_of_whose_the_mailbox_is() {
+    let mut world = world();
+    world.mailboxes[0].messages = vec![on_server(1, "Report")];
+    let mut r = Rig::with(world);
+    let report = r.s.mailbox.messages.values().find(|m| m.subject == "Report").unwrap().id;
+    let made = r.made_at_top("Junk");
+    r.s.run("mail.move", &json!({"ids": [report], "folder": made})).unwrap();
+    r.lost_run();
+    {
+        let mut world = r.imap.world();
+        world.mailbox("Junk").flags = "\\HasNoChildren \\Junk".into();
+        world.meanwhile = vec![("BODY.PEEK[HEADER]".into(), Box::new(|world| world.mailbox("Junk").messages[0].flags.push_str(" \\Deleted")))];
+    }
+    let junk = r.s.mailbox.folder_of_kind(r.account, FolderKind::Junk).unwrap();
+    run_in_pieces(&mut r.s, r.account);
+    assert!(r.imap.world().meanwhile.is_empty());
+    assert_eq!(r.following("Junk"), [junk]);
+}
+
 #[test]
 fn a_connection_lost_while_the_look_is_made_hands_nothing_over_and_the_next_run_decides() {
     // As in `a_mailbox_a_lost_run_made_that_the_server_then_flags_for_a_job_is_the_folders`,

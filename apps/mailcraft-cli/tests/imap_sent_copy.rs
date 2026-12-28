@@ -413,6 +413,37 @@ fn a_copy_filed_there_while_another_goes_up_is_not_put_there_again() {
     assert!(looks.len() == 2 && looks[0].contains(" FETCH 1:* ") && looks[1].contains(" FETCH 4:* "), "{looks:?}");
 }
 
+/// Two copies wait, and the server has the second already. It is deleted from another program after
+/// the newest messages were read, while the first goes up: it isn't taken for the message's copy,
+/// which would go with it (#3392 review).
+#[test]
+fn a_copy_deleted_from_another_program_since_it_was_read_is_not_taken_for_the_copy() {
+    let mut rig = Rig::new();
+    rig.imap.world().search_blind_to = vec!["Message-ID".into(), "X-MailCraft-Place".into()];
+    rig.imap.world().hang_up_on = Some("APPEND".into());
+    let first = rig.send("First");
+    rig.sync();
+    let second = rig.send("Second");
+    rig.sync();
+    assert!(rig.waits(first) && rig.waits(second));
+    let message_id = rig.message(second).message_id.trim_matches(['<', '>']).to_string();
+    sent_elsewhere(&rig, 1, 0);
+    {
+        let mut world = rig.imap.world();
+        world.hang_up_on = None;
+        let copy = world.mailbox("Sent").messages.last_mut().unwrap();
+        copy.body = String::from_utf8_lossy(&copy.body).replace("Other 1", "Second").replace("other1@example.org", &message_id).into_bytes();
+        world.meanwhile = vec![("APPEND".into(), Box::new(|world| world.mailbox("Sent").messages[0].flags.push_str(" \\Deleted")))];
+    }
+    assert_eq!(rig.push(), Vec::<String>::new());
+    rig.settled(first, "First");
+    for _ in 0..2 {
+        assert_eq!((rig.copies_in("Sent", "Second"), rig.here("Second")), (1, 1));
+        assert!(rig.in_sent_items(second) && !rig.waits(second) && rig.message(second).uid > 1, "{}", rig.message(second).uid);
+        assert_eq!(rig.sync(), Vec::<String>::new());
+    }
+}
+
 /// A server that finds nothing and won't say what its newest messages are hasn't said that the copy
 /// isn't there: it waits, is said, and is there once in the end (#3392 review).
 #[test]

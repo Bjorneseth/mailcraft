@@ -1294,6 +1294,28 @@ fn the_newest_messages_give_the_header_lines_asked_for() {
     }
 }
 
+/// #3392 review: messages that go while the mailbox is open leave fewer, and the newest are counted
+/// from there. An answer that tells of more than there are takes none away.
+#[test]
+fn the_newest_messages_are_counted_without_those_that_went_meanwhile() {
+    let newest = |gone: &str| {
+        let mut s = Script::new(format!(
+            "* 5 EXISTS\r\n* OK [UIDVALIDITY 1] ok\r\n* OK [UIDNEXT 9] ok\r\nA0001 OK done\r\n{gone}* SEARCH\r\nA0002 OK done\r\nA0003 OK done\r\n"
+        ));
+        let mut imap = Imap::resume(&mut s);
+        assert_eq!(imap.select("INBOX", true).unwrap().exists, 5);
+        assert_eq!(imap.uid_search_header("Message-ID", "a@x.org"), Ok(Vec::new()));
+        assert_eq!(imap.fetch_newest_fields(2, &["Message-ID"], 100), Ok(Vec::new()));
+        s.sent().lines().nth(2).map(|line| line.split(' ').take(3).collect::<Vec<_>>().join(" "))
+    };
+    assert_eq!(newest("").as_deref(), Some("A0003 FETCH 4:*"));
+    assert_eq!(newest("* 1 EXPUNGE\r\n").as_deref(), Some("A0003 FETCH 3:*"));
+    assert_eq!(newest("* 1 EXPUNGE\r\n* 4 expunge\r\n* 6 EXISTS\r\n* 6 EXPUNGE\r\n").as_deref(), Some("A0003 FETCH 4:*"));
+    assert_eq!(newest("* 0 EXPUNGE\r\n* 6 EXPUNGE\r\n* 99999999999 EXPUNGE\r\n").as_deref(), Some("A0003 FETCH 4:*"));
+    // None left: there is nothing to ask for.
+    assert_eq!(newest(&"* 1 EXPUNGE\r\n".repeat(7)), None);
+}
+
 #[test]
 fn sizes_and_dates_come_together() {
     let mut s = Script::new(
