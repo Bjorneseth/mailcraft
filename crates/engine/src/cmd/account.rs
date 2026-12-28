@@ -1696,6 +1696,8 @@ pub fn sync_request(s: &Session, account: Id) -> Result<SyncRequest, CmdError> {
             failing: f.failing.iter().take(MAX_FAILING).map(|(uid, tries)| (*uid, *tries)).collect(),
             // Good to pass the folder over by until the next reading in full is due (#276).
             status: f.imap_status.filter(|st| (0..super::graph_mail::FULL_SWEEP_EVERY).contains(&now.saturating_sub(st.at))),
+            // Read again in full as often (#3404).
+            gmail_sorted: f.gmail_sorted_at != 0 && (0..super::graph_mail::FULL_SWEEP_EVERY).contains(&now.saturating_sub(f.gmail_sorted_at)),
         })
         .collect();
     let (ops, _) = remote_ops(s, account, MAX_OPS, true);
@@ -4678,8 +4680,12 @@ fn take_in(
             // What the server said of it before it was read to the end (#276), or nothing.
             f.imap_status = delta.status.map(|status| mailcraft_model::ImapStatus { at: clock.now, ..status });
         }
+        if let Some(all) = delta.gmail_sorted {
+            f.gmail_sorted_at = if all { clock.now } else { 0 };
+        }
         if reset {
-            f.imap_status = None;
+            // (One kept over the new numbers has the category it had: the next run reads all.)
+            (f.imap_status, f.gmail_sorted_at) = (None, 0);
         }
         f.not_opened = false;
         if reset || delta.not_here.is_some() {

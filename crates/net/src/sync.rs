@@ -51,7 +51,9 @@ const MAX_RUN_MESSAGES: usize = 100_000;
 /// server is never thinned to its preview, since it could not be downloaded again (#653).
 pub(crate) const MAX_MESSAGE: u64 = mailcraft_model::MAX_IMAP_MESSAGE;
 /// Most messages of a Gmail account's Inbox whose Gmail category is read in one run, the newest
-/// (#911); older ones keep what they had.
+/// (#911); older ones keep what they had. Those of all of them are read once an hour
+/// ([`FolderState::gmail_sorted`]), and in between those of new mail and of the newest
+/// [`MAX_GMAIL_FOUND`]: each set of so many takes four searches, a second or so each (#3404).
 const MAX_GMAIL_SORTED: usize = 200_000;
 /// Most messages of a Gmail account's Inbox looked through by one of Gmail's searches.
 const MAX_GMAIL_FOUND: usize = mailcraft_proto::imap::MAX_GMAIL_FOUND;
@@ -2229,6 +2231,11 @@ impl FolderSync<'_> {
         // Keep the original bounded ranges for the late pass when there are holes. Exclude the
         // incoming UIDs from that pass's result so they are classified exactly once for the UI.
         let history = if sparse { gmail_uids.as_slice() } else { history };
+        // Of the messages here already, the newest alone until all are due again (#3404): one that
+        // Gmail, or the owner on another device, puts in another category is as a rule among them.
+        let sort_all = self.gmail && (reset || !self.state.is_some_and(|s| s.gmail_sorted));
+        let recent = if sort_all { 0 } else { gmail_uids.len().saturating_sub(MAX_GMAIL_FOUND) };
+        let history = history.get(recent..).unwrap_or_default();
 
         // What is said once, with the first piece: the flags of the messages already here, and
         // which of them are gone.
@@ -2267,6 +2274,8 @@ impl FolderSync<'_> {
                 _ => Vec::new(),
             },
             gmail: Vec::new(),
+            // Mail that comes without its category says so with every piece: the run may end there.
+            gmail_sorted: sorted.is_none().then_some(false),
             // Gmail's labels of the messages already here, said once with their flags.
             gmail_labels: if self.labels {
                 known
@@ -2580,6 +2589,12 @@ impl FolderSync<'_> {
                 at: 0,
             });
         let refresh_history = sorted.is_some() && alive && !history.is_empty() && !run.cancelled();
+        // All are read when none are left for the late pass below; and mail that came without its
+        // category has all of them read next time, wherever it lies by then (#3404).
+        delta.gmail_sorted = match &sorted {
+            Some(_) => (sort_all && history.is_empty()).then_some(true),
+            None => handed.then_some(false),
+        };
         if let Some(sorted) = sorted {
             delta.gmail = gmail_delta(sorted, &present).collect();
         }
@@ -2608,10 +2623,11 @@ impl FolderSync<'_> {
                     sorted.retain(|uid, _| wanted.binary_search(uid).is_err());
                 }
                 delta.gmail.extend(gmail_delta(sorted, &present));
+                delta.gmail_sorted = sort_all.then_some(true);
             }
         }
         // It goes with the next piece: the next mailbox's first line, or the end of the run.
-        if !(refresh_history && handed) || !delta.gmail.is_empty() {
+        if !(refresh_history && handed) || !delta.gmail.is_empty() || delta.gmail_sorted.is_some() {
             run.out.folders.push(delta);
         }
         alive
@@ -2903,6 +2919,7 @@ fn give_mail_piece(run: &mut Run<'_>, imap: &Imap<Stream<'_>>, delta: &mut Folde
         kind: delta.kind,
         uid_validity: delta.uid_validity,
         uid_seen: delta.uid_seen,
+        gmail_sorted: delta.gmail_sorted,
         ..Default::default()
     };
     let mut batch = std::mem::replace(delta, rest);

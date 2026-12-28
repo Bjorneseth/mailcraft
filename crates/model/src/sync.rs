@@ -80,6 +80,10 @@ pub struct FolderState {
     /// too old, so that every folder is read in full now and then.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<crate::ImapStatus>,
+    /// Gmail's category of every message of this Inbox was read within the hour (#3404), so that
+    /// this run need only read those of new mail and of the newest messages.
+    #[serde(skip_serializing_if = "is_false")]
+    pub gmail_sorted: bool,
     /// Messages of the folder that failed to download, by UID, and how many runs they failed
     /// (#1581). Tried again until [`MAX_TRIES`], then left out until the owner asks for them
     /// again (`sync.retryFailed`).
@@ -850,11 +854,17 @@ pub struct FolderDelta {
     /// theirs is here to take out, and a change waiting for one of them must stay.)
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub failing_gone: Vec<u32>,
-    /// For a Gmail account's Inbox: which of Gmail's categories each message of it is in, as
-    /// Gmail's searches said this run (#911), and Gmail's id of it. Older category updates may
+    /// For a Gmail account's Inbox: which of Gmail's categories each message it was asked about is
+    /// in, as Gmail's searches said this run (#911), and Gmail's id of it: new mail and the newest,
+    /// or all of it ([`FolderDelta::gmail_sorted`]). Older category updates may
     /// follow the piece that ends the folder's reading (#2437). Empty from other servers and folders.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub gmail: Vec<GmailSorted>,
+    /// Whether Gmail's category of every message of the Inbox was read this run
+    /// ([`crate::Folder::gmail_sorted_at`], #3404): `Some(false)` when mail came without its own,
+    /// so that the next run reads them all; `None` says nothing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gmail_sorted: Option<bool>,
     /// For a folder of a Gmail account: Gmail's labels of the messages the mailbox already had
     /// (`X-GM-LABELS`, #1153), as the server listed them with their flags; a new message comes
     /// with its own in [`Message::gmail_labels`]. Empty from every other server.
@@ -1411,6 +1421,7 @@ impl SyncResult {
                         failed,
                         failing_gone,
                         gmail,
+                        gmail_sorted,
                         gmail_labels,
                         keywords,
                     } = delta;
@@ -1434,6 +1445,7 @@ impl SyncResult {
                     folder.failed.extend(failed);
                     folder.failing_gone.extend(failing_gone);
                     folder.gmail.extend(gmail);
+                    folder.gmail_sorted = gmail_sorted.or(folder.gmail_sorted);
                     folder.gmail_labels.extend(gmail_labels);
                     if let Some(keywords) = keywords {
                         folder.keywords.get_or_insert_default().extend(keywords);
@@ -2571,6 +2583,7 @@ mod tests {
                 folders: vec![FolderDelta {
                     flags: vec![RemoteFlags { uid: 1, ..Default::default() }],
                     removed: vec![2],
+                    gmail_sorted: Some(true),
                     ..delta("INBOX", 4, vec![m(7), m(8)])
                 }],
                 ..Default::default()
@@ -2593,6 +2606,7 @@ mod tests {
             (whole.account, whole.email.as_str(), whole.partial, whole.progress.as_str(), whole.stopped),
             (3, "ada@example.org", false, "", true)
         );
+        assert_eq!(whole.folders.iter().map(|f| f.gmail_sorted).collect::<Vec<_>>(), [Some(true), None]);
         assert_eq!((whole.sent.as_slice(), whole.flagged.len(), whole.errors.join(", ").as_str()), (&[9][..], 1, "One, Two"));
         // A copy that didn't get to the server after all was never there.
         assert_eq!((whole.filed.len(), whole.unfiled.as_slice()), (0, &[9][..]));
