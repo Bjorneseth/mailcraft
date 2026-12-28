@@ -2377,6 +2377,12 @@ msgid "Apply Downloaded To-dos"
 msgstr "Uporabi prenesena opravila"
 
 #. command label
+#: crates/engine/src/cmd/zimbra_mail.rs
+#, fuzzy
+msgid "Apply Downloaded Zimbra Messages"
+msgstr "Uporabi prenesena sporočila Zimbra"
+
+#. command label
 #: crates/engine/src/cmd/imap_fetch.rs
 #, fuzzy
 msgid "Apply IMAP Fetch"
@@ -27897,8 +27903,12 @@ msgstr "Računi Zimbra so v preizkušanju: zaženite MailCraft z MAILCRAFT_ZIMBR
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
-msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-msgstr "Za račune Zimbra pošiljanje in prejemanje še ni mogoče: ta del še ni izdelan"
+msgid "Zimbra accounts are sent and received through Zimbra's web service, not as an IMAP account is"
+msgstr "Računi Zimbra pošiljajo in prejemajo prek spletne storitve Zimbra, ne tako kot račun IMAP"
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Za račune Zimbra pošiljanje in prejemanje še ni mogoče: ta del še ni izdelan"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -31473,17 +31483,13 @@ msgstr "odstranjevanje se je ustavilo, preden je bilo končano"
 msgid "the request was lost"
 msgstr "zahteva se je izgubila"
 
-#. what a command says
-#: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
-msgid "the result is for another Zimbra server"
-msgstr "rezultat je za drug strežnik Zimbra"
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "rezultat je za drug strežnik Zimbra"
 
-#. what a command says
-#: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
-msgid "the result is for another account"
-msgstr "rezultat je za drug račun"
+#~ msgid "the result is for another account"
+#~ msgstr "rezultat je za drug račun"
 
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
@@ -32255,6 +32261,12 @@ msgstr "to Pošlji/prejmi je bilo za drug račun, ne za {name}"
 #, fuzzy
 msgid "this Send/Receive was for the server {name} named before"
 msgstr "to Pošlji/prejmi je bilo za prej navedeni strežnik {name}"
+
+#. what a command says
+#: crates/engine/src/cmd/zimbra_mail.rs
+#, fuzzy
+msgid "this Send/Receive went on from where the account no longer is: the next one reads again"
+msgstr "to Pošlji/prejmi se je nadaljevalo od mesta, kjer račun ni več: naslednje bo bralo znova"
 
 #. why a mail server couldn't be used
 #: crates/net/src/oauth/custom.rs
@@ -36160,4 +36172,3 @@ msgstr "−Vrstice"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "Nekaterih sporočil ni bilo mogoče povleči iz okna: tistih, ki niso v celoti prenesena, in vseh po prvih 20. Shranite jih z ukazom Shrani sporočilo kot."
-

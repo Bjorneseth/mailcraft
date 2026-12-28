@@ -85,6 +85,9 @@ An encrypted mailbox opens with its recovery key, read from a file (or from stan
   --recovery-key-file FILE|-                    with any command that opens a mailbox; never the key
                                                 itself on the command line. What `export`, `convert`
                                                 and `--save` write to another file is not encrypted
+
+  Experimental Zimbra: MAILCRAFT_ZIMBRA=1 enables account setup and pure
+  request/apply commands for testing. CLI Send/Receive is not wired up yet.
 ";
 
 /// The recovery key `--recovery-key-file` gave this run, for whichever mailbox it opens.
@@ -271,8 +274,8 @@ fn trusting(mut s: Session) -> Session {
     s
 }
 
-/// Zimbra accounts may be added and kept in step: `MAILCRAFT_ZIMBRA=1`, for testing. Read here, by
-/// the host, and never from a command's params.
+/// Zimbra account setup and pure request/apply commands: `MAILCRAFT_ZIMBRA=1`, for testing.
+/// Read here by the host, never from a command's params; CLI Send/Receive needs a host runner.
 fn zimbra_switch() -> bool {
     std::env::var("MAILCRAFT_ZIMBRA").is_ok_and(|value| value.trim() == "1")
 }

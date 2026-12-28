@@ -963,7 +963,7 @@ pub fn apply_ews_fetch(s: &mut Session, result: GraphFetchResult) -> CmdResult {
 
 /// Marks those of `result` that didn't come and are too large to download
 /// ([`graph_down::mark_too_large`]): what the owner is told of each that wasn't known to be.
-fn take_too_large(s: &mut Session, account: Id, result: &GraphFetchResult) -> Vec<String> {
+pub(super) fn take_too_large(s: &mut Session, account: Id, result: &GraphFetchResult) -> Vec<String> {
     if result.too_large.is_empty() && result.past_limit.is_empty() {
         return Vec::new();
     }

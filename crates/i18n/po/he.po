@@ -2364,6 +2364,12 @@ msgid "Apply Downloaded To-dos"
 msgstr "החלת משימות שהורדו"
 
 #. command label
+#: crates/engine/src/cmd/zimbra_mail.rs
+#, fuzzy
+msgid "Apply Downloaded Zimbra Messages"
+msgstr "החלת הודעות Zimbra שהורדו"
+
+#. command label
 #: crates/engine/src/cmd/imap_fetch.rs
 #, fuzzy
 msgid "Apply IMAP Fetch"
@@ -27769,8 +27775,12 @@ msgstr "חשבונות Zimbra נמצאים בבדיקה: יש להפעיל את 
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
-msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-msgstr "עדיין לא ניתן לשלוח ולקבל בחשבונות Zimbra: חלק זה עדיין לא נבנה"
+msgid "Zimbra accounts are sent and received through Zimbra's web service, not as an IMAP account is"
+msgstr "חשבונות Zimbra שולחים ומקבלים דרך שירות האינטרנט של Zimbra, ולא כמו חשבון IMAP"
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "עדיין לא ניתן לשלוח ולקבל בחשבונות Zimbra: חלק זה עדיין לא נבנה"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -31332,17 +31342,13 @@ msgstr "ההסרה נעצרה לפני שהסתיימה"
 msgid "the request was lost"
 msgstr "הבקשה אבדה"
 
-#. what a command says
-#: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
-msgid "the result is for another Zimbra server"
-msgstr "התוצאה היא עבור שרת Zimbra אחר"
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "התוצאה היא עבור שרת Zimbra אחר"
 
-#. what a command says
-#: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
-msgid "the result is for another account"
-msgstr "התוצאה היא עבור חשבון אחר"
+#~ msgid "the result is for another account"
+#~ msgstr "התוצאה היא עבור חשבון אחר"
 
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
@@ -32114,6 +32120,12 @@ msgstr "פעולת ״שליחה/קבלה״ זו הייתה עבור חשבון �
 #, fuzzy
 msgid "this Send/Receive was for the server {name} named before"
 msgstr "פעולת ״שליחה/קבלה״ זו הייתה עבור השרת {name} שצוין קודם לכן"
+
+#. what a command says
+#: crates/engine/src/cmd/zimbra_mail.rs
+#, fuzzy
+msgid "this Send/Receive went on from where the account no longer is: the next one reads again"
+msgstr "פעולת שלח/קבל זו המשיכה מנקודה שבה החשבון כבר אינו נמצא: הפעולה הבאה תקרא מחדש"
 
 #. why a mail server couldn't be used
 #: crates/net/src/oauth/custom.rs
@@ -35477,4 +35489,3 @@ msgstr "−שורות"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "לא ניתן היה לגרור חלק מההודעות אל מחוץ לחלון: אלה שלא הורדו במלואן וכל מה שמעבר ל-20 הראשונות. שמרו אותן באמצעות שמירת הודעה בשם."
-

@@ -2364,6 +2364,12 @@ msgid "Apply Downloaded To-dos"
 msgstr "Aplicar tareas descargadas"
 
 #. command label
+#: crates/engine/src/cmd/zimbra_mail.rs
+#, fuzzy
+msgid "Apply Downloaded Zimbra Messages"
+msgstr "Aplicar los mensajes descargados de Zimbra"
+
+#. command label
 #: crates/engine/src/cmd/imap_fetch.rs
 #, fuzzy
 msgid "Apply IMAP Fetch"
@@ -27734,8 +27740,12 @@ msgstr "Las cuentas de Zimbra se están probando: inicia MailCraft con MAILCRAFT
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
-msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-msgstr "Las cuentas de Zimbra aún no pueden enviar ni recibir: esa parte aún no está hecha"
+msgid "Zimbra accounts are sent and received through Zimbra's web service, not as an IMAP account is"
+msgstr "Las cuentas de Zimbra envían y reciben a través del servicio web de Zimbra, no como una cuenta IMAP"
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Las cuentas de Zimbra aún no pueden enviar ni recibir: esa parte aún no está hecha"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -31294,17 +31304,13 @@ msgstr "la eliminación se detuvo antes de terminar"
 msgid "the request was lost"
 msgstr "la solicitud se perdió"
 
-#. what a command says
-#: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
-msgid "the result is for another Zimbra server"
-msgstr "el resultado es de otro servidor Zimbra"
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "el resultado es de otro servidor Zimbra"
 
-#. what a command says
-#: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
-msgid "the result is for another account"
-msgstr "el resultado es para otra cuenta"
+#~ msgid "the result is for another account"
+#~ msgstr "el resultado es para otra cuenta"
 
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
@@ -32076,6 +32082,12 @@ msgstr "este envío y recepción era para otra cuenta, no para {name}"
 #, fuzzy
 msgid "this Send/Receive was for the server {name} named before"
 msgstr "este Enviar y recibir era para el servidor {name} indicado antes"
+
+#. what a command says
+#: crates/engine/src/cmd/zimbra_mail.rs
+#, fuzzy
+msgid "this Send/Receive went on from where the account no longer is: the next one reads again"
+msgstr "este envío y recepción continuó desde donde la cuenta ya no está: el siguiente vuelve a leer"
 
 #. why a mail server couldn't be used
 #: crates/net/src/oauth/custom.rs
@@ -35864,4 +35876,3 @@ msgstr "−Líneas"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "No se pudieron arrastrar fuera de la ventana algunos mensajes: los que no están descargados por completo y los que pasan de los primeros 20. Guárdelos con Guardar mensaje como."
-

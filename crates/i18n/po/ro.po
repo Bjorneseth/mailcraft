@@ -2369,6 +2369,12 @@ msgid "Apply Downloaded To-dos"
 msgstr "Aplicare sarcini descărcate"
 
 #. command label
+#: crates/engine/src/cmd/zimbra_mail.rs
+#, fuzzy
+msgid "Apply Downloaded Zimbra Messages"
+msgstr "Aplică mesajele Zimbra descărcate"
+
+#. command label
 #: crates/engine/src/cmd/imap_fetch.rs
 #, fuzzy
 msgid "Apply IMAP Fetch"
@@ -27826,8 +27832,12 @@ msgstr "Conturile Zimbra sunt în curs de testare: pornește MailCraft cu MAILCR
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
-msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-msgstr "Conturile Zimbra nu pot încă trimite și primi: acea parte nu este încă făcută"
+msgid "Zimbra accounts are sent and received through Zimbra's web service, not as an IMAP account is"
+msgstr "Conturile Zimbra trimit și primesc prin serviciul web Zimbra, nu ca un cont IMAP"
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Conturile Zimbra nu pot încă trimite și primi: acea parte nu este încă făcută"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -31394,17 +31404,13 @@ msgstr "ștergerea s-a oprit înainte de a se termina"
 msgid "the request was lost"
 msgstr "cererea s-a pierdut"
 
-#. what a command says
-#: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
-msgid "the result is for another Zimbra server"
-msgstr "rezultatul este pentru alt server Zimbra"
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "rezultatul este pentru alt server Zimbra"
 
-#. what a command says
-#: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
-msgid "the result is for another account"
-msgstr "rezultatul este pentru alt cont"
+#~ msgid "the result is for another account"
+#~ msgstr "rezultatul este pentru alt cont"
 
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
@@ -32176,6 +32182,12 @@ msgstr "această Trimitere/primire era pentru alt cont, nu pentru {name}"
 #, fuzzy
 msgid "this Send/Receive was for the server {name} named before"
 msgstr "această Trimitere/primire era pentru serverul pe care {name} îl numea înainte"
+
+#. what a command says
+#: crates/engine/src/cmd/zimbra_mail.rs
+#, fuzzy
+msgid "this Send/Receive went on from where the account no longer is: the next one reads again"
+msgstr "această Trimitere/primire a continuat de unde contul nu mai este: următoarea citește din nou"
 
 #. why a mail server couldn't be used
 #: crates/net/src/oauth/custom.rs
@@ -35979,4 +35991,3 @@ msgstr "−Linii"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "Unele mesaje nu au putut fi trase în afara ferestrei: cele care nu sunt descărcate complet și toate cele de după primele 20. Salvați-le cu Salvare mesaj ca."
-

@@ -2359,6 +2359,12 @@ msgid "Apply Downloaded To-dos"
 msgstr "ダウンロードした To Do の適用"
 
 #. command label
+#: crates/engine/src/cmd/zimbra_mail.rs
+#, fuzzy
+msgid "Apply Downloaded Zimbra Messages"
+msgstr "ダウンロードした Zimbra メッセージの適用"
+
+#. command label
 #: crates/engine/src/cmd/imap_fetch.rs
 #, fuzzy
 msgid "Apply IMAP Fetch"
@@ -27699,8 +27705,12 @@ msgstr "Zimbra アカウントはテスト中です。試すには MAILCRAFT_ZIM
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
-msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-msgstr "Zimbra アカウントではまだ送受信できません。この部分はまだ作られていません"
+msgid "Zimbra accounts are sent and received through Zimbra's web service, not as an IMAP account is"
+msgstr "Zimbra アカウントは IMAP アカウントとは異なり、Zimbra の Web サービスを通じて送受信されます"
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Zimbra アカウントではまだ送受信できません。この部分はまだ作られていません"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -31254,17 +31264,13 @@ msgstr "削除が完了する前に止まりました"
 msgid "the request was lost"
 msgstr "要求が失われました"
 
-#. what a command says
-#: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
-msgid "the result is for another Zimbra server"
-msgstr "この結果は別の Zimbra サーバーのものです"
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "この結果は別の Zimbra サーバーのものです"
 
-#. what a command says
-#: crates/engine/src/cmd/zimbra_mail.rs
 #, fuzzy
-msgid "the result is for another account"
-msgstr "この結果は別のアカウントのものです"
+#~ msgid "the result is for another account"
+#~ msgstr "この結果は別のアカウントのものです"
 
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
@@ -32036,6 +32042,12 @@ msgstr "この送受信は{name}ではなく別のアカウントのものでし
 #, fuzzy
 msgid "this Send/Receive was for the server {name} named before"
 msgstr "この送受信は、以前に指定された {name}のサーバーのものでした"
+
+#. what a command says
+#: crates/engine/src/cmd/zimbra_mail.rs
+#, fuzzy
+msgid "this Send/Receive went on from where the account no longer is: the next one reads again"
+msgstr "この送受信は、アカウントがすでに離れた位置から続行されました。次回は読み直します"
 
 #. why a mail server couldn't be used
 #: crates/net/src/oauth/custom.rs
@@ -35220,4 +35232,3 @@ msgstr "−行"
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."
 #~ msgstr "一部のメッセージはウィンドウの外へドラッグできませんでした。完全にダウンロードされていないものと、最初の 20 件を超えるものです。それらは「メッセージを名前を付けて保存」で保存してください。"
-
