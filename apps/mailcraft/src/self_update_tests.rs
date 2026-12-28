@@ -751,7 +751,8 @@ fn the_package_keeps_the_folder_of_the_install_it_replaces() {
     // The folder it finds is taken only when none was given and nothing is installed yet.
     let set = wxs.split("<SetProperty Id=\"INSTALLFOLDER\"").nth(1).expect("INSTALLFOLDER set from the search");
     let set = set.split("/>").next().unwrap_or_default();
-    assert!(set.contains("NOT INSTALLFOLDER"), "{set}");
+    assert!(set.contains(r#"Value="[PREVIOUSINSTALLFOLDER]""#), "{set}");
+    assert!(set.contains(r#"Condition="PREVIOUSINSTALLFOLDER AND NOT INSTALLFOLDER"#), "{set}");
     assert!(set.contains("NOT Installed"), "{set}");
     assert!(set.contains(r#"After="AppSearch""#), "{set}");
     assert!(set.contains(r#"Sequence="both""#), "{set}");
