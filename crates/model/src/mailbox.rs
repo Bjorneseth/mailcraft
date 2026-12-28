@@ -12,6 +12,8 @@ use bulk::Removal;
 
 #[path = "mailbox_bulk.rs"]
 mod bulk;
+#[path = "folder_tree.rs"]
+mod folder_tree;
 #[path = "mailbox_followup.rs"]
 mod followup;
 #[path = "mailbox_snooze.rs"]
@@ -3111,18 +3113,24 @@ impl Mailbox {
                 let gone = self.subtree(id);
                 let remotes: Vec<String> =
                     self.folders.iter().filter(|f| gone.contains(&f.id) && !f.remote.is_empty()).map(|f| f.remote.clone()).collect();
-                // The server deletes what it has of them: each folder it has whose parent it
-                // doesn't have among them (deleting that takes what is under it along).
+                // The server deletes what it has of them: each folder it has that doesn't lie there
+                // in another of them (deleting that one takes it along). Where it lies here says
+                // nothing of that while a move waits (#3343). One whose move waits always, and before
+                // the one it lay in there: that move may be on its way, and the answer to it be lost.
                 if self.names_may_hold_slashes(f.account) {
-                    let on_server = |p: Id| gone.contains(&p) && self.folder(p).is_some_and(|parent| parent.server.is_some());
-                    let shown = self.shown_of(f.account, &f.name, &gone);
-                    let deletes: Vec<Queued> = self
-                        .folders
-                        .iter()
-                        .filter(|g| gone.contains(&g.id) && (g.id == id || !g.parent.is_some_and(on_server)))
-                        .filter_map(|g| {
-                            g.server.as_ref().map(|server| Queued::DeleteFolder { account: f.account, id: server.id.clone(), shown: shown.clone() })
-                        })
+                    let theirs = || self.folders.iter().filter(|g| gone.contains(&g.id)).filter_map(|g| Some((g, g.server.as_ref()?)));
+                    let going: HashSet<&str> = theirs().map(|(_, s)| s.id.as_str()).collect();
+                    let shown = self.shown_of(f.account, &gone);
+                    let lies_in = |g: &Folder| g.parent.and_then(|p| self.folder(p)).and_then(|p| p.server.as_ref()).map(|s| s.id.as_str());
+                    let mut roots: Vec<_> = theirs()
+                        .filter(|(g, server)| !going.contains(server.parent.as_str()) || lies_in(g) != Some(server.parent.as_str()))
+                        .collect();
+                    let above: HashMap<&str, &str> = theirs().map(|(_, s)| (s.id.as_str(), s.parent.as_str())).collect();
+                    let depth = |id: &str| std::iter::successors(above.get(id), |p| above.get(**p)).take(MAX_DEPTH + 1).count();
+                    roots.sort_by_cached_key(|(_, server)| std::cmp::Reverse(depth(&server.id)));
+                    let deletes: Vec<Queued> = roots
+                        .into_iter()
+                        .map(|(g, server)| Queued::DeleteFolder { account: f.account, id: server.id.clone(), shown: shown.clone().named(&g.name) })
                         .collect();
                     self.queued.extend(deletes);
                 }
@@ -3191,9 +3199,8 @@ impl Mailbox {
 
     /// What the owner has of the folders `gone` of `account` as they are deleted for good (AU3-H7):
     /// the server's ids of those folders and of the messages in them, and of the messages of the
-    /// account already waiting to be deleted on the server (the owner deleted those too). `name`
-    /// is the folder's, for the line that says when the server kept it.
-    fn shown_of(&self, account: Id, name: &str, gone: &[Id]) -> crate::sync::Shown {
+    /// account already waiting to be deleted on the server (the owner deleted those too).
+    fn shown_of(&self, account: Id, gone: &[Id]) -> crate::sync::Shown {
         let gone: HashSet<Id> = gone.iter().copied().collect();
         let folders = self.folders.iter().filter(|g| gone.contains(&g.id)).filter_map(|g| g.server.as_ref()).map(|s| s.id.as_str());
         let held = self.messages.values().filter(|m| gone.contains(&m.folder)).filter_map(|m| m.server.as_ref()).map(|s| s.id.as_str());
@@ -3201,7 +3208,7 @@ impl Mailbox {
             Queued::DeleteMessage { account: a, id, .. } if *a == account => Some(id.as_str()),
             _ => None,
         });
-        crate::sync::Shown::of(name, folders, held.chain(deleting))
+        crate::sync::Shown::of("", folders, held.chain(deleting))
     }
 
     // ---- messages ----
@@ -7046,27 +7053,14 @@ impl Mailbox {
         if saved_searches {
             fixed.push("saved searches tidied".to_string());
         }
-        // Parents must exist, be in the same account and not loop.
-        let mut snapshot: HashMap<Id, (Id, Option<Id>)> = HashMap::with_capacity(self.folders.len());
-        for f in &self.folders {
-            snapshot.entry(f.id).or_insert((f.account, f.parent));
+        // Parents must exist, be in the same account and not loop; and no deletion waits for a
+        // folder that is here. (Nothing put right here is asked of a server, #3304.)
+        fixed.extend(self.repair_folder_places());
+        let called_off = self.repair_folder_deletions();
+        if called_off > 0 {
+            fixed.push(format!("{called_off} deletion(s) of folders that are here called off"));
         }
         for f in &mut self.folders {
-            let mut cur = f.parent;
-            let mut steps = 0;
-            let ok = loop {
-                let Some(p) = cur else { break true };
-                let Some(&(parent_account, grandparent)) = snapshot.get(&p) else { break false };
-                steps += 1;
-                if parent_account != f.account || p == f.id || steps > MAX_DEPTH {
-                    break false;
-                }
-                cur = grandparent;
-            };
-            if !ok {
-                f.set_parent(None);
-                fixed.push(format!("folder \"{}\" moved to the top level", f.name));
-            }
             // A nested or duplicate standard folder is an ordinary one.
             if f.kind != FolderKind::Custom && f.parent.is_some() {
                 f.kind = FolderKind::Custom;

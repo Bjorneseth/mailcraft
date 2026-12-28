@@ -4999,6 +4999,12 @@ msgstr "Berichten konden niet van \"{name}\" naar \"{to}\" worden verplaatst"
 msgid "Couldn't move messages to \"{name}\": the folder is no longer on the server"
 msgstr "Berichten konden niet naar \"{name}\" worden verplaatst: de map staat niet meer op de server"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_mail.rs
+#, fuzzy
+msgid "Couldn't move the folder \"{name}\" on the server: the folder it was moved into is still inside it there"
+msgstr "Kan de map \"{name}\" niet verplaatsen op de server: de map waarnaar deze is verplaatst, zit er daar nog in"
+
 #. why a mail server couldn't be used
 #: crates/net/src/imap_fetch.rs crates/net/src/sync.rs
 #, fuzzy

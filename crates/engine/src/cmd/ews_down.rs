@@ -333,11 +333,13 @@ pub(crate) fn take_folders(mb: &mut Mailbox, account: Id, deltas: &EwsFolderDelt
             .collect();
         folders.extend(stubs);
     }
-    // (A folder in one that goes is at the top here; still said to lie in that one, it would go up as moved.)
+    // (A folder in one that goes is at the top here; still said to lie in that one, it would go up as moved. One
+    // whose deletion waits here is told apart in the listing: a folder moved out of it keeps its move, #3362.)
     let listed: HashSet<String> = folders.iter().map(|f| f.id.clone()).collect();
+    let going = super::graph_mail::Going::of(mb, account);
     for f in &mut folders {
         f.well_known |= own.contains(&f.id);
-        if !listed.contains(&f.parent) {
+        if !listed.contains(&f.parent) && !going.has(&f.parent) {
             f.parent.clear();
         }
     }
@@ -348,6 +350,8 @@ pub(crate) fn take_folders(mb: &mut Mailbox, account: Id, deltas: &EwsFolderDelt
     let listing = FolderListing { folders, complete: true };
     let removed = super::jmap_down::keep_what_is_only_here(mb, account, &listing);
     super::graph_mail::take_listing(mb, account, &listing, taken);
+    // (A list that goes on may not name what lies in a folder that came back: read afresh, once.)
+    let lost = lost || (taken.came_back && !deltas.afresh);
     let joined = join_archive(mb, account, deltas);
     taken.updated += usize::from(joined.is_some());
     FoldersTaken { removed, lost, kept, joined }

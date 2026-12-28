@@ -5141,6 +5141,12 @@ msgstr "Nem sikerült áthelyezni az üzeneteket innen: „{name}”, ide: „{t
 msgid "Couldn't move messages to \"{name}\": the folder is no longer on the server"
 msgstr "Nem tudtam az üzeneteket a \"{name}\"-ra mozgatni: a mappa már nincs a kiszolgálón"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_mail.rs
+#, fuzzy
+msgid "Couldn't move the folder \"{name}\" on the server: the folder it was moved into is still inside it there"
+msgstr "A(z) „{name}” mappát nem sikerült áthelyezni a kiszolgálón: a mappa, amelybe került, ott még mindig benne van"
+
 #. why a mail server couldn't be used
 #: crates/net/src/imap_fetch.rs crates/net/src/sync.rs
 #, fuzzy
