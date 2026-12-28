@@ -2001,10 +2001,6 @@ fn main() -> eframe::Result {
         // Nothing held yet: a mailbox file opened later in the window is locked all the same.
         None => Some(single_instance::none()),
     };
-    // The token this start was given is used (or was handed on) once: programs MailCraft starts
-    // don't inherit it.
-    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
-    winit::platform::startup_notify::reset_activation_token_env();
     // A start of a new version is counted, and one whose window lasts a minute worked. Only now that
     // this start makes a window of its own: one that handed its files to the window already open is
     // not a start that failed.
