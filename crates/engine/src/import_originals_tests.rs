@@ -11,6 +11,7 @@ use crate::Session;
 use crate::decrypt::Decryption;
 use crate::decrypt_tests::{DETACHED, pgp_mime, smime};
 use crate::import_pst_memory_tests::{Temp, now};
+use crate::import_tree_large_tests::looked_at_then_imported;
 
 const INLINE: &str = "From: alice@example.org\r\nSubject: Inline\r\nContent-Type: text/plain\r\n\r\n-----BEGIN PGP MESSAGE-----\r\n\r\nwQ0DAQIDBAUGBwgBAAj/0ikBAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKA==\r\n-----END PGP MESSAGE-----\r\n";
 const PLAIN: &str =
@@ -144,7 +145,7 @@ fn a_folder_leaves_out_and_counts_what_could_not_be_opened_again() {
     let [smime, pgp, inline] = encrypted();
     std::fs::write(root.join("A"), mbox(&[PLAIN.as_bytes(), &smime, &pgp])).unwrap();
     std::fs::write(root.join("B"), mbox(&[DETACHED, &inline])).unwrap();
-    let r = s.run("file.importFolderTree", &json!({"path": root})).unwrap();
+    let r = looked_at_then_imported(&mut s, &dir, &root.to_string_lossy());
     assert_eq!((r["messages"].as_u64(), r["unchecked"].as_u64(), r["stopped"].as_bool()), (Some(2), Some(1), Some(true)), "{r}");
     let part: Vec<_> = r["inPart"].as_array().unwrap().iter().map(|f| (f["path"].as_str().unwrap(), f["noRoom"].as_u64().unwrap())).collect();
     assert_eq!(part, [("A", 2), ("B", 1)]);

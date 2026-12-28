@@ -92,6 +92,43 @@ fn a_dry_run_reads_the_whole_folder_without_putting_anything_anywhere() {
     assert!(s.mailbox.messages.is_empty());
 }
 
+/// A dry run of the folder at `root`, which leaves mailbox and disk as they were, then the import:
+/// they say the same.
+pub(crate) fn looked_at_then_imported(s: &mut Session, dir: &Temp, root: &str) -> Value {
+    let (before, blobs) = (s.mailbox.clone(), dir.blobs());
+    let mut look = s.run("file.importFolderTree", &json!({"path": root, "dryRun": true})).unwrap();
+    assert!(s.mailbox == before && dir.blobs() == blobs, "a look changes nothing");
+    let r = s.run("file.importFolderTree", &json!({"path": root})).unwrap();
+    assert!(look["dryRun"] == true && look["folder"].is_null());
+    (look["dryRun"], look["folder"]) = (r["dryRun"].clone(), r["folder"].clone());
+    assert_eq!(look, r);
+    r
+}
+
+#[test]
+fn a_dry_run_says_what_the_headers_share_of_memory_leaves_out() {
+    let dir = Temp::new("tree-dry-headers");
+    let root = tree(&dir, &[("A", 40), ("B", 40)]);
+    let mut s = kept_session(&dir);
+    crate::store::TEST_HEADERS.set(5_000);
+    let r = looked_at_then_imported(&mut s, &dir, &root);
+    crate::store::TEST_HEADERS.set(0);
+    assert!(r["stopped"] == true && r["messages"].as_u64().is_some_and(|n| (1..80).contains(&n)), "{r}");
+}
+
+/// The same mail in two folders comes into both, in a look too.
+#[test]
+fn a_dry_run_counts_the_same_mail_in_two_new_folders_twice() {
+    let dir = Temp::new("tree-dry-twice");
+    let root = tree(&dir, &[("A", 2)]);
+    std::fs::copy(format!("{root}/A"), format!("{root}/B")).unwrap();
+    let mut s = kept_session(&dir);
+    let r = looked_at_then_imported(&mut s, &dir, &root);
+    assert_eq!((r["messages"].as_u64(), r["duplicates"].as_u64()), (Some(4), Some(0)), "{r}");
+    let r = looked_at_then_imported(&mut s, &dir, &root);
+    assert_eq!((r["messages"].as_u64(), r["duplicates"].as_u64()), (Some(0), Some(4)), "{r}");
+}
+
 #[test]
 fn a_message_count_cap_is_said_as_stopped() {
     let dir = Temp::new("tree-count");
@@ -153,7 +190,7 @@ fn mail_whose_folder_could_not_be_made_is_said_as_left_out() {
         std::fs::write(root.join(format!("F{i:04}")), format!("From a@example.org Mon Oct 12 10:00:00 2026\nSubject: {i}\n\nBody\n")).unwrap();
     }
     let mut s = kept_session(&dir);
-    let r = s.run("file.importFolderTree", &json!({"path": root})).unwrap();
+    let r = looked_at_then_imported(&mut s, &dir, &root.to_string_lossy());
     assert_eq!((r["messages"].as_u64(), r["skippedCount"].as_u64()), (Some(4_999), Some(1)));
     assert_eq!(r["stopped"], true, "{}", r["notes"]);
     assert!(r["notes"].as_array().unwrap().iter().any(|n| n.as_str().unwrap().contains("not everything came in")), "{}", r["notes"]);

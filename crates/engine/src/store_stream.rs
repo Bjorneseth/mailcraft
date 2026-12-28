@@ -386,6 +386,17 @@ pub(crate) fn stash_messages(written: &Written, messages: &mut [Arc<Message>]) -
     Ok(())
 }
 
+/// What [`stash_messages`] leaves of `messages`, with nothing written: their content is let go of,
+/// and what stands for it names none (a look at what an import would bring).
+pub(crate) fn lighten(messages: &mut [Arc<Message>]) {
+    for m in messages {
+        let named = &mut |bytes: Arc<Vec<u8>>| Ok(ContentRef { sha256: [0; 32], len: bytes.len() as u64 });
+        if let Ok((lean, _)) = move_out(Message::clone(m), named) {
+            *m = Arc::new(lean);
+        }
+    }
+}
+
 /// Which collection a map of the file is.
 #[derive(Clone, Copy)]
 enum Kind {

@@ -191,7 +191,7 @@ pub fn read(job: Job, progress: &Progress) -> Result<Read, CmdError> {
 pub(crate) fn read_from(input: impl BufRead, job: Job, progress: &Progress) -> Result<Read, CmdError> {
     let Job { path, name, folder, keep_at, mut have, keep_header, caps } = job;
     // (Before the messages, so that it is let go of after them.)
-    let mut spill = Spill::new(keep_at.clone(), caps.held, caps.headers);
+    let mut spill = Spill::new(keep_at.clone(), false, caps.held, caps.headers);
     let mut out = Read {
         name,
         folder,

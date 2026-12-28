@@ -60,6 +60,8 @@ pub(crate) struct Spill {
     /// What goes to disk, taken away again unless its messages come in.
     #[cfg(not(target_arch = "wasm32"))]
     written: Option<crate::store::Written>,
+    /// Only a look: content is let go of where it would be written.
+    look: bool,
     held_cap: u64,
     headers_cap: u64,
     /// Bytes of headers (as JSON) of what went to disk, in all.
@@ -85,12 +87,13 @@ impl Batch {
 }
 
 impl Spill {
-    pub(crate) fn new(keep_at: Option<PathBuf>, held_cap: u64, headers_cap: u64) -> Spill {
+    pub(crate) fn new(keep_at: Option<PathBuf>, look: bool, held_cap: u64, headers_cap: u64) -> Spill {
         #[cfg(target_arch = "wasm32")]
         let _ = keep_at;
         Spill {
             #[cfg(not(target_arch = "wasm32"))]
-            written: keep_at.map(|at| crate::store::Written::beside(&at)),
+            written: keep_at.filter(|_| !look).map(|at| crate::store::Written::beside(&at)),
+            look,
             held_cap,
             headers_cap,
             headers: 0,
@@ -142,12 +145,17 @@ impl Spill {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn put_on_disk(&mut self, out: &mut [Arc<Message>], batch: &mut Batch) -> Result<(), CmdError> {
-        let Some(written) = &self.written else { return Ok(()) };
+        if self.written.is_none() && !self.look {
+            return Ok(());
+        }
         let part = out.get_mut(batch.whole..).unwrap_or_default();
         if part.is_empty() {
             return Ok(());
         }
-        crate::store::stash_messages(written, part).map_err(crate::cmd::fail)?;
+        match &self.written {
+            Some(written) => crate::store::stash_messages(written, part).map_err(crate::cmd::fail)?,
+            None => crate::store::lighten(part),
+        }
         self.headers = part.iter().map(|m| json_len(m)).fold(self.headers, u64::saturating_add);
         *batch = Batch { whole: out.len(), held: 0 };
         self.full |= self.headers > self.headers_cap;

@@ -310,7 +310,16 @@ fn mail_with_no_room_for_the_bytes_it_came_as_is_said_in_the_window() {
         let original = Some(mailcraft_model::Original { data: Arc::default(), kept: Some(mailcraft_model::ContentRef { sha256: [7; 32], len }) });
         let folder = mailbox.inbox().unwrap();
         mailbox.add_message(mailcraft_model::Message { folder, original, ..Default::default() }).unwrap();
-        import(&mut h, &jobs, &[json!({"path": "M/Inbox", "data": b64(&mail)})]);
+        let entries = [json!({"path": "M/Inbox", "data": b64(&mail)})];
+        // Before the yes, too.
+        open(&mut h);
+        let look = load_entries(&entries, Some("Old"), true, &Progress::default()).unwrap();
+        jobs.lock().unwrap().remove(0).2.send(Ok(look)).unwrap();
+        h.run_steps(4);
+        assert!(says(&h, "The signature of 1 message can't be checked"));
+        assert_eq!(says(&h, "1 encrypted message(s) left out"), says_left);
+        click(&mut h, "Cancel");
+        import(&mut h, &jobs, &entries);
         assert!(shown(&h) && says(&h, "The signature of 1 message can't be checked"));
         assert_eq!(says(&h, "Inbox: 1 Encrypted message is left out"), says_left);
     }

@@ -12,7 +12,7 @@
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-use mailcraft_model::{AccountKind, FolderKind, Id, Mailbox, Message};
+use mailcraft_model::{FolderKind, Id, Mailbox, Message};
 use serde_json::{Value, json};
 
 use crate::cmd::imported_dupes::Twins;
@@ -84,11 +84,8 @@ impl Progress {
 pub struct ParsedFile {
     dirs: Vec<String>,
     name: String,
-    /// What makes every message the same mail as another, in order (`None` when it has no
-    /// Message-ID or no date: never taken for another; [`crate::cmd::imported_dupes::identity`]).
-    ids: Vec<Option<crate::cmd::imported_dupes::Key>>,
-    /// The messages themselves; empty when only counting (a preview). Past [`HELD`] bytes of them
-    /// their content is on disk, and these hold their headers.
+    /// Its messages. Past [`HELD`] bytes of them their content is on disk (or, for a preview, let
+    /// go of), and these hold their headers.
     messages: Vec<std::sync::Arc<Message>>,
     /// What each of them needs the bytes it came as for.
     sealed: Vec<crate::io::Sealed>,
@@ -457,22 +454,14 @@ fn from_entries(list: &[Value], w: &mut Walk, progress: &Progress) -> Result<(),
     Ok(())
 }
 
-/// The folder under `parent` called `name` (any case), made when `create` and it isn't there.
+/// The folder under `parent` called `name` (any case), made when it isn't there.
 /// A folder that is an Outbox, or kept by a server, is never the one: its name is then made
 /// different (`name (2)`). At most `max` folders are made (`made` counts them).
-pub(crate) fn child_within(
-    mb: &mut Mailbox,
-    account: Id,
-    parent: Option<Id>,
-    name: &str,
-    create: bool,
-    made: &mut usize,
-    max: usize,
-) -> Result<Option<Id>, CmdError> {
-    let usable = |mb: &Mailbox, n: &str| -> Result<Option<Option<Id>>, ()> {
+pub(crate) fn child_within(mb: &mut Mailbox, account: Id, parent: Option<Id>, name: &str, made: &mut usize, max: usize) -> Result<Id, CmdError> {
+    let usable = |mb: &Mailbox, n: &str| -> Result<Option<Id>, ()> {
         match mb.folders.iter().find(|f| f.account == account && f.parent == parent && f.name.to_lowercase() == n.to_lowercase()) {
             None => Ok(None),
-            Some(f) if f.kind == FolderKind::Custom && !mb.is_send_queue(f.id) && f.remote.is_empty() => Ok(Some(Some(f.id))),
+            Some(f) if f.kind == FolderKind::Custom && !mb.is_send_queue(f.id) && f.remote.is_empty() => Ok(Some(f.id)),
             Some(_) => Err(()),
         }
     };
@@ -481,14 +470,11 @@ pub(crate) fn child_within(
         match usable(mb, &candidate) {
             Ok(Some(found)) => return Ok(found),
             Ok(None) => {
-                if !create {
-                    return Ok(None);
-                }
                 if *made >= max {
                     return Err(fail(format!("more than {max} folders")));
                 }
                 *made += 1;
-                return mb.add_folder(account, parent, &candidate).map(Some).map_err(|e| fail(e.to_string()));
+                return mb.add_folder(account, parent, &candidate).map_err(|e| fail(e.to_string()));
             }
             Err(()) => {}
         }
@@ -496,14 +482,13 @@ pub(crate) fn child_within(
     Err(fail(format!("no free name for the folder {name}")))
 }
 
-fn child(mb: &mut Mailbox, account: Id, parent: Option<Id>, name: &str, create: bool, made: &mut usize) -> Result<Option<Id>, CmdError> {
-    child_within(mb, account, parent, name, create, made, MAX_TREE_FOLDERS)
+fn child(mb: &mut Mailbox, account: Id, parent: Option<Id>, name: &str, made: &mut usize) -> Result<Id, CmdError> {
+    child_within(mb, account, parent, name, made, MAX_TREE_FOLDERS)
 }
 
 /// What one file gave.
 #[derive(Default)]
 struct FileRead {
-    ids: Vec<Option<crate::cmd::imported_dupes::Key>>,
     messages: Vec<std::sync::Arc<Message>>,
     sealed: Vec<crate::io::Sealed>,
     /// More messages than `limit` (or than the headers may hold): the rest were not read.
@@ -516,7 +501,7 @@ struct FileRead {
 
 /// The messages of `input`, one at a time, up to `limit`: parsed, and, with `spill`, their content
 /// put on disk as they come, so that what is held is a message and the headers of the rest.
-fn stream(input: impl std::io::BufRead, limit: usize, count_only: bool, spill: &mut Spill, progress: &Progress) -> Result<FileRead, CmdError> {
+fn stream(input: impl std::io::BufRead, limit: usize, spill: &mut Spill, progress: &Progress) -> Result<FileRead, CmdError> {
     use mailcraft_mime_model::{MboxItem, MboxReader};
     let mut out = FileRead::default();
     let mut batch = Batch::default();
@@ -535,18 +520,15 @@ fn stream(input: impl std::io::BufRead, limit: usize, count_only: bool, spill: &
                 continue;
             }
         };
-        if out.ids.len() >= limit || spill.full {
+        if out.messages.len() >= limit || spill.full {
             out.more = true;
             break;
         }
         progress.messages.fetch_add(1, Ordering::Relaxed);
         let (m, sealed) = crate::io::read_message(&bytes);
-        out.ids.push(crate::cmd::imported_dupes::identity(&m));
-        if !count_only {
-            out.messages.push(std::sync::Arc::new(m));
-            out.sealed.push(sealed);
-            spill.added(&mut out.messages, &mut batch, bytes.len() as u64)?;
-        }
+        out.messages.push(std::sync::Arc::new(m));
+        out.sealed.push(sealed);
+        spill.added(&mut out.messages, &mut batch, bytes.len() as u64)?;
     }
     // (Every file's content goes to disk before the next is read: the held bytes are of all.)
     spill.flush(&mut out.messages, &mut batch)?;
@@ -569,11 +551,11 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
     let mut stopped = w.cut;
     let keep_at = room.keep_at.clone().filter(|_| !count_only);
     #[cfg(not(target_arch = "wasm32"))]
-    let headers = crate::store::headers_cap();
+    let headers = if room.keep_at.is_some() { crate::store::headers_cap() } else { u64::MAX };
     #[cfg(target_arch = "wasm32")]
     let headers = u64::MAX;
     // (Before the messages, so that it is let go of after them.)
-    let mut spill = Spill::new(keep_at.clone(), HELD, headers);
+    let mut spill = Spill::new(keep_at.clone(), count_only, HELD, headers);
     let mut files = Vec::new();
     let mut in_part = Vec::new();
     for f in found {
@@ -591,7 +573,7 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
         }
         let share = spill.share();
         let (got, whole) = match &f.source {
-            Source::Bytes(bytes) => (stream(bytes.as_slice(), limit, count_only, &mut spill, progress), true),
+            Source::Bytes(bytes) => (stream(bytes.as_slice(), limit, &mut spill, progress), true),
             #[cfg(not(target_arch = "wasm32"))]
             Source::File(path) => {
                 let Ok(file) = crate::io::regular_file(path) else {
@@ -626,7 +608,7 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
                     1 << 20,
                     crate::spill::Watched { inner: std::io::Read::take(&file, len), stop: &stop, count: &count },
                 );
-                let got = stream(input, limit, count_only, &mut spill, progress);
+                let got = stream(input, limit, &mut spill, progress);
                 // A file cut short while it was read has fewer messages than it had, and one
                 // written to may have had a message cut in two.
                 let whole = stamp() == Some(before) && (seen.get() == len || got_more(&got));
@@ -648,18 +630,18 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
         let shown = dirs.iter().chain(std::iter::once(&name)).map(String::as_str).collect::<Vec<_>>().join("/");
         if got.more {
             stopped = true;
-            w.notes.push(format!("{shown}: stopped after {} messages", got.ids.len()));
+            w.notes.push(format!("{shown}: stopped after {} messages", got.messages.len()));
         }
         if got.too_large > 0 {
             stopped = true;
             w.notes.push(format!("{shown}: {} message(s) over {} MB left out", got.too_large, crate::io::MAX_FILE >> 20));
         }
         if got.more || got.too_large > 0 {
-            in_part.push(InPart { path: shown, stopped_after: got.more.then_some(got.ids.len()), too_large: got.too_large, no_room: 0 });
+            in_part.push(InPart { path: shown, stopped_after: got.more.then_some(got.messages.len()), too_large: got.too_large, no_room: 0 });
         }
-        messages_total += got.ids.len();
+        messages_total += got.messages.len();
         folders.extend(new);
-        files.push(ParsedFile { dirs, name, ids: got.ids, messages: got.messages, sealed: got.sealed });
+        files.push(ParsedFile { dirs, name, messages: got.messages, sealed: got.sealed });
     }
     #[cfg(not(target_arch = "wasm32"))]
     let written = spill.into_written();
@@ -685,7 +667,7 @@ fn got_more(got: &Result<FileRead, CmdError>) -> bool {
 }
 
 /// Walk the folder at `path`, read every mbox file in it and parse the messages: no `Session`, so
-/// a host can do it on a thread. `count_only` keeps only the Message-IDs (for a preview). `room`
+/// a host can do it on a thread. `count_only` writes nothing and keeps only headers (for a preview). `room`
 /// is what the mailbox allows ([`Room::of`]).
 #[cfg(not(target_arch = "wasm32"))]
 pub fn load_path(path: &str, name: Option<&str>, count_only: bool, room: &Room, progress: &Progress) -> Result<Parsed, CmdError> {
@@ -763,58 +745,43 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
     let Parsed { top, files, skipped, notes, mut stopped, mut in_part, .. } = parsed;
     let mut w = Walk { skipped, notes, ..Walk::default() };
     // Mail brought in from files lands in the local account, in folders of its own: never an
-    // Outbox, never a folder a server keeps. A dry run only looks.
-    let local = if dry { s.mailbox.accounts.iter().find(|a| a.kind == AccountKind::Local).map(|a| a.id) } else { Some(s.mailbox.local_account()) };
+    // Outbox, never a folder a server keeps. A dry run does it all to a copy of the mailbox, so that
+    // it says what the import would.
+    let now = s.now();
+    let mut copy = dry.then(|| s.mailbox.clone());
+    let mb = copy.as_mut().unwrap_or(&mut s.mailbox);
+    let local = mb.local_account();
     let mut made = 0usize;
     let mut unchecked = 0usize;
     let mut tallies: Vec<Tally> = Vec::new();
-    let now = s.now();
-    let top_id = match local {
-        Some(account) => child(&mut s.mailbox, account, None, &top, !dry, &mut made)?,
-        None => None,
-    };
-    let mut have: std::collections::HashMap<Option<Id>, Twins> = std::collections::HashMap::new();
+    let top_id = child(mb, local, None, &top, &mut made)?;
+    let mut have: std::collections::HashMap<Id, Twins> = std::collections::HashMap::new();
     for f in files {
         let mut names: Vec<String> = vec![top.clone()];
         names.extend(f.dirs.iter().cloned());
         names.push(f.name.clone());
         let shown = names.get(1..).unwrap_or_default().join("/");
-        // The folder this file is (made only for a real import).
+        // The folder this file is.
         let mut at = top_id;
         let mut failed_folder = None;
-        if !dry && let Some(account) = local {
-            for n in names.iter().skip(1) {
-                match child(&mut s.mailbox, account, at, n, true, &mut made) {
-                    Ok(id) => at = id,
-                    Err(e) => {
-                        failed_folder = Some(e.to_string());
-                        break;
-                    }
+        for n in names.iter().skip(1) {
+            match child(mb, local, Some(at), n, &mut made) {
+                Ok(id) => at = id,
+                Err(e) => {
+                    failed_folder = Some(e.to_string());
+                    break;
                 }
             }
-        } else if let Some(account) = local {
-            for n in names.iter().skip(1) {
-                at = match at {
-                    Some(_) => child(&mut s.mailbox, account, at, n, false, &mut made)?,
-                    None => None,
-                };
-            }
-        } else {
-            at = None;
         }
         if let Some(why) = failed_folder {
             w.notes.push(format!("{shown}: {why}"));
             w.skip(shown, "its folder couldn't be made");
             continue;
         }
-        if !dry && at.is_none() {
-            w.skip(shown, "its folder couldn't be made");
-            continue;
-        }
         // What the folder holds already, whole, and what this import put in it (a file read
         // twice), compared by what it is (#1401). Only that folder: the same mail in two of the
         // tree's folders, or elsewhere in the mailbox, comes into both, as it was kept.
-        let ids = have.entry(at).or_insert_with(|| at.map(|f| Twins::of(&s.mailbox, &[f])).unwrap_or_default());
+        let ids = have.entry(at).or_insert_with(|| Twins::of(mb, &[at]));
         let slot = match tallies.iter().position(|t| t.path == shown) {
             Some(i) => i,
             None => {
@@ -823,47 +790,31 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
             }
         };
         let (mut found_n, mut added, mut dups, mut no_room) = (0, 0, 0, 0);
-        let mut messages = f.messages.into_iter().zip(f.sealed);
-        for id in f.ids {
+        for (m, sealed) in f.messages.into_iter().zip(f.sealed) {
             found_n += 1;
-            let m = messages.next();
-            // Compared whole when the message is here; a preview keeps only what it is by key.
-            let there = match (&m, &id) {
-                (Some((m, _)), _) => ids.holds(m),
-                (None, Some(key)) => ids.may_hold(key),
-                (None, None) => false,
-            };
-            if there {
+            if ids.holds(&m) {
                 dups += 1;
                 continue;
             }
-            if let Some((m, sealed)) = &m
-                && !crate::io::has_room(&mut s.mailbox, m, *sealed, &mut unchecked)
-            {
+            if !crate::io::has_room(mb, &m, sealed, &mut unchecked) {
                 no_room += 1;
                 continue;
             }
-            match (&m, id) {
-                (Some((m, _)), _) => ids.add(m),
-                (None, Some(key)) => ids.add_key(key),
-                (None, None) => {}
-            }
+            ids.add(&m);
             added += 1;
-            if let (false, Some(folder), Some((m, _))) = (dry, at, m) {
-                #[cfg(not(target_arch = "wasm32"))]
-                if let Some(written) = &parsed.written {
-                    written.comes_in(&m);
-                }
-                let mut m = std::sync::Arc::unwrap_or_clone(m);
-                m.id = 0;
-                m.uid = 0;
-                m.folder = folder;
-                m.draft = false;
-                if m.received == 0 {
-                    m.received = if m.date != 0 { m.date } else { now };
-                }
-                s.mailbox.add_message(m).map_err(|e| fail(e.to_string()))?;
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(written) = &parsed.written {
+                written.comes_in(&m);
             }
+            let mut m = std::sync::Arc::unwrap_or_clone(m);
+            m.id = 0;
+            m.uid = 0;
+            m.folder = at;
+            m.draft = false;
+            if m.received == 0 {
+                m.received = if m.date != 0 { m.date } else { now };
+            }
+            mb.add_message(m).map_err(|e| fail(e.to_string()))?;
         }
         if let Some(t) = tallies.get_mut(slot) {
             t.files += 1;
@@ -881,9 +832,9 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
         }
     }
     #[cfg(not(target_arch = "wasm32"))]
-    if !dry {
+    {
         // (There was room for it all when the reading started.)
-        if crate::store::items_of(&s.mailbox) > crate::store::max_json_items() {
+        if crate::store::items_of(mb) > crate::store::max_json_items() {
             return Err(fail("the mailbox changed while the folder was read, so nothing was imported: import it again"));
         }
         if let Some(written) = &parsed.written {
@@ -896,8 +847,8 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
         stopped = true;
         w.notes.push(format!("not everything came in: {left} file(s) or folder(s) left out, listed in `skipped` with the reason"));
     }
-    if let (false, Some(id)) = (dry, top_id) {
-        s.view.folder = id;
+    if !dry {
+        s.view.folder = top_id;
         s.view.module = crate::Module::Mail;
         s.view.search.clear();
     }

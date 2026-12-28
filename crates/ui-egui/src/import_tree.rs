@@ -301,6 +301,9 @@ impl ImportTree {
                 for note in notes.filter(|n| !n.starts_with("not everything came in")).take(5) {
                     ui.label(RichText::new(note).color(t.text_dim));
                 }
+                if let Some(unchecked) = crate::files::unchecked(p) {
+                    ui.label(RichText::new(unchecked).color(t.text_dim));
+                }
             }
         }
         let (ok, cancel) = buttons(ui, tl!("Import"), self.count("messages") > 0);

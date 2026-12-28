@@ -96,7 +96,7 @@ pub mod seal;
 #[path = "store_stream.rs"]
 mod stream;
 
-pub(crate) use stream::stash_messages;
+pub(crate) use stream::{lighten, stash_messages};
 
 use index::{Coll, Fp, Key, Tail};
 
