@@ -16,8 +16,9 @@ use super::{
 use crate::NetError;
 use crate::transport::Stream;
 
-/// A connection read with [`Stream::read_watched`]: every read ends once `go_on` says no, also in the
-/// middle of a TLS record that comes a byte at a time.
+/// A connection read with [`Stream::read_watched`], and written the same way: every read and write ends
+/// once `go_on` says no, also in the middle of a TLS record that comes a byte at a time, and nothing is
+/// written after it.
 struct Watched<'a, 'b> {
     stream: &'a mut Stream<'static>,
     go_on: &'b mut dyn FnMut() -> bool,
@@ -29,7 +30,32 @@ impl Read for Watched<'_, '_> {
     }
 }
 
-/// How long one read waits before the caller's stop and the clock are looked at again.
+impl Watched<'_, '_> {
+    /// `step`, again for as long as it gives up waiting for the server and `go_on` says yes.
+    fn watched<T>(&mut self, mut step: impl FnMut(&mut Stream<'static>) -> std::io::Result<T>) -> std::io::Result<T> {
+        loop {
+            if !(self.go_on)() {
+                return Err(ErrorKind::TimedOut.into());
+            }
+            match step(self.stream) {
+                Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
+                other => return other,
+            }
+        }
+    }
+}
+
+impl Write for Watched<'_, '_> {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.watched(|stream| stream.write(buf))
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.watched(Stream::flush)
+    }
+}
+
+/// How long one read or write waits before the caller's stop and the clock are looked at again.
 pub(crate) const LOOK: Duration = Duration::from_millis(250);
 
 /// What a listen that was told to stop ends with.
@@ -127,9 +153,9 @@ pub(crate) fn connect(
     }
 }
 
-/// Send a `GET` of `url` with `headers` on `stream` (whose reads give up after [`LOOK`] or so) and read
+/// Send a `GET` of `url` with `headers` on `stream` (whose reads and writes give up after [`LOOK`] or so) and read
 /// the head of its answer, which has `within` from `started` (when the call began) to come whole; while it waits, `stop`
-/// is looked at a few times a second. The body is not read: it is given back to be read as it comes.
+/// is looked at a few times a second. Once that time is over, or `stop` says so, nothing more is sent. The body is not read: it is given back to be read as it comes.
 pub(crate) fn open(
     mut stream: Stream<'static>,
     url: &Url,
@@ -138,14 +164,14 @@ pub(crate) fn open(
     within: Duration,
     stop: &dyn Fn() -> bool,
 ) -> Result<(Head, Flow), NetError> {
-    // (A `GET` has no body; the connection is not kept for another request.)
-    write_all(&mut stream, head_of("GET", url, headers, None, false).as_bytes())?;
-    stream.flush().map_err(|e| io_problem(&e))?;
     let mut go_on = || !stop() && started.elapsed() < within;
     let (head, rest) = {
         let mut watched = Watched { stream: &mut stream, go_on: &mut go_on };
+        // (A `GET` has no body; the connection is not kept for another request.)
+        let sent =
+            write_all(&mut watched, head_of("GET", url, headers, None, false).as_bytes()).and_then(|()| watched.flush().map_err(|e| io_problem(&e)));
         let mut reader = Reader { stream: &mut watched, buf: Vec::new(), start: 0, ended: false, started, patience: within };
-        let head = (|| {
+        let head = sent.and_then(|()| {
             let mut head = read_head(&mut reader)?;
             for _ in 0..4 {
                 if !(100..200).contains(&head.status) {
@@ -153,8 +179,8 @@ pub(crate) fn open(
                 }
                 head = read_head(&mut reader)?;
             }
-            Ok::<_, NetError>(head)
-        })();
+            Ok(head)
+        });
         let head = match head {
             Err(_) if stop() => return Err(problem(STOPPED)),
             other => other?,
@@ -190,6 +216,14 @@ pub(crate) fn open(
 }
 
 impl Flow {
+    /// The octets of the body still to come, when the answer gave its length.
+    pub(crate) fn length(&self) -> Option<u64> {
+        match self.framing {
+            Framing::Length(left) => Some(left),
+            _ => None,
+        }
+    }
+
     fn pending(&self) -> &[u8] {
         self.buf.get(self.start..).unwrap_or(&[])
     }

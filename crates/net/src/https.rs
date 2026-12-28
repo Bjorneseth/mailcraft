@@ -291,6 +291,12 @@ impl Listening {
         self.flow.next(within, stop)
     }
 
+    /// The octets of the body still to come, when the answer gave its `Content-Length`: for a caller
+    /// with a limit to refuse a longer one before reading it.
+    pub fn length(&self) -> Option<u64> {
+        self.flow.length()
+    }
+
     /// For a test: how long a line of the framing may take once it has begun.
     #[cfg(test)]
     pub(crate) fn set_line_patience(&mut self, patience: Duration) {
@@ -330,9 +336,13 @@ pub fn listen(request: &Request<'_>, within: Duration, stop: &dyn Fn() -> bool) 
     } else {
         http::listen::connect(&url, None, until, stop)?
     };
-    // Reads give up after a moment of silence, so that `stop` and the clock are looked at; the
+    // Reads and writes give up after a moment, so that `stop` and the clock are looked at; the
     // connection itself is good for as long as the stream goes on.
-    stream.wait_for_news(http::listen::LOOK, Duration::MAX).map_err(|e| NetError::Config(format!("the connection can't wait: {e}").into()))?;
+    let look = http::listen::LOOK;
+    stream
+        .wait_for_news(look, Duration::MAX)
+        .and_then(|()| stream.wait_for(look))
+        .map_err(|e| NetError::Config(format!("the connection can't wait: {e}").into()))?;
     // A stop heard as the connection came: the request doesn't go.
     if stop() {
         return Err(http::listen::stopped());

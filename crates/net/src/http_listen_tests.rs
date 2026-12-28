@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use super::{Url, connect, open};
 use crate::https::{self, Request};
 
 /// One step of what the server does once it has read the request.
@@ -237,21 +238,25 @@ fn only_a_get_without_a_body_and_plain_http_only_to_this_computer() {
     assert!(matches!(error, crate::NetError::Config(_)));
 }
 
-/// A TCP server that takes the connection and says nothing: a TLS handshake that never comes.
-fn mute() -> String {
+/// A TCP server that takes one connection, reads what comes and says nothing: its port, and the
+/// thread, which ends with what it read once the connection is closed (an error if it isn't, in time).
+fn mute() -> (u16, std::thread::JoinHandle<Vec<u8>>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
-    std::thread::spawn(move || {
-        let held: Vec<_> = listener.incoming().flatten().collect();
-        std::thread::sleep(Duration::from_secs(60));
-        drop(held);
+    let thread = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        stream.set_read_timeout(Some(Duration::from_secs(20))).unwrap();
+        let mut read = Vec::new();
+        stream.read_to_end(&mut read).unwrap();
+        read
     });
-    format!("https://127.0.0.1:{port}/events")
+    (port, thread)
 }
 
 #[test]
 fn a_stop_during_the_tls_handshake_is_heard_before_the_handshake_gives_up() {
-    let url = mute();
+    let (port, server) = mute();
+    let url = format!("https://127.0.0.1:{port}/events");
     let flag = Arc::new(AtomicBool::new(false));
     let setter = flag.clone();
     std::thread::spawn(move || {
@@ -263,15 +268,53 @@ fn a_stop_during_the_tls_handshake_is_heard_before_the_handshake_gives_up() {
     assert!(https::is_stopped(&error), "{error}");
     // (The handshake alone is given 30 seconds; far below that, whatever the machine.)
     assert!(began.elapsed() < Duration::from_secs(15));
+    // The connection that was being made is closed too.
+    server.join().unwrap();
 }
 
 #[test]
 fn connecting_and_the_handshake_are_within_the_one_time_the_call_has() {
-    let url = mute();
+    let (port, server) = mute();
+    let url = format!("https://127.0.0.1:{port}/events");
     let began = Instant::now();
     let error = https::listen(&get(&url, &[]), Duration::from_secs(1), &|| false).unwrap_err();
     assert!(!https::is_stopped(&error), "{error}");
     assert!(began.elapsed() < Duration::from_secs(15));
+    server.join().unwrap();
+}
+
+#[test]
+fn a_connection_that_comes_after_the_time_is_over_is_sent_nothing() {
+    let (port, server) = mute();
+    let url = Url::parse(&format!("http://127.0.0.1:{port}/events")).unwrap();
+    let within = Duration::from_secs(5);
+    let stream = connect(&url, None, Instant::now() + within, &|| false).unwrap();
+    // The call began `within` ago: nothing is left of its time.
+    let began = Instant::now().checked_sub(within).unwrap();
+    let error = open(stream, &url, &[("Authorization", "Bearer token-of-example.org")], began, within, &|| false).map(|_| ()).unwrap_err();
+    assert!(https::is_too_slow(&error), "{error}");
+    assert_eq!(String::from_utf8_lossy(&server.join().unwrap()), "");
+}
+
+#[test]
+fn a_stop_is_heard_while_the_request_is_written() {
+    // A server that never reads, and a request larger than what the system holds for it.
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://127.0.0.1:{}/events", listener.local_addr().unwrap().port());
+    let flag = Arc::new(AtomicBool::new(false));
+    let setter = flag.clone();
+    let server = std::thread::spawn(move || {
+        let held = listener.accept().unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        setter.store(true, Ordering::Relaxed);
+        held
+    });
+    let long = "x".repeat(48 * 1024 * 1024);
+    let began = Instant::now();
+    let error = https::listen(&get(&url, &[("X-Long", &long)]), Duration::from_secs(30), &|| flag.load(Ordering::Relaxed)).unwrap_err();
+    assert!(https::is_stopped(&error), "{error}");
+    assert!(began.elapsed() < Duration::from_secs(15), "{:?}", began.elapsed());
+    drop(server.join().unwrap());
 }
 
 #[test]
