@@ -30995,6 +30995,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "název poštovního serveru nelze odeslat s přihlášením"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "schránka se během čtení souboru změnila, takže se nic neimportovalo: importujte ho znovu"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "schránka se během čtení složky změnila, takže se nic neimportovalo: importujte ji znovu"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -34389,11 +34401,11 @@ msgstr[2] "{n} dalších složek obsahujících takové dokumenty se nepodařilo
 #. interface
 #: crates/ui-egui/src/files.rs
 #, fuzzy
-msgid "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgstr[0] "Další {n} zpráva v souboru nebyla importována: je jich více, než jeden import přijme. Zbytek získáte dalším importem."
-msgstr[1] "Další {n} zprávy v souboru nebyly importovány: je jich více, než jeden import přijme. Zbytek získáte dalším importem."
-msgstr[2] "Dalších {n} zpráv v souboru nebylo importováno: je jich více, než jeden import přijme. Zbytek získáte dalším importem."
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "Další {n} zpráva v souboru nebyla importována: je jich více, než jeden import přijme. Další import může přidat více zpráv; zprávy bez ID nebo data se importují dvakrát."
+msgstr[1] "Další {n} zprávy v souboru nebyly importovány: je jich více, než jeden import přijme. Další import může přidat více zpráv; zprávy bez ID nebo data se importují dvakrát."
+msgstr[2] "Dalších {n} zpráv v souboru nebylo importováno: je jich více, než jeden import přijme. Další import může přidat více zpráv; zprávy bez ID nebo data se importují dvakrát."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

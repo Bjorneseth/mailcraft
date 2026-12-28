@@ -30989,6 +30989,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "numele serverului de e-mail nu poate fi trimis cu o conectare"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "cutia poștală s-a schimbat în timpul citirii fișierului, așa că nu s-a importat nimic: importați-l din nou"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "cutia poștală s-a schimbat în timpul citirii dosarului, așa că nu s-a importat nimic: importați-l din nou"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -34383,11 +34395,11 @@ msgstr[2] "Încă {n} de foldere cu astfel de documente nu au putut fi șterse."
 #. interface
 #: crates/ui-egui/src/files.rs
 #, fuzzy
-msgid "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgstr[0] "Încă {n} mesaj din fișier nu a fost importat: are mai multe decât acceptă un import. Importați-l din nou pentru rest."
-msgstr[1] "Încă {n} mesaje din fișier nu au fost importate: are mai multe decât acceptă un import. Importați-l din nou pentru rest."
-msgstr[2] "Încă {n} de mesaje din fișier nu au fost importate: are mai multe decât acceptă un import. Importați-l din nou pentru rest."
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "Încă {n} mesaj din fișier nu a fost importat: are mai multe decât acceptă un import. Un nou import poate aduce mai multe; mesajele fără ID sau fără dată sunt importate de două ori."
+msgstr[1] "Încă {n} mesaje din fișier nu au fost importate: are mai multe decât acceptă un import. Un nou import poate aduce mai multe; mesajele fără ID sau fără dată sunt importate de două ori."
+msgstr[2] "Încă {n} de mesaje din fișier nu au fost importate: are mai multe decât acceptă un import. Un nou import poate aduce mai multe; mesajele fără ID sau fără dată sunt importate de două ori."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

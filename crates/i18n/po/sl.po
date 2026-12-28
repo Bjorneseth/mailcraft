@@ -31067,6 +31067,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "imena poštnega strežnika ni mogoče poslati s prijavo"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "nabiralnik se je med branjem datoteke spremenil, zato ni bilo nič uvoženo: uvozite jo znova"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "nabiralnik se je med branjem mape spremenil, zato ni bilo nič uvoženo: uvozite jo znova"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -34565,12 +34577,12 @@ msgstr[3] "Še {n} map s takimi dokumenti ni bilo mogoče odstraniti."
 #. interface
 #: crates/ui-egui/src/files.rs
 #, fuzzy
-msgid "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgstr[0] "Še {n} sporočilo v datoteki ni bilo uvoženo: ima jih več, kot jih sprejme en uvoz. Za preostanek jo uvozite znova."
-msgstr[1] "Še {n} sporočili v datoteki nista bili uvoženi: ima jih več, kot jih sprejme en uvoz. Za preostanek jo uvozite znova."
-msgstr[2] "Še {n} sporočila v datoteki niso bila uvožena: ima jih več, kot jih sprejme en uvoz. Za preostanek jo uvozite znova."
-msgstr[3] "Še {n} sporočil v datoteki ni bilo uvoženih: ima jih več, kot jih sprejme en uvoz. Za preostanek jo uvozite znova."
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "Še {n} sporočilo v datoteki ni bilo uvoženo: ima jih več, kot jih sprejme en uvoz. Ponovni uvoz lahko doda še druga; sporočila brez ID-ja ali datuma se uvozijo dvakrat."
+msgstr[1] "Še {n} sporočili v datoteki nista bili uvoženi: ima jih več, kot jih sprejme en uvoz. Ponovni uvoz lahko doda še druga; sporočila brez ID-ja ali datuma se uvozijo dvakrat."
+msgstr[2] "Še {n} sporočila v datoteki niso bila uvožena: ima jih več, kot jih sprejme en uvoz. Ponovni uvoz lahko doda še druga; sporočila brez ID-ja ali datuma se uvozijo dvakrat."
+msgstr[3] "Še {n} sporočil v datoteki ni bilo uvoženih: ima jih več, kot jih sprejme en uvoz. Ponovni uvoz lahko doda še druga; sporočila brez ID-ja ali datuma se uvozijo dvakrat."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

@@ -30923,6 +30923,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "o nome do servidor de e-mail não pode ser enviado com uma entrada"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "a caixa de correio mudou durante a leitura do ficheiro, por isso nada foi importado: importe-o novamente"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "a caixa de correio mudou durante a leitura da pasta, por isso nada foi importado: importe-a novamente"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -34213,10 +34225,10 @@ msgstr[1] "Não foi possível remover mais {n} pastas com estes documentos."
 #. interface
 #: crates/ui-egui/src/files.rs
 #, fuzzy
-msgid "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgstr[0] "Mais {n} mensagem do ficheiro não foi importada: tem mais do que uma importação aceita. Importe-o novamente para o resto."
-msgstr[1] "Mais {n} mensagens do ficheiro não foram importadas: tem mais do que uma importação aceita. Importe-o novamente para o resto."
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "Mais {n} mensagem do ficheiro não foi importada: tem mais do que uma importação aceita. Importá-lo novamente pode trazer mais; as mensagens sem ID ou sem data são importadas duas vezes."
+msgstr[1] "Mais {n} mensagens do ficheiro não foram importadas: tem mais do que uma importação aceita. Importá-lo novamente pode trazer mais; as mensagens sem ID ou sem data são importadas duas vezes."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

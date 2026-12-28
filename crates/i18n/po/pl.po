@@ -30997,6 +30997,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "nazwy serwera poczty nie można wysłać z logowaniem"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "skrzynka zmieniła się podczas odczytu pliku, więc nic nie zaimportowano: zaimportuj go ponownie"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "skrzynka zmieniła się podczas odczytu folderu, więc nic nie zaimportowano: zaimportuj go ponownie"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -34391,11 +34403,11 @@ msgstr[2] "Nie udało się usunąć {n} kolejnych folderów zawierających takie
 #. interface
 #: crates/ui-egui/src/files.rs
 #, fuzzy
-msgid "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgstr[0] "Nie zaimportowano jeszcze {n} wiadomości z pliku: jest ich więcej, niż przyjmuje jeden import. Zaimportuj go ponownie, aby uzyskać resztę."
-msgstr[1] "Nie zaimportowano jeszcze {n} wiadomości z pliku: jest ich więcej, niż przyjmuje jeden import. Zaimportuj go ponownie, aby uzyskać resztę."
-msgstr[2] "Nie zaimportowano jeszcze {n} wiadomości z pliku: jest ich więcej, niż przyjmuje jeden import. Zaimportuj go ponownie, aby uzyskać resztę."
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "Nie zaimportowano jeszcze {n} wiadomości z pliku: jest ich więcej, niż przyjmuje jeden import. Ponowny import może dodać kolejne; wiadomości bez identyfikatora lub daty zostaną zaimportowane dwukrotnie."
+msgstr[1] "Nie zaimportowano jeszcze {n} wiadomości z pliku: jest ich więcej, niż przyjmuje jeden import. Ponowny import może dodać kolejne; wiadomości bez identyfikatora lub daty zostaną zaimportowane dwukrotnie."
+msgstr[2] "Nie zaimportowano jeszcze {n} wiadomości z pliku: jest ich więcej, niż przyjmuje jeden import. Ponowny import może dodać kolejne; wiadomości bez identyfikatora lub daty zostaną zaimportowane dwukrotnie."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

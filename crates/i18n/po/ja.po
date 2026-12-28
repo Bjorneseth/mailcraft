@@ -30851,6 +30851,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "メール サーバーの名前をサインインと一緒に送信できません"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "ファイルの読み取り中にメールボックスが変更されたため、何もインポートされませんでした: もう一度インポートしてください"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "フォルダーの読み取り中にメールボックスが変更されたため、何もインポートされませんでした: もう一度インポートしてください"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -34037,9 +34049,9 @@ msgstr[0] "このようなドキュメントのフォルダーをさらに {n} �
 #. interface
 #: crates/ui-egui/src/files.rs
 #, fuzzy
-msgid "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgstr[0] "ファイル内のあと {n} 件のメッセージは取り込まれませんでした: 1 回のインポートで取り込める数を超えています。残りはもう一度インポートしてください。"
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "ファイル内のあと {n} 件のメッセージは取り込まれませんでした: 1 回のインポートで取り込める数を超えています。もう一度インポートすると、さらに取り込める場合があります。ID または日付のないメッセージは重複して取り込まれます。"
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

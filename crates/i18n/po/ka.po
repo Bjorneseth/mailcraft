@@ -30926,6 +30926,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "საფოსტო სერვერის სახელის გაგზავნა შესვლასთან ერთად შეუძლებელია"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "ფაილის კითხვისას საფოსტო ყუთი შეიცვალა, ამიტომ არაფერი იმპორტირებულა: ხელახლა იმპორტირეთ"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "საქაღალდის კითხვისას საფოსტო ყუთი შეიცვალა, ამიტომ არაფერი იმპორტირებულა: ხელახლა იმპორტირეთ"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -34216,10 +34228,10 @@ msgstr[1] "ასეთი დოკუმენტების კიდევ 
 #. interface
 #: crates/ui-egui/src/files.rs
 #, fuzzy
-msgid "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgstr[0] "ფაილის კიდევ {n} წერილი არ იმპორტირებულა: მასში იმაზე მეტია, რასაც ერთი იმპორტი იღებს. დანარჩენისთვის ხელახლა იმპორტირეთ."
-msgstr[1] "ფაილის კიდევ {n} წერილი არ იმპორტირებულა: მასში იმაზე მეტია, რასაც ერთი იმპორტი იღებს. დანარჩენისთვის ხელახლა იმპორტირეთ."
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "ფაილის კიდევ {n} წერილი არ იმპორტირებულა: მასში იმაზე მეტია, რასაც ერთი იმპორტი იღებს. ხელახალმა იმპორტმა შეიძლება მეტი დაამატოს; წერილები ID-ის ან თარიღის გარეშე ორჯერ იმპორტირდება."
+msgstr[1] "ფაილის კიდევ {n} წერილი არ იმპორტირებულა: მასში იმაზე მეტია, რასაც ერთი იმპორტი იღებს. ხელახალმა იმპორტმა შეიძლება მეტი დაამატოს; წერილები ID-ის ან თარიღის გარეშე ორჯერ იმპორტირდება."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

@@ -30886,6 +30886,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "a levelezőkiszolgáló neve nem küldhető el bejelentkezéssel"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "a postaláda a fájl olvasása közben megváltozott, ezért semmi sem lett importálva: importálja újra"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "a postaláda a mappa olvasása közben megváltozott, ezért semmi sem lett importálva: importálja újra"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -34176,10 +34188,10 @@ msgstr[1] "További {n}, ilyen dokumentumokat tartalmazó mappát nem sikerült 
 #. interface
 #: crates/ui-egui/src/files.rs
 #, fuzzy
-msgid "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgstr[0] "A fájl további {n} üzenete nem lett importálva: több van benne, mint amennyit egy importálás elfogad. A többiért importálja újra."
-msgstr[1] "A fájl további {n} üzenete nem lett importálva: több van benne, mint amennyit egy importálás elfogad. A többiért importálja újra."
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "A fájl további {n} üzenete nem lett importálva: több van benne, mint amennyit egy importálás elfogad. Az ismételt importálás továbbiakat hozhat be; az azonosító vagy dátum nélküli üzenetek kétszer kerülnek be."
+msgstr[1] "A fájl további {n} üzenete nem lett importálva: több van benne, mint amennyit egy importálás elfogad. Az ismételt importálás továbbiakat hozhat be; az azonosító vagy dátum nélküli üzenetek kétszer kerülnek be."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

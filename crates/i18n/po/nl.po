@@ -30269,6 +30269,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "de naam van de mailserver kan niet met een aanmelding worden verzonden"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "het postvak is gewijzigd terwijl het bestand werd gelezen, dus er is niets geïmporteerd: importeer het opnieuw"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "het postvak is gewijzigd terwijl de map werd gelezen, dus er is niets geïmporteerd: importeer de map opnieuw"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -33550,10 +33562,10 @@ msgstr[1] "{n} andere mappen met zulke documenten konden niet worden verwijderd.
 #. interface
 #: crates/ui-egui/src/files.rs
 #, fuzzy
-msgid "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgstr[0] "{n} ander bericht in het bestand is niet geïmporteerd: het bevat er meer dan één import aankan. Importeer het opnieuw voor de rest."
-msgstr[1] "{n} andere berichten in het bestand zijn niet geïmporteerd: het bevat er meer dan één import aankan. Importeer het opnieuw voor de rest."
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "{n} ander bericht in het bestand is niet geïmporteerd: het bevat er meer dan één import aankan. Opnieuw importeren kan er meer toevoegen; berichten zonder ID of datum worden dubbel geïmporteerd."
+msgstr[1] "{n} andere berichten in het bestand zijn niet geïmporteerd: het bevat er meer dan één import aankan. Opnieuw importeren kan er meer toevoegen; berichten zonder ID of datum worden dubbel geïmporteerd."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

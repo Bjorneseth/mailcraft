@@ -30928,6 +30928,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "לא ניתן לשלוח את שם שרת הדואר יחד עם כניסה"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "תיבת הדואר השתנתה בזמן קריאת הקובץ, ולכן לא יובא דבר: ייבאו אותו שוב"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "תיבת הדואר השתנתה בזמן קריאת התיקייה, ולכן לא יובא דבר: ייבאו אותה שוב"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -34218,10 +34230,10 @@ msgstr[1] "לא ניתן היה להסיר עוד {n} תיקיות שמכילו�
 #. interface
 #: crates/ui-egui/src/files.rs
 #, fuzzy
-msgid "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgstr[0] "עוד הודעה {n} בקובץ לא יובאה: יש בו יותר ממה שייבוא אחד מקבל. ייבאו אותו שוב כדי לקבל את השאר."
-msgstr[1] "עוד {n} הודעות בקובץ לא יובאו: יש בו יותר ממה שייבוא אחד מקבל. ייבאו אותו שוב כדי לקבל את השאר."
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "עוד הודעה {n} בקובץ לא יובאה: יש בו יותר ממה שייבוא אחד מקבל. ייבוא נוסף עשוי להביא עוד הודעות; הודעות ללא מזהה או ללא תאריך ייובאו פעמיים."
+msgstr[1] "עוד {n} הודעות בקובץ לא יובאו: יש בו יותר ממה שייבוא אחד מקבל. ייבוא נוסף עשוי להביא עוד הודעות; הודעות ללא מזהה או ללא תאריך ייובאו פעמיים."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

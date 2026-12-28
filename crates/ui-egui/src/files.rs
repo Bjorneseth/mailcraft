@@ -414,8 +414,8 @@ pub(crate) fn left_out(v: &Value) -> Option<String> {
     if let Some(c) = n("notRead") {
         said.push(tln!(
             c,
-            "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest.",
-            "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
+            "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice.",
+            "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
         ));
     }
     if let Some(c) = n("tooLarge") {

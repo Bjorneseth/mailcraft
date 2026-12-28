@@ -30846,6 +30846,18 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr "邮件服务器的名称不能随登录信息一起发送"
 
 #. what a command says
+#: crates/engine/src/io.rs
+#, fuzzy
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr "读取文件时邮箱发生了更改，因此未导入任何内容：请重新导入"
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+#, fuzzy
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr "读取文件夹时邮箱发生了更改，因此未导入任何内容：请重新导入"
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
@@ -34032,9 +34044,9 @@ msgstr[0] "还有 {n} 个包含此类文档的文件夹无法删除。"
 #. interface
 #: crates/ui-egui/src/files.rs
 #, fuzzy
-msgid "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgstr[0] "文件中还有 {n} 封邮件未导入：数量超出一次导入的上限。请再次导入以获取其余邮件。"
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgstr[0] "文件中还有 {n} 封邮件未导入：数量超出一次导入的上限。再次导入可能会带入更多邮件；没有 ID 或日期的邮件会重复导入。"
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

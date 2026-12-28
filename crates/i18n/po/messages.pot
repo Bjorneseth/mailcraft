@@ -25679,6 +25679,16 @@ msgid "the mail server's name can't be sent with a sign-in"
 msgstr ""
 
 #. what a command says
+#: crates/engine/src/io.rs
+msgid "the mailbox changed while the file was read, so nothing was imported: import it again"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/import_tree.rs
+msgid "the mailbox changed while the folder was read, so nothing was imported: import it again"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/file.rs
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
 msgstr ""
@@ -28458,8 +28468,8 @@ msgstr[1] ""
 
 #. interface
 #: crates/ui-egui/src/files.rs
-msgid "{n} more message in the file didn't come in: it has more than one import takes. Import it again for the rest."
-msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Import it again for the rest."
+msgid "{n} more message in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
+msgid_plural "{n} more messages in the file didn't come in: it has more than one import takes. Importing it again may bring in more; messages without an ID or a date come in twice."
 msgstr[0] ""
 msgstr[1] ""
 
