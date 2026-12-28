@@ -575,12 +575,16 @@ fn the_region_follows_the_language_then_the_locale() {
 fn a_variable_font_is_drawn_at_the_regular_weight() {
     let tweak = |data: egui::FontData| data.tweak.coords;
     assert_eq!(tweak(super::regular_weight(egui::FontData::from_static(A_FONT))), egui::epaint::text::VariationCoords::default());
-    let found = super::find_font_files(&super::font_dirs(), &[&["Cantarell-VF.otf", "42dotSans[wght].ttf", "NotoSansCJK-VF.ttc"]]);
-    for path in found.values() {
-        let Some(bytes) = super::read_font(path, super::FALLBACK_FONT_CAP) else { continue };
-        let data = egui::FontData::from_owned(bytes);
-        let Some(axis) = data.variation_axes().into_iter().find(|a| a.tag.to_be_bytes() == *b"wght") else { continue };
-        let want = egui::epaint::text::VariationCoords::new([(b"wght", 400.0_f32.clamp(axis.range.min, axis.range.max))]);
-        assert_eq!(tweak(super::regular_weight(data)), want, "{path:?}");
+    // (Windows keeps its faces in one folder, which `font_dirs` doesn't name.)
+    #[cfg(not(windows))]
+    {
+        let found = super::find_font_files(&super::font_dirs(), &[&["Cantarell-VF.otf", "42dotSans[wght].ttf", "NotoSansCJK-VF.ttc"]]);
+        for path in found.values() {
+            let Some(bytes) = super::read_font(path, super::FALLBACK_FONT_CAP) else { continue };
+            let data = egui::FontData::from_owned(bytes);
+            let Some(axis) = data.variation_axes().into_iter().find(|a| a.tag.to_be_bytes() == *b"wght") else { continue };
+            let want = egui::epaint::text::VariationCoords::new([(b"wght", 400.0_f32.clamp(axis.range.min, axis.range.max))]);
+            assert_eq!(tweak(super::regular_weight(data)), want, "{path:?}");
+        }
     }
 }
