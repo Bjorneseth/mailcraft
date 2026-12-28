@@ -7089,8 +7089,9 @@ msgstr "שרת Exchange · אין כתובת שרת שמישה"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
+#, fuzzy
 msgid "Exit"
-msgstr ""
+msgstr "יציאה"
 
 #. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs

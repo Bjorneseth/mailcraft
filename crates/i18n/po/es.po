@@ -7084,8 +7084,9 @@ msgstr "Servidor Exchange · sin dirección de servidor utilizable"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
+#, fuzzy
 msgid "Exit"
-msgstr ""
+msgstr "Salir"
 
 #. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs

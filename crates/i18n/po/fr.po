@@ -6697,8 +6697,9 @@ msgstr "Serveur Exchange · aucune adresse de serveur utilisable"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
+#, fuzzy
 msgid "Exit"
-msgstr ""
+msgstr "Quitter"
 
 #. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs

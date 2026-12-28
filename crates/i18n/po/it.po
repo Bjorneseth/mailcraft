@@ -7080,8 +7080,9 @@ msgstr "Server Exchange · nessun indirizzo di server utilizzabile"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
+#, fuzzy
 msgid "Exit"
-msgstr ""
+msgstr "Esci"
 
 #. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs

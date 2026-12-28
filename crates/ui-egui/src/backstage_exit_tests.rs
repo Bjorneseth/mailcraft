@@ -140,12 +140,7 @@ mod desktop {
         assert_eq!(harness.state().ui.backstage_page, "info", "the top of Exit does not activate the page under it");
     }
 
-    /// At an interface size where five page rows no longer fit above the Exit footer the list
-    /// scrolls, and a row scrolled out of sight is recorded with only the part the viewport shows,
-    /// or not at all — so a click by name on a page opens it and never presses the Exit item that
-    /// lies behind where the row's whole rectangle used to reach (#3375 review).
-    #[test]
-    fn a_page_row_out_of_sight_records_no_region_over_exit() {
+    fn smallest(percent: u32) -> egui_kittest::Harness<'static, MailApp> {
         let mut harness = egui_kittest::Harness::builder()
             .with_accessibility_check(false)
             .allow_missing_glyphs()
@@ -158,22 +153,89 @@ mod desktop {
                 },
                 app(),
             );
-        // 200 is the largest interface size, so with the smallest window this is where the five
-        // rows stop fitting above the footer and the list has to scroll.
-        harness.state_mut().execute("ui.interfaceSize", json!({"value": 200})).unwrap();
+        harness.state_mut().execute("ui.interfaceSize", json!({"value": percent})).unwrap();
         harness.run_steps(3);
         harness.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
         harness.state_mut().execute("ui.backstage", json!({"value": true, "page": "info"})).unwrap();
         harness.run_steps(2);
-        let exit = exit_rect(&harness).expect("the File column has an Exit item");
-        // No recorded page row reaches into the Exit item. A row the scroll hides is recorded with
-        // only the part the viewport shows, or not at all, so a click by name on it lands on the
-        // row — never on the footer's item, which the row's whole rectangle used to cover (#3375).
+        harness
+    }
+
+    fn page_row(harness: &egui_kittest::Harness<'static, MailApp>, code: &str) -> Option<egui::Rect> {
+        harness.state().hit.rect(&format!("backstagePage_{code}"), 0)
+    }
+
+    /// In a column tall enough the page rows keep their 36 points, as before Exit came (#3375).
+    #[test]
+    fn page_rows_keep_their_height_when_the_column_is_tall() {
+        let mut harness = window(app());
+        harness.state_mut().execute("ui.backstage", json!({"value": true})).unwrap();
+        harness.run_steps(2);
         for code in ["info", "open", "options", "signatures", "about"] {
-            if let Some(row) = harness.state().hit.rect(&format!("backstagePage_{code}"), 0) {
+            let row = page_row(&harness, code).unwrap_or_else(|| panic!("the {code} row is there"));
+            assert_eq!(row.height(), 36.0, "the {code} row is 36 points high");
+        }
+    }
+
+    /// At 200% in the smallest window the rows come closer, and when even that is not enough the
+    /// list scrolls: a row scrolled out of sight is recorded with only the part the viewport shows,
+    /// or not at all, so no recorded row reaches the Exit item, and every row can be brought into
+    /// view by scrolling (#3375 review).
+    #[test]
+    fn a_page_row_out_of_sight_records_no_region_over_exit() {
+        let mut harness = smallest(200);
+        let exit = exit_rect(&harness).expect("the File column has an Exit item");
+        // The Info row is at the top, so it is recorded, and it has the closer layout.
+        let info = page_row(&harness, "info").expect("the Info row is recorded");
+        assert!(info.height() < 36.0, "the rows are closer than 36 points here, at {info:?}");
+        for code in ["info", "open", "options", "signatures", "about"] {
+            if let Some(row) = page_row(&harness, code) {
                 assert!(!row.intersects(exit), "the {code} row's hit region stays out of the Exit item, at {row:?} vs {exit:?}");
             }
         }
+        // Scrolling the list brings the last row into view, still clear of Exit.
+        for _ in 0..4 {
+            harness.event(egui::Event::PointerMoved(info.center()));
+            harness.event(egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                source: egui::MouseWheelSource::Wheel,
+                delta: egui::vec2(0.0, -200.0),
+                phase: egui::TouchPhase::Move,
+                modifiers: egui::Modifiers::NONE,
+            });
+            harness.run_steps(2);
+        }
+        let about = page_row(&harness, "about").expect("the About row can be scrolled into view");
+        assert!(!about.intersects(exit), "About stays out of the Exit item, at {about:?} vs {exit:?}");
+        click_at(&mut harness, about.center());
+        assert_eq!(harness.state().ui.backstage_page, "about", "the scrolled-to row opens its page");
+        assert!(!harness.state().quit_requested, "and does not quit");
+    }
+
+    /// At 175% the rows come closer and all five fit, none overlapping another or Exit.
+    #[test]
+    fn rows_come_closer_and_do_not_overlap_at_175_percent() {
+        let harness = smallest(175);
+        let exit = exit_rect(&harness).expect("the File column has an Exit item");
+        let rows: Vec<egui::Rect> =
+            ["info", "open", "options", "signatures", "about"].iter().map(|c| page_row(&harness, c).unwrap_or_else(|| panic!("{c} row"))).collect();
+        assert!(rows[0].height() < 36.0, "closer than 36 points, at {:?}", rows[0]);
+        for (i, r) in rows.iter().enumerate() {
+            assert!(!r.intersects(exit), "row {i} clear of Exit, {r:?} vs {exit:?}");
+            if let Some(next) = rows.get(i + 1) {
+                assert!(!r.intersects(*next), "rows {i} and {} do not overlap", i + 1);
+            }
+        }
+    }
+
+    /// Exit has a name and a role for a screen reader.
+    #[test]
+    fn exit_is_a_named_button_for_screen_readers() {
+        use egui_kittest::kittest::Queryable;
+        let mut harness = window(app());
+        harness.state_mut().execute("ui.backstage", json!({"value": true})).unwrap();
+        harness.run_steps(2);
+        let _ = harness.get_by_role_and_label(egui::accesskit::Role::Button, "Exit");
     }
 }
 

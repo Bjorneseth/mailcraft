@@ -7071,8 +7071,9 @@ msgstr "Exchange 服务器 · 没有可用的服务器地址"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
+#, fuzzy
 msgid "Exit"
-msgstr ""
+msgstr "退出"
 
 #. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs

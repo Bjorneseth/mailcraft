@@ -7104,8 +7104,9 @@ msgstr "Server Exchange · nicio adresă de server utilizabilă"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
+#, fuzzy
 msgid "Exit"
-msgstr ""
+msgstr "Ieșire"
 
 #. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
