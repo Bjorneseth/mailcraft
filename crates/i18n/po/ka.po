@@ -6046,8 +6046,9 @@ msgstr "შეხსენების დახურვა"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Dismiss Reminder on the Server"
-msgstr ""
+msgstr "შეხსენების დახურვა სერვერზე"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -20194,8 +20195,9 @@ msgstr "შეხსენების გადადება"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Snooze Reminder on the Server"
-msgstr ""
+msgstr "შეხსენების გადადება სერვერზე"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -22155,8 +22157,9 @@ msgstr "იმ პირის ან Microsoft 365 ჯგუფის ელფ
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The event doesn't start then."
-msgstr ""
+msgstr "მოვლენა მაშინ არ იწყება."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
@@ -23032,8 +23035,9 @@ msgstr "გადამისამართების პორტი არ�
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The reminders of this event are kept on this computer only: its server isn't told when one is dismissed or snoozed."
-msgstr ""
+msgstr "ამ მოვლენის შეხსენებები მხოლოდ ამ კომპიუტერზეა: სერვერს არ ეცნობება, როცა რომელიმე დაიხურება ან გადაიდება."
 
 #. interface
 #: crates/ui-egui/src/server_search.rs
@@ -23248,8 +23252,9 @@ msgstr "როგორც ჩანს, გამგზავნის სე�
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The series has no occurrence that starts then."
-msgstr ""
+msgstr "სერიას არ აქვს გამეორება, რომელიც მაშინ იწყება."
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29611,8 +29616,9 @@ msgstr "კონტაქტების საქაღალდე ID-ით 
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "no event with id {event}"
-msgstr ""
+msgstr "ღონისძიება id-ით {event} არ არსებობს"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/zones.rs

@@ -6038,8 +6038,9 @@ msgstr "アラームを消す"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Dismiss Reminder on the Server"
-msgstr ""
+msgstr "サーバーのアラームを消去"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -20161,8 +20162,9 @@ msgstr "アラームの再通知"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Snooze Reminder on the Server"
-msgstr ""
+msgstr "サーバーのアラームを再通知"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -22116,8 +22118,9 @@ msgstr "予定表を開きたい相手または Microsoft 365 グループのメ
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The event doesn't start then."
-msgstr ""
+msgstr "予定の開始日時が違います。"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
@@ -22992,8 +22995,9 @@ msgstr "リダイレクト ポートは 1 ～ 65535 の数値です。空欄に�
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The reminders of this event are kept on this computer only: its server isn't told when one is dismissed or snoozed."
-msgstr ""
+msgstr "この予定のアラームはこのコンピューターだけにあります。消去や再通知をしてもサーバーには伝わりません。"
 
 #. interface
 #: crates/ui-egui/src/server_search.rs
@@ -23208,8 +23212,9 @@ msgstr "差出人のサーバーは、これらの画像を暗号化された接
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The series has no occurrence that starts then."
-msgstr ""
+msgstr "この定期的な予定には、その日時に始まる回がありません。"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29534,8 +29539,9 @@ msgstr "ID {id}の連絡先フォルダーはありません"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "no event with id {event}"
-msgstr ""
+msgstr "ID {event}のイベントはありません"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/zones.rs

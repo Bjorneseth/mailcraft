@@ -6049,8 +6049,9 @@ msgstr "Anımsatıcıyı Kapat"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Dismiss Reminder on the Server"
-msgstr ""
+msgstr "Sunucudaki Anımsatıcıyı Kapat"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -20197,8 +20198,9 @@ msgstr "Anımsatıcıyı Ertele"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Snooze Reminder on the Server"
-msgstr ""
+msgstr "Sunucudaki Anımsatıcıyı Ertele"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -22158,8 +22160,9 @@ msgstr "Takvimini açmak istediğiniz kişinin veya Microsoft 365 grubunun e-pos
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The event doesn't start then."
-msgstr ""
+msgstr "Etkinlik o zaman başlamıyor."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
@@ -23035,8 +23038,9 @@ msgstr "Yönlendirme bağlantı noktası 1 ile 65535 arasında bir sayıdır; bo
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The reminders of this event are kept on this computer only: its server isn't told when one is dismissed or snoozed."
-msgstr ""
+msgstr "Bu etkinliğin anımsatıcıları yalnızca bu bilgisayarda tutulur: biri kapatıldığında veya ertelendiğinde sunucusuna bildirilmez."
 
 #. interface
 #: crates/ui-egui/src/server_search.rs
@@ -23252,8 +23256,9 @@ msgstr "Gönderenin sunucusu bu resimleri şifreli bir bağlantı üzerinden sun
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The series has no occurrence that starts then."
-msgstr ""
+msgstr "Dizinin o zaman başlayan bir tekrarı yok."
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29613,8 +29618,9 @@ msgstr "{id} kimlikli kişiler klasörü yok"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "no event with id {event}"
-msgstr ""
+msgstr "{event} kimlikli etkinlik yok"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/zones.rs

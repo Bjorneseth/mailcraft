@@ -6045,8 +6045,9 @@ msgstr "סגירת תזכורת"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Dismiss Reminder on the Server"
-msgstr ""
+msgstr "סגירת התזכורת בשרת"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -20193,8 +20194,9 @@ msgstr "דחיית תזכורת"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Snooze Reminder on the Server"
-msgstr ""
+msgstr "דחיית התזכורת בשרת"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -22154,8 +22156,9 @@ msgstr "כתובת הדואר האלקטרוני של האדם או של קבו�
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The event doesn't start then."
-msgstr ""
+msgstr "האירוע אינו מתחיל במועד הזה."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
@@ -23031,8 +23034,9 @@ msgstr "יציאת ההפניה היא מספר בין 1 ל-65535, או ריקה
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The reminders of this event are kept on this computer only: its server isn't told when one is dismissed or snoozed."
-msgstr ""
+msgstr "התזכורות של אירוע זה נשמרות במחשב זה בלבד: השרת שלו אינו מקבל הודעה כשתזכורת נסגרת או נדחית."
 
 #. interface
 #: crates/ui-egui/src/server_search.rs
@@ -23248,8 +23252,9 @@ msgstr "נראה שהשרת של השולח אינו מציע את התמונו�
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The series has no occurrence that starts then."
-msgstr ""
+msgstr "אין בסדרה מופע שמתחיל במועד הזה."
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29611,8 +29616,9 @@ msgstr "אין תיקיית אנשי קשר עם מזהה {id}"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "no event with id {event}"
-msgstr ""
+msgstr "אין אירוע עם המזהה {event}"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/zones.rs

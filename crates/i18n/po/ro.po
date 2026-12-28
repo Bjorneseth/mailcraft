@@ -6052,8 +6052,9 @@ msgstr "Închidere memento"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Dismiss Reminder on the Server"
-msgstr ""
+msgstr "Închidere memento pe server"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -20223,8 +20224,9 @@ msgstr "Amână mementoul"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Snooze Reminder on the Server"
-msgstr ""
+msgstr "Amânare memento pe server"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -22190,8 +22192,9 @@ msgstr "Adresa de e-mail a persoanei sau a grupului Microsoft 365 al cărui cale
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The event doesn't start then."
-msgstr ""
+msgstr "Evenimentul nu începe atunci."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
@@ -23068,8 +23071,9 @@ msgstr "Portul de redirecționare este un număr de la 1 la 65535 sau gol pentru
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The reminders of this event are kept on this computer only: its server isn't told when one is dismissed or snoozed."
-msgstr ""
+msgstr "Mementourile acestui eveniment rămân doar pe acest computer: serverul lui nu află când unul este închis sau amânat."
 
 #. interface
 #: crates/ui-egui/src/server_search.rs
@@ -23286,8 +23290,9 @@ msgstr "Serverul expeditorului nu pare să ofere aceste imagini printr-o conexiu
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The series has no occurrence that starts then."
-msgstr ""
+msgstr "Seria nu are nicio apariție care să înceapă atunci."
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29677,8 +29682,9 @@ msgstr "niciun dosar de contacte cu id-ul {id}"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "no event with id {event}"
-msgstr ""
+msgstr "nu există eveniment cu ID-ul {event}"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/zones.rs

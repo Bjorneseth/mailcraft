@@ -5673,8 +5673,9 @@ msgstr "Ignorer le rappel"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Dismiss Reminder on the Server"
-msgstr ""
+msgstr "Ignorer le rappel sur le serveur"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -19603,8 +19604,9 @@ msgstr "Reporter le rappel"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Snooze Reminder on the Server"
-msgstr ""
+msgstr "Reporter le rappel sur le serveur"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -21550,8 +21552,9 @@ msgstr "L'adresse e-mail de la personne ou du groupe Microsoft 365 dont vous vou
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The event doesn't start then."
-msgstr ""
+msgstr "L'événement ne commence pas à ce moment-là."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
@@ -22426,8 +22429,9 @@ msgstr "Le port de redirection est un nombre de 1 à 65535, ou vide pour n'impor
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The reminders of this event are kept on this computer only: its server isn't told when one is dismissed or snoozed."
-msgstr ""
+msgstr "Les rappels de cet événement restent uniquement sur cet ordinateur : son serveur n'est pas informé lorsque l'un d'eux est ignoré ou reporté."
 
 #. interface
 #: crates/ui-egui/src/server_search.rs
@@ -22643,8 +22647,9 @@ msgstr "Le serveur de l'expéditeur ne semble pas proposer ces images par une co
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The series has no occurrence that starts then."
-msgstr ""
+msgstr "La série n'a aucune occurrence qui commence à ce moment-là."
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -28945,8 +28950,9 @@ msgstr "aucun dossier de contacts avec l'identifiant {id}"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "no event with id {event}"
-msgstr ""
+msgstr "aucun événement avec l'id {event}"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/zones.rs

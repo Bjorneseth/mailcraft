@@ -6037,8 +6037,9 @@ msgstr "关闭提醒"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Dismiss Reminder on the Server"
-msgstr ""
+msgstr "关闭服务器上的提醒"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -20150,8 +20151,9 @@ msgstr "推迟提醒"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Snooze Reminder on the Server"
-msgstr ""
+msgstr "推迟服务器上的提醒"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -22105,8 +22107,9 @@ msgstr "要打开其日历的人员或 Microsoft 365 组的电子邮件地址"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The event doesn't start then."
-msgstr ""
+msgstr "该事件不在那个时间开始。"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
@@ -22981,8 +22984,9 @@ msgstr "重定向端口是 1 到 65535 之间的数字，留空则使用任意�
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The reminders of this event are kept on this computer only: its server isn't told when one is dismissed or snoozed."
-msgstr ""
+msgstr "此事件的提醒仅保留在此计算机上：关闭或推迟提醒时不会通知其服务器。"
 
 #. interface
 #: crates/ui-egui/src/server_search.rs
@@ -23197,8 +23201,9 @@ msgstr "发件人的服务器似乎不通过加密连接提供这些图片。会
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The series has no occurrence that starts then."
-msgstr ""
+msgstr "该系列没有在那个时间开始的事件。"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29529,8 +29534,9 @@ msgstr "没有 ID 为 {id} 的联系人文件夹"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "no event with id {event}"
-msgstr ""
+msgstr "没有 ID 为 {event} 的事件"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/zones.rs

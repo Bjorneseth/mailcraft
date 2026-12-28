@@ -6037,8 +6037,9 @@ msgstr "Ignora promemoria"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Dismiss Reminder on the Server"
-msgstr ""
+msgstr "Ignora promemoria sul server"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -20151,8 +20152,9 @@ msgstr "Posticipa promemoria"
 
 #. command label
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "Snooze Reminder on the Server"
-msgstr ""
+msgstr "Posticipa promemoria sul server"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -22109,8 +22111,9 @@ msgstr "L'indirizzo e-mail della persona o del gruppo Microsoft 365 di cui vuoi 
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The event doesn't start then."
-msgstr ""
+msgstr "L'evento non inizia in quel momento."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
@@ -22984,8 +22987,9 @@ msgstr "La porta di reindirizzamento è un numero da 1 a 65535, oppure vuota per
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The reminders of this event are kept on this computer only: its server isn't told when one is dismissed or snoozed."
-msgstr ""
+msgstr "I promemoria di questo evento restano solo su questo computer: il suo server non viene informato quando uno viene ignorato o posticipato."
 
 #. interface
 #: crates/ui-egui/src/server_search.rs
@@ -23201,8 +23205,9 @@ msgstr "Il server del mittente non sembra offrire queste immagini tramite una co
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "The series has no occurrence that starts then."
-msgstr ""
+msgstr "La serie non ha nessuna occorrenza che inizia in quel momento."
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29551,8 +29556,9 @@ msgstr "nessuna cartella contatti con ID {id}"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_reminders.rs
+#, fuzzy
 msgid "no event with id {event}"
-msgstr ""
+msgstr "nessun evento con id {event}"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/zones.rs
