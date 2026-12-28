@@ -1616,6 +1616,34 @@ fn a_host_that_only_finds_its_nonce_too_old_is_still_asked_for_its_other_homes()
     assert_eq!(world.to("shard.example.net").iter().filter(|s| s.credential).count(), 3);
 }
 
+/// A server may look at the nonce before the password: finding the nonce too old says nothing for
+/// the password, so a plain refusal under the new one is the first, and the server is sent it no
+/// more for its other homes.
+#[test]
+fn a_host_that_refuses_the_password_under_a_new_nonce_is_not_sent_it_for_its_other_homes() {
+    let homes =
+        "<c:calendar-home-set><d:href>https://shard.example.net/h1/</d:href><d:href>https://shard.example.net/h2/</d:href></c:calendar-home-set>";
+    let world = hosts_world(move |host, path| match (host, path) {
+        ("dav.example.net", "/dav/") => Some(item("/dav/", "<d:current-user-principal><d:href>/p/</d:href></d:current-user-principal>")),
+        ("dav.example.net", "/p/") => Some(item("/p/", homes)),
+        _ => None,
+    });
+    let signed = std::cell::Cell::new(0);
+    // (Before hosts_world's own answer to an anonymous request.)
+    let shard = move |r: &HttpRequest| {
+        r.url().starts_with("https://shard.example.net").then(|| {
+            signed.set(signed.get() + u32::from(r.field("authorization").is_some()));
+            let stale = r.field("authorization").is_some() && signed.get() == 1;
+            let scheme = format!("Digest realm=\"x\", qop=\"auth\", nonce=\"{}\", stale={stale}", signed.get());
+            Ok(HttpResponse::new(401, Vec::new()).with_field("WWW-Authenticate", &scheme).with_field("DAV", DAV_HEADER))
+        })
+    };
+    let world = World { over: [Box::new(shard) as Override].into_iter().chain(world.over).collect(), ..world };
+    let _ = typed(Kind::Calendar, "https://dav.example.net/dav/").run(&world, no_srv, |_| true);
+    // Once with the first nonce, once with the new one.
+    assert_eq!(world.to("shard.example.net").iter().filter(|s| s.credential).count(), 2, "{:?}", world.sent());
+}
+
 #[test]
 fn an_unproven_home_that_refuses_the_password_fails_only_itself_and_is_sent_it_no_more() {
     // web.example.net is typed for contacts behind a proxy that answers 401 to all; the calendar

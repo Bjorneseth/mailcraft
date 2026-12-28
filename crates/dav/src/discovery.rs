@@ -866,7 +866,8 @@ impl Discovery {
     }
 
     /// Whether `response`, a 401 to a request with the password, refuses only the server's own old
-    /// nonce: the origin is then signed in to with the new one.
+    /// nonce: the origin is then signed in to with the new one. (That is no word for the password: a
+    /// server may look at the nonce first.)
     fn renewed(&mut self, ask: &Ask, response: &HttpResponse) -> bool {
         if !ask.authed || ask.renewed || response.status() != 401 {
             return false;
@@ -874,7 +875,6 @@ impl Discovery {
         let Some((_, auth)) = self.signed_in.iter_mut().find(|(have, _)| *have == ask.origin) else { return false };
         let Some(new) = auth.renewed(response) else { return false };
         *auth = new;
-        self.has_taken(&ask.origin);
         true
     }
 
@@ -991,7 +991,15 @@ impl Discovery {
             // a DAV multistatus, or the search is over. No redirect is followed with it, no other
             // place is asked, and nothing is sent to it again.
             // (In the listing phase, that too is the home's alone.)
-            Ok(response) if ask.authed && response.status() == 401 && self.in_listing(&ask) => self.home_failed(&ask, self.refusal(&ask, &response)),
+            Ok(response) if ask.authed && response.status() == 401 && self.in_listing(&ask) => {
+                let why = self.refusal(&ask, &response);
+                // (A server that says what it is and only finds its nonces too old is still asked
+                // for the other homes.)
+                if why == Failure::ServerRefused && !unproven {
+                    self.has_taken(&ask.origin);
+                }
+                self.home_failed(&ask, why)
+            }
             Ok(response) if unproven => match response.status() {
                 207 => self.answered(&ask, &response),
                 401 => self.finish(Outcome::Failed(self.refusal(&ask, &response))),
