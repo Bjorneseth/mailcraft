@@ -375,6 +375,32 @@ fn two_of_one_message_id_go_as_they_did() {
     }
 }
 
+/// The draft's own id and a new one in Sent Items, both with its Message-ID: the message sent is the
+/// one under its own id, whichever the page lists first, and a flag set meanwhile stays with it. On
+/// two pages the first one listed is it, as what is still to come isn't known: two all the same.
+#[test]
+fn the_drafts_own_id_goes_before_a_message_id() {
+    for ids in [["AAkD1", "AAkS9"], ["AAkS9", "AAkD1"]] {
+        for one_page in [true, false] {
+            let (mut s, account, id) = just_sent(Way::Now);
+            run(&mut s, account, 0, &[left("AAkD1")], true);
+            act(&mut s, account, id, "flag");
+            let [mut first, second] = ids.map(|id| listed("FS", id, false));
+            if one_page {
+                first.messages.extend(second.messages);
+                run(&mut s, account, 60, &[first], true);
+            } else {
+                run(&mut s, account, 60, &[first, second], true);
+            }
+            let sent = in_sent(&s, account);
+            assert_eq!(sent.len(), 2, "{ids:?} {one_page}");
+            let its = if one_page { "AAkD1" } else { ids[0] };
+            assert!(sent.contains(&(id, its.to_string())), "{ids:?} {one_page}: {sent:?}");
+            assert_eq!(s.mailbox.message(id).unwrap().flag, FlagStatus::Flagged);
+        }
+    }
+}
+
 /// Listed in Drafts again, a draft, after it left: a draft there, as before, and no message sent.
 #[test]
 fn one_back_in_drafts_is_a_draft_as_before() {

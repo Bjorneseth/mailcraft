@@ -536,7 +536,8 @@ pub struct State {
     pub new_id_on_send: bool,
     /// While `Some`, what was sent as a draft and isn't filed in Sent Items yet: it has left
     /// Drafts, and [`State::file_late`] files it (#1175).
-    pub sent_late: Option<Vec<Message>>,
+    /// Each with the mailbox it was sent from (`users/{address}`, or nothing for the owner's).
+    pub sent_late: Option<Vec<(String, Message)>>,
     /// What it sent, in order ([`send`]).
     pub sent: Vec<Sent>,
     /// What every search of messages is answered with instead (a status and Graph's code), when

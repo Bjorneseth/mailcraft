@@ -340,15 +340,17 @@ fn written(subject: &str) -> Box<Message> {
 #[test]
 fn a_shared_mailboxs_drafts_and_sends_are_made_in_it_and_never_in_the_owners_mailbox() {
     // The server files a sent draft under the id it had, or under a new one (#1175).
-    for new_id in [false, true] {
-        drafts_and_sends_of_a_shared_mailbox(new_id);
+    // And at once, or later.
+    for (new_id, late) in [(false, false), (true, false), (false, true), (true, true)] {
+        drafts_and_sends_of_a_shared_mailbox(new_id, late);
     }
 }
 
-fn drafts_and_sends_of_a_shared_mailbox(new_id: bool) {
+fn drafts_and_sends_of_a_shared_mailbox(new_id: bool, late: bool) {
     let server = StandIn::start().unwrap();
     server.state().add_other(SHARED, true);
     server.state().new_id_on_send = new_id;
+    server.state().sent_late = late.then(Vec::new);
     let theirs = other_folder(&server, "inbox");
     let ids = server.state().other(SHARED).unwrap().mailbox.generate(&theirs, 2, NOW);
     // The owner's mailbox has the same ids: an answer made at `/me` would be of his message.
@@ -397,6 +399,8 @@ fn drafts_and_sends_of_a_shared_mailbox(new_id: bool) {
     assert!(matches!(all.sent.as_slice(), [done] if done.outcome == SendOutcome::Sent), "{:?}", all.sent);
     {
         let mut state = server.state();
+        assert_eq!(state.sent_late.as_ref().map(Vec::len), late.then_some(1));
+        state.file_late();
         assert_eq!(state.sent.last().map(|s| (s.how.as_str(), s.mailbox.clone())), Some(("send", format!("users/{SHARED}"))));
         let other = state.other(SHARED).unwrap();
         let sent_items = other.folders.iter().find(|f| f.well_known == "sentitems").unwrap().id.clone();

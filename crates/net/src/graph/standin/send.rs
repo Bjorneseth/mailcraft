@@ -23,7 +23,7 @@
 use mailcraft_charset::base64::STANDARD;
 use serde_json::Value;
 
-use super::messages::Message;
+use super::messages::{Mail, Message};
 use super::{Answer, Asked, Refusal, State, bad, not_found, refuse};
 
 /// A message the stand-in sent: its subject, its recipients, and how it was asked to.
@@ -41,6 +41,15 @@ pub struct Sent {
     /// For one sent as MIME: the bytes it was handed, as they came (#30: a Digitally signed
     /// message goes byte for byte).
     pub mime: Vec<u8>,
+}
+
+/// Put `m`, whose folder is `mail`'s Sent Items, in there under the id it has, or a new one.
+fn file_in_sent(mail: &mut Mail, m: Message) {
+    if m.id.is_empty() {
+        mail.put(m);
+    } else {
+        mail.put_back(m);
+    }
 }
 
 impl State {
@@ -64,24 +73,21 @@ impl State {
             m.extended.retain(|(id, _)| super::drafts::THREAD_PROPERTIES.iter().any(|kept| id.eq_ignore_ascii_case(kept)));
             m.received = self.clock;
             match self.sent_late.as_mut().filter(|_| how == "send") {
-                Some(late) => late.push(m),
-                None => self.file_in_sent(m),
+                Some(late) => late.push((self.at.clone(), m)),
+                None => file_in_sent(&mut self.mailbox, m),
             }
         }
     }
 
-    fn file_in_sent(&mut self, m: Message) {
-        if m.id.is_empty() {
-            self.mailbox.put(m);
-        } else {
-            self.mailbox.put_back(m);
-        }
-    }
-
-    /// File what [`State::sent_late`] holds in Sent Items now, and hold nothing back from then on.
+    /// File what [`State::sent_late`] holds now, each in the Sent Items of the mailbox it was sent
+    /// from, and hold nothing back from then on.
     pub fn file_late(&mut self) {
-        for m in self.sent_late.take().unwrap_or_default() {
-            self.file_in_sent(m);
+        for (at, m) in self.sent_late.take().unwrap_or_default() {
+            if at.is_empty() {
+                file_in_sent(&mut self.mailbox, m);
+            } else if let Some(other) = self.other(at.trim_start_matches("users/")) {
+                file_in_sent(&mut other.mailbox, m);
+            }
         }
     }
 

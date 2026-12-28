@@ -160,10 +160,12 @@ fn a_draft_sent_stays_in_sent_items_while_the_server_has_yet_to_list_it_there() 
         rig.s.run("mail.editDraft", &json!({"id": draft})).unwrap();
         rig.s.run("compose.send", &json!({})).unwrap();
         rig.server.state().sent_late = Some(Vec::new());
+        let id = rig.in_folder(FolderKind::Outbox)[0].id;
+        let in_sent = |rig: &Rig| rig.in_folder(FolderKind::Sent).iter().map(|m| m.id).collect::<Vec<_>>();
         rig.run();
+        assert_eq!(in_sent(&rig), [id], "{new_id}: sent");
         rig.run();
-        let sent = rig.in_folder(FolderKind::Sent);
-        assert_eq!(sent.len(), 1, "{new_id}: in the gap");
+        assert_eq!(in_sent(&rig), [id], "{new_id}: in the gap");
         rig.act("mail.flag", "Minutes", json!({"flag": "flagged"}));
         rig.run();
         rig.server.state().file_late();
@@ -171,9 +173,9 @@ fn a_draft_sent_stays_in_sent_items_while_the_server_has_yet_to_list_it_there() 
         rig.fetch();
         rig.run();
         let now = rig.in_folder(FolderKind::Sent);
-        assert_eq!(now.iter().map(|m| m.id).collect::<Vec<_>>(), [sent[0].id], "{new_id}: the same message");
+        assert_eq!(in_sent(&rig), [id], "{new_id}: the same message");
         assert!(now[0].body.text.contains("Hello.") && !now[0].unfetched && now[0].server.as_ref().is_some_and(|s| !s.gone && s.filing.is_none()));
-        assert_eq!((now[0].flag, rig.by_id(&rig.there("Minutes").unwrap().id).id), (mailcraft_model::FlagStatus::Flagged, sent[0].id));
+        assert_eq!((now[0].flag, rig.by_id(&rig.there("Minutes").unwrap().id).id), (mailcraft_model::FlagStatus::Flagged, id));
         assert_eq!(rig.s.mailbox.messages.values().filter(|m| m.subject == "Minutes").count(), 1);
         assert_eq!(rig.sent_there().len(), 1, "{new_id}: sent once");
         assert!(!rig.server.state().requests.iter().any(|r| r.method == "DELETE"));

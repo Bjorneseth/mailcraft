@@ -206,9 +206,15 @@ pub fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &
     } else {
         Vec::new()
     };
-    // What was sent from here as the server's draft and has left Drafts there (#1175).
-    let unlisted: Vec<Id> =
-        mb.messages.values().filter(|m| sent_items && m.account == account && m.folder == folder && awaited(m).is_some()).map(|m| m.id).collect();
+    // What was sent from here as the server's draft and has left Drafts there (#1175). Not what this
+    // page lists under the draft's own id: that is it, whatever else has its Message-ID.
+    let own = |m: &Message| page.messages.iter().any(|there| m.server.as_ref().is_some_and(|s| s.id == there.server.id));
+    let unlisted: Vec<Id> = mb
+        .messages
+        .values()
+        .filter(|m| sent_items && m.account == account && m.folder == folder && awaited(m).is_some() && !own(m))
+        .map(|m| m.id)
+        .collect();
     // What was sent from here as MIME and turned away (or is being sent): a server that refuses a
     // send (Send As denied, say) may have kept what it was given in Drafts, under an id this
     // mailbox has never seen. That copy, listed, is the same message, taken by its Message-ID: not
