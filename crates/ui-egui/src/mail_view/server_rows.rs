@@ -215,7 +215,7 @@ fn result_row(app: &mut MailApp, ui: &mut Ui, index: usize, rect: Rect, shade: b
         if m.flag != FlagStatus::None {
             app.hit.add("serverResultFlag", index as u64, flag);
         }
-        let date = crate::dates::mail_label(&app.session, m.account, mailcraft_engine::list::when(&m));
+        let date = crate::dates::list_date(&app.session, m.account, mailcraft_engine::list::when(&m));
         let (font, color) = if unread { (semibold(LIST_TEXT), t.text_ink_on(t.accent_text, under)) } else { (regular(LIST_TEXT), t.text) };
         let at = p.text(pos2(time_end, if compact { line1 } else { line2 }), Align2::RIGHT_CENTER, &date, font.clone(), color);
         app.hit.add("serverResultTime", index as u64, at);
