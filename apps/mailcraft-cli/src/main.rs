@@ -204,7 +204,8 @@ impl Held {
 /// `file.save` and `file.saveAs` write the file they name, and `file.save` without one the file the
 /// mailbox is open from at that point, which `file.open`, `file.new` and saving to a named file
 /// change (as `cmd::file` changes `Session::path`). An import of an mbox file, or of a folder of
-/// them, writes their content beside that file too, before any save (#3366).
+/// them, writes their content beside that file too, before any save (#3366): so may any import by a
+/// path, as what the file is can change before it is read.
 fn written_by(opened: Option<&str>, cmds: &[(String, Value)]) -> Vec<String> {
     let mut at = opened.map(str::to_string);
     let mut written = Vec::new();
@@ -225,7 +226,7 @@ fn written_by(opened: Option<&str>, cmds: &[(String, Value)]) -> Vec<String> {
                     at.get_or_insert(path);
                 }
             }
-            "file.import" if mailcraft_engine::import_mbox::may_write(params) => written.extend(at.clone()),
+            "file.import" if named.is_some() => written.extend(at.clone()),
             "file.importFolderTree" if named.is_some() && params.get("dryRun").and_then(Value::as_bool) != Some(true) => written.extend(at.clone()),
             _ => {}
         }

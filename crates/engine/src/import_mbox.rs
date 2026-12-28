@@ -34,7 +34,7 @@ use crate::cmd::fail;
 use crate::cmd::imported_dupes::{Key, Twins, identity};
 use crate::io::{Format, MAX_FILE, MAX_IMPORT_MESSAGES};
 use crate::spill::{Batch, Spill, Watched};
-use crate::{CmdError, Session, p};
+use crate::{CmdError, Session};
 
 /// How far the reading of a file has come, and whether its owner has had enough: shared between
 /// the thread that reads and the window that shows it.
@@ -105,19 +105,6 @@ pub struct Read {
     pub(crate) not_read: usize,
     /// (After the messages, which name it: let go of last.)
     pub(crate) written: Option<crate::store::Written>,
-}
-
-/// The file `file.import` with `params` reads by its path, and what it is called: the file itself is
-/// read as a stream when it [`is_mbox`]. `None` when its content is handed over, or it is opened.
-pub(crate) fn named(params: &Value) -> Option<(&str, &str)> {
-    let path = p::str(params, "path").filter(|_| p::bool(params, "opened") != Some(true) && params.get("data").is_none())?;
-    Some((path, p::str(params, "name").unwrap_or(path)))
-}
-
-/// Whether `file.import` with `params` may write content beside the open mailbox's file, for whoever
-/// takes its lock before anything runs: it reads an mbox file, or one that isn't there to be told yet.
-pub fn may_write(params: &Value) -> bool {
-    named(params).is_some_and(|(path, name)| !Path::new(path).exists() || is_mbox(Path::new(path), name))
 }
 
 /// Whether the file at `path`, called `name`, is an mbox, as [`Format::detect`] says (a mailbox is

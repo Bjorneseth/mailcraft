@@ -387,16 +387,14 @@ fn walk_dir(root: &std::path::Path, w: &mut Walk, progress: &Progress) -> Result
                     subdirs.push((path, below, depth + 1));
                 }
             } else if kind.is_file() {
-                if meta.len() > w.max_file {
-                    w.skip(shown, "too large to hold in memory: save the mailbox to a file first");
-                    continue;
-                }
                 let mut head = Vec::new();
                 let sniffed = std::fs::File::open(&path).and_then(|f| f.take(2048).read_to_end(&mut head));
                 if sniffed.is_err() {
                     w.skip(shown, "can't be read");
                 } else if !looks_like_mbox(&head) {
                     w.skip(shown, not_mbox(&name, head.is_empty()));
+                } else if meta.len() > w.max_file {
+                    w.skip(shown, "too large to hold in memory: save the mailbox to a file first");
                 } else if w.bytes.saturating_add(meta.len()) > w.max_bytes {
                     w.skip(shown, "over the size one import takes: save the mailbox to a file first");
                 } else {
@@ -559,7 +557,7 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
     let mut names = Names::default();
     let found = std::mem::take(&mut w.found);
     let mut messages_total = 0usize;
-    // (The folders this comes to, the top one aside.)
+    // (The folders this comes to, by their names on disk, the top one aside.)
     let mut folders = std::collections::HashSet::<Vec<String>>::new();
     #[cfg(not(target_arch = "wasm32"))]
     let mut bytes_total = 0u64;
@@ -576,7 +574,10 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
     for f in found {
         progress.check()?;
         let shown = f.dirs.iter().map(|d| dir_name(d)).chain(std::iter::once(file_name(&f.name))).collect::<Vec<_>>().join("/");
-        let items = [messages_total, folders.len(), 1, f.dirs.len(), 1].into_iter().fold(0, usize::saturating_add);
+        let path: Vec<String> = f.dirs.iter().map(|d| dir_stem(d)).chain([file_stem(&f.name)]).map(str::to_string).collect();
+        let new: Vec<Vec<String>> =
+            (1..=path.len()).filter_map(|n| path.get(..n)).filter(|p| !folders.contains(*p)).map(<[String]>::to_vec).collect();
+        let items = [messages_total, folders.len(), new.len(), 1].into_iter().fold(0, usize::saturating_add);
         let limit = MAX_FILE_MESSAGES.min(room.messages.saturating_sub(messages_total)).min(room.items.saturating_sub(items));
         if limit == 0 || spill.full {
             stopped = true;
@@ -652,8 +653,7 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
             in_part.push(InPart { path: shown, stopped_after: got.more.then_some(got.ids.len()), too_large: got.too_large });
         }
         messages_total += got.ids.len();
-        folders.extend((1..=dirs.len()).filter_map(|n| dirs.get(..n)).map(<[String]>::to_vec));
-        folders.insert(dirs.iter().chain([&name]).cloned().collect());
+        folders.extend(new);
         files.push(ParsedFile { dirs, name, ids: got.ids, messages: got.messages });
     }
     #[cfg(not(target_arch = "wasm32"))]

@@ -167,6 +167,8 @@ fn a_file_called_a_mailbox_that_does_not_read_as_one_is_said_as_left_out() {
     // Neither a file that says nothing of being mail, nor one with nothing in it, is mail left out.
     std::fs::write(at.join("A.msf"), b"an index").unwrap();
     std::fs::write(at.join("Empty.mbox"), b"").unwrap();
+    // (Nor one that is no mail and larger than mail may be here.)
+    std::fs::write(at.join("Film.mov"), vec![b'x'; MAX_UNSAVED_TREE_BYTES as usize + 1]).unwrap();
     let mut s = plain_session();
     let r = s.run("file.importFolderTree", &json!({"path": root, "dryRun": true})).unwrap();
     assert_eq!((r["messages"].as_u64(), r["stopped"].as_bool()), (Some(2), Some(false)), "{r}");
@@ -310,6 +312,26 @@ fn no_more_comes_in_than_the_mailbox_can_be_opened_with_again() {
     crate::store::TEST_ITEMS.set(0);
     assert!(e.contains("changed while the folder was read"), "{e}");
     assert_eq!((s.mailbox.messages.len(), s.mailbox.folders.len()), (0, folders));
+}
+
+/// A folder that several files are in is one folder of what the mailbox can still take.
+#[test]
+fn a_folder_of_several_files_is_counted_once() {
+    let dir = Temp::new("tree-shared");
+    let root = tree(&dir, &[("one", 3), ("two", 2)]);
+    let below = std::path::Path::new(&root).join("A/B");
+    std::fs::create_dir_all(&below).unwrap();
+    for name in ["one", "two"] {
+        std::fs::rename(std::path::Path::new(&root).join(name), below.join(name)).unwrap();
+    }
+    let mut s = kept_session(&dir);
+    // The top folder, A, B, one and two, and five messages.
+    let most = crate::store::items_of(&s.mailbox) + 10;
+    crate::store::TEST_ITEMS.set(most);
+    let r = s.run("file.importFolderTree", &json!({"path": root})).unwrap();
+    crate::store::TEST_ITEMS.set(0);
+    assert_eq!((r["messages"].as_u64(), r["stopped"].as_bool()), (Some(5), Some(false)), "{r}");
+    assert_eq!(crate::store::items_of(&s.mailbox), most);
 }
 
 /// What was written to disk for mail that is left out at the last (here already) goes again.
