@@ -285,20 +285,20 @@ msgstr "* サイズには、ここでサイズが分からないメッセージ�
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "+ action"
-msgstr "+ 処理"
+msgid "+ Add a condition"
+msgstr "+ 条件を追加"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "+ condition"
-msgstr "+ 条件"
+msgid "+ Add an action"
+msgstr "+ 処理を追加"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "+ exception"
-msgstr "+ 例外"
+msgid "+ Add an exception"
+msgstr "+ 例外を追加"
 
 #. interface
 #: crates/ui-egui/src/credits.rs
@@ -916,6 +916,12 @@ msgid "A message to somebody who has no Public key goes as it is, and the window
 msgstr "公開鍵を持たない相手へのメッセージはそのまま送信され、送信前にウィンドウでお知らせします。"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A new rule is for one account: choose it in Rules for"
+msgstr "新しいルールは 1 つのアカウント用です。[ルールの対象] で選んでください"
+
+#. interface
 #: crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "A new version is downloaded in the background, kept only when MailCraft's own release signature says it is ours, and installed when you restart to update or quit."
@@ -996,6 +1002,12 @@ msgstr "レポートはメールボックス ファイルと同じ場所に書�
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
+msgid "A rule for every account can't be changed here: make a new rule for one account instead"
+msgstr "すべてのアカウント用のルールはここでは変更できません: 代わりに 1 つのアカウント用の新しいルールを作成してください"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
 msgid "A rule needs a name, and something to look for."
 msgstr "ルールには名前と、検索する条件が必要です。"
 
@@ -1004,6 +1016,36 @@ msgstr "ルールには名前と、検索する条件が必要です。"
 #, fuzzy
 msgid "A rule needs something to do: an action, or a desktop alert."
 msgstr "ルールには実行する処理が必要です。処理またはデスクトップ通知を指定してください。"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule still to go to the server stands after those there: it can be moved once it is there"
+msgstr "まだサーバーに送られていないルールは、サーバー上のルールの後に置かれます。サーバーに届いたら移動できます"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down."
+msgstr "ルールは、届いたメールをどう処理するかを MailCraft に指示します。ルールは上から順に実行されます。"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: the server's first, then this computer's."
+msgstr "ルールは、届いたメールをどう処理するかを MailCraft に指示します。ルールは上から順に実行されます。まずサーバーのルール、次にこのコンピューターのルールです。"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: the server's first, then those of All accounts, then this computer's."
+msgstr "ルールは、届いたメールをどう処理するかを MailCraft に指示します。ルールは上から順に実行されます。まずサーバーのルール、次に [すべてのアカウント] のルール、最後にこのコンピューターのルールです。"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: those of All accounts first, then these."
+msgstr "ルールは、届いたメールをどう処理するかを MailCraft に指示します。ルールは上から順に実行されます。まず [すべてのアカウント] のルール、次にこれらのルールです。"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -1277,8 +1319,8 @@ msgstr "アカウントの署名"
 msgid "Accounts"
 msgstr "アカウント"
 
-#. ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_move.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/ui-egui/src/ribbon.rs
+#. interface, ribbon, ribbon location
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_move.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Actions"
 msgstr "操作"
@@ -1869,7 +1911,7 @@ msgid "All Sent Items"
 msgstr "すべての送信済みアイテム"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListBar.kt crates/ui-egui/src/address_book.rs crates/ui-egui/src/widgets.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListBar.kt crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/widgets.rs
 #, fuzzy
 msgid "All accounts"
 msgstr "すべてのアカウント"
@@ -1913,8 +1955,8 @@ msgstr "すべて"
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "All the conditions must hold"
-msgstr "すべての条件に一致"
+msgid "All of them must hold"
+msgstr "すべて満たす必要があります"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/forms.rs
@@ -1987,6 +2029,12 @@ msgstr "すでに追加されています"
 #, fuzzy
 msgid "Already in your contacts"
 msgstr "既に連絡先にあります"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Also"
+msgstr "さらに"
 
 #. name
 #: crates/ui-egui/src/account_setup.rs
@@ -2295,6 +2343,12 @@ msgstr "予定表で招待に返答します。このアカウントからは開
 #, fuzzy
 msgid "Answer the invitation. You are asked whether to tell the organizer."
 msgstr "招待に返答します。開催者に通知するかどうかを確認されます。"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Any one of them leaves the message alone"
+msgstr "いずれかに当てはまるとメッセージはそのままです"
 
 #. name
 #: crates/ui-egui/src/account_setup.rs
@@ -3222,6 +3276,18 @@ msgstr "メッセージに戻る"
 #, fuzzy
 msgid "Back to account settings"
 msgstr "アカウント設定に戻る"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Back to the rules: the rule isn't changed"
+msgstr "ルールに戻る: ルールは変更されません"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Back to the rules: this rule isn't made"
+msgstr "ルールに戻る: このルールは作成されません"
 
 #. interface
 #: crates/ui-egui/src/ribbon.rs
@@ -4787,6 +4853,12 @@ msgstr "{date}に完了"
 msgid "Completed."
 msgstr "完了しました。"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Conditions"
+msgstr "条件"
+
 #. command label, interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/unconfirmed.rs
 #, fuzzy
@@ -5806,8 +5878,8 @@ msgstr "完全に削除"
 msgid "Delete Recurring Item"
 msgstr "定期的なアイテムの削除"
 
-#. command label
-#: crates/engine/src/cmd/rules.rs
+#. command label, interface
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Delete Rule"
 msgstr "ルールの削除"
@@ -5889,12 +5961,6 @@ msgstr "このイベントを削除しますか?"
 #, fuzzy
 msgid "Delete this key from this computer"
 msgstr "このコンピューターからこの鍵を削除"
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Delete this rule"
-msgstr "このルールを削除"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt
@@ -6153,12 +6219,6 @@ msgstr "表示名"
 #, fuzzy
 msgid "Distribution list"
 msgstr "配布リスト"
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Do"
-msgstr "処理"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -6781,12 +6841,6 @@ msgstr "タスクの編集"
 msgid "Edit the original message in replies and forwards as part of my text"
 msgstr "返信と転送で元のメッセージを自分の本文の一部として編集する"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Edit this rule"
-msgstr "このルールを編集"
-
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/edit.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -7204,6 +7258,12 @@ msgstr "インターフェイスの操作はすべてコマンドです。コマ
 #, fuzzy
 msgid "Except if"
 msgstr "次の場合を除く"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Exceptions"
+msgstr "例外"
 
 #. command label
 #: crates/engine/src/cmd/ews_directory.rs
@@ -8925,6 +8985,12 @@ msgstr "この予定表を非表示にする"
 msgid "Hide this message's warning again"
 msgstr "このメッセージの警告を再び非表示にする"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Hide what this rule does"
+msgstr "このルールの処理を隠す"
+
 #. interface, what a command says
 #: crates/engine/src/cmd/tasks/status.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/printing.rs
 #, fuzzy
@@ -9890,6 +9956,18 @@ msgid "It is compressed with bzip2, which MailCraft can't open yet."
 msgstr "bzip2 で圧縮されています。MailCraft はまだこれを開けません。"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "It is deleted on the server of {address} too, once MailCraft may change the server's rules (File › Info › Ask again)."
+msgstr "MailCraft がサーバーのルールを変更できるようになると (ファイル › 情報 › アクセス許可を求める)、{address}のサーバーからも削除されます。"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "It is deleted on the server of {address} too."
+msgstr "{address}のサーバーからも削除されます。"
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "It is held in memory for this import only, and never written down."
@@ -10238,8 +10316,8 @@ msgstr "このデバイスの制限内でメールを保持"
 msgid "Keep MailCraft running for mail and reminders when you close its window. Click its icon beside the clock to show it again, or choose Quit from the icon's menu. If no system tray is available, closing exits MailCraft."
 msgstr "ウィンドウを閉じても、メールとアラームのために MailCraft を実行したままにします。再び表示するには、時計の横にあるアイコンをクリックします。終了するには、アイコンのメニューから [終了] を選択します。システム トレイが使用できない場合は、閉じると MailCraft が終了します。"
 
-#. command label
-#: crates/engine/src/cmd/rules.rs
+#. command label, interface
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Keep Rule on Server"
 msgstr "ルールをサーバーに保持"
@@ -10345,12 +10423,6 @@ msgstr "これを保持"
 #, fuzzy
 msgid "Keep this person in"
 msgstr "この連絡先の保存先"
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
-msgstr "このルールをアカウントのサーバーに保持します。対象のアカウントを選択してください。MailCraft を開いているかどうかにかかわらず、そのアカウントのメールに対してサーバー上で実行されます"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -11132,12 +11204,6 @@ msgstr "このスマートフォン上のメール"
 msgid "Mail only"
 msgstr "メールのみ"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Mail that any one exception holds for is left alone"
-msgstr "いずれかの例外に該当するメールは対象外になります"
-
 #. command label, interface
 #: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -11235,6 +11301,12 @@ msgid "MailCraft can't open {name} because of its file type."
 msgstr "{name}は MailCraft で開けない種類のファイルです。"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "MailCraft can't run a rule with parts it can't show"
+msgstr "MailCraft は表示できない部分を含むルールを実行できません"
+
+#. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 #, fuzzy
 msgid "MailCraft can't sign in to this server this way yet (it wants Kerberos). Ask your administrator whether it can take a user name and password over an encrypted connection."
@@ -11330,8 +11402,8 @@ msgstr "MailCraft はこのコンピューター上の {address} のサインイ
 msgid "MailCraft has no copy of this contact's card as its server sent it, so a change could lose something of it"
 msgstr "この連絡先のカードをサーバーが送ったままの形で保存していないため、変更すると一部が失われるおそれがあります"
 
-#. what a command says
-#: crates/engine/src/cmd/rules.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "MailCraft hasn't read this rule from the server yet: change it after the next Send/Receive"
 msgstr "MailCraft はまだこのルールをサーバーから読み込んでいません: 次の送受信の後で変更してください"
@@ -12417,6 +12489,18 @@ msgid "More commands"
 msgstr "その他のコマンド"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "More for the rule {name}"
+msgstr "ルール {name} のその他の操作"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "More for this rule"
+msgstr "このルールのその他の操作"
+
+#. interface
 #: crates/ui-egui/src/mail_view/server_rows.rs
 #, fuzzy
 msgid "More results on the server"
@@ -12581,6 +12665,18 @@ msgstr "予定のみ移動"
 #, fuzzy
 msgid "Move the message to a folder to open or save its attachments"
 msgstr "添付ファイルを開く、または保存するには、メッセージをフォルダーに移動してください"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Move the rule {name} down: it runs later"
+msgstr "ルール {name} を下に移動: 実行順が後になります"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Move the rule {name} up: it runs earlier"
+msgstr "ルール {name} を上に移動: 実行順が前になります"
 
 #. interface
 #: crates/ui-egui/src/move_items.rs
@@ -13696,6 +13792,12 @@ msgstr "返答なし"
 #, fuzzy
 msgid "No results in {scope}"
 msgstr "{scope}に該当する結果はありません"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "No rule here has that name."
+msgstr "その名前のルールはここにありません。"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -17690,6 +17792,12 @@ msgid "Rules for"
 msgstr "ルールの対象"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Rules from before a rule was for one account. They run on the mail of every account: after a server's rules, before an account's own on this computer."
+msgstr "ルールが 1 つのアカウント用になる前のルールです。すべてのアカウントのメールに対して、サーバーのルールの後、このコンピューター上の各アカウントのルールの前に実行されます。"
+
+#. interface
 #: crates/ui-egui/src/rule_sync.rs
 #, fuzzy
 msgid "Rules: Microsoft no longer takes the sign-in"
@@ -17743,6 +17851,12 @@ msgstr "ルール: このサインインではサーバーのルールを読み�
 msgid "Rules: waiting for your permission to keep them on the server"
 msgstr "ルール: サーバーに保存する許可を待っています"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Run Rule Now"
+msgstr "ルールを今すぐ実行"
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -17780,8 +17894,26 @@ msgstr "オンになっているすべてのルールを{folder}に対して実�
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
+msgid "Run the rule {name} on mail as it arrives"
+msgstr "ルール {name} を受信時のメールに実行する"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Run the rules of All accounts that are switched on over {folder}"
+msgstr "[すべてのアカウント] のオンになっているルールを{folder}に対して実行"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
 msgid "Run this rule on mail as it arrives"
 msgstr "このルールを受信時のメールに実行する"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Run this rule over {folder}"
+msgstr "このルールを {folder} に対して実行"
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
@@ -18345,6 +18477,12 @@ msgstr "メールを検索 (from:、has:attachment、is:unread など)"
 #, fuzzy
 msgid "Search people"
 msgstr "連絡先を検索"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Search rules by name"
+msgstr "ルールを名前で検索"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
@@ -19726,6 +19864,12 @@ msgstr "ユーザー名、表示名、または実名を表示する"
 msgid "Show week numbers in the Month view and the date navigator"
 msgstr "月ビューと日付ナビゲーターに週番号を表示する"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Show what this rule does"
+msgstr "このルールの処理を表示"
+
 #. command label, interface, ribbon
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
@@ -20899,6 +21043,12 @@ msgstr "右にスワイプ"
 #, fuzzy
 msgid "Switch"
 msgstr "切り替え"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Switch the rule on to run it"
+msgstr "実行するにはルールをオンにしてください"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -23211,12 +23361,24 @@ msgstr "レポート サービスは現在動作していません。しばら�
 msgid "The report service's answer wasn't one MailCraft understands, so the report may have arrived. Try again later, or open it on GitHub."
 msgstr "レポート サービスの応答を MailCraft が解釈できなかったため、レポートが届いている可能性があります。しばらくしてからもう一度お試しいただくか、GitHub で開いてください。"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "The rule \"{name}\" will be deleted."
+msgstr "ルール「{name}」は削除されます。"
+
 #. what a command says
 #: crates/engine/src/cmd/account.rs
 #, fuzzy
 msgid "The rule \"{rule}\" couldn't move {n} message: {why}"
 msgid_plural "The rule \"{rule}\" couldn't move {n} messages. First reason: {why}"
 msgstr[0] "ルール「{rule}」は {n} 件のメッセージを移動できませんでした。最初の理由: {why}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "The rule's page can't show this rule whole: it looks for several categories at once, or for words with a semicolon in them"
+msgstr "ルールのページではこのルール全体を表示できません: 複数のカテゴリを同時に探すか、セミコロンを含む語を探すルールです"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -23523,6 +23685,12 @@ msgstr "サーバーにはこのメールボックスのオンライン アー�
 #, fuzzy
 msgid "The server has {total} folders: one run reads the first {max}, and leaves out the other {left}, from \"{first}\" on"
 msgstr "サーバーには {total} 個のフォルダーがあります。1 回の実行で読み取るのは先頭の {max} 個で、「{first}」以降の {left} 個は除外されます"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "The server hasn't said yet whether it made this rule: change it after the next Send/Receive"
+msgstr "サーバーはこのルールを作成したかどうかをまだ伝えていません: 次の送受信の後で変更してください"
 
 #. what a command says
 #: crates/mobile/src/fetch.rs
@@ -24151,6 +24319,12 @@ msgid "Theme"
 msgstr "テーマ"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Then"
+msgstr "実行"
+
+#. interface
 #: crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "Then By"
@@ -24161,6 +24335,12 @@ msgstr "次の条件"
 #, fuzzy
 msgid "Then run it over the mail already in {folder}"
 msgstr "その後、{folder}にすでにあるメールにも実行"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "There is no Inbox to run the rules over"
+msgstr "ルールを実行する受信トレイがありません"
 
 #. interface
 #: crates/ui-egui/src/data_removal.rs
@@ -26957,6 +27137,18 @@ msgstr "前回の送受信の結果: 新しいものはありませんでした"
 msgid "What the people invited are asked for is for its organizer to say."
 msgstr "招待した相手に何を求めるかは、開催者が決めます。"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "What the rule does to the message"
+msgstr "ルールがメッセージに対して行う処理"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "What the rule {name} does"
+msgstr "ルール {name} の処理"
+
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -27062,7 +27254,7 @@ msgid "What's new and how to get it:"
 msgstr "新機能と入手方法:"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/reading/invitation.rs
+#: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
 msgid "When"
 msgstr "日時"
@@ -28381,6 +28573,12 @@ msgstr "ルールはアカウント自身のメール用で、共有メールボ
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
 #, fuzzy
+msgid "a rule is for an account's own mail, not an online archive's"
+msgstr "ルールはアカウント自身のメール用で、オンライン アーカイブには使用できません"
+
+#. what a command says
+#: crates/engine/src/cmd/rules.rs
+#, fuzzy
 msgid "a rule of one account can't go to another account's server"
 msgstr "あるアカウントのルールを、別のアカウントのサーバーに送ることはできません"
 
@@ -29057,6 +29255,12 @@ msgstr "フォルダー {p}はそのアカウントのものではありませ�
 #, fuzzy
 msgid "folders are nested too deeply"
 msgstr "フォルダーの入れ子が深すぎます"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "for the mail of {account}"
+msgstr "{account} のメール用"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -30296,6 +30500,13 @@ msgstr "返信先に指定できるアドレスは最大 {n} 件です"
 msgid "revocation"
 msgstr "失効"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgctxt "rule"
+msgid "When"
+msgstr "次の場合"
+
 #. name
 #: crates/engine/src/agent.rs
 #, fuzzy
@@ -30521,6 +30732,12 @@ msgstr "someone@example.org または @example.org"
 #, fuzzy
 msgid "something MailCraft kept there may still be there: unlock it if it is locked, look for entries named MailCraft and delete them, but keep those with “mailbox-key” in the name, unless this list says that they could not be removed: a mailbox may still need them"
 msgstr "MailCraft が保存したものがまだ残っている可能性があります。ロックされている場合は解除し、MailCraft という名前の項目を探して削除してください。ただし、名前に「mailbox-key」を含むものは、削除できなかったとこの一覧に示されていない限り残してください。メールボックスがまだ必要としている可能性があります"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "stop processing more rules"
+msgstr "以降のルールを処理しない"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31853,12 +32070,6 @@ msgstr "サーバーがそこにあるすべてのメッセージのヘッダー
 #, fuzzy
 msgid "the server didn't take it ({why})"
 msgstr "サーバーが受け付けませんでした ({why})"
-
-#. what a command says
-#: crates/engine/src/cmd/rules.rs
-#, fuzzy
-msgid "the server doesn't let the rule next to it be moved"
-msgstr "サーバーでは、隣のルールを移動できません"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -35347,6 +35558,360 @@ msgstr "−バイナリ"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "+ action"
+#~ msgstr "+ 処理"
+
+#, fuzzy
+#~ msgid "+ condition"
+#~ msgstr "+ 条件"
+
+#, fuzzy
+#~ msgid "+ exception"
+#~ msgstr "+ 例外"
+
+#, fuzzy
+#~ msgid "All the conditions must hold"
+#~ msgstr "すべての条件に一致"
+
+#, fuzzy
+#~ msgid "Delete this rule"
+#~ msgstr "このルールを削除"
+
+#, fuzzy
+#~ msgid "Do"
+#~ msgstr "処理"
+
+#, fuzzy
+#~ msgid "Edit this rule"
+#~ msgstr "このルールを編集"
+
+#, fuzzy
+#~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
+#~ msgstr "このルールをアカウントのサーバーに保持します。対象のアカウントを選択してください。MailCraft を開いているかどうかにかかわらず、そのアカウントのメールに対してサーバー上で実行されます"
+
+#, fuzzy
+#~ msgid "Mail that any one exception holds for is left alone"
+#~ msgstr "いずれかの例外に該当するメールは対象外になります"
+
+#, fuzzy
+#~ msgid "the server doesn't let the rule next to it be moved"
+#~ msgstr "サーバーでは、隣のルールを移動できません"
+
+#, fuzzy
+#~ msgid "Marked as read"
+#~ msgstr "開封済みにしました"
+
+#, fuzzy
+#~ msgid "a sign-in with {provider} comes back through a loopback port only"
+#~ msgstr "{provider} によるサインインは、ループバック ポート経由でのみ戻ります"
+
+#, fuzzy
+#~ msgid "Its mail server didn't accept the password. Nothing is sent or received until you type it again."
+#~ msgstr "メール サーバーがパスワードを受け付けませんでした。もう一度入力するまで、送受信は行われません。"
+
+#, fuzzy
+#~ msgid "The password of {address} has to be typed again: its mail server didn't accept the one MailCraft had."
+#~ msgstr "{address} のパスワードをもう一度入力する必要があります。MailCraft にあったパスワードをメール サーバーが受け付けませんでした。"
+
+#, fuzzy
+#~ msgid "Add a Microsoft account to read your mail here."
+#~ msgstr "Microsoft アカウントを追加すると、ここでメールを読めます。"
+
+#, fuzzy
+#~ msgid "Its mail on this phone and its sign-in are removed. Nothing is deleted from Microsoft's servers, and you can add the account again later."
+#~ msgstr "このスマートフォン上のメールとサインイン情報が削除されます。Microsoft のサーバーからは何も削除されず、後でアカウントを再度追加できます。"
+
+#, fuzzy
+#~ msgid "Only a Microsoft account signs in on the phone for now."
+#~ msgstr "スマートフォンでは、現時点では Microsoft アカウントのみサインインできます。"
+
+#~ msgid "YYYY-MM-DD"
+#~ msgstr "YYYY-MM-DD"
+
+#, fuzzy
+#~ msgid "Received between takes one day or two (YYYY-MM-DD), the earlier first."
+#~ msgstr "「受信日時の範囲」には 1 日または 2 日 (YYYY-MM-DD) を指定し、早い方を先に書きます。"
+
+#, fuzzy
+#~ msgid "Use YYYY-MM-DD"
+#~ msgstr "YYYY-MM-DD の形式で入力してください"
+
+#~ msgid "An encrypted mailbox was kept here, and its encrypted content is still beside it. But its file is gone, or another one that isn't encrypted is in its place. A cloud drive may not have brought it here yet, or someone may have replaced it."
+#~ msgstr "ここには暗号化されたメールボックスが保管されており、暗号化された内容はまだ隣にあります。しかし、そのファイルがないか、暗号化されていない別のファイルに置き換わっています。クラウド ドライブがまだここに届けていないか、誰かが置き換えた可能性があります。"
+
+#, fuzzy
+#~ msgid "Files from a change of its encryption are still beside it, and don't fit the mailbox file there is now: the file may have been replaced, or changed on another computer. MailCraft leaves them alone, because they may hold the only copy of some mail."
+#~ msgstr "暗号化の変更で作られたファイルがまだメールボックスの隣にあり、現在のメールボックス ファイルと合いません。ファイルが置き換えられたか、別のコンピューターで変更された可能性があります。一部のメールの唯一のコピーが含まれている可能性があるため、MailCraft はそのまま残します。"
+
+#, fuzzy
+#~ msgid "Files from a change of its encryption are still beside it, and may hold mail that isn't encrypted. MailCraft tries to remove them again when the mailbox is next opened."
+#~ msgstr "暗号化の変更時のファイルがまだメールボックスの隣に残っており、暗号化されていないメールが含まれている可能性があります。次回メールボックスを開くときに、MailCraft がもう一度削除を試みます。"
+
+#, fuzzy
+#~ msgid "Files written for the change couldn't be removed again, and may hold mail that isn't encrypted. Close what may be using them (a backup, a virus scanner): MailCraft tries again when the mailbox is next opened."
+#~ msgstr "変更のために書き込んだファイルを削除できませんでした。暗号化されていないメールが含まれている可能性があります。使用している可能性のあるもの (バックアップ、ウイルス対策ソフト) を終了してください。次回メールボックスを開くときに、MailCraft がもう一度試みます。"
+
+#, fuzzy
+#~ msgid "an encrypted mailbox was kept here, and the file in its place isn't encrypted; its encrypted content is still beside it: open it in MailCraft's window to say what to do"
+#~ msgstr "ここには暗号化されたメールボックスが保管されていましたが、その場所にあるファイルは暗号化されていません。暗号化された内容はまだ隣にあります。MailCraft のウィンドウで開いて、どうするかを選んでください"
+
+#, fuzzy
+#~ msgid "files from an earlier change of the mailbox's encryption are beside it, and don't fit the mailbox file there is now; nothing was changed, and they are left alone"
+#~ msgstr "以前の暗号化の変更で作られたファイルがメールボックスの隣にあり、現在のメールボックス ファイルと合いません。何も変更されておらず、そのまま残されます"
+
+#, fuzzy
+#~ msgid "These are still there, because they couldn't be removed or hold something that couldn't be read or isn't MailCraft's. They may hold mail that isn't encrypted. Remove them yourself once you don't need them:"
+#~ msgstr "次のものがまだ残っています。削除できなかったか、読み取れないものや MailCraft のものではないものが含まれているためです。暗号化されていないメールが含まれている可能性があります。不要になったら、ご自身で削除してください:"
+
+#, fuzzy
+#~ msgid "Files from before its encryption changed are still beside it. MailCraft tries to remove them again when the mailbox is next opened."
+#~ msgstr "暗号化を変更する前のファイルが、まだ隣に残っています。次回メールボックスを開くときに、MailCraft がもう一度削除を試みます。"
+
+#, fuzzy
+#~ msgid "part of the mailbox's content isn't on this computer just now (a cloud drive put it away, a disk or share isn't connected, or its folder is still being copied); nothing was changed: bring it back, and try again"
+#~ msgstr "メールボックスの内容の一部が、現在このコンピューターにありません (クラウド ドライブが退避した、ディスクや共有が接続されていない、またはフォルダーがまだコピー中です)。何も変更されていません。元に戻してから、もう一度お試しください"
+
+#, fuzzy
+#~ msgid "No credential store answered (on Linux, GNOME Keyring or KWallet provides one)"
+#~ msgstr "資格情報ストアから応答がありませんでした (Linux では GNOME Keyring または KWallet が提供します)"
+
+#, fuzzy
+#~ msgid "{n} remembered sign-in could not be removed from the credential store"
+#~ msgid_plural "{n} remembered sign-ins could not be removed from the credential store"
+#~ msgstr[0] "記憶されたサインイン {n} 件を資格情報ストアから削除できませんでした"
+
+#, fuzzy
+#~ msgid "Preview: calendars are read-only for now."
+#~ msgstr "プレビュー版: 予定表は今のところ読み取り専用です。"
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "アドレスの追加"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "メール サーバーが、同じサインインでこのアカウントからの送信を許可しているアドレス (エイリアスなど)。返信は、メッセージが届いたアドレスから送信されます。"
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "送信に使う他のアドレス"
+
+#, fuzzy
+#~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
+#~ msgstr "{service} がパスワードを受け付けませんでした。{service} にはアプリ パスワードが必要です。セキュリティのページで作成し (手順は下にあります)、いつものパスワードの代わりにここに貼り付けてください。"
+
+#, fuzzy
+#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
+#~ msgstr "1. AOL のアカウント セキュリティのページを開き、追加するアカウントでサインインします。"
+
+#, fuzzy
+#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+#~ msgstr "1. Yahoo のアカウント セキュリティのページを開き、追加するアカウントでサインインします。"
+
+#, fuzzy
+#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
+#~ msgstr "2. [アプリ パスワードを生成] ([アプリ パスワードを作成]) を選び、MailCraft などの名前を入力して作成します。"
+
+#, fuzzy
+#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+#~ msgstr "2. [外部接続] で [アプリ パスワードを作成] を選び、MailCraft などの名前を入力して [パスワードを生成] を押します。"
+
+#, fuzzy
+#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
+#~ msgstr "3. AOL が表示するパスワードをコピーして、ここに貼り付けます。このパスワードは一度しか表示されません。"
+
+#, fuzzy
+#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+#~ msgstr "3. Yahoo が表示するパスワードをコピーして、ここに貼り付けます。このパスワードは一度しか表示されません。"
+
+#, fuzzy
+#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
+#~ msgstr "このオプションが表示されない場合、AOL はそのアカウントにアプリ パスワードを提供していません。"
+
+#, fuzzy
+#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+#~ msgstr "このオプションが表示されない場合、Yahoo はそのアカウントにアプリ パスワードを提供していません。"
+
+#, fuzzy
+#~ msgid "Use a {service} app password, not your everyday account password."
+#~ msgstr "普段のアカウントのパスワードではなく、{service} のアプリ パスワードを使ってください。"
+
+#~ msgid "During development, Google may restrict sign-in to approved test users. In testing mode, Google refresh tokens may expire after seven days."
+#~ msgstr "開発中は、Google が承認済みのテスト ユーザーにサインインを制限する場合があります。テスト モードでは、Google の更新トークンが 7 日で失効することがあります。"
+
+#, fuzzy
+#~ msgid "Google sign-in is open only to invited testers while Google reviews MailCraft."
+#~ msgstr "Google が MailCraft を審査している間、Google のサインインは招待されたテスターのみ利用できます。"
+
+#, fuzzy
+#~ msgid "If Google says the app is in testing, ask the developer to add your email as a test user. If your organization blocks MailCraft, ask its Workspace administrator. Those pages may not return here: cancel, then retry when access is granted or use an app password if allowed."
+#~ msgstr "Google からアプリがテスト中と表示された場合は、開発者にメール アドレスをテスト ユーザーとして追加してもらってください。組織が MailCraft をブロックしている場合は、Workspace の管理者にお問い合わせください。これらのページからここに戻らない場合があります。その場合はキャンセルし、アクセスが許可されてから再試行するか、許可されていればアプリ パスワードを使用してください。"
+
+#, fuzzy
+#~ msgid "If MailCraft is still in Google's testing mode, ask its developer to add this address to the Test users list. If your organization blocked access, ask your Google Workspace administrator. Your mailbox was not changed."
+#~ msgstr "MailCraft がまだ Google のテスト モードの場合は、開発者にこのアドレスをテスト ユーザー リストに追加してもらってください。組織がアクセスをブロックしている場合は、Google Workspace の管理者にお問い合わせください。メールボックスは変更されていません。"
+
+#, fuzzy
+#~ msgid "Saving sends nothing itself. MailCraft then reads the servers on its own. Giving an account other servers can't be undone, and nor can anything done before it."
+#~ msgstr "保存するだけでは何も送信されません。その後、MailCraft が自動でサーバーを読み取ります。アカウントのサーバーの変更は元に戻せません。それより前の操作も元に戻せなくなります。"
+
+#, fuzzy
+#~ msgid "Calendars from Google can't be read this way. Type the address of another server that keeps calendars for you."
+#~ msgstr "Google の予定表はこの方法では読み取れません。予定表がある別のサーバーのアドレスを入力してください。"
+
+#, fuzzy
+#~ msgid "Forget these addresses and what was read from them. The calendars and contacts on the servers stay as they are."
+#~ msgstr "これらのアドレスと、そこから読み取った内容を削除します。サーバー上の予定表と連絡先はそのまま残ります。"
+
+#, fuzzy
+#~ msgid "Saving sends nothing. Contacts aren't read yet: the address is kept for when they are."
+#~ msgstr "保存しても何も送信されません。連絡先はまだ読み取られません。アドレスは、読み取れるようになるときのために保管されます。"
+
+#, fuzzy
+#~ msgid "Find signs in to one server at a time: leave one of the two addresses empty."
+#~ msgstr "検索は一度に 1 台のサーバーにしかサインインしません。2 つのアドレスのどちらかを空にしてください。"
+
+#, fuzzy
+#~ msgid "Preview: calendars are read-only for now, and contacts aren't read yet."
+#~ msgstr "プレビュー版: 予定表は今のところ読み取り専用で、連絡先はまだ読み取りません。"
+
+#, fuzzy
+#~ msgid "Saving sends nothing itself. MailCraft then reads the calendars on its own."
+#~ msgstr "保存するだけでは何も送信されません。その後、MailCraft が自動で予定表を読み取ります。"
+
+#, fuzzy
+#~ msgid "The contacts are on another server. Its password isn't needed yet."
+#~ msgstr "連絡先は別のサーバーにあります。そのパスワードはまだ必要ありません。"
+
+#, fuzzy
+#~ msgid "{n} calendar read"
+#~ msgid_plural "{n} calendars read"
+#~ msgstr[0] "予定表 {n} 件を読み取り済み"
+
+#, fuzzy
+#~ msgid "a shared mailbox is kept in step as the account it is opened through is: change that account's"
+#~ msgstr "共有メールボックスは、それを開いているアカウントと同じように同期されます。そのアカウントの設定を変更してください"
+
+#, fuzzy
+#~ msgid "Outlook"
+#~ msgstr "Outlook"
+
+#~ msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+#~ msgstr "書いたとおりに送信され、実行されるものや追跡するものは含まれません。画像は Web アドレスから読み込まれ、読み込むかどうかは受信者のプログラムが決めます。メッセージの作成画面では、この署名の簡易版が表示されます。そこで編集すると、その版が代わりに送信されます。"
+
+#~ msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
+#~ msgstr "このフォルダーには他のユーザーのフォルダーのみが含まれます。メールと新しいフォルダーは、この中のフォルダーに入れられます"
+
+#, fuzzy
+#~ msgid "Automatic replies are kept on the mail server, and MailCraft can set them only for accounts that sign in with Microsoft so far: IMAP has no standard way to set them (Sieve vacation replies may come later)"
+#~ msgstr "自動応答はメール サーバーに保存され、MailCraft で設定できるのは現時点では Microsoft でサインインするアカウントのみです。IMAP には自動応答を設定する標準の方法がありません (Sieve の休暇応答は今後対応する可能性があります)"
+
+#, fuzzy
+#~ msgid "no Microsoft or Exchange server account keeps mail offline"
+#~ msgstr "オフラインでメールを保持している Microsoft または Exchange サーバーのアカウントはありません"
+
+#, fuzzy
+#~ msgid "{name} isn't a Microsoft or Exchange server account"
+#~ msgstr "{name}は Microsoft または Exchange サーバーのアカウントではありません"
+
+#, fuzzy
+#~ msgid "GNOME requires SMTP authentication, but this server does not offer a supported sign-in."
+#~ msgstr "GNOME には SMTP 認証が必要ですが、このサーバーはサポートされているサインインを提供しません。"
+
+#, fuzzy
+#~ msgid "it is a drawing of a kind that isn't shown (SVG)"
+#~ msgstr "表示されない種類の図 (SVG) です"
+
+#, fuzzy
+#~ msgid "Couldn't reach Microsoft to open the calendar of {address}. Try again in a moment."
+#~ msgstr "Microsoft に接続できず、{address}の予定表を開けませんでした。しばらくしてからもう一度お試しください。"
+
+#, fuzzy
+#~ msgid "The e-mail address of the person whose calendar you want to open"
+#~ msgstr "予定表を開きたい相手のメール アドレス"
+
+#, fuzzy
+#~ msgid "{address} is a Microsoft 365 group. MailCraft can't open a group's calendar yet."
+#~ msgstr "{address} は Microsoft 365 グループです。MailCraft はまだグループの予定表を開けません。"
+
+#, fuzzy
+#~ msgid "Printing {n} page on {printer}. Only the first {n} page is printed: the rest is left out"
+#~ msgid_plural "Printing {n} pages on {printer}. Only the first {n} pages are printed: the rest is left out"
+#~ msgstr[0] "{printer} で {n} ページを印刷しています。最初の{n}ページだけが印刷されます。残りは省かれます"
+
+#, fuzzy
+#~ msgid "There was also text and files that weren't encrypted, and nobody signed them. They aren't shown here."
+#~ msgstr "暗号化されておらず、誰も署名していないテキストとファイルもありました。ここには表示されません。"
+
+#, fuzzy
+#~ msgid "There was also {n} file that wasn't encrypted. It isn't shown here."
+#~ msgid_plural "There were also {n} files that weren't encrypted. They aren't shown here."
+#~ msgstr[0] "暗号化されていないファイルが {n} 件ありました。ここには表示されません。"
+
+#, fuzzy
+#~ msgid "Off: each time a message is opened, its pictures are downloaded again, and their server sees each opening."
+#~ msgstr "オフ: メッセージを開くたびに画像が再ダウンロードされ、その画像のサーバーはすべての開封を知ります。"
+
+#, fuzzy
+#~ msgid "With this off, a picture from the web is held in memory only while it is shown, and nothing is written to this computer's disk. The same picture is then downloaded again each time you open the message, so its server learns about each opening, not just the first. Pictures already kept stay until you clear them."
+#~ msgstr "オフにすると、Web の画像は表示されている間だけメモリに保持され、このコンピューターのディスクには何も書き込まれません。その場合、同じ画像はメッセージを開くたびに再ダウンロードされるため、そのサーバーは最初だけでなくすべての開封を知ることになります。すでに保持されている画像は、消去するまで残ります。"
+
+#, fuzzy
+#~ msgid "Signatures are kept on this computer. They can't be kept in step with Outlook: on another device set them up there, or paste one from Outlook on the web (Settings › Signatures)."
+#~ msgstr "署名はこのコンピューターに保存されます。Outlook と同期を保つことはできません。他のデバイスではそこで設定するか、Outlook on the web (設定 › 署名) から貼り付けてください。"
+
+#~ msgid "New rule"
+#~ msgstr "新しいルール"
+
+#, fuzzy
+#~ msgid "this account doesn't send mail from here, so its messages can't be Digitally signed: turn Sign off"
+#~ msgstr "このアカウントはここからメールを送信しないため、メッセージにデジタル署名できません: 署名をオフにしてください"
+
+#, fuzzy
+#~ msgid "The setting couldn't be changed."
+#~ msgstr "設定を変更できませんでした。"
+
+#, fuzzy
+#~ msgid "It is held in memory until MailCraft closes, and never saved. Send Again sends the message that waits for it."
+#~ msgstr "MailCraft を閉じるまでメモリに保持され、保存されることはありません。再送信で、これを待っているメッセージが送信されます。"
+
+#, fuzzy
+#~ msgid "The smartcard {token} needs its PIN to add a Digital signature."
+#~ msgstr "デジタル署名を付けるには、スマートカード {token} の PIN が必要です。"
+
+#, fuzzy
+#~ msgid "{n} older message wasn't searched: its text isn't loaded yet"
+#~ msgid_plural "{n} older messages weren't searched: their text isn't loaded yet"
+#~ msgstr[0] "古いメッセージ {n} 通は、本文がまだ読み込まれていないため検索されませんでした"
+
+#, fuzzy
+#~ msgid "Calendars and contacts on a server are not read or written yet in this version."
+#~ msgstr "サーバー上の予定表と連絡先は、このバージョンではまだ読み取りも書き込みもできません。"
+
+#, fuzzy
+#~ msgid "Read-only"
+#~ msgstr "読み取り専用"
+
+#, fuzzy
+#~ msgid "This account's server keeps this contact. Changes made here aren't sent back yet, so it can't be edited or deleted here. Favorite and categories are kept on this computer."
+#~ msgstr "このアカウントのサーバーがこの連絡先を保持しています。ここで行った変更はまだ送り返されないため、ここでは編集も削除もできません。お気に入りと分類項目はこのコンピューターに保存されます。"
+
+#, fuzzy
+#~ msgid "contact"
+#~ msgstr "連絡先"
+
+#, fuzzy
+#~ msgid "Use a 12-hour clock (3:05 PM)"
+#~ msgstr "12 時間制を使用 (3:05 午後)"
+
+#, fuzzy
+#~ msgid "details is true or false"
+#~ msgstr "details は true または false です"
+
+#~ msgid "{address} is a Microsoft 365 group. Its calendar opens once your organisation's administrator allows MailCraft to read groups (Group.Read.All); it waits on your list until then."
+#~ msgstr "{address} は Microsoft 365 グループです。組織の管理者が MailCraft にグループの読み取り (Group.Read.All) を許可すると予定表が開きます。それまではリストで待機します。"
 
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."

@@ -283,20 +283,20 @@ msgstr "* 统计大小不包含此处大小未知的邮件：这些邮件在此�
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "+ action"
-msgstr "+ 操作"
+msgid "+ Add a condition"
+msgstr "+ 添加条件"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "+ condition"
-msgstr "+ 条件"
+msgid "+ Add an action"
+msgstr "+ 添加操作"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "+ exception"
-msgstr "+ 例外"
+msgid "+ Add an exception"
+msgstr "+ 添加例外"
 
 #. interface
 #: crates/ui-egui/src/credits.rs
@@ -914,6 +914,12 @@ msgid "A message to somebody who has no Public key goes as it is, and the window
 msgstr "发给没有公钥的人的邮件会原样发出，窗口会在发送前提示。"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A new rule is for one account: choose it in Rules for"
+msgstr "新规则只适用于一个账户：请在“规则适用于”中选择"
+
+#. interface
 #: crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "A new version is downloaded in the background, kept only when MailCraft's own release signature says it is ours, and installed when you restart to update or quit."
@@ -994,6 +1000,12 @@ msgstr "报告保存在邮箱文件旁边。"
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
+msgid "A rule for every account can't be changed here: make a new rule for one account instead"
+msgstr "此处无法更改适用于所有账户的规则：请改为单个账户新建规则"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
 msgid "A rule needs a name, and something to look for."
 msgstr "规则需要一个名称和要查找的内容。"
 
@@ -1002,6 +1014,36 @@ msgstr "规则需要一个名称和要查找的内容。"
 #, fuzzy
 msgid "A rule needs something to do: an action, or a desktop alert."
 msgstr "规则需要执行某项操作：一个动作或一条桌面通知。"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule still to go to the server stands after those there: it can be moved once it is there"
+msgstr "尚未发送到服务器的规则排在服务器上已有的规则之后：到达服务器后才能移动"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down."
+msgstr "规则告诉 MailCraft 如何处理到达的邮件。规则从上到下依次运行。"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: the server's first, then this computer's."
+msgstr "规则告诉 MailCraft 如何处理到达的邮件。规则从上到下依次运行：先运行服务器的规则，再运行本计算机的规则。"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: the server's first, then those of All accounts, then this computer's."
+msgstr "规则告诉 MailCraft 如何处理到达的邮件。规则从上到下依次运行：先运行服务器的规则，再运行“所有账户”的规则，最后运行本计算机的规则。"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: those of All accounts first, then these."
+msgstr "规则告诉 MailCraft 如何处理到达的邮件。规则从上到下依次运行：先运行“所有账户”的规则，再运行这些规则。"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -1275,8 +1317,8 @@ msgstr "账户签名"
 msgid "Accounts"
 msgstr "账户"
 
-#. ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_move.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/ui-egui/src/ribbon.rs
+#. interface, ribbon, ribbon location
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_move.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Actions"
 msgstr "操作"
@@ -1867,7 +1909,7 @@ msgid "All Sent Items"
 msgstr "所有已发送邮件"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListBar.kt crates/ui-egui/src/address_book.rs crates/ui-egui/src/widgets.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListBar.kt crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/widgets.rs
 #, fuzzy
 msgid "All accounts"
 msgstr "所有账户"
@@ -1911,8 +1953,8 @@ msgstr "全部"
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "All the conditions must hold"
-msgstr "所有条件必须成立"
+msgid "All of them must hold"
+msgstr "必须全部满足"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/forms.rs
@@ -1985,6 +2027,12 @@ msgstr "已添加"
 #, fuzzy
 msgid "Already in your contacts"
 msgstr "已在您的通讯录中"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Also"
+msgstr "另外"
 
 #. name
 #: crates/ui-egui/src/account_setup.rs
@@ -2293,6 +2341,12 @@ msgstr "请在日历中回复邀请。此账户无法向组织者发送邮件。
 #, fuzzy
 msgid "Answer the invitation. You are asked whether to tell the organizer."
 msgstr "回复邀请，系统会询问是否通知组织者。"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Any one of them leaves the message alone"
+msgstr "满足其中任意一项时，不处理该邮件"
 
 #. name
 #: crates/ui-egui/src/account_setup.rs
@@ -3220,6 +3274,18 @@ msgstr "返回邮件"
 #, fuzzy
 msgid "Back to account settings"
 msgstr "返回账户设置"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Back to the rules: the rule isn't changed"
+msgstr "返回规则列表：规则未更改"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Back to the rules: this rule isn't made"
+msgstr "返回规则列表：不创建此规则"
 
 #. interface
 #: crates/ui-egui/src/ribbon.rs
@@ -4785,6 +4851,12 @@ msgstr "于 {date} 完成"
 msgid "Completed."
 msgstr "已完成。"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Conditions"
+msgstr "条件"
+
 #. command label, interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/unconfirmed.rs
 #, fuzzy
@@ -5805,8 +5877,8 @@ msgstr "永久删除"
 msgid "Delete Recurring Item"
 msgstr "删除重复项目"
 
-#. command label
-#: crates/engine/src/cmd/rules.rs
+#. command label, interface
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Delete Rule"
 msgstr "删除规则"
@@ -5888,12 +5960,6 @@ msgstr "删除此事件？"
 #, fuzzy
 msgid "Delete this key from this computer"
 msgstr "从这台计算机上删除此密钥"
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Delete this rule"
-msgstr "删除这条规则"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt
@@ -6152,12 +6218,6 @@ msgstr "显示名称"
 #, fuzzy
 msgid "Distribution list"
 msgstr "通讯组列表"
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Do"
-msgstr "执行"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -6780,12 +6840,6 @@ msgstr "编辑任务"
 msgid "Edit the original message in replies and forwards as part of my text"
 msgstr "在回复和转发中将原始邮件作为我的正文的一部分编辑"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Edit this rule"
-msgstr "编辑此规则"
-
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/edit.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -7203,6 +7257,12 @@ msgstr "界面中的每项操作都是一条命令：共 {commands} 条，覆盖
 #, fuzzy
 msgid "Except if"
 msgstr "除非"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Exceptions"
+msgstr "例外"
 
 #. command label
 #: crates/engine/src/cmd/ews_directory.rs
@@ -8922,6 +8982,12 @@ msgstr "隐藏此日历"
 msgid "Hide this message's warning again"
 msgstr "再次隐藏此邮件的警告"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Hide what this rule does"
+msgstr "隐藏此规则的作用"
+
 #. interface, what a command says
 #: crates/engine/src/cmd/tasks/status.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/printing.rs
 #, fuzzy
@@ -9887,6 +9953,18 @@ msgid "It is compressed with bzip2, which MailCraft can't open yet."
 msgstr "它使用 bzip2 压缩，MailCraft 暂时还无法打开。"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "It is deleted on the server of {address} too, once MailCraft may change the server's rules (File › Info › Ask again)."
+msgstr "待 MailCraft 获准更改服务器规则后（文件 › 信息 › 再次询问），它也会从 {address} 的服务器上删除。"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "It is deleted on the server of {address} too."
+msgstr "它也会从 {address} 的服务器上删除。"
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "It is held in memory for this import only, and never written down."
@@ -10235,8 +10313,8 @@ msgstr "将邮件保持在此设备的限额内"
 msgid "Keep MailCraft running for mail and reminders when you close its window. Click its icon beside the clock to show it again, or choose Quit from the icon's menu. If no system tray is available, closing exits MailCraft."
 msgstr "关闭窗口后，MailCraft 会继续运行以收取邮件和提醒。点击时钟旁边的图标可再次显示，或从图标菜单中选择“退出”。如果没有系统托盘，关闭窗口将退出 MailCraft。"
 
-#. command label
-#: crates/engine/src/cmd/rules.rs
+#. command label, interface
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Keep Rule on Server"
 msgstr "在服务器上保留规则"
@@ -10342,12 +10420,6 @@ msgstr "保留这个"
 #, fuzzy
 msgid "Keep this person in"
 msgstr "将此联系人保存在"
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
-msgstr "选择账户，将此规则保留在其服务器上。无论 MailCraft 是否打开，规则都会在服务器上处理该账户的邮件"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -11129,12 +11201,6 @@ msgstr "手机上的邮件"
 msgid "Mail only"
 msgstr "仅限邮件"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Mail that any one exception holds for is left alone"
-msgstr "符合任一例外的邮件不受影响"
-
 #. command label, interface
 #: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -11232,6 +11298,12 @@ msgid "MailCraft can't open {name} because of its file type."
 msgstr "由于文件类型的原因，MailCraft 无法打开 {name}。"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "MailCraft can't run a rule with parts it can't show"
+msgstr "MailCraft 无法运行包含其无法显示部分的规则"
+
+#. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 #, fuzzy
 msgid "MailCraft can't sign in to this server this way yet (it wants Kerberos). Ask your administrator whether it can take a user name and password over an encrypted connection."
@@ -11327,8 +11399,8 @@ msgstr "MailCraft 已在此计算机上忘记 {address} 的登录。Microsoft �
 msgid "MailCraft has no copy of this contact's card as its server sent it, so a change could lose something of it"
 msgstr "MailCraft 没有保存服务器所发送的此联系人名片原件，因此更改可能会丢失其中的部分内容"
 
-#. what a command says
-#: crates/engine/src/cmd/rules.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "MailCraft hasn't read this rule from the server yet: change it after the next Send/Receive"
 msgstr "MailCraft 尚未从服务器读取此规则：请在下次发送/接收后再更改"
@@ -12414,6 +12486,18 @@ msgid "More commands"
 msgstr "更多命令"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "More for the rule {name}"
+msgstr "规则 {name} 的更多操作"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "More for this rule"
+msgstr "此规则的更多操作"
+
+#. interface
 #: crates/ui-egui/src/mail_view/server_rows.rs
 #, fuzzy
 msgid "More results on the server"
@@ -12578,6 +12662,18 @@ msgstr "仅移动约会"
 #, fuzzy
 msgid "Move the message to a folder to open or save its attachments"
 msgstr "将邮件移至文件夹以打开或保存其附件"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Move the rule {name} down: it runs later"
+msgstr "将规则 {name} 下移，使其稍后执行"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Move the rule {name} up: it runs earlier"
+msgstr "将规则 {name} 上移，使其提前执行"
 
 #. interface
 #: crates/ui-egui/src/move_items.rs
@@ -13691,6 +13787,12 @@ msgstr "没有回应"
 #, fuzzy
 msgid "No results in {scope}"
 msgstr "{scope} 中没有结果"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "No rule here has that name."
+msgstr "这里没有该名称的规则。"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -17683,6 +17785,12 @@ msgid "Rules for"
 msgstr "规则适用于"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Rules from before a rule was for one account. They run on the mail of every account: after a server's rules, before an account's own on this computer."
+msgstr "来自规则尚不区分账户时的规则。它们对每个账户的邮件运行：在服务器的规则之后，在该账户在本计算机上的规则之前。"
+
+#. interface
 #: crates/ui-egui/src/rule_sync.rs
 #, fuzzy
 msgid "Rules: Microsoft no longer takes the sign-in"
@@ -17736,6 +17844,12 @@ msgstr "规则：使用当前登录信息无法读取服务器上的规则"
 msgid "Rules: waiting for your permission to keep them on the server"
 msgstr "规则：等待您的许可，以便将规则保存在服务器上"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Run Rule Now"
+msgstr "立即运行规则"
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -17773,8 +17887,26 @@ msgstr "对 {folder} 运行所有已启用的规则"
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
+msgid "Run the rule {name} on mail as it arrives"
+msgstr "在邮件到达时运行规则 {name}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Run the rules of All accounts that are switched on over {folder}"
+msgstr "对 {folder} 运行“所有账户”中已启用的规则"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
 msgid "Run this rule on mail as it arrives"
 msgstr "在邮件到达时运行此规则"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Run this rule over {folder}"
+msgstr "对 {folder} 运行此规则"
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
@@ -18338,6 +18470,12 @@ msgstr "搜索邮件（可尝试 from:、has:attachment、is:unread）"
 #, fuzzy
 msgid "Search people"
 msgstr "搜索联系人"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Search rules by name"
+msgstr "按名称搜索规则"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
@@ -19717,6 +19855,12 @@ msgstr "显示用户名、显示名称或真实姓名"
 msgid "Show week numbers in the Month view and the date navigator"
 msgstr "在月视图和日期导航器中显示周数"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Show what this rule does"
+msgstr "显示此规则的作用"
+
 #. command label, interface, ribbon
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
@@ -20888,6 +21032,12 @@ msgstr "向右滑动"
 #, fuzzy
 msgid "Switch"
 msgstr "切换"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Switch the rule on to run it"
+msgstr "启用该规则后才能运行"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -23200,12 +23350,24 @@ msgstr "报告服务暂时不可用。请稍后重试，或在 GitHub 上提交�
 msgid "The report service's answer wasn't one MailCraft understands, so the report may have arrived. Try again later, or open it on GitHub."
 msgstr "MailCraft 无法理解报告服务的回应，报告可能已经送达。请稍后重试，或在 GitHub 上提交。"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "The rule \"{name}\" will be deleted."
+msgstr "规则“{name}”将被删除。"
+
 #. what a command says
 #: crates/engine/src/cmd/account.rs
 #, fuzzy
 msgid "The rule \"{rule}\" couldn't move {n} message: {why}"
 msgid_plural "The rule \"{rule}\" couldn't move {n} messages. First reason: {why}"
 msgstr[0] "规则“{rule}”无法移动 {n} 封邮件。原因：{why}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "The rule's page can't show this rule whole: it looks for several categories at once, or for words with a semicolon in them"
+msgstr "规则页面无法完整显示此规则：它同时查找多个类别，或查找含分号的词语"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -23512,6 +23674,12 @@ msgstr "服务器上没有此邮箱的在线存档 ({account})"
 #, fuzzy
 msgid "The server has {total} folders: one run reads the first {max}, and leaves out the other {left}, from \"{first}\" on"
 msgstr "服务器有 {total} 个文件夹：一次同步读取前 {max} 个，余下 {left} 个从“{first}”开始的文件夹未读取"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "The server hasn't said yet whether it made this rule: change it after the next Send/Receive"
+msgstr "服务器尚未告知是否已创建此规则：请在下次发送/接收后再更改"
 
 #. what a command says
 #: crates/mobile/src/fetch.rs
@@ -24140,6 +24308,12 @@ msgid "Theme"
 msgstr "主题"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Then"
+msgstr "则"
+
+#. interface
 #: crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "Then By"
@@ -24150,6 +24324,12 @@ msgstr "然后按"
 #, fuzzy
 msgid "Then run it over the mail already in {folder}"
 msgstr "然后对 {folder} 中已有的邮件运行该规则"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "There is no Inbox to run the rules over"
+msgstr "没有可运行规则的收件箱"
 
 #. interface
 #: crates/ui-egui/src/data_removal.rs
@@ -26946,6 +27126,18 @@ msgstr "上一次“发送/接收”的结果：未获取到新内容"
 msgid "What the people invited are asked for is for its organizer to say."
 msgstr "要求受邀人做什么由组织者决定。"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "What the rule does to the message"
+msgstr "规则对邮件执行的操作"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "What the rule {name} does"
+msgstr "规则 {name} 的作用"
+
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -27053,7 +27245,7 @@ msgid "What's new and how to get it:"
 msgstr "新功能及获取方式："
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/reading/invitation.rs
+#: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
 msgid "When"
 msgstr "时间"
@@ -28376,6 +28568,12 @@ msgstr "规则适用于账户自己的邮件，不适用于共享邮箱的邮件
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
 #, fuzzy
+msgid "a rule is for an account's own mail, not an online archive's"
+msgstr "规则适用于账户自己的邮件，不适用于在线存档"
+
+#. what a command says
+#: crates/engine/src/cmd/rules.rs
+#, fuzzy
 msgid "a rule of one account can't go to another account's server"
 msgstr "一个账户的规则不能放到另一个账户的服务器上"
 
@@ -29052,6 +29250,12 @@ msgstr "文件夹 {p} 不属于该账户"
 #, fuzzy
 msgid "folders are nested too deeply"
 msgstr "文件夹嵌套层级过深"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "for the mail of {account}"
+msgstr "用于 {account} 的邮件"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -30291,6 +30495,13 @@ msgstr "回复最多可发送到 {n} 个地址"
 msgid "revocation"
 msgstr "吊销"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgctxt "rule"
+msgid "When"
+msgstr "当"
+
 #. name
 #: crates/engine/src/agent.rs
 #, fuzzy
@@ -30516,6 +30727,12 @@ msgstr "someone@example.org 或 @example.org"
 #, fuzzy
 msgid "something MailCraft kept there may still be there: unlock it if it is locked, look for entries named MailCraft and delete them, but keep those with “mailbox-key” in the name, unless this list says that they could not be removed: a mailbox may still need them"
 msgstr "MailCraft 保存在那里的某些内容可能仍然存在：如果它已锁定，请先解锁，查找名为 MailCraft 的条目并将其删除，但请保留名称中含有“mailbox-key”的条目，除非此列表说明它们无法删除：邮箱可能仍需要它们"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "stop processing more rules"
+msgstr "停止处理更多规则"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31848,12 +32065,6 @@ msgstr "服务器没有显示那里每封邮件的标头"
 #, fuzzy
 msgid "the server didn't take it ({why})"
 msgstr "服务器未接受该请求（{why}）"
-
-#. what a command says
-#: crates/engine/src/cmd/rules.rs
-#, fuzzy
-msgid "the server doesn't let the rule next to it be moved"
-msgstr "服务器不允许移动它旁边的规则"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -35342,6 +35553,657 @@ msgstr "−二进制"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "+ action"
+#~ msgstr "+ 操作"
+
+#, fuzzy
+#~ msgid "+ condition"
+#~ msgstr "+ 条件"
+
+#, fuzzy
+#~ msgid "+ exception"
+#~ msgstr "+ 例外"
+
+#, fuzzy
+#~ msgid "All the conditions must hold"
+#~ msgstr "所有条件必须成立"
+
+#, fuzzy
+#~ msgid "Delete this rule"
+#~ msgstr "删除这条规则"
+
+#, fuzzy
+#~ msgid "Do"
+#~ msgstr "执行"
+
+#, fuzzy
+#~ msgid "Edit this rule"
+#~ msgstr "编辑此规则"
+
+#, fuzzy
+#~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
+#~ msgstr "选择账户，将此规则保留在其服务器上。无论 MailCraft 是否打开，规则都会在服务器上处理该账户的邮件"
+
+#, fuzzy
+#~ msgid "Mail that any one exception holds for is left alone"
+#~ msgstr "符合任一例外的邮件不受影响"
+
+#, fuzzy
+#~ msgid "the server doesn't let the rule next to it be moved"
+#~ msgstr "服务器不允许移动它旁边的规则"
+
+#, fuzzy
+#~ msgid "Marked as read"
+#~ msgstr "已标记为已读"
+
+#, fuzzy
+#~ msgid "a sign-in with {provider} comes back through a loopback port only"
+#~ msgstr "使用 {provider} 的登录只通过环回端口返回"
+
+#, fuzzy
+#~ msgid "Its mail server didn't accept the password. Nothing is sent or received until you type it again."
+#~ msgstr "邮件服务器未接受密码。在您重新输入之前，不会收发任何邮件。"
+
+#, fuzzy
+#~ msgid "The password of {address} has to be typed again: its mail server didn't accept the one MailCraft had."
+#~ msgstr "需要重新输入 {address} 的密码：邮件服务器未接受 MailCraft 保存的密码。"
+
+#, fuzzy
+#~ msgid "Add a Microsoft account to read your mail here."
+#~ msgstr "添加 Microsoft 账户即可在此阅读邮件。"
+
+#, fuzzy
+#~ msgid "Its mail on this phone and its sign-in are removed. Nothing is deleted from Microsoft's servers, and you can add the account again later."
+#~ msgstr "将删除此账户在这部手机上的邮件和登录信息。Microsoft 服务器上不会删除任何内容，您以后可以重新添加该账户。"
+
+#, fuzzy
+#~ msgid "Only a Microsoft account signs in on the phone for now."
+#~ msgstr "目前手机上只能使用 Microsoft 账户登录。"
+
+#~ msgid "YYYY-MM-DD"
+#~ msgstr "YYYY-MM-DD"
+
+#, fuzzy
+#~ msgid "Received between takes one day or two (YYYY-MM-DD), the earlier first."
+#~ msgstr "“接收时间介于”需要一个或两个日期（YYYY-MM-DD），较早的在前。"
+
+#, fuzzy
+#~ msgid "Use YYYY-MM-DD"
+#~ msgstr "使用 YYYY-MM-DD"
+
+#~ msgid "An encrypted mailbox was kept here, and its encrypted content is still beside it. But its file is gone, or another one that isn't encrypted is in its place. A cloud drive may not have brought it here yet, or someone may have replaced it."
+#~ msgstr "这里曾保存一个加密邮箱，其加密内容仍在旁边。但它的文件不见了，或者原位置上是另一个未加密的文件。可能是云盘尚未将其同步到此处，也可能是有人替换了它。"
+
+#, fuzzy
+#~ msgid "Files from a change of its encryption are still beside it, and don't fit the mailbox file there is now: the file may have been replaced, or changed on another computer. MailCraft leaves them alone, because they may hold the only copy of some mail."
+#~ msgstr "邮箱旁边仍有更改加密时留下的文件，它们与当前的邮箱文件不符：该文件可能已被替换，或在另一台计算机上被更改。MailCraft 不会改动它们，因为其中可能含有某些邮件的唯一副本。"
+
+#, fuzzy
+#~ msgid "Files from a change of its encryption are still beside it, and may hold mail that isn't encrypted. MailCraft tries to remove them again when the mailbox is next opened."
+#~ msgstr "更改加密时产生的文件仍留在邮箱旁边，其中可能包含未加密的邮件。下次打开邮箱时，MailCraft 会再次尝试删除它们。"
+
+#, fuzzy
+#~ msgid "Files written for the change couldn't be removed again, and may hold mail that isn't encrypted. Close what may be using them (a backup, a virus scanner): MailCraft tries again when the mailbox is next opened."
+#~ msgstr "无法删除为此次更改写入的文件，其中可能包含未加密的邮件。请关闭可能正在使用它们的程序（备份、病毒扫描程序）：下次打开邮箱时，MailCraft 会再次尝试。"
+
+#, fuzzy
+#~ msgid "an encrypted mailbox was kept here, and the file in its place isn't encrypted; its encrypted content is still beside it: open it in MailCraft's window to say what to do"
+#~ msgstr "这里曾保存一个加密邮箱，而其位置上的文件未加密；其加密内容仍在旁边：请在 MailCraft 窗口中打开它并选择如何处理"
+
+#, fuzzy
+#~ msgid "files from an earlier change of the mailbox's encryption are beside it, and don't fit the mailbox file there is now; nothing was changed, and they are left alone"
+#~ msgstr "邮箱旁边有以前更改加密时留下的文件，它们与当前的邮箱文件不符；未做任何更改，它们保持原样"
+
+#, fuzzy
+#~ msgid "These are still there, because they couldn't be removed or hold something that couldn't be read or isn't MailCraft's. They may hold mail that isn't encrypted. Remove them yourself once you don't need them:"
+#~ msgstr "以下内容仍然存在，因为它们无法删除，或者其中含有无法读取或不属于 MailCraft 的内容。其中可能含有未加密的邮件。不再需要时，请自行删除："
+
+#, fuzzy
+#~ msgid "Files from before its encryption changed are still beside it. MailCraft tries to remove them again when the mailbox is next opened."
+#~ msgstr "更改加密之前的文件仍留在邮箱旁边。下次打开邮箱时，MailCraft 会再次尝试删除它们。"
+
+#, fuzzy
+#~ msgid "part of the mailbox's content isn't on this computer just now (a cloud drive put it away, a disk or share isn't connected, or its folder is still being copied); nothing was changed: bring it back, and try again"
+#~ msgstr "邮箱的部分内容目前不在此计算机上（被云盘移走、磁盘或共享未连接，或其文件夹仍在复制）；未做任何更改：请将其恢复后重试"
+
+#, fuzzy
+#~ msgid "No credential store answered (on Linux, GNOME Keyring or KWallet provides one)"
+#~ msgstr "没有凭据存储响应（在 Linux 上，GNOME Keyring 或 KWallet 可提供凭据存储）"
+
+#, fuzzy
+#~ msgid "{n} remembered sign-in could not be removed from the credential store"
+#~ msgid_plural "{n} remembered sign-ins could not be removed from the credential store"
+#~ msgstr[0] "{n} 条已保存的登录凭据无法从凭据存储中删除"
+
+#, fuzzy
+#~ msgid "Preview: calendars are read-only for now."
+#~ msgstr "预览版：日历目前为只读。"
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "添加地址"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "邮件服务器允许此账户使用同一登录信息发送邮件的地址，例如别名。回复将从邮件送达的地址发出。"
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "您发送邮件时使用的其他地址"
+
+#, fuzzy
+#~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
+#~ msgstr "{service} 未接受该密码。{service} 需要应用专用密码：请在其安全页面中创建一个（步骤见下方），然后粘贴到此处，代替你平时的密码。"
+
+#, fuzzy
+#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
+#~ msgstr "1. 打开 AOL 的账号安全页面，登录你要添加的账号。"
+
+#, fuzzy
+#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+#~ msgstr "1. 打开 Yahoo 的账号安全页面，登录你要添加的账号。"
+
+#, fuzzy
+#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
+#~ msgstr "2. 选择“生成应用专用密码”（或“创建应用专用密码”），输入一个名称（例如 MailCraft）并创建。"
+
+#, fuzzy
+#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+#~ msgstr "2. 在“外部连接”下，选择“创建应用密码”，输入一个名称（例如 MailCraft），然后点击“生成密码”。"
+
+#, fuzzy
+#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
+#~ msgstr "3. 复制 AOL 显示的密码（它只显示一次），并粘贴到此处。"
+
+#, fuzzy
+#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+#~ msgstr "3. 复制 Yahoo 显示的密码（它只显示一次），并粘贴到此处。"
+
+#, fuzzy
+#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
+#~ msgstr "如果没有该选项，说明 AOL 不为该账号提供应用专用密码。"
+
+#, fuzzy
+#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+#~ msgstr "如果没有该选项，说明 Yahoo 不为该账号提供应用专用密码。"
+
+#, fuzzy
+#~ msgid "Use a {service} app password, not your everyday account password."
+#~ msgstr "请使用 {service} 的应用专用密码，而不是日常的账号密码。"
+
+#~ msgid "During development, Google may restrict sign-in to approved test users. In testing mode, Google refresh tokens may expire after seven days."
+#~ msgstr "在开发过程中，Google 可能会将登录限制为经过批准的测试用户。在测试模式下，Google 刷新令牌可能会在 7 天后过期。"
+
+#, fuzzy
+#~ msgid "Google sign-in is open only to invited testers while Google reviews MailCraft."
+#~ msgstr "在 Google 审核 MailCraft 期间，Google 登录仅对受邀测试人员开放。"
+
+#, fuzzy
+#~ msgid "If Google says the app is in testing, ask the developer to add your email as a test user. If your organization blocks MailCraft, ask its Workspace administrator. Those pages may not return here: cancel, then retry when access is granted or use an app password if allowed."
+#~ msgstr "如果 Google 表示应用正在测试，请联系开发者将您的电子邮件地址添加为测试用户。如果您的组织阻止 MailCraft，请联系 Google Workspace 管理员。这些页面可能不会返回此处：请取消，待授权后重试；如果允许，也可使用应用密码。"
+
+#, fuzzy
+#~ msgid "If MailCraft is still in Google's testing mode, ask its developer to add this address to the Test users list. If your organization blocked access, ask your Google Workspace administrator. Your mailbox was not changed."
+#~ msgstr "如果 MailCraft 仍处于 Google 测试模式，请联系开发者将此地址添加到测试用户列表。如果您的组织阻止访问，请联系 Google Workspace 管理员。您的邮箱没有更改。"
+
+#, fuzzy
+#~ msgid "Saving sends nothing itself. MailCraft then reads the servers on its own. Giving an account other servers can't be undone, and nor can anything done before it."
+#~ msgstr "保存本身不会发送任何内容。之后 MailCraft 会自行读取服务器。更换帐户的服务器无法撤消，之前所做的任何操作也无法撤消。"
+
+#, fuzzy
+#~ msgid "Calendars from Google can't be read this way. Type the address of another server that keeps calendars for you."
+#~ msgstr "无法以这种方式读取 Google 日历。请输入另一台保存您日历的服务器的地址。"
+
+#, fuzzy
+#~ msgid "Forget these addresses and what was read from them. The calendars and contacts on the servers stay as they are."
+#~ msgstr "忘记这些地址以及从中读取的内容。服务器上的日历和联系人保持原样。"
+
+#, fuzzy
+#~ msgid "Saving sends nothing. Contacts aren't read yet: the address is kept for when they are."
+#~ msgstr "保存不会发送任何内容。目前尚不读取联系人：该地址会保留，供日后读取时使用。"
+
+#, fuzzy
+#~ msgid "Find signs in to one server at a time: leave one of the two addresses empty."
+#~ msgstr "查找一次只登录一台服务器：请将两个地址之一留空。"
+
+#, fuzzy
+#~ msgid "Preview: calendars are read-only for now, and contacts aren't read yet."
+#~ msgstr "预览版：日历目前为只读，联系人尚不读取。"
+
+#, fuzzy
+#~ msgid "Saving sends nothing itself. MailCraft then reads the calendars on its own."
+#~ msgstr "保存本身不会发送任何内容。之后 MailCraft 会自行读取日历。"
+
+#, fuzzy
+#~ msgid "The contacts are on another server. Its password isn't needed yet."
+#~ msgstr "联系人在另一台服务器上。目前还不需要它的密码。"
+
+#, fuzzy
+#~ msgid "{n} calendar read"
+#~ msgid_plural "{n} calendars read"
+#~ msgstr[0] "已读取 {n} 个日历"
+
+#, fuzzy
+#~ msgid "a shared mailbox is kept in step as the account it is opened through is: change that account's"
+#~ msgstr "共享邮箱的同步方式与打开它的账户相同：请更改该账户的设置"
+
+#, fuzzy
+#~ msgid "Outlook"
+#~ msgstr "Outlook"
+
+#~ msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+#~ msgstr "按原样发送，不包含可运行内容或跟踪内容。图片来自其网络地址，由收件人的程序决定是否加载。您撰写的邮件显示此签名的简化副本；如果您在邮件中编辑该副本，发送时将使用编辑后的版本。"
+
+#~ msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
+#~ msgstr "此文件夹只包含其他人的文件夹：邮件和新文件夹应放入其中的文件夹"
+
+#, fuzzy
+#~ msgid "Automatic replies are kept on the mail server, and MailCraft can set them only for accounts that sign in with Microsoft so far: IMAP has no standard way to set them (Sieve vacation replies may come later)"
+#~ msgstr "自动回复保存在邮件服务器上。目前 MailCraft 只能为通过 Microsoft 登录的账户设置自动回复：IMAP 没有标准设置方式（将来可能支持 Sieve 假期回复）。"
+
+#, fuzzy
+#~ msgid "no Microsoft or Exchange server account keeps mail offline"
+#~ msgstr "没有 Microsoft 或 Exchange 服务器账户离线保存邮件"
+
+#, fuzzy
+#~ msgid "{name} isn't a Microsoft or Exchange server account"
+#~ msgstr "{name} 不是 Microsoft 或 Exchange 服务器账户"
+
+#, fuzzy
+#~ msgid "GNOME requires SMTP authentication, but this server does not offer a supported sign-in."
+#~ msgstr "GNOME 需要 SMTP 身份验证，但此服务器不提供受支持的登录。"
+
+#, fuzzy
+#~ msgid "it is a drawing of a kind that isn't shown (SVG)"
+#~ msgstr "这是无法显示的图像类型（SVG）"
+
+#, fuzzy
+#~ msgid "Couldn't reach Microsoft to open the calendar of {address}. Try again in a moment."
+#~ msgstr "无法连接 Microsoft 以打开 {address} 的日历。请稍后重试。"
+
+#, fuzzy
+#~ msgid "The e-mail address of the person whose calendar you want to open"
+#~ msgstr "要打开其日历的人的电子邮件地址"
+
+#, fuzzy
+#~ msgid "{address} is a Microsoft 365 group. MailCraft can't open a group's calendar yet."
+#~ msgstr "{address} 是 Microsoft 365 组。MailCraft 暂时无法打开组的日历。"
+
+#, fuzzy
+#~ msgid "Printing {n} page on {printer}. Only the first {n} page is printed: the rest is left out"
+#~ msgid_plural "Printing {n} pages on {printer}. Only the first {n} pages are printed: the rest is left out"
+#~ msgstr[0] "正在 {printer} 上打印 {n} 页。仅打印前 {n} 页：其余部分被省略"
+
+#, fuzzy
+#~ msgid "There was also text and files that weren't encrypted, and nobody signed them. They aren't shown here."
+#~ msgstr "其中还有未加密且无人签名的文本和文件。此处不显示。"
+
+#, fuzzy
+#~ msgid "There was also {n} file that wasn't encrypted. It isn't shown here."
+#~ msgid_plural "There were also {n} files that weren't encrypted. They aren't shown here."
+#~ msgstr[0] "其中还有 {n} 个未加密的文件。此处不显示。"
+
+#, fuzzy
+#~ msgid "Off: each time a message is opened, its pictures are downloaded again, and their server sees each opening."
+#~ msgstr "关闭：每次打开邮件时都会重新下载其图片，其服务器会看到每一次打开。"
+
+#, fuzzy
+#~ msgid "With this off, a picture from the web is held in memory only while it is shown, and nothing is written to this computer's disk. The same picture is then downloaded again each time you open the message, so its server learns about each opening, not just the first. Pictures already kept stay until you clear them."
+#~ msgstr "关闭后，来自网络的图片仅在显示期间保存在内存中，不会向此计算机的磁盘写入任何内容。此后每次打开邮件都会重新下载同一图片，因此其服务器会知道每一次打开，而不只是第一次。已保留的图片会一直保留，直到您清除。"
+
+#, fuzzy
+#~ msgid "Signatures are kept on this computer. They can't be kept in step with Outlook: on another device set them up there, or paste one from Outlook on the web (Settings › Signatures)."
+#~ msgstr "签名保存在本机，无法与 Outlook 同步。请在其他设备上分别设置，或从 Outlook 网页版（设置 › 签名）粘贴。"
+
+#~ msgid "New rule"
+#~ msgstr "新规则"
+
+#, fuzzy
+#~ msgid "this account doesn't send mail from here, so its messages can't be Digitally signed: turn Sign off"
+#~ msgstr "此账户不从此处发送邮件，因此其邮件无法进行数字签名：请关闭“签名”"
+
+#, fuzzy
+#~ msgid "The setting couldn't be changed."
+#~ msgstr "无法更改该设置。"
+
+#, fuzzy
+#~ msgid "It is held in memory until MailCraft closes, and never saved. Send Again sends the message that waits for it."
+#~ msgstr "它保存在内存中，直到 MailCraft 关闭，且不会被保存。“再次发送”会发出等待它的邮件。"
+
+#, fuzzy
+#~ msgid "The smartcard {token} needs its PIN to add a Digital signature."
+#~ msgstr "智能卡 {token} 需要输入 PIN 才能添加数字签名。"
+
+#, fuzzy
+#~ msgid "Read-only"
+#~ msgstr "只读"
+
+#, fuzzy
+#~ msgid "Kept on this phone only: it is not sent to your account."
+#~ msgstr "仅保存在此手机上：不会发送到你的账户。"
+
+#, fuzzy
+#~ msgid "{n} contact is put back on this computer only: too many changes are waiting to be sent."
+#~ msgid_plural "{n} contacts are put back on this computer only: too many changes are waiting to be sent."
+#~ msgstr[0] "{n} 个联系人已恢复为仅保存在此计算机上：等待发送的更改过多。"
+
+#, fuzzy
+#~ msgid "This account's server keeps this contact. Changes made here aren't sent back yet, so it can't be edited or deleted here. Favorite and categories are kept on this computer."
+#~ msgstr "此联系人由该账户的服务器保存。在此处所做的更改尚不能发送回服务器，因此不能在此编辑或删除。收藏状态和类别保存在此计算机上。"
+
+#, fuzzy
+#~ msgid "contact"
+#~ msgstr "联系人"
+
+#, fuzzy
+#~ msgid "Use a 12-hour clock (3:05 PM)"
+#~ msgstr "使用 12 小时制（下午 3:05）"
+
+#, fuzzy
+#~ msgid "Its {n} rule goes too; one its server keeps stays there."
+#~ msgid_plural "Its {n} rules go too; those its server keeps stay there."
+#~ msgstr[0] "其 {n} 条本地规则也会一并删除；服务器上的规则仍保留。"
+
+#, fuzzy
+#~ msgid "New mail Gmail puts in Social, Promotions, Updates or Forums arrives without an alert."
+#~ msgstr "Gmail 放入“社交”“促销”“更新”或“论坛”的新邮件到达时不会发出提醒。"
+
+#, fuzzy
+#~ msgid "a rule can't move mail to an Outbox: that would send it"
+#~ msgstr "规则无法将邮件移至发件箱：这会发送邮件"
+
+#, fuzzy
+#~ msgid "{n} message matched"
+#~ msgid_plural "{n} messages matched"
+#~ msgstr[0] "匹配到 {n} 封邮件"
+
+#, fuzzy
+#~ msgid "As the people you write to see it"
+#~ msgstr "收件人看到的效果"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to read other people's calendars on the page that opened in your browser…"
+#~ msgstr "在浏览器打开的页面上，允许 MailCraft 读取他人的日历…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to read shared mailboxes' calendars on the page that opened in your browser…"
+#~ msgstr "在浏览器打开的页面上，允许 MailCraft 读取共享邮箱的日历…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to send from shared mailboxes on the page that opened in your browser…"
+#~ msgstr "在浏览器打开的页面上，允许 MailCraft 从共享邮箱发送邮件…"
+
+#, fuzzy
+#~ msgid "Ask for permission to read the calendars of shared mailboxes: Microsoft's page opens in your browser. Without it, nothing of this mailbox's calendars is read."
+#~ msgstr "请求读取共享邮箱日历的权限：Microsoft 页面将在浏览器中打开。未获授权时，不会读取此邮箱的任何日历。"
+
+#, fuzzy
+#~ msgid "Mail from the shared mailbox waits: {error}"
+#~ msgstr "共享邮箱中的邮件等待发送：{error}"
+
+#, fuzzy
+#~ msgid "Other people's calendars weren't allowed: {error}"
+#~ msgstr "未获准访问其他人的日历：{error}"
+
+#, fuzzy
+#~ msgid "Send from a Shared Mailbox"
+#~ msgstr "从共享邮箱发送"
+
+#, fuzzy
+#~ msgid "Shared mailboxes weren't allowed: {error}"
+#~ msgstr "未获准访问共享邮箱：{error}"
+
+#, fuzzy
+#~ msgid "Shared mailboxes' calendars weren't allowed: {error}"
+#~ msgstr "未获准访问共享邮箱的日历：{error}"
+
+#, fuzzy
+#~ msgid "Show a Shared Mailbox's Calendars"
+#~ msgstr "显示共享邮箱的日历"
+
+#, fuzzy
+#~ msgid "That isn't a shared mailbox"
+#~ msgstr "这不是共享邮箱"
+
+#, fuzzy
+#~ msgid "The calendars of the shared mailbox wait: {error}"
+#~ msgstr "共享邮箱的日历正在等待：{error}"
+
+#, fuzzy
+#~ msgid ""
+#~ "To answer or send meetings from {address}, MailCraft needs your permission to send from shared mailboxes. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "Whether the answer goes as {address} or on its behalf is your organisation's choice. Until you allow it, the answer waits on this computer, and nothing is sent from your own address."
+#~ msgstr ""
+#~ "要从 {address} 回复或发送会议邀请，MailCraft 需要您授权从共享邮箱发送。系统会在浏览器中打开 Microsoft 页面，向您请求一次授权。\n"
+#~ "\n"
+#~ "回复以 {address} 的身份发送，还是代表该地址发送，由您的组织决定。在您授权之前，回复会留在此计算机上等待，不会从您自己的地址发送。"
+
+#, fuzzy
+#~ msgid ""
+#~ "To open other people's calendars, MailCraft needs your permission to read the calendars people share with you. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "What you open is kept on this computer only: it doesn't appear in Outlook or on your other devices."
+#~ msgstr ""
+#~ "要打开其他人的日历，MailCraft 需要您授权读取他人与您共享的日历。系统会在浏览器中打开 Microsoft 页面，向您请求一次授权。\n"
+#~ "\n"
+#~ "打开的日历只保存在此计算机上，不会出现在 Outlook 或您的其他设备上。"
+
+#, fuzzy
+#~ msgid ""
+#~ "To send from {address}, MailCraft needs your permission to send from shared mailboxes. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "Whether your mail goes as {address} or on its behalf is your organisation's choice. Until you allow it, the mail waits in its Outbox, and nothing is sent from your own address."
+#~ msgstr ""
+#~ "要从 {address} 发送邮件，MailCraft 需要您授权从共享邮箱发送。系统会在浏览器中打开 Microsoft 页面，向您请求一次授权。\n"
+#~ "\n"
+#~ "邮件以 {address} 的身份发送，还是代表该地址发送，由您的组织决定。在您授权之前，邮件会在共享邮箱的发件箱中等待，不会从您自己的地址发送。"
+
+#, fuzzy
+#~ msgid ""
+#~ "To show the calendars of {address}, MailCraft needs your permission to read the calendars of shared mailboxes. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "What you may see of a calendar is for its owner and your organisation to decide: this changes nothing about that. Until you allow it, nothing of {address}'s calendars is read."
+#~ msgstr ""
+#~ "要显示 {address} 的日历，MailCraft 需要您授权读取共享邮箱的日历。系统会在浏览器中打开 Microsoft 页面，向您请求一次授权。\n"
+#~ "\n"
+#~ "您可以查看哪些日历内容由其所有者和您的组织决定，此授权不会改变这些权限。在您授权之前，不会读取 {address} 的任何日历。"
+
+#, fuzzy
+#~ msgid "Your organisation doesn't allow MailCraft to read shared mailboxes' calendars"
+#~ msgstr "您的组织不允许 MailCraft 读取共享邮箱的日历"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve reading other people's calendars once: File › Info"
+#~ msgstr "组织管理员需要批准一次读取他人日历的权限：文件 › 信息"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve reading shared mailboxes once: File › Info"
+#~ msgstr "组织管理员需要批准一次读取共享邮箱的权限：文件 › 信息"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve reading shared mailboxes' calendars once: File › Info"
+#~ msgstr "组织管理员需要批准一次读取共享邮箱日历的权限：文件 › 信息"
+
+#~ msgid "The colour is set in Outlook"
+#~ msgstr "颜色是在 Outlook 中设置的"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to change your automatic replies on the page that opened in your browser…"
+#~ msgstr "在浏览器打开的页面上，允许 MailCraft 更改您的自动回复…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to keep your rules on the server on the page that opened in your browser…"
+#~ msgstr "在浏览器打开的页面上，允许 MailCraft 将您的规则保存在服务器上…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to keep your tasks in step with Microsoft To Do on the page that opened in your browser…"
+#~ msgstr "在浏览器打开的页面上，允许 MailCraft 将您的任务与 Microsoft To Do 同步…"
+
+#, fuzzy
+#~ msgid "Ask for permission to change the rules on the server: Microsoft's page opens in your browser. Without it, new rules stay on this computer and nothing of them is sent."
+#~ msgstr "请求更改服务器规则的权限：Microsoft 页面将在浏览器中打开。未获授权时，新规则仅保存在此计算机上，不会发送到服务器。"
+
+#, fuzzy
+#~ msgid "Ask for permission to change your automatic replies: Microsoft's page opens in your browser. Reading them doesn't need it."
+#~ msgstr "请求更改自动回复的权限：Microsoft 页面将在浏览器中打开。读取自动回复不需要此权限。"
+
+#, fuzzy
+#~ msgid "Keep Rules on the Server"
+#~ msgstr "在服务器上保留规则"
+
+#, fuzzy
+#~ msgid "Keep Tasks in Step with Microsoft To Do"
+#~ msgstr "让任务与 Microsoft To Do 保持同步"
+
+#, fuzzy
+#~ msgid "Rules stay on this computer for now: {error}"
+#~ msgstr "规则暂时保留在此计算机上：{error}"
+
+#, fuzzy
+#~ msgid "Rules weren't allowed on the server: {error}"
+#~ msgstr "未获准在服务器上使用规则：{error}"
+
+#, fuzzy
+#~ msgid "Tasks weren't allowed to be kept in step: {error}"
+#~ msgstr "未获准同步任务：{error}"
+
+#, fuzzy
+#~ msgid "This account doesn't keep its rules on its server"
+#~ msgstr "此账户的规则不保存在服务器上"
+
+#, fuzzy
+#~ msgid ""
+#~ "To change the automatic replies of {address}, MailCraft needs your permission to change your mailbox settings. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "MailCraft changes only your automatic replies and the rules of your Inbox with it, never your categories or working hours. Reading your automatic replies doesn't need it."
+#~ msgstr ""
+#~ "要更改 {address} 的自动回复，MailCraft 需要您授权更改邮箱设置。系统会在浏览器中打开 Microsoft 页面，向您请求一次授权。\n"
+#~ "\n"
+#~ "有了此权限，MailCraft 只会更改您的自动回复和收件箱规则，不会更改类别或工作时间。读取自动回复不需要此权限。"
+
+#, fuzzy
+#~ msgid ""
+#~ "To keep the rules of {address} on its server, where they run even while MailCraft is closed and show in Outlook on the web and on your phone, MailCraft needs your permission to change your mailbox settings, where Microsoft keeps the rules. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "Until you allow it, your rules stay on this computer and nothing of them is sent to Microsoft."
+#~ msgstr ""
+#~ "要将 {address} 的规则保存在服务器上，MailCraft 需要您授权更改邮箱设置，因为 Microsoft 将规则保存在其中。这样即使 MailCraft 已关闭，规则也会运行，并显示在 Outlook 网页版和手机上。系统会在浏览器中打开 Microsoft 页面，向您请求一次授权。\n"
+#~ "\n"
+#~ "在您授权之前，规则只保存在此计算机上，不会向 Microsoft 发送任何规则内容。"
+
+#, fuzzy
+#~ msgid "Your organisation doesn't allow MailCraft to keep rules on the server"
+#~ msgstr "您的组织不允许 MailCraft 在服务器上保留规则"
+
+#, fuzzy
+#~ msgid "Your organisation doesn't allow MailCraft to keep tasks in step with Microsoft To Do"
+#~ msgstr "您的组织不允许 MailCraft 使任务与 Microsoft To Do 保持同步"
+
+#, fuzzy
+#~ msgid "Your organisation doesn't let MailCraft change automatic replies"
+#~ msgstr "您的组织不允许 MailCraft 更改自动回复"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve MailCraft changing automatic replies once: File › Info"
+#~ msgstr "组织管理员需要批准一次 MailCraft 更改自动回复的权限：文件 › 信息"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve keeping rules on the server once: File › Info"
+#~ msgstr "组织管理员需要批准一次在服务器上保存规则的权限：文件 › 信息"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve keeping tasks in step with Microsoft To Do once: File › Info"
+#~ msgstr "组织管理员需要批准一次将任务与 Microsoft To Do 同步的权限：文件 › 信息"
+
+#, fuzzy
+#~ msgid "Show a notification when a calendar reminder falls due. Off, none is shown; the reminders themselves stay in the calendar."
+#~ msgstr "日历提醒到期时显示通知。关闭后不显示通知；提醒仍保留在日历中。"
+
+#, fuzzy
+#~ msgid "A calendar server wouldn't sign in. MailCraft will try again later, or when the password changes."
+#~ msgstr "日历服务器未接受登录。MailCraft 稍后会重试，或在密码更改后重试。"
+
+#, fuzzy
+#~ msgid "A calendar server's certificate isn't trusted, so nothing was sent to it."
+#~ msgstr "日历服务器的证书不受信任，因此没有向其发送任何内容。"
+
+#, fuzzy
+#~ msgid "Calendars and contacts on a server are not read or written yet in this version."
+#~ msgstr "此版本尚不读取或写入服务器上的日历和联系人。"
+
+#, fuzzy
+#~ msgid "Writing a message is not available in this version yet."
+#~ msgstr "此版本暂不支持撰写邮件。"
+
+#, fuzzy
+#~ msgid "The attachment is too large to open on the phone."
+#~ msgstr "附件太大，无法在手机上打开。"
+
+#, fuzzy
+#~ msgid "The list of sign-ins kept on this phone was damaged, so some older sign-ins may still be kept on it. Clearing MailCraft's storage in Android's Settings removes them."
+#~ msgstr "这部手机上保存的登录列表已损坏，因此一些较早的登录信息可能仍保留在手机上。在 Android 的“设置”中清除 MailCraft 的存储空间即可将其删除。"
+
+#, fuzzy
+#~ msgid "New mail only, Primary or Focused only"
+#~ msgstr "仅显示“新邮件”，仅限主要或重点邮件"
+
+#, fuzzy
+#~ msgid "Notify only for the mail that would alert: Primary for Gmail, Focused for Microsoft."
+#~ msgstr "仅为会提醒的邮件发送通知：Gmail 为“主要”，Microsoft 为“重点”。"
+
+#, fuzzy
+#~ msgid "Primary or Focused only"
+#~ msgstr "仅限主要或重点邮件"
+
+#, fuzzy
+#~ msgid "a .pst file is imported into a calendar on this computer only, never an account on a server"
+#~ msgstr ".pst 文件只能导入到此计算机上的日历，不能导入到服务器上的账户"
+
+#, fuzzy
+#~ msgid "the mailbox has no calendar"
+#~ msgstr "邮箱没有日历"
+
+#, fuzzy
+#~ msgid "{not_sending_yet}, and no other account here has a mail server to send this through."
+#~ msgstr "{not_sending_yet}，此处也没有其他配置了邮件服务器的账户可用于发送。"
+
+#, fuzzy
+#~ msgid "{not_sending_yet}: answer the invitation without sending an answer."
+#~ msgstr "{not_sending_yet}：处理邀请但不发送回复。"
+
+#, fuzzy
+#~ msgid "{not_sending_yet}: send this message from another account, or save it as a draft"
+#~ msgstr "{not_sending_yet}：请使用其他账户发送此邮件，或将其保存为草稿"
+
+#, fuzzy
+#~ msgid "Google sign-in is open only to invited testers while Google reviews MailCraft. To join, email systems@ucscaregroup.co.uk."
+#~ msgstr "当 Google 审核 MailCraft 时，Google 登录仅向受邀测试人员开放。如需加入，请发送电子邮件至 systems@ucscaregroup.co.uk。"
+
+#, fuzzy
+#~ msgid "MailCraft doesn't move or delete a JMAP account's mail yet: the next Send/Receive would bring it back"
+#~ msgstr "MailCraft 暂不支持移动或删除 JMAP 账户的邮件：下一次发送/接收会将其重新取回"
+
+#, fuzzy
+#~ msgid "The draft stays in Drafts. {why}"
+#~ msgstr "草稿保留在“草稿”中。{why}"
+
+#, fuzzy
+#~ msgid "Click to preview {name}; double-click to open it"
+#~ msgstr "单击可预览 {name}；双击可打开"
+
+#, fuzzy
+#~ msgid "Double-click to open {name}; right-click to save it"
+#~ msgstr "双击打开 {name}；右键单击可保存"
+
+#, fuzzy
+#~ msgid "details is true or false"
+#~ msgstr "details 为 true 或 false"
+
+#~ msgid "{address} is a Microsoft 365 group. Its calendar opens once your organisation's administrator allows MailCraft to read groups (Group.Read.All); it waits on your list until then."
+#~ msgstr "{address} 是 Microsoft 365 组。组织管理员允许 MailCraft 读取组（Group.Read.All）后，其日历即可打开；在此之前，它会在你的列表中等待。"
 
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."

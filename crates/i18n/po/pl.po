@@ -283,20 +283,20 @@ msgstr "* Rozmiary pomijają wiadomości, których rozmiar nie jest tu znany: na
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "+ action"
-msgstr "+ akcja"
+msgid "+ Add a condition"
+msgstr "+ Dodaj warunek"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "+ condition"
-msgstr "+ warunek"
+msgid "+ Add an action"
+msgstr "+ Dodaj akcję"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "+ exception"
-msgstr "+ wyjątek"
+msgid "+ Add an exception"
+msgstr "+ Dodaj wyjątek"
 
 #. interface
 #: crates/ui-egui/src/credits.rs
@@ -920,6 +920,12 @@ msgid "A message to somebody who has no Public key goes as it is, and the window
 msgstr "Wiadomość do kogoś bez klucza publicznego wychodzi bez zmian, a okno informuje o tym przed wysłaniem."
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A new rule is for one account: choose it in Rules for"
+msgstr "Nowa reguła dotyczy jednego konta: wybierz je w polu Reguły dla"
+
+#. interface
 #: crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "A new version is downloaded in the background, kept only when MailCraft's own release signature says it is ours, and installed when you restart to update or quit."
@@ -1000,6 +1006,12 @@ msgstr "Raport jest zapisywany obok Twojej skrzynki pocztowej."
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
+msgid "A rule for every account can't be changed here: make a new rule for one account instead"
+msgstr "Reguły dla wszystkich kont nie można tu zmienić: zamiast tego utwórz nową regułę dla jednego konta"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
 msgid "A rule needs a name, and something to look for."
 msgstr "Reguła wymaga nazwy i czegoś do wyszukania."
 
@@ -1008,6 +1020,36 @@ msgstr "Reguła wymaga nazwy i czegoś do wyszukania."
 #, fuzzy
 msgid "A rule needs something to do: an action, or a desktop alert."
 msgstr "Reguła musi coś robić: wykonać akcję lub pokazać powiadomienie na pulpicie."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule still to go to the server stands after those there: it can be moved once it is there"
+msgstr "Reguła, która dopiero ma trafić na serwer, stoi za tymi, które już tam są: można ją przenieść, gdy już tam będzie"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down."
+msgstr "Reguła mówi MailCraftowi, co robić z pocztą, gdy przychodzi. Reguły działają od góry do dołu."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: the server's first, then this computer's."
+msgstr "Reguła mówi MailCraftowi, co robić z pocztą, gdy przychodzi. Reguły działają od góry do dołu: najpierw reguły serwera, potem reguły tego komputera."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: the server's first, then those of All accounts, then this computer's."
+msgstr "Reguła mówi MailCraftowi, co robić z pocztą, gdy przychodzi. Reguły działają od góry do dołu: najpierw reguły serwera, potem reguły z grupy Wszystkie konta, potem reguły tego komputera."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: those of All accounts first, then these."
+msgstr "Reguła mówi MailCraftowi, co robić z pocztą, gdy przychodzi. Reguły działają od góry do dołu: najpierw reguły z grupy Wszystkie konta, potem te."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -1281,8 +1323,8 @@ msgstr "Podpis konta"
 msgid "Accounts"
 msgstr "Konta"
 
-#. ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_move.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/ui-egui/src/ribbon.rs
+#. interface, ribbon, ribbon location
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_move.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Actions"
 msgstr "Akcje"
@@ -1877,7 +1919,7 @@ msgid "All Sent Items"
 msgstr "Wszystkie elementy wysłane"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListBar.kt crates/ui-egui/src/address_book.rs crates/ui-egui/src/widgets.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListBar.kt crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/widgets.rs
 #, fuzzy
 msgid "All accounts"
 msgstr "Wszystkie konta"
@@ -1921,8 +1963,8 @@ msgstr "Wszystkie"
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "All the conditions must hold"
-msgstr "Wszystkie warunki muszą być spełnione"
+msgid "All of them must hold"
+msgstr "Wszystkie muszą być spełnione"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/forms.rs
@@ -1995,6 +2037,12 @@ msgstr "Już dodano"
 #, fuzzy
 msgid "Already in your contacts"
 msgstr "Już w Twoich kontaktach"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Also"
+msgstr "Ponadto"
 
 #. name
 #: crates/ui-egui/src/account_setup.rs
@@ -2307,6 +2355,12 @@ msgstr "Odpowiedz na zaproszenie w swoim kalendarzu. Z tego konta nie można nap
 #, fuzzy
 msgid "Answer the invitation. You are asked whether to tell the organizer."
 msgstr "Odpowiedz na zaproszenie. Pojawi się pytanie, czy powiadomić organizatora."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Any one of them leaves the message alone"
+msgstr "Jeśli którykolwiek jest spełniony, wiadomość pozostaje bez zmian"
 
 #. name
 #: crates/ui-egui/src/account_setup.rs
@@ -3236,6 +3290,18 @@ msgstr "Wróć do wiadomości"
 #, fuzzy
 msgid "Back to account settings"
 msgstr "Wróć do ustawień konta"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Back to the rules: the rule isn't changed"
+msgstr "Powrót do reguł: reguła nie zostanie zmieniona"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Back to the rules: this rule isn't made"
+msgstr "Powrót do reguł: ta reguła nie zostanie utworzona"
 
 #. interface
 #: crates/ui-egui/src/ribbon.rs
@@ -4800,6 +4866,12 @@ msgstr "Ukończono {date}"
 msgid "Completed."
 msgstr "Ukończono."
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Conditions"
+msgstr "Warunki"
+
 #. command label, interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/unconfirmed.rs
 #, fuzzy
@@ -5821,8 +5893,8 @@ msgstr "Usuń trwale"
 msgid "Delete Recurring Item"
 msgstr "Usuń element cykliczny"
 
-#. command label
-#: crates/engine/src/cmd/rules.rs
+#. command label, interface
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Delete Rule"
 msgstr "Usuń regułę"
@@ -5904,12 +5976,6 @@ msgstr "Usunąć to wydarzenie?"
 #, fuzzy
 msgid "Delete this key from this computer"
 msgstr "Usuń ten klucz z tego komputera"
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Delete this rule"
-msgstr "Usuń tę regułę"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt
@@ -6168,12 +6234,6 @@ msgstr "Nazwa wyświetlana"
 #, fuzzy
 msgid "Distribution list"
 msgstr "Lista dystrybucyjna"
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Do"
-msgstr "Wykonaj"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -6798,12 +6858,6 @@ msgstr "Edytuj zadanie"
 msgid "Edit the original message in replies and forwards as part of my text"
 msgstr "Edytuj oryginalną wiadomość w odpowiedziach i przekazaniach jako część mojego tekstu"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Edit this rule"
-msgstr "Edytuj tę regułę"
-
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/edit.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -7237,6 +7291,12 @@ msgstr "Wszystko, co robi interfejs, jest poleceniem: jest ich {commands}, co po
 #, fuzzy
 msgid "Except if"
 msgstr "Z wyjątkiem sytuacji, gdy"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Exceptions"
+msgstr "Wyjątki"
 
 #. command label
 #: crates/engine/src/cmd/ews_directory.rs
@@ -8966,6 +9026,12 @@ msgstr "Ukryj ten kalendarz"
 msgid "Hide this message's warning again"
 msgstr "Ukryj ponownie ostrzeżenie tej wiadomości"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Hide what this rule does"
+msgstr "Ukryj, co robi ta reguła"
+
 #. interface, what a command says
 #: crates/engine/src/cmd/tasks/status.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/printing.rs
 #, fuzzy
@@ -9933,6 +9999,18 @@ msgid "It is compressed with bzip2, which MailCraft can't open yet."
 msgstr "Jest skompresowana za pomocą bzip2, a tego formatu MailCraft nie umie jeszcze otworzyć."
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "It is deleted on the server of {address} too, once MailCraft may change the server's rules (File › Info › Ask again)."
+msgstr "Zostanie usunięta także na serwerze: {address}, gdy tylko MailCraft będzie mógł zmieniać reguły serwera (Plik › Informacje › Zapytaj ponownie)."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "It is deleted on the server of {address} too."
+msgstr "Zostanie usunięta także na serwerze: {address}."
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "It is held in memory for this import only, and never written down."
@@ -10283,8 +10361,8 @@ msgstr "Utrzymuj pocztę w granicach tego urządzenia"
 msgid "Keep MailCraft running for mail and reminders when you close its window. Click its icon beside the clock to show it again, or choose Quit from the icon's menu. If no system tray is available, closing exits MailCraft."
 msgstr "Pozostaw MailCraft uruchomiony dla poczty i przypomnień po zamknięciu jego okna. Kliknij jego ikonę obok zegara, aby pokazać okno ponownie, lub wybierz Zakończ z menu ikony. Jeśli nie ma zasobnika systemowego, zamknięcie okna kończy działanie programu MailCraft."
 
-#. command label
-#: crates/engine/src/cmd/rules.rs
+#. command label, interface
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Keep Rule on Server"
 msgstr "Zachowaj regułę na serwerze"
@@ -10390,12 +10468,6 @@ msgstr "Zachowaj ten"
 #, fuzzy
 msgid "Keep this person in"
 msgstr "Zachowaj tę osobę w"
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
-msgstr "Zachowaj tę regułę na serwerze konta: wybierz którego. Działa ona wtedy tam, niezależnie od tego, czy MailCraft jest otwarty, dla poczty tego konta"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -11177,12 +11249,6 @@ msgstr "Poczta na tym telefonie"
 msgid "Mail only"
 msgstr "Tylko poczta"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Mail that any one exception holds for is left alone"
-msgstr "Poczta, do której pasuje którykolwiek wyjątek, pozostaje nietknięta"
-
 #. command label, interface
 #: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -11280,6 +11346,12 @@ msgid "MailCraft can't open {name} because of its file type."
 msgstr "MailCraft nie może otworzyć pliku {name} z powodu jego typu."
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "MailCraft can't run a rule with parts it can't show"
+msgstr "MailCraft nie może uruchomić reguły z częściami, których nie potrafi pokazać"
+
+#. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 #, fuzzy
 msgid "MailCraft can't sign in to this server this way yet (it wants Kerberos). Ask your administrator whether it can take a user name and password over an encrypted connection."
@@ -11375,8 +11447,8 @@ msgstr "MailCraft zapomniał logowanie {address} na tym komputerze. Microsoft pr
 msgid "MailCraft has no copy of this contact's card as its server sent it, so a change could lose something of it"
 msgstr "MailCraft nie ma kopii karty tego kontaktu w postaci przysłanej przez serwer, więc zmiana mogłaby spowodować utratę jej części"
 
-#. what a command says
-#: crates/engine/src/cmd/rules.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "MailCraft hasn't read this rule from the server yet: change it after the next Send/Receive"
 msgstr "MailCraft nie odczytał jeszcze tej reguły z serwera: zmień ją po następnym Wyślij/Odbierz"
@@ -12466,6 +12538,18 @@ msgid "More commands"
 msgstr "Więcej poleceń"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "More for the rule {name}"
+msgstr "Więcej dla reguły {name}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "More for this rule"
+msgstr "Więcej dla tej reguły"
+
+#. interface
 #: crates/ui-egui/src/mail_view/server_rows.rs
 #, fuzzy
 msgid "More results on the server"
@@ -12630,6 +12714,18 @@ msgstr "Przenieś tylko terminy"
 #, fuzzy
 msgid "Move the message to a folder to open or save its attachments"
 msgstr "Przenieś wiadomość do folderu, aby otworzyć lub zapisać jej załączniki"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Move the rule {name} down: it runs later"
+msgstr "Przenieś regułę {name} w dół: będzie uruchamiana później"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Move the rule {name} up: it runs earlier"
+msgstr "Przenieś regułę {name} w górę: będzie uruchamiana wcześniej"
 
 #. interface
 #: crates/ui-egui/src/move_items.rs
@@ -13747,6 +13843,12 @@ msgstr "Brak odpowiedzi"
 #, fuzzy
 msgid "No results in {scope}"
 msgstr "Brak wyników w: {scope}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "No rule here has that name."
+msgstr "Żadna reguła tutaj nie ma takiej nazwy."
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -17744,6 +17846,12 @@ msgid "Rules for"
 msgstr "Reguły dla"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Rules from before a rule was for one account. They run on the mail of every account: after a server's rules, before an account's own on this computer."
+msgstr "Reguły z czasów, zanim reguła dotyczyła jednego konta. Działają na pocztę każdego konta: po regułach serwera, przed własnymi regułami konta na tym komputerze."
+
+#. interface
 #: crates/ui-egui/src/rule_sync.rs
 #, fuzzy
 msgid "Rules: Microsoft no longer takes the sign-in"
@@ -17797,6 +17905,12 @@ msgstr "Reguły: reguł serwera nie można odczytać za pomocą tego logowania"
 msgid "Rules: waiting for your permission to keep them on the server"
 msgstr "Reguły: oczekiwanie na Twoją zgodę na przechowywanie ich na serwerze"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Run Rule Now"
+msgstr "Uruchom regułę teraz"
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -17834,8 +17948,26 @@ msgstr "Uruchom każdą włączoną regułę dla folderu {folder}"
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
+msgid "Run the rule {name} on mail as it arrives"
+msgstr "Uruchamiaj regułę {name} dla nadchodzącej poczty"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Run the rules of All accounts that are switched on over {folder}"
+msgstr "Uruchom włączone reguły z grupy Wszystkie konta dla folderu {folder}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
 msgid "Run this rule on mail as it arrives"
 msgstr "Uruchamiaj tę regułę dla nadchodzącej poczty"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Run this rule over {folder}"
+msgstr "Uruchom tę regułę dla folderu {folder}"
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
@@ -18405,6 +18537,12 @@ msgstr "Szukaj w poczcie (spróbuj from:, has:attachment, is:unread)"
 #, fuzzy
 msgid "Search people"
 msgstr "Szukaj osób"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Search rules by name"
+msgstr "Szukaj reguł według nazwy"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
@@ -19790,6 +19928,12 @@ msgstr "Pokazuj nazwy użytkowników, nazwy wyświetlane lub prawdziwe imiona i 
 msgid "Show week numbers in the Month view and the date navigator"
 msgstr "Pokazuj numery tygodni w widoku miesiąca i w nawigatorze dat"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Show what this rule does"
+msgstr "Pokaż, co robi ta reguła"
+
 #. command label, interface, ribbon
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
@@ -20963,6 +21107,12 @@ msgstr "Przesunięcie w prawo"
 #, fuzzy
 msgid "Switch"
 msgstr "Przełącz"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Switch the rule on to run it"
+msgstr "Włącz regułę, aby ją uruchomić"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -23289,6 +23439,12 @@ msgstr "Usługa zgłoszeń chwilowo nie działa. Spróbuj ponownie później lub
 msgid "The report service's answer wasn't one MailCraft understands, so the report may have arrived. Try again later, or open it on GitHub."
 msgstr "Odpowiedź usługi zgłoszeń jest niezrozumiała dla programu MailCraft, więc zgłoszenie mogło dotrzeć. Spróbuj ponownie później lub otwórz je w serwisie GitHub."
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "The rule \"{name}\" will be deleted."
+msgstr "Reguła „{name}” zostanie usunięta."
+
 #. what a command says
 #: crates/engine/src/cmd/account.rs
 #, fuzzy
@@ -23297,6 +23453,12 @@ msgid_plural "The rule \"{rule}\" couldn't move {n} messages. First reason: {why
 msgstr[0] "Reguła „{rule}” nie mogła przenieść {n} wiadomości: {why}"
 msgstr[1] "Reguła „{rule}” nie mogła przenieść {n} wiadomości. Pierwszy powód: {why}"
 msgstr[2] "Reguła „{rule}” nie mogła przenieść {n} wiadomości. Pierwszy powód: {why}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "The rule's page can't show this rule whole: it looks for several categories at once, or for words with a semicolon in them"
+msgstr "Strona reguły nie może pokazać tej reguły w całości: szuka ona kilku kategorii naraz albo słów ze średnikiem"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -23603,6 +23765,12 @@ msgstr "Serwer nie ma archiwum online dla tej skrzynki ({account})"
 #, fuzzy
 msgid "The server has {total} folders: one run reads the first {max}, and leaves out the other {left}, from \"{first}\" on"
 msgstr "Serwer ma {total} folderów: jedno uruchomienie odczytuje pierwsze {max} i pomija pozostałe {left}, począwszy od „{first}”"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "The server hasn't said yet whether it made this rule: change it after the next Send/Receive"
+msgstr "Serwer nie odpowiedział jeszcze, czy utworzył tę regułę: zmień ją po następnym Wyślij/odbierz"
 
 #. what a command says
 #: crates/mobile/src/fetch.rs
@@ -24247,6 +24415,12 @@ msgid "Theme"
 msgstr "Motyw"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Then"
+msgstr "Wtedy"
+
+#. interface
 #: crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "Then By"
@@ -24257,6 +24431,12 @@ msgstr "Następnie wg"
 #, fuzzy
 msgid "Then run it over the mail already in {folder}"
 msgstr "Następnie uruchom ją dla poczty już znajdującej się w folderze {folder}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "There is no Inbox to run the rules over"
+msgstr "Nie ma Skrzynki odbiorczej, dla której można uruchomić reguły"
 
 #. interface
 #: crates/ui-egui/src/data_removal.rs
@@ -27087,6 +27267,18 @@ msgstr "Wynik poprzedniego Wyślij/Odbierz: ostatnie nie przyniosło nic nowego"
 msgid "What the people invited are asked for is for its organizer to say."
 msgstr "To, o co prosi się zaproszone osoby, określa organizator."
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "What the rule does to the message"
+msgstr "Co reguła robi z wiadomością"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "What the rule {name} does"
+msgstr "Co robi reguła {name}"
+
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -27194,7 +27386,7 @@ msgid "What's new and how to get it:"
 msgstr "Co nowego i jak to uzyskać:"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/reading/invitation.rs
+#: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
 msgid "When"
 msgstr "Kiedy"
@@ -28517,6 +28709,12 @@ msgstr "reguła dotyczy własnej poczty konta, a nie udostępnionej skrzynki poc
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
 #, fuzzy
+msgid "a rule is for an account's own mail, not an online archive's"
+msgstr "reguła dotyczy własnej poczty konta, a nie archiwum online"
+
+#. what a command says
+#: crates/engine/src/cmd/rules.rs
+#, fuzzy
 msgid "a rule of one account can't go to another account's server"
 msgstr "reguła jednego konta nie może trafić na serwer innego konta"
 
@@ -29203,6 +29401,12 @@ msgstr "folder {p} nie należy do tego konta"
 #, fuzzy
 msgid "folders are nested too deeply"
 msgstr "foldery są zagnieżdżone zbyt głęboko"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "for the mail of {account}"
+msgstr "dla poczty konta {account}"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -30446,6 +30650,13 @@ msgstr "odpowiedzi mogą trafiać najwyżej na {n} adresów"
 msgid "revocation"
 msgstr "odwołania"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgctxt "rule"
+msgid "When"
+msgstr "Gdy"
+
 #. name
 #: crates/engine/src/agent.rs
 #, fuzzy
@@ -30671,6 +30882,12 @@ msgstr "ktos@example.org lub @example.org"
 #, fuzzy
 msgid "something MailCraft kept there may still be there: unlock it if it is locked, look for entries named MailCraft and delete them, but keep those with “mailbox-key” in the name, unless this list says that they could not be removed: a mailbox may still need them"
 msgstr "coś, co MailCraft tam zapisał, może nadal tam być: odblokuj magazyn, jeśli jest zablokowany, znajdź wpisy o nazwie MailCraft i usuń je, ale zachowaj te z „mailbox-key” w nazwie, chyba że ta lista mówi, że nie udało się ich usunąć: skrzynka może ich nadal potrzebować"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "stop processing more rules"
+msgstr "nie przetwarzaj więcej reguł"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -32003,12 +32220,6 @@ msgstr "serwer nie pokazał nagłówków wszystkich znajdujących się tam wiado
 #, fuzzy
 msgid "the server didn't take it ({why})"
 msgstr "serwer tego nie przyjął ({why})"
-
-#. what a command says
-#: crates/engine/src/cmd/rules.rs
-#, fuzzy
-msgid "the server doesn't let the rule next to it be moved"
-msgstr "serwer nie pozwala przenieść sąsiedniej reguły"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -35817,6 +36028,629 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Wiersze"
+
+#, fuzzy
+#~ msgid "+ action"
+#~ msgstr "+ akcja"
+
+#, fuzzy
+#~ msgid "+ condition"
+#~ msgstr "+ warunek"
+
+#, fuzzy
+#~ msgid "+ exception"
+#~ msgstr "+ wyjątek"
+
+#, fuzzy
+#~ msgid "All the conditions must hold"
+#~ msgstr "Wszystkie warunki muszą być spełnione"
+
+#, fuzzy
+#~ msgid "Delete this rule"
+#~ msgstr "Usuń tę regułę"
+
+#, fuzzy
+#~ msgid "Do"
+#~ msgstr "Wykonaj"
+
+#, fuzzy
+#~ msgid "Edit this rule"
+#~ msgstr "Edytuj tę regułę"
+
+#, fuzzy
+#~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
+#~ msgstr "Zachowaj tę regułę na serwerze konta: wybierz którego. Działa ona wtedy tam, niezależnie od tego, czy MailCraft jest otwarty, dla poczty tego konta"
+
+#, fuzzy
+#~ msgid "Mail that any one exception holds for is left alone"
+#~ msgstr "Poczta, do której pasuje którykolwiek wyjątek, pozostaje nietknięta"
+
+#, fuzzy
+#~ msgid "the server doesn't let the rule next to it be moved"
+#~ msgstr "serwer nie pozwala przenieść sąsiedniej reguły"
+
+#, fuzzy
+#~ msgid "Marked as read"
+#~ msgstr "Oznaczono jako przeczytane"
+
+#, fuzzy
+#~ msgid "a sign-in with {provider} comes back through a loopback port only"
+#~ msgstr "logowanie przez {provider} wraca tylko przez port pętli zwrotnej"
+
+#, fuzzy
+#~ msgid "Its mail server didn't accept the password. Nothing is sent or received until you type it again."
+#~ msgstr "Serwer poczty tego konta nie przyjął hasła. Nic nie jest wysyłane ani odbierane, dopóki nie wpiszesz go ponownie."
+
+#, fuzzy
+#~ msgid "The password of {address} has to be typed again: its mail server didn't accept the one MailCraft had."
+#~ msgstr "Hasło konta {address} trzeba wpisać ponownie: serwer poczty nie przyjął hasła, które miał MailCraft."
+
+#, fuzzy
+#~ msgid "Add a Microsoft account to read your mail here."
+#~ msgstr "Dodaj konto Microsoft, aby czytać tutaj swoją pocztę."
+
+#, fuzzy
+#~ msgid "Its mail on this phone and its sign-in are removed. Nothing is deleted from Microsoft's servers, and you can add the account again later."
+#~ msgstr "Jego poczta na tym telefonie i logowanie zostaną usunięte. Nic nie jest usuwane z serwerów Microsoft, a konto możesz dodać ponownie później."
+
+#, fuzzy
+#~ msgid "Only a Microsoft account signs in on the phone for now."
+#~ msgstr "Na telefonie na razie można zalogować się tylko kontem Microsoft."
+
+#~ msgid "YYYY-MM-DD"
+#~ msgstr "RRRR-MM-DD"
+
+#, fuzzy
+#~ msgid "Received between takes one day or two (YYYY-MM-DD), the earlier first."
+#~ msgstr "Odebrano między przyjmuje jeden lub dwa dni (RRRR-MM-DD), wcześniejszy najpierw."
+
+#, fuzzy
+#~ msgid "Use YYYY-MM-DD"
+#~ msgstr "Użyj RRRR-MM-DD"
+
+#~ msgid "An encrypted mailbox was kept here, and its encrypted content is still beside it. But its file is gone, or another one that isn't encrypted is in its place. A cloud drive may not have brought it here yet, or someone may have replaced it."
+#~ msgstr "Była tu przechowywana zaszyfrowana skrzynka pocztowa, a jej zaszyfrowana zawartość nadal jest obok. Jednak jej pliku nie ma albo na jego miejscu jest inny, niezaszyfrowany. Być może dysk w chmurze jeszcze go tu nie dostarczył albo ktoś go zastąpił."
+
+#, fuzzy
+#~ msgid "Files from a change of its encryption are still beside it, and don't fit the mailbox file there is now: the file may have been replaced, or changed on another computer. MailCraft leaves them alone, because they may hold the only copy of some mail."
+#~ msgstr "Obok skrzynki nadal są pliki ze zmiany jej szyfrowania, które nie pasują do jej obecnego pliku: mógł zostać zastąpiony lub zmieniony na innym komputerze. MailCraft ich nie rusza, bo mogą zawierać jedyną kopię części poczty."
+
+#, fuzzy
+#~ msgid "Files from a change of its encryption are still beside it, and may hold mail that isn't encrypted. MailCraft tries to remove them again when the mailbox is next opened."
+#~ msgstr "Obok skrzynki pocztowej nadal są pliki ze zmiany jej szyfrowania i mogą zawierać niezaszyfrowaną pocztę. MailCraft spróbuje usunąć je ponownie przy następnym otwarciu skrzynki."
+
+#, fuzzy
+#~ msgid "Files written for the change couldn't be removed again, and may hold mail that isn't encrypted. Close what may be using them (a backup, a virus scanner): MailCraft tries again when the mailbox is next opened."
+#~ msgstr "Nie udało się usunąć plików zapisanych na potrzeby zmiany; mogą one zawierać niezaszyfrowaną pocztę. Zamknij to, co może ich używać (kopia zapasowa, program antywirusowy): MailCraft spróbuje ponownie przy następnym otwarciu skrzynki."
+
+#, fuzzy
+#~ msgid "an encrypted mailbox was kept here, and the file in its place isn't encrypted; its encrypted content is still beside it: open it in MailCraft's window to say what to do"
+#~ msgstr "była tu przechowywana zaszyfrowana skrzynka pocztowa, a plik na jej miejscu nie jest zaszyfrowany; jej zaszyfrowana zawartość nadal jest obok: otwórz ją w oknie MailCraft i zdecyduj, co zrobić"
+
+#, fuzzy
+#~ msgid "files from an earlier change of the mailbox's encryption are beside it, and don't fit the mailbox file there is now; nothing was changed, and they are left alone"
+#~ msgstr "obok skrzynki pocztowej są pliki z wcześniejszej zmiany jej szyfrowania, które nie pasują do jej obecnego pliku; nic nie zmieniono i pozostają nietknięte"
+
+#, fuzzy
+#~ msgid "These are still there, because they couldn't be removed or hold something that couldn't be read or isn't MailCraft's. They may hold mail that isn't encrypted. Remove them yourself once you don't need them:"
+#~ msgstr "Te elementy nadal tu są, bo nie udało się ich usunąć albo zawierają coś, czego nie dało się odczytać lub co nie należy do MailCraft. Mogą zawierać niezaszyfrowaną pocztę. Usuń je samodzielnie, gdy nie będą już potrzebne:"
+
+#, fuzzy
+#~ msgid "Files from before its encryption changed are still beside it. MailCraft tries to remove them again when the mailbox is next opened."
+#~ msgstr "Obok skrzynki pocztowej nadal są pliki sprzed zmiany jej szyfrowania. MailCraft spróbuje usunąć je ponownie przy następnym otwarciu skrzynki."
+
+#, fuzzy
+#~ msgid "part of the mailbox's content isn't on this computer just now (a cloud drive put it away, a disk or share isn't connected, or its folder is still being copied); nothing was changed: bring it back, and try again"
+#~ msgstr "części zawartości skrzynki pocztowej nie ma teraz na tym komputerze (dysk w chmurze ją odłożył, dysk lub udział sieciowy nie jest podłączony albo jej folder jest jeszcze kopiowany); nic nie zmieniono: przywróć ją i spróbuj ponownie"
+
+#, fuzzy
+#~ msgid "No credential store answered (on Linux, GNOME Keyring or KWallet provides one)"
+#~ msgstr "Żaden magazyn poświadczeń nie odpowiedział (w systemie Linux udostępnia go GNOME Keyring lub KWallet)"
+
+#, fuzzy
+#~ msgid "{n} remembered sign-in could not be removed from the credential store"
+#~ msgid_plural "{n} remembered sign-ins could not be removed from the credential store"
+#~ msgstr[0] "Zapamiętane logowania, których nie można było usunąć z magazynu poświadczeń: {n}"
+#~ msgstr[1] "Zapamiętane logowania, których nie można było usunąć z magazynu poświadczeń: {n}"
+#~ msgstr[2] "Zapamiętane logowania, których nie można było usunąć z magazynu poświadczeń: {n}"
+
+#, fuzzy
+#~ msgid "Preview: calendars are read-only for now."
+#~ msgstr "Wersja zapoznawcza: kalendarze są na razie tylko do odczytu."
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "Dodaj adres"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "Adresy, z których serwer poczty pozwala temu kontu wysyłać wiadomości po tym samym zalogowaniu, na przykład aliasy. Odpowiedzi są wysyłane z adresu, na który przyszła wiadomość."
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "Inne adresy, z których wysyłasz"
+
+#, fuzzy
+#~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
+#~ msgstr "{service} nie zaakceptował hasła. {service} wymaga hasła aplikacji: utwórz je na stronie zabezpieczeń (kroki są poniżej), a następnie wklej tutaj zamiast zwykłego hasła."
+
+#, fuzzy
+#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
+#~ msgstr "1. Otwórz stronę zabezpieczeń konta AOL i zaloguj się na dodawane konto."
+
+#, fuzzy
+#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+#~ msgstr "1. Otwórz stronę zabezpieczeń konta Yahoo i zaloguj się na dodawane konto."
+
+#, fuzzy
+#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
+#~ msgstr "2. Wybierz Wygeneruj hasło aplikacji (lub Utwórz hasło aplikacji), wpisz nazwę, na przykład MailCraft, i utwórz hasło."
+
+#, fuzzy
+#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+#~ msgstr "2. W sekcji Połączenia zewnętrzne wybierz Utwórz hasło aplikacji, wpisz nazwę, na przykład MailCraft, i naciśnij Wygeneruj hasło."
+
+#, fuzzy
+#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
+#~ msgstr "3. Skopiuj hasło, które AOL pokazuje tylko raz, i wklej je tutaj."
+
+#, fuzzy
+#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+#~ msgstr "3. Skopiuj hasło, które Yahoo pokazuje tylko raz, i wklej je tutaj."
+
+#, fuzzy
+#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
+#~ msgstr "Jeśli tej opcji nie ma, AOL nie oferuje haseł aplikacji dla tego konta."
+
+#, fuzzy
+#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+#~ msgstr "Jeśli tej opcji nie ma, Yahoo nie oferuje haseł aplikacji dla tego konta."
+
+#, fuzzy
+#~ msgid "Use a {service} app password, not your everyday account password."
+#~ msgstr "Użyj hasła aplikacji {service}, a nie zwykłego hasła do konta."
+
+#~ msgid "During development, Google may restrict sign-in to approved test users. In testing mode, Google refresh tokens may expire after seven days."
+#~ msgstr "W czasie tworzenia aplikacji Google może ograniczyć logowanie do zatwierdzonych testerów. W trybie testowym tokeny odświeżania Google mogą wygasać po siedmiu dniach."
+
+#, fuzzy
+#~ msgid "Google sign-in is open only to invited testers while Google reviews MailCraft."
+#~ msgstr "Logowanie przez Google jest otwarte tylko dla zaproszonych testerów, dopóki Google sprawdza program MailCraft."
+
+#, fuzzy
+#~ msgid "If Google says the app is in testing, ask the developer to add your email as a test user. If your organization blocks MailCraft, ask its Workspace administrator. Those pages may not return here: cancel, then retry when access is granted or use an app password if allowed."
+#~ msgstr "Jeśli Google informuje, że aplikacja jest w trybie testowym, poproś jej twórcę o dodanie Twojego adresu e-mail jako użytkownika testowego. Jeśli Twoja organizacja blokuje MailCraft, zwróć się do administratora Workspace. Te strony mogą tu nie wrócić: anuluj, a potem spróbuj ponownie po przyznaniu dostępu lub użyj hasła aplikacji, jeśli jest dozwolone."
+
+#, fuzzy
+#~ msgid "If MailCraft is still in Google's testing mode, ask its developer to add this address to the Test users list. If your organization blocked access, ask your Google Workspace administrator. Your mailbox was not changed."
+#~ msgstr "Jeśli MailCraft jest nadal w trybie testowym Google, poproś jego twórcę o dodanie tego adresu do listy użytkowników testowych. Jeśli dostęp zablokowała Twoja organizacja, zwróć się do administratora Google Workspace. Skrzynka pocztowa nie została zmieniona."
+
+#, fuzzy
+#~ msgid "Saving sends nothing itself. MailCraft then reads the servers on its own. Giving an account other servers can't be undone, and nor can anything done before it."
+#~ msgstr "Zapisanie samo niczego nie wysyła. MailCraft odczytuje potem serwery sam. Zmiany serwerów konta nie można cofnąć, podobnie jak niczego, co zrobiono wcześniej."
+
+#, fuzzy
+#~ msgid "Calendars from Google can't be read this way. Type the address of another server that keeps calendars for you."
+#~ msgstr "Kalendarzy Google nie można odczytać w ten sposób. Wpisz adres innego serwera, na którym masz kalendarze."
+
+#, fuzzy
+#~ msgid "Forget these addresses and what was read from them. The calendars and contacts on the servers stay as they are."
+#~ msgstr "Zapomnij te adresy i to, co z nich odczytano. Kalendarze i kontakty na serwerach pozostają bez zmian."
+
+#, fuzzy
+#~ msgid "Saving sends nothing. Contacts aren't read yet: the address is kept for when they are."
+#~ msgstr "Zapisanie niczego nie wysyła. Kontakty nie są jeszcze odczytywane: adres jest przechowywany do czasu, gdy będą."
+
+#, fuzzy
+#~ msgid "Find signs in to one server at a time: leave one of the two addresses empty."
+#~ msgstr "Znajdź loguje się naraz tylko do jednego serwera: zostaw jeden z dwóch adresów pusty."
+
+#, fuzzy
+#~ msgid "Preview: calendars are read-only for now, and contacts aren't read yet."
+#~ msgstr "Wersja zapoznawcza: kalendarze są na razie tylko do odczytu, a kontakty nie są jeszcze odczytywane."
+
+#, fuzzy
+#~ msgid "Saving sends nothing itself. MailCraft then reads the calendars on its own."
+#~ msgstr "Zapisanie samo niczego nie wysyła. MailCraft odczytuje potem kalendarze sam."
+
+#, fuzzy
+#~ msgid "The contacts are on another server. Its password isn't needed yet."
+#~ msgstr "Kontakty są na innym serwerze. Jego hasło nie jest jeszcze potrzebne."
+
+#, fuzzy
+#~ msgid "{n} calendar read"
+#~ msgid_plural "{n} calendars read"
+#~ msgstr[0] "{n} kalendarz odczytany"
+#~ msgstr[1] "{n} kalendarze odczytane"
+#~ msgstr[2] "{n} kalendarzy odczytanych"
+
+#, fuzzy
+#~ msgid "a shared mailbox is kept in step as the account it is opened through is: change that account's"
+#~ msgstr "udostępniona skrzynka jest synchronizowana tak jak konto, przez które jest otwierana: zmień ustawienie tego konta"
+
+#, fuzzy
+#~ msgid "Outlook"
+#~ msgstr "Outlook"
+
+#~ msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+#~ msgstr "Wysyłany tak, jak napisano, bez niczego, co się uruchamia lub śledzi. Obrazy pochodzą z ich adresu internetowego, a programy odbiorców decydują, czy je wczytać. Pisana wiadomość pokazuje prostszą kopię tego podpisu; jeśli edytujesz ją tam, wysłana zostanie ta kopia."
+
+#~ msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
+#~ msgstr "Ten folder zawiera tylko foldery innych osób: poczta i nowe foldery trafiają do folderów w jego wnętrzu"
+
+#, fuzzy
+#~ msgid "Automatic replies are kept on the mail server, and MailCraft can set them only for accounts that sign in with Microsoft so far: IMAP has no standard way to set them (Sieve vacation replies may come later)"
+#~ msgstr "Odpowiedzi automatyczne są przechowywane na serwerze poczty, a MailCraft może je na razie ustawiać tylko dla kont logujących się przez Microsoft: IMAP nie ma standardowego sposobu ich ustawiania (odpowiedzi urlopowe Sieve mogą pojawić się później)"
+
+#, fuzzy
+#~ msgid "no Microsoft or Exchange server account keeps mail offline"
+#~ msgstr "żadne konto Microsoft ani serwera Exchange nie przechowuje poczty offline"
+
+#, fuzzy
+#~ msgid "{name} isn't a Microsoft or Exchange server account"
+#~ msgstr "{name} nie jest kontem Microsoft ani kontem serwera Exchange"
+
+#, fuzzy
+#~ msgid "GNOME requires SMTP authentication, but this server does not offer a supported sign-in."
+#~ msgstr "GNOME wymaga uwierzytelnienia SMTP, ale ten serwer nie oferuje obsługiwanego logowania."
+
+#, fuzzy
+#~ msgid "it is a drawing of a kind that isn't shown (SVG)"
+#~ msgstr "to rysunek rodzaju, który nie jest wyświetlany (SVG)"
+
+#, fuzzy
+#~ msgid "Couldn't reach Microsoft to open the calendar of {address}. Try again in a moment."
+#~ msgstr "Nie udało się połączyć z Microsoft, aby otworzyć kalendarz {address}. Spróbuj ponownie za chwilę."
+
+#, fuzzy
+#~ msgid "The e-mail address of the person whose calendar you want to open"
+#~ msgstr "Adres e-mail osoby, której kalendarz chcesz otworzyć"
+
+#, fuzzy
+#~ msgid "{address} is a Microsoft 365 group. MailCraft can't open a group's calendar yet."
+#~ msgstr "{address} to grupa Microsoft 365. MailCraft nie potrafi jeszcze otworzyć kalendarza grupy."
+
+#, fuzzy
+#~ msgid "Printing {n} page on {printer}. Only the first {n} page is printed: the rest is left out"
+#~ msgid_plural "Printing {n} pages on {printer}. Only the first {n} pages are printed: the rest is left out"
+#~ msgstr[0] "Drukowanie {n} strony na {printer}. Drukowana jest tylko pierwsza strona: reszta zostaje pominięta"
+#~ msgstr[1] "Drukowanie {n} stron na {printer}. Drukowane są tylko pierwsze {n} strony: reszta zostaje pominięta"
+#~ msgstr[2] "Drukowanie {n} stron na {printer}. Drukowanych jest tylko pierwszych {n} stron: reszta zostaje pominięta"
+
+#, fuzzy
+#~ msgid "There was also text and files that weren't encrypted, and nobody signed them. They aren't shown here."
+#~ msgstr "Był tam też tekst i pliki, które nie były zaszyfrowane i których nikt nie podpisał. Nie są tu pokazane."
+
+#, fuzzy
+#~ msgid "There was also {n} file that wasn't encrypted. It isn't shown here."
+#~ msgid_plural "There were also {n} files that weren't encrypted. They aren't shown here."
+#~ msgstr[0] "Był tam też {n} plik, który nie był zaszyfrowany. Nie jest tu pokazany."
+#~ msgstr[1] "Były tam też {n} pliki, które nie były zaszyfrowane. Nie są tu pokazane."
+#~ msgstr[2] "Było tam też {n} plików, które nie były zaszyfrowane. Nie są tu pokazane."
+
+#, fuzzy
+#~ msgid "Off: each time a message is opened, its pictures are downloaded again, and their server sees each opening."
+#~ msgstr "Wyłączone: przy każdym otwarciu wiadomości jej obrazy są pobierane ponownie, a ich serwer widzi każde otwarcie."
+
+#, fuzzy
+#~ msgid "With this off, a picture from the web is held in memory only while it is shown, and nothing is written to this computer's disk. The same picture is then downloaded again each time you open the message, so its server learns about each opening, not just the first. Pictures already kept stay until you clear them."
+#~ msgstr "Gdy ta opcja jest wyłączona, obraz z internetu jest trzymany tylko w pamięci, dopóki jest wyświetlany, i nic nie jest zapisywane na dysku tego komputera. Ten sam obraz jest wtedy pobierany ponownie przy każdym otwarciu wiadomości, więc jego serwer dowiaduje się o każdym otwarciu, nie tylko o pierwszym. Obrazy już zachowane pozostają, dopóki ich nie wyczyścisz."
+
+#, fuzzy
+#~ msgid "New rule"
+#~ msgstr "Nowa reguła"
+
+#, fuzzy
+#~ msgid "this account doesn't send mail from here, so its messages can't be Digitally signed: turn Sign off"
+#~ msgstr "to konto nie wysyła stąd poczty, więc jego wiadomości nie mogą być podpisane cyfrowo: wyłącz Podpisz"
+
+#, fuzzy
+#~ msgid "The setting couldn't be changed."
+#~ msgstr "Nie udało się zmienić ustawienia."
+
+#, fuzzy
+#~ msgid "It is held in memory until MailCraft closes, and never saved. Send Again sends the message that waits for it."
+#~ msgstr "Jest przechowywany w pamięci do zamknięcia MailCraft i nigdy nie jest zapisywany. Wyślij ponownie wysyła wiadomość, która na niego czeka."
+
+#, fuzzy
+#~ msgid "The smartcard {token} needs its PIN to add a Digital signature."
+#~ msgstr "Karta inteligentna {token} wymaga kodu PIN, aby dodać podpis cyfrowy."
+
+#, fuzzy
+#~ msgid "Read-only"
+#~ msgstr "Tylko do odczytu"
+
+#, fuzzy
+#~ msgid "Kept on this phone only: it is not sent to your account."
+#~ msgstr "Zapisane tylko na tym telefonie: nie jest wysyłane na Twoje konto."
+
+#, fuzzy
+#~ msgid "{n} contact is put back on this computer only: too many changes are waiting to be sent."
+#~ msgid_plural "{n} contacts are put back on this computer only: too many changes are waiting to be sent."
+#~ msgstr[0] "{n} kontakt wraca tylko na ten komputer: zbyt wiele zmian czeka na wysłanie."
+#~ msgstr[1] "{n} kontakty wracają tylko na ten komputer: zbyt wiele zmian czeka na wysłanie."
+#~ msgstr[2] "{n} kontaktów wraca tylko na ten komputer: zbyt wiele zmian czeka na wysłanie."
+
+#, fuzzy
+#~ msgid "This account's server keeps this contact. Changes made here aren't sent back yet, so it can't be edited or deleted here. Favorite and categories are kept on this computer."
+#~ msgstr "Ten kontakt przechowuje serwer tego konta. Zmiany wprowadzone tutaj nie są jeszcze odsyłane, więc nie można go tu edytować ani usuwać. Ulubione i kategorie są przechowywane na tym komputerze."
+
+#, fuzzy
+#~ msgid "contact"
+#~ msgstr "kontakt"
+
+#, fuzzy
+#~ msgid "Use a 12-hour clock (3:05 PM)"
+#~ msgstr "Użyj zegara 12-godzinnego (3:05 PM)"
+
+#, fuzzy
+#~ msgid "Its {n} rule goes too; one its server keeps stays there."
+#~ msgid_plural "Its {n} rules go too; those its server keeps stay there."
+#~ msgstr[0] "Jego {n} reguła również zostanie usunięta; ta przechowywana na jego serwerze tam pozostanie."
+#~ msgstr[1] "Jego {n} reguły również zostaną usunięte; te przechowywane na jego serwerze tam pozostaną."
+#~ msgstr[2] "Jego {n} reguł również zostanie usuniętych; te przechowywane na jego serwerze tam pozostaną."
+
+#, fuzzy
+#~ msgid "New mail Gmail puts in Social, Promotions, Updates or Forums arrives without an alert."
+#~ msgstr "Nowa poczta, którą Gmail umieszcza w kategoriach Społeczności, Oferty, Aktualności lub Fora, przychodzi bez powiadomienia."
+
+#, fuzzy
+#~ msgid "a rule can't move mail to an Outbox: that would send it"
+#~ msgstr "reguła nie może przenosić poczty do Skrzynki nadawczej: to by ją wysłało"
+
+#, fuzzy
+#~ msgid "{n} message matched"
+#~ msgid_plural "{n} messages matched"
+#~ msgstr[0] "{n} pasująca wiadomość"
+#~ msgstr[1] "{n} pasujące wiadomości"
+#~ msgstr[2] "{n} pasujących wiadomości"
+
+#, fuzzy
+#~ msgid "As the people you write to see it"
+#~ msgstr "Tak, jak widzą osoby, do których piszesz"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to read other people's calendars on the page that opened in your browser…"
+#~ msgstr "Zezwól programowi MailCraft na odczyt kalendarzy innych osób na stronie otwartej w przeglądarce…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to read shared mailboxes' calendars on the page that opened in your browser…"
+#~ msgstr "Zezwól programowi MailCraft na odczyt kalendarzy udostępnionych skrzynek pocztowych na stronie otwartej w przeglądarce…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to send from shared mailboxes on the page that opened in your browser…"
+#~ msgstr "Zezwól programowi MailCraft na wysyłanie z udostępnionych skrzynek pocztowych na stronie otwartej w przeglądarce…"
+
+#, fuzzy
+#~ msgid "Ask for permission to read the calendars of shared mailboxes: Microsoft's page opens in your browser. Without it, nothing of this mailbox's calendars is read."
+#~ msgstr "Poproś o zgodę na odczyt kalendarzy udostępnionych skrzynek pocztowych: strona Microsoft otworzy się w przeglądarce. Bez niej nic z kalendarzy tej skrzynki nie jest odczytywane."
+
+#, fuzzy
+#~ msgid "Mail from the shared mailbox waits: {error}"
+#~ msgstr "Poczta ze skrzynki udostępnionej czeka: {error}"
+
+#, fuzzy
+#~ msgid "Other people's calendars weren't allowed: {error}"
+#~ msgstr "Nie zezwolono na kalendarze innych osób: {error}"
+
+#, fuzzy
+#~ msgid "Send from a Shared Mailbox"
+#~ msgstr "Wyślij ze współdzielonej skrzynki pocztowej"
+
+#, fuzzy
+#~ msgid "Shared mailboxes weren't allowed: {error}"
+#~ msgstr "Współdzielone skrzynki pocztowe nie zostały dozwolone: {error}"
+
+#, fuzzy
+#~ msgid "Shared mailboxes' calendars weren't allowed: {error}"
+#~ msgstr "Kalendarze współdzielonych skrzynek pocztowych nie zostały dozwolone: {error}"
+
+#, fuzzy
+#~ msgid "Show a Shared Mailbox's Calendars"
+#~ msgstr "Pokaż kalendarze współdzielonej skrzynki pocztowej"
+
+#, fuzzy
+#~ msgid "That isn't a shared mailbox"
+#~ msgstr "To nie jest udostępniona skrzynka pocztowa"
+
+#, fuzzy
+#~ msgid "The calendars of the shared mailbox wait: {error}"
+#~ msgstr "Kalendarze udostępnionej skrzynki pocztowej czekają: {error}"
+
+#, fuzzy
+#~ msgid ""
+#~ "To answer or send meetings from {address}, MailCraft needs your permission to send from shared mailboxes. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "Whether the answer goes as {address} or on its behalf is your organisation's choice. Until you allow it, the answer waits on this computer, and nothing is sent from your own address."
+#~ msgstr ""
+#~ "Aby odpowiadać na spotkania lub je wysyłać z adresu {address}, MailCraft potrzebuje Twojej zgody na wysyłanie z udostępnionych skrzynek pocztowych. Strona Microsoft otworzy się w przeglądarce, aby zapytać Cię o to jednorazowo.\n"
+#~ "\n"
+#~ "To, czy odpowiedź zostanie wysłana jako {address}, czy w jego imieniu, zależy od Twojej organizacji. Dopóki na to nie zezwolisz, odpowiedź czeka na tym komputerze i nic nie jest wysyłane z Twojego własnego adresu."
+
+#, fuzzy
+#~ msgid ""
+#~ "To open other people's calendars, MailCraft needs your permission to read the calendars people share with you. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "What you open is kept on this computer only: it doesn't appear in Outlook or on your other devices."
+#~ msgstr ""
+#~ "Aby otwierać kalendarze innych osób, MailCraft potrzebuje Twojej zgody na odczytywanie kalendarzy, które inni Ci udostępniają. Strona Microsoft otworzy się w przeglądarce, aby zapytać Cię o to jednorazowo.\n"
+#~ "\n"
+#~ "To, co otworzysz, jest przechowywane tylko na tym komputerze: nie pojawia się w Outlooku ani na Twoich innych urządzeniach."
+
+#, fuzzy
+#~ msgid ""
+#~ "To send from {address}, MailCraft needs your permission to send from shared mailboxes. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "Whether your mail goes as {address} or on its behalf is your organisation's choice. Until you allow it, the mail waits in its Outbox, and nothing is sent from your own address."
+#~ msgstr ""
+#~ "Aby wysyłać z adresu {address}, MailCraft potrzebuje Twojej zgody na wysyłanie z udostępnionych skrzynek pocztowych. Strona Microsoft otworzy się w przeglądarce, aby zapytać Cię o to jednorazowo.\n"
+#~ "\n"
+#~ "To, czy Twoja poczta zostanie wysłana jako {address}, czy w jego imieniu, zależy od Twojej organizacji. Dopóki na to nie zezwolisz, wiadomość czeka w Skrzynce nadawczej i nic nie jest wysyłane z Twojego własnego adresu."
+
+#, fuzzy
+#~ msgid ""
+#~ "To show the calendars of {address}, MailCraft needs your permission to read the calendars of shared mailboxes. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "What you may see of a calendar is for its owner and your organisation to decide: this changes nothing about that. Until you allow it, nothing of {address}'s calendars is read."
+#~ msgstr ""
+#~ "Aby pokazać kalendarze {address}, MailCraft potrzebuje Twojej zgody na odczytywanie kalendarzy udostępnionych skrzynek pocztowych. Strona Microsoft otworzy się w przeglądarce, aby zapytać Cię o to jednorazowo.\n"
+#~ "\n"
+#~ "To, co możesz zobaczyć w kalendarzu, ustala jego właściciel i Twoja organizacja: to niczego w tym nie zmienia. Dopóki na to nie zezwolisz, nic z kalendarzy {address} nie jest odczytywane."
+
+#, fuzzy
+#~ msgid "Your organisation doesn't allow MailCraft to read shared mailboxes' calendars"
+#~ msgstr "Twoja organizacja nie zezwala, aby MailCraft odczytywał kalendarze udostępnionych skrzynek pocztowych"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve reading other people's calendars once: File › Info"
+#~ msgstr "Administrator Twojej organizacji musi raz zatwierdzić odczytywanie kalendarzy innych osób: Plik › Informacje"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve reading shared mailboxes once: File › Info"
+#~ msgstr "Administrator Twojej organizacji musi raz zatwierdzić odczytywanie udostępnionych skrzynek pocztowych: Plik › Informacje"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve reading shared mailboxes' calendars once: File › Info"
+#~ msgstr "Administrator Twojej organizacji musi raz zatwierdzić odczytywanie kalendarzy udostępnionych skrzynek pocztowych: Plik › Informacje"
+
+#, fuzzy
+#~ msgid "Signatures are kept on this computer. They can't be kept in step with Outlook: on another device set them up there, or paste one from Outlook on the web (Settings › Signatures)."
+#~ msgstr "Podpisy są przechowywane na tym komputerze. Nie można ich synchronizować z Outlookiem: na innym urządzeniu skonfiguruj je tam albo wklej podpis z Outlooka w sieci Web (Ustawienia › Podpisy)."
+
+#, fuzzy
+#~ msgid "Allow MailCraft to change your automatic replies on the page that opened in your browser…"
+#~ msgstr "Zezwól programowi MailCraft na zmianę Twoich odpowiedzi automatycznych na stronie otwartej w przeglądarce…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to keep your rules on the server on the page that opened in your browser…"
+#~ msgstr "Zezwól programowi MailCraft na przechowywanie Twoich reguł na serwerze na stronie otwartej w przeglądarce…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to keep your tasks in step with Microsoft To Do on the page that opened in your browser…"
+#~ msgstr "Zezwól programowi MailCraft na synchronizację Twoich zadań z Microsoft To Do na stronie otwartej w przeglądarce…"
+
+#, fuzzy
+#~ msgid "Ask for permission to change the rules on the server: Microsoft's page opens in your browser. Without it, new rules stay on this computer and nothing of them is sent."
+#~ msgstr "Poproś o zgodę na zmianę reguł na serwerze: strona Microsoft otworzy się w przeglądarce. Bez niej nowe reguły pozostają na tym komputerze i nic z nich nie jest wysyłane."
+
+#, fuzzy
+#~ msgid "Ask for permission to change your automatic replies: Microsoft's page opens in your browser. Reading them doesn't need it."
+#~ msgstr "Poproś o zgodę na zmianę odpowiedzi automatycznych: strona Microsoft otworzy się w przeglądarce. Odczyt nie wymaga zgody."
+
+#, fuzzy
+#~ msgid "Keep Rules on the Server"
+#~ msgstr "Zachowaj reguły na serwerze"
+
+#, fuzzy
+#~ msgid "Keep Tasks in Step with Microsoft To Do"
+#~ msgstr "Synchronizuj zadania z Microsoft To Do"
+
+#, fuzzy
+#~ msgid "Rules stay on this computer for now: {error}"
+#~ msgstr "Reguły na razie pozostają na tym komputerze: {error}"
+
+#, fuzzy
+#~ msgid "Rules weren't allowed on the server: {error}"
+#~ msgstr "Reguły nie zostały dozwolone na serwerze: {error}"
+
+#, fuzzy
+#~ msgid "Tasks weren't allowed to be kept in step: {error}"
+#~ msgstr "Nie zezwolono na synchronizację zadań: {error}"
+
+#, fuzzy
+#~ msgid "The colour is set in Outlook"
+#~ msgstr "Kolor jest ustawiony w Outlooku"
+
+#, fuzzy
+#~ msgid "This account doesn't keep its rules on its server"
+#~ msgstr "To konto nie przechowuje swoich reguł na serwerze"
+
+#, fuzzy
+#~ msgid ""
+#~ "To change the automatic replies of {address}, MailCraft needs your permission to change your mailbox settings. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "MailCraft changes only your automatic replies and the rules of your Inbox with it, never your categories or working hours. Reading your automatic replies doesn't need it."
+#~ msgstr ""
+#~ "Aby zmienić automatyczne odpowiedzi dla {address}, MailCraft potrzebuje Twojej zgody na zmianę ustawień skrzynki pocztowej. Strona Microsoft otworzy się w przeglądarce, aby zapytać Cię o to jednorazowo.\n"
+#~ "\n"
+#~ "MailCraft zmienia za jej pomocą tylko Twoje automatyczne odpowiedzi i reguły Skrzynki odbiorczej, nigdy kategorie ani godziny pracy. Odczytywanie automatycznych odpowiedzi nie wymaga tej zgody."
+
+#, fuzzy
+#~ msgid ""
+#~ "To keep the rules of {address} on its server, where they run even while MailCraft is closed and show in Outlook on the web and on your phone, MailCraft needs your permission to change your mailbox settings, where Microsoft keeps the rules. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "Until you allow it, your rules stay on this computer and nothing of them is sent to Microsoft."
+#~ msgstr ""
+#~ "Aby przechowywać reguły dla {address} na jego serwerze, gdzie działają nawet przy zamkniętym programie MailCraft i są widoczne w Outlooku w sieci web oraz na telefonie, MailCraft potrzebuje Twojej zgody na zmianę ustawień skrzynki pocztowej, w których Microsoft przechowuje reguły. Strona Microsoft otworzy się w przeglądarce, aby zapytać Cię o to jednorazowo.\n"
+#~ "\n"
+#~ "Dopóki na to nie zezwolisz, Twoje reguły pozostają na tym komputerze i nic z nich nie jest wysyłane do Microsoft."
+
+#, fuzzy
+#~ msgid "Your organisation doesn't allow MailCraft to keep rules on the server"
+#~ msgstr "Twoja organizacja nie zezwala, aby MailCraft przechowywał reguły na serwerze"
+
+#, fuzzy
+#~ msgid "Your organisation doesn't allow MailCraft to keep tasks in step with Microsoft To Do"
+#~ msgstr "Twoja organizacja nie zezwala, aby MailCraft synchronizował zadania z Microsoft To Do"
+
+#, fuzzy
+#~ msgid "Your organisation doesn't let MailCraft change automatic replies"
+#~ msgstr "Twoja organizacja nie pozwala, aby MailCraft zmieniał odpowiedzi automatyczne"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve MailCraft changing automatic replies once: File › Info"
+#~ msgstr "Administrator Twojej organizacji musi raz zatwierdzić zmienianie odpowiedzi automatycznych przez MailCraft: Plik › Informacje"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve keeping rules on the server once: File › Info"
+#~ msgstr "Administrator Twojej organizacji musi raz zatwierdzić przechowywanie reguł na serwerze: Plik › Informacje"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve keeping tasks in step with Microsoft To Do once: File › Info"
+#~ msgstr "Administrator Twojej organizacji musi raz zatwierdzić synchronizowanie zadań z Microsoft To Do: Plik › Informacje"
+
+#, fuzzy
+#~ msgid "Show a notification when a calendar reminder falls due. Off, none is shown; the reminders themselves stay in the calendar."
+#~ msgstr "Pokazuj powiadomienie, gdy nadejdzie czas przypomnienia z kalendarza. Gdy wyłączone, żadne nie jest pokazywane; same przypomnienia pozostają w kalendarzu."
+
+#, fuzzy
+#~ msgid "A calendar server wouldn't sign in. MailCraft will try again later, or when the password changes."
+#~ msgstr "Serwer kalendarzy nie przyjął logowania. MailCraft spróbuje ponownie później lub gdy hasło się zmieni."
+
+#, fuzzy
+#~ msgid "A calendar server's certificate isn't trusted, so nothing was sent to it."
+#~ msgstr "Certyfikat serwera kalendarzy nie jest zaufany, więc nic do niego nie wysłano."
+
+#, fuzzy
+#~ msgid "Calendars and contacts on a server are not read or written yet in this version."
+#~ msgstr "Kalendarze i kontakty na serwerze nie są jeszcze odczytywane ani zapisywane w tej wersji."
+
+#, fuzzy
+#~ msgid "Writing a message is not available in this version yet."
+#~ msgstr "Pisanie wiadomości nie jest jeszcze dostępne w tej wersji."
+
+#, fuzzy
+#~ msgid "The attachment is too large to open on the phone."
+#~ msgstr "Załącznik jest zbyt duży, aby otworzyć go na telefonie."
+
+#, fuzzy
+#~ msgid "The list of sign-ins kept on this phone was damaged, so some older sign-ins may still be kept on it. Clearing MailCraft's storage in Android's Settings removes them."
+#~ msgstr "Lista logowań przechowywanych na tym telefonie została uszkodzona, więc niektóre starsze logowania mogą nadal się na nim znajdować. Wyczyszczenie pamięci MailCraft w Ustawieniach Androida je usuwa."
+
+#, fuzzy
+#~ msgid "a .pst file is imported into a calendar on this computer only, never an account on a server"
+#~ msgstr "plik .pst jest importowany tylko do kalendarza na tym komputerze, nigdy do konta na serwerze"
+
+#, fuzzy
+#~ msgid "the mailbox has no calendar"
+#~ msgstr "skrzynka pocztowa nie ma kalendarza"
+
+#, fuzzy
+#~ msgid "details is true or false"
+#~ msgstr "details to true lub false"
+
+#~ msgid "{address} is a Microsoft 365 group. Its calendar opens once your organisation's administrator allows MailCraft to read groups (Group.Read.All); it waits on your list until then."
+#~ msgstr "{address} to grupa Microsoft 365. Jej kalendarz otworzy się, gdy administrator Twojej organizacji zezwoli MailCraft na odczyt grup (Group.Read.All); do tego czasu czeka na Twojej liście."
 
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."

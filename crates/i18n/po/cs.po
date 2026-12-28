@@ -283,20 +283,20 @@ msgstr "* Velikosti nezahrnují zprávy, jejichž velikost zde není známa: v t
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "+ action"
-msgstr "+ akce"
+msgid "+ Add a condition"
+msgstr "+ Přidat podmínku"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "+ condition"
-msgstr "+ podmínka"
+msgid "+ Add an action"
+msgstr "+ Přidat akci"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "+ exception"
-msgstr "+ výjimka"
+msgid "+ Add an exception"
+msgstr "+ Přidat výjimku"
 
 #. interface
 #: crates/ui-egui/src/credits.rs
@@ -920,6 +920,12 @@ msgid "A message to somebody who has no Public key goes as it is, and the window
 msgstr "Zpráva pro někoho, kdo nemá veřejný klíč, odejde tak, jak je, a okno na to před Odeslat upozorní."
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A new rule is for one account: choose it in Rules for"
+msgstr "Nové pravidlo platí pro jeden účet: zvolte ho v poli Pravidla pro"
+
+#. interface
 #: crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "A new version is downloaded in the background, kept only when MailCraft's own release signature says it is ours, and installed when you restart to update or quit."
@@ -1000,6 +1006,12 @@ msgstr "Vedle vaší poštovní schránky se zapíše zpráva."
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
+msgid "A rule for every account can't be changed here: make a new rule for one account instead"
+msgstr "Pravidlo pro všechny účty zde nelze změnit: vytvořte místo něj nové pravidlo pro jeden účet"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
 msgid "A rule needs a name, and something to look for."
 msgstr "Pravidlo potřebuje název a něco, co má hledat."
 
@@ -1008,6 +1020,36 @@ msgstr "Pravidlo potřebuje název a něco, co má hledat."
 #, fuzzy
 msgid "A rule needs something to do: an action, or a desktop alert."
 msgstr "Pravidlo musí něco dělat: akci, nebo upozornění na ploše."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule still to go to the server stands after those there: it can be moved once it is there"
+msgstr "Pravidlo, které má teprve jít na server, stojí za těmi, která tam už jsou: lze ho přesunout, až tam bude"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down."
+msgstr "Pravidlo říká MailCraftu, co dělat s poštou, když přijde. Pravidla se spouštějí shora dolů."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: the server's first, then this computer's."
+msgstr "Pravidlo říká MailCraftu, co dělat s poštou, když přijde. Pravidla se spouštějí shora dolů: nejprve pravidla serveru, pak pravidla tohoto počítače."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: the server's first, then those of All accounts, then this computer's."
+msgstr "Pravidlo říká MailCraftu, co dělat s poštou, když přijde. Pravidla se spouštějí shora dolů: nejprve pravidla serveru, pak pravidla skupiny Všechny účty, pak pravidla tohoto počítače."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: those of All accounts first, then these."
+msgstr "Pravidlo říká MailCraftu, co dělat s poštou, když přijde. Pravidla se spouštějí shora dolů: nejprve pravidla skupiny Všechny účty, pak tato."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -1281,8 +1323,8 @@ msgstr "Podpis účtu"
 msgid "Accounts"
 msgstr "Účty"
 
-#. ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_move.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/ui-egui/src/ribbon.rs
+#. interface, ribbon, ribbon location
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_move.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Actions"
 msgstr "Akce"
@@ -1875,7 +1917,7 @@ msgid "All Sent Items"
 msgstr "Veškerá odeslaná pošta"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListBar.kt crates/ui-egui/src/address_book.rs crates/ui-egui/src/widgets.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListBar.kt crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/widgets.rs
 #, fuzzy
 msgid "All accounts"
 msgstr "Všechny účty"
@@ -1919,8 +1961,8 @@ msgstr "Všechny"
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "All the conditions must hold"
-msgstr "Musí platit všechny podmínky"
+msgid "All of them must hold"
+msgstr "Musí platit všechny"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/forms.rs
@@ -1993,6 +2035,12 @@ msgstr "Již přidáno"
 #, fuzzy
 msgid "Already in your contacts"
 msgstr "Už je ve vašich kontaktech"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Also"
+msgstr "Také"
 
 #. name
 #: crates/ui-egui/src/account_setup.rs
@@ -2305,6 +2353,12 @@ msgstr "Odpovězte na pozvánku ve svém kalendáři. Organizátorovi nelze z to
 #, fuzzy
 msgid "Answer the invitation. You are asked whether to tell the organizer."
 msgstr "Odpovězte na pozvánku. Budete dotázáni, zda to sdělit organizátorovi."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Any one of them leaves the message alone"
+msgstr "Pokud platí kterákoli z nich, zpráva zůstane beze změny"
 
 #. name
 #: crates/ui-egui/src/account_setup.rs
@@ -3234,6 +3288,18 @@ msgstr "Zpět ke zprávě"
 #, fuzzy
 msgid "Back to account settings"
 msgstr "Zpět do nastavení účtu"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Back to the rules: the rule isn't changed"
+msgstr "Zpět k pravidlům: pravidlo se nezmění"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Back to the rules: this rule isn't made"
+msgstr "Zpět k pravidlům: toto pravidlo se nevytvoří"
 
 #. interface
 #: crates/ui-egui/src/ribbon.rs
@@ -4799,6 +4865,12 @@ msgstr "Dokončeno {date}"
 msgid "Completed."
 msgstr "Dokončeno."
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Conditions"
+msgstr "Podmínky"
+
 #. command label, interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/unconfirmed.rs
 #, fuzzy
@@ -5820,8 +5892,8 @@ msgstr "Trvale odstranit"
 msgid "Delete Recurring Item"
 msgstr "Odstranit opakovanou položku"
 
-#. command label
-#: crates/engine/src/cmd/rules.rs
+#. command label, interface
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Delete Rule"
 msgstr "Odstranit pravidlo"
@@ -5903,12 +5975,6 @@ msgstr "Odstranit tuto událost?"
 #, fuzzy
 msgid "Delete this key from this computer"
 msgstr "Odstranit tento klíč z tohoto počítače"
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Delete this rule"
-msgstr "Odstranit toto pravidlo"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt
@@ -6167,12 +6233,6 @@ msgstr "Zobrazované jméno"
 #, fuzzy
 msgid "Distribution list"
 msgstr "Distribuční seznam"
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Do"
-msgstr "Provést"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -6797,12 +6857,6 @@ msgstr "Upravit úkol"
 msgid "Edit the original message in replies and forwards as part of my text"
 msgstr "Upravovat původní zprávu v odpovědích a přeposláních jako součást mého textu"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Edit this rule"
-msgstr "Upravit toto pravidlo"
-
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/edit.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -7236,6 +7290,12 @@ msgstr "Vše, co rozhraní dělá, je příkaz: je jich {commands} a pokrývají
 #, fuzzy
 msgid "Except if"
 msgstr "Kromě případů, kdy"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Exceptions"
+msgstr "Výjimky"
 
 #. command label
 #: crates/engine/src/cmd/ews_directory.rs
@@ -8965,6 +9025,12 @@ msgstr "Skrýt tento kalendář"
 msgid "Hide this message's warning again"
 msgstr "Znovu skrýt varování této zprávy"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Hide what this rule does"
+msgstr "Skrýt, co toto pravidlo dělá"
+
 #. interface, what a command says
 #: crates/engine/src/cmd/tasks/status.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/printing.rs
 #, fuzzy
@@ -9932,6 +9998,18 @@ msgid "It is compressed with bzip2, which MailCraft can't open yet."
 msgstr "Je komprimována pomocí bzip2, kterou MailCraft zatím neumí otevřít."
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "It is deleted on the server of {address} too, once MailCraft may change the server's rules (File › Info › Ask again)."
+msgstr "Odstraní se i na serveru účtu {address}, jakmile MailCraft smí měnit pravidla na serveru (Soubor › Informace › Zeptat se znovu)."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "It is deleted on the server of {address} too."
+msgstr "Odstraní se i na serveru účtu {address}."
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "It is held in memory for this import only, and never written down."
@@ -10282,8 +10360,8 @@ msgstr "Udržovat poštu v limitech tohoto zařízení"
 msgid "Keep MailCraft running for mail and reminders when you close its window. Click its icon beside the clock to show it again, or choose Quit from the icon's menu. If no system tray is available, closing exits MailCraft."
 msgstr "Nechat MailCraft po zavření okna běžet kvůli poště a připomenutím. Kliknutím na jeho ikonu vedle hodin ho znovu zobrazíte, nebo v nabídce ikony zvolte Ukončit. Pokud oznamovací oblast není k dispozici, zavření MailCraft ukončí."
 
-#. command label
-#: crates/engine/src/cmd/rules.rs
+#. command label, interface
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Keep Rule on Server"
 msgstr "Uchovávat pravidlo na serveru"
@@ -10389,12 +10467,6 @@ msgstr "Ponechat tuto"
 #, fuzzy
 msgid "Keep this person in"
 msgstr "Uložit tuto osobu do"
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
-msgstr "Uchovávat toto pravidlo na serveru účtu: zvolte kterého. Pak tam poběží, ať je MailCraft otevřený, nebo ne, pro poštu toho účtu"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -11176,12 +11248,6 @@ msgstr "Pošta v tomto telefonu"
 msgid "Mail only"
 msgstr "Jen pošta"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Mail that any one exception holds for is left alone"
-msgstr "Pošta, na kterou platí kterákoli výjimka, zůstane beze změny"
-
 #. command label, interface
 #: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -11279,6 +11345,12 @@ msgid "MailCraft can't open {name} because of its file type."
 msgstr "MailCraft nemůže otevřít {name} kvůli typu souboru."
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "MailCraft can't run a rule with parts it can't show"
+msgstr "MailCraft nemůže spustit pravidlo s částmi, které neumí zobrazit"
+
+#. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 #, fuzzy
 msgid "MailCraft can't sign in to this server this way yet (it wants Kerberos). Ask your administrator whether it can take a user name and password over an encrypted connection."
@@ -11374,8 +11446,8 @@ msgstr "MailCraft zapomněl přihlášení účtu {address} v tomto počítači.
 msgid "MailCraft has no copy of this contact's card as its server sent it, so a change could lose something of it"
 msgstr "MailCraft nemá kopii karty tohoto kontaktu tak, jak ji poslal jeho server, takže by se změnou mohlo něco ztratit"
 
-#. what a command says
-#: crates/engine/src/cmd/rules.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "MailCraft hasn't read this rule from the server yet: change it after the next Send/Receive"
 msgstr "MailCraft toto pravidlo ze serveru ještě nenačetl: změňte ho po příštím Odeslat/přijmout"
@@ -12465,6 +12537,18 @@ msgid "More commands"
 msgstr "Další příkazy"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "More for the rule {name}"
+msgstr "Další možnosti pravidla {name}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "More for this rule"
+msgstr "Další možnosti tohoto pravidla"
+
+#. interface
 #: crates/ui-egui/src/mail_view/server_rows.rs
 #, fuzzy
 msgid "More results on the server"
@@ -12629,6 +12713,18 @@ msgstr "Přesunout jen události"
 #, fuzzy
 msgid "Move the message to a folder to open or save its attachments"
 msgstr "Chcete-li otevřít nebo uložit přílohy zprávy, přesuňte ji do složky"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Move the rule {name} down: it runs later"
+msgstr "Posunout pravidlo {name} dolů: poběží později"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Move the rule {name} up: it runs earlier"
+msgstr "Posunout pravidlo {name} nahoru: poběží dříve"
 
 #. interface
 #: crates/ui-egui/src/move_items.rs
@@ -13746,6 +13842,12 @@ msgstr "Bez odpovědi"
 #, fuzzy
 msgid "No results in {scope}"
 msgstr "Žádné výsledky v {scope}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "No rule here has that name."
+msgstr "Žádné pravidlo zde nemá tento název."
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -17744,6 +17846,12 @@ msgid "Rules for"
 msgstr "Pravidla pro"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Rules from before a rule was for one account. They run on the mail of every account: after a server's rules, before an account's own on this computer."
+msgstr "Pravidla z doby, kdy pravidlo ještě nepatřilo jednomu účtu. Spouštějí se na poštu všech účtů: po pravidlech serveru, před vlastními pravidly účtu na tomto počítači."
+
+#. interface
 #: crates/ui-egui/src/rule_sync.rs
 #, fuzzy
 msgid "Rules: Microsoft no longer takes the sign-in"
@@ -17797,6 +17905,12 @@ msgstr "Pravidla: pravidla serveru nelze s tímto přihlášením přečíst"
 msgid "Rules: waiting for your permission to keep them on the server"
 msgstr "Pravidla: čeká se na vaše oprávnění uchovávat je na serveru"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Run Rule Now"
+msgstr "Spustit pravidlo teď"
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -17834,8 +17948,26 @@ msgstr "Spustit každé zapnuté pravidlo na složku {folder}"
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
+msgid "Run the rule {name} on mail as it arrives"
+msgstr "Spouštět pravidlo {name} na poštu, jak přichází"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Run the rules of All accounts that are switched on over {folder}"
+msgstr "Spustit zapnutá pravidla skupiny Všechny účty na složku {folder}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
 msgid "Run this rule on mail as it arrives"
 msgstr "Spouštět toto pravidlo na poštu, jak přichází"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Run this rule over {folder}"
+msgstr "Spustit toto pravidlo na složku {folder}"
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
@@ -18405,6 +18537,12 @@ msgstr "Hledat poštu (zkuste from:, has:attachment, is:unread)"
 #, fuzzy
 msgid "Search people"
 msgstr "Hledat lidi"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Search rules by name"
+msgstr "Hledat pravidla podle názvu"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
@@ -19790,6 +19928,12 @@ msgstr "Zobrazovat uživatelská jména, zobrazovaná jména nebo skutečná jm�
 msgid "Show week numbers in the Month view and the date navigator"
 msgstr "Zobrazovat čísla týdnů v zobrazení Měsíc a v navigátoru data"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Show what this rule does"
+msgstr "Zobrazit, co toto pravidlo dělá"
+
 #. command label, interface, ribbon
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
@@ -20963,6 +21107,12 @@ msgstr "Přejetí doprava"
 #, fuzzy
 msgid "Switch"
 msgstr "Přepnout"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Switch the rule on to run it"
+msgstr "Pravidlo zapněte, abyste ho mohli spustit"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -23289,6 +23439,12 @@ msgstr "Služba hlášení právě nefunguje. Zkuste to později znovu, nebo ho 
 msgid "The report service's answer wasn't one MailCraft understands, so the report may have arrived. Try again later, or open it on GitHub."
 msgstr "Odpověď služby hlášení nebyla taková, jakou MailCraft rozumí, takže hlášení možná dorazilo. Zkuste to později znovu, nebo ho otevřete na GitHubu."
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "The rule \"{name}\" will be deleted."
+msgstr "Pravidlo „{name}“ bude odstraněno."
+
 #. what a command says
 #: crates/engine/src/cmd/account.rs
 #, fuzzy
@@ -23297,6 +23453,12 @@ msgid_plural "The rule \"{rule}\" couldn't move {n} messages. First reason: {why
 msgstr[0] "Pravidlo „{rule}“ nemohlo přesunout {n} zprávu: {why}"
 msgstr[1] "Pravidlo „{rule}“ nemohlo přesunout {n} zprávy. První důvod: {why}"
 msgstr[2] "Pravidlo „{rule}“ nemohlo přesunout {n} zpráv. První důvod: {why}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "The rule's page can't show this rule whole: it looks for several categories at once, or for words with a semicolon in them"
+msgstr "Stránka pravidla toto pravidlo nedokáže zobrazit celé: hledá několik kategorií najednou nebo slova se středníkem"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -23603,6 +23765,12 @@ msgstr "Server nemá pro tuto schránku online archiv ({account})"
 #, fuzzy
 msgid "The server has {total} folders: one run reads the first {max}, and leaves out the other {left}, from \"{first}\" on"
 msgstr "Server má {total} složek: jeden běh přečte prvních {max} a ostatních {left} od „{first}“ dál vynechá"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "The server hasn't said yet whether it made this rule: change it after the next Send/Receive"
+msgstr "Server zatím neoznámil, zda toto pravidlo vytvořil: změňte ho po příštím Odeslat/přijmout"
 
 #. what a command says
 #: crates/mobile/src/fetch.rs
@@ -24247,6 +24415,12 @@ msgid "Theme"
 msgstr "Motiv"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Then"
+msgstr "Pak"
+
+#. interface
 #: crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "Then By"
@@ -24257,6 +24431,12 @@ msgstr "Potom podle"
 #, fuzzy
 msgid "Then run it over the mail already in {folder}"
 msgstr "Pak ho spustit i na poštu, která už je ve složce {folder}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "There is no Inbox to run the rules over"
+msgstr "Není žádná Doručená pošta, na kterou by šlo pravidla spustit"
 
 #. interface
 #: crates/ui-egui/src/data_removal.rs
@@ -27087,6 +27267,18 @@ msgstr "Výsledek předchozího Odeslat/přijmout: poslední nepřineslo nic nov
 msgid "What the people invited are asked for is for its organizer to say."
 msgstr "Na co se pozvaných ptát, určuje organizátor."
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "What the rule does to the message"
+msgstr "Co pravidlo se zprávou udělá"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "What the rule {name} does"
+msgstr "Co dělá pravidlo {name}"
+
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -27194,7 +27386,7 @@ msgid "What's new and how to get it:"
 msgstr "Co je nového a jak to získat:"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/reading/invitation.rs
+#: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
 msgid "When"
 msgstr "Kdy"
@@ -28517,6 +28709,12 @@ msgstr "pravidlo je pro vlastní poštu účtu, ne pro sdílenou poštovní schr
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
 #, fuzzy
+msgid "a rule is for an account's own mail, not an online archive's"
+msgstr "pravidlo je pro vlastní poštu účtu, ne pro online archiv"
+
+#. what a command says
+#: crates/engine/src/cmd/rules.rs
+#, fuzzy
 msgid "a rule of one account can't go to another account's server"
 msgstr "pravidlo jednoho účtu nemůže jít na server jiného účtu"
 
@@ -29203,6 +29401,12 @@ msgstr "složka {p} nepatří k tomuto účtu"
 #, fuzzy
 msgid "folders are nested too deeply"
 msgstr "složky jsou vnořeny příliš hluboko"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "for the mail of {account}"
+msgstr "pro poštu účtu {account}"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -30446,6 +30650,13 @@ msgstr "odpovědi mohou jít nejvýše na {n} adres"
 msgid "revocation"
 msgstr "odvolání"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgctxt "rule"
+msgid "When"
+msgstr "Když"
+
 #. name
 #: crates/engine/src/agent.rs
 #, fuzzy
@@ -30671,6 +30882,12 @@ msgstr "někdo@example.org nebo @example.org"
 #, fuzzy
 msgid "something MailCraft kept there may still be there: unlock it if it is locked, look for entries named MailCraft and delete them, but keep those with “mailbox-key” in the name, unless this list says that they could not be removed: a mailbox may still need them"
 msgstr "něco, co tam MailCraft uložil, tam může stále být: pokud je zamčené, odemkněte ho, vyhledejte položky s názvem MailCraft a odstraňte je, ale ponechte ty, které mají v názvu „mailbox-key“, pokud tento seznam neříká, že je nešlo odebrat: některá schránka je možná stále potřebuje"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "stop processing more rules"
+msgstr "nezpracovávat další pravidla"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -32003,12 +32220,6 @@ msgstr "server neukázal záhlaví všech tamních zpráv"
 #, fuzzy
 msgid "the server didn't take it ({why})"
 msgstr "server to nepřijal ({why})"
-
-#. what a command says
-#: crates/engine/src/cmd/rules.rs
-#, fuzzy
-msgid "the server doesn't let the rule next to it be moved"
-msgstr "server nedovoluje přesunout sousední pravidlo"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -35817,6 +36028,601 @@ msgstr "−Binární"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Řádky"
+
+#, fuzzy
+#~ msgid "+ action"
+#~ msgstr "+ akce"
+
+#, fuzzy
+#~ msgid "+ condition"
+#~ msgstr "+ podmínka"
+
+#, fuzzy
+#~ msgid "+ exception"
+#~ msgstr "+ výjimka"
+
+#, fuzzy
+#~ msgid "All the conditions must hold"
+#~ msgstr "Musí platit všechny podmínky"
+
+#, fuzzy
+#~ msgid "Delete this rule"
+#~ msgstr "Odstranit toto pravidlo"
+
+#, fuzzy
+#~ msgid "Do"
+#~ msgstr "Provést"
+
+#, fuzzy
+#~ msgid "Edit this rule"
+#~ msgstr "Upravit toto pravidlo"
+
+#, fuzzy
+#~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
+#~ msgstr "Uchovávat toto pravidlo na serveru účtu: zvolte kterého. Pak tam poběží, ať je MailCraft otevřený, nebo ne, pro poštu toho účtu"
+
+#, fuzzy
+#~ msgid "Mail that any one exception holds for is left alone"
+#~ msgstr "Pošta, na kterou platí kterákoli výjimka, zůstane beze změny"
+
+#, fuzzy
+#~ msgid "the server doesn't let the rule next to it be moved"
+#~ msgstr "server nedovoluje přesunout sousední pravidlo"
+
+#, fuzzy
+#~ msgid "Marked as read"
+#~ msgstr "Označeno jako přečtené"
+
+#, fuzzy
+#~ msgid "a sign-in with {provider} comes back through a loopback port only"
+#~ msgstr "přihlášení u {provider} se vrací jen přes port zpětné smyčky"
+
+#, fuzzy
+#~ msgid "Its mail server didn't accept the password. Nothing is sent or received until you type it again."
+#~ msgstr "Poštovní server účtu heslo nepřijal. Dokud ho nezadáte znovu, nic se neodesílá ani nepřijímá."
+
+#, fuzzy
+#~ msgid "The password of {address} has to be typed again: its mail server didn't accept the one MailCraft had."
+#~ msgstr "Heslo k účtu {address} je třeba zadat znovu: poštovní server nepřijal to, které MailCraft měl."
+
+#, fuzzy
+#~ msgid "Add a Microsoft account to read your mail here."
+#~ msgstr "Přidejte účet Microsoft, abyste zde mohli číst poštu."
+
+#, fuzzy
+#~ msgid "Its mail on this phone and its sign-in are removed. Nothing is deleted from Microsoft's servers, and you can add the account again later."
+#~ msgstr "Jeho pošta v tomto telefonu a jeho přihlášení se odstraní. Ze serverů Microsoftu se nic neodstraní a účet můžete později přidat znovu."
+
+#, fuzzy
+#~ msgid "Only a Microsoft account signs in on the phone for now."
+#~ msgstr "V telefonu se zatím přihlašuje jen účet Microsoft."
+
+#~ msgid "YYYY-MM-DD"
+#~ msgstr "RRRR-MM-DD"
+
+#, fuzzy
+#~ msgid "Received between takes one day or two (YYYY-MM-DD), the earlier first."
+#~ msgstr "Přijato mezi bere jeden nebo dva dny (RRRR-MM-DD), dřívější první."
+
+#, fuzzy
+#~ msgid "Use YYYY-MM-DD"
+#~ msgstr "Použijte RRRR-MM-DD"
+
+#~ msgid "An encrypted mailbox was kept here, and its encrypted content is still beside it. But its file is gone, or another one that isn't encrypted is in its place. A cloud drive may not have brought it here yet, or someone may have replaced it."
+#~ msgstr "Byla tu zašifrovaná poštovní schránka a její zašifrovaný obsah je stále vedle ní. Její soubor však chybí, nebo je na jeho místě jiný, který není zašifrovaný. Cloudový disk ho sem možná ještě nepřenesl, nebo ho někdo nahradil."
+
+#, fuzzy
+#~ msgid "Files from a change of its encryption are still beside it, and don't fit the mailbox file there is now: the file may have been replaced, or changed on another computer. MailCraft leaves them alone, because they may hold the only copy of some mail."
+#~ msgstr "Vedle schránky jsou stále soubory ze změny jejího šifrování a neodpovídají jejímu nynějšímu souboru: ten mohl být nahrazen nebo změněn na jiném počítači. MailCraft je nechává být, protože v nich může být jediná kopie některých zpráv."
+
+#, fuzzy
+#~ msgid "Files from a change of its encryption are still beside it, and may hold mail that isn't encrypted. MailCraft tries to remove them again when the mailbox is next opened."
+#~ msgstr "Vedle poštovní schránky jsou stále soubory ze změny jejího šifrování a mohou obsahovat nezašifrovanou poštu. MailCraft se je pokusí znovu odebrat při příštím otevření schránky."
+
+#, fuzzy
+#~ msgid "Files written for the change couldn't be removed again, and may hold mail that isn't encrypted. Close what may be using them (a backup, a virus scanner): MailCraft tries again when the mailbox is next opened."
+#~ msgstr "Soubory zapsané kvůli změně se nepodařilo znovu odebrat a mohou obsahovat nezašifrovanou poštu. Zavřete to, co je možná používá (zálohování, antivirový program): MailCraft to zkusí znovu při příštím otevření schránky."
+
+#, fuzzy
+#~ msgid "an encrypted mailbox was kept here, and the file in its place isn't encrypted; its encrypted content is still beside it: open it in MailCraft's window to say what to do"
+#~ msgstr "byla tu zašifrovaná poštovní schránka a soubor na jejím místě není zašifrovaný; její zašifrovaný obsah je stále vedle něj: otevřete ho v okně MailCraftu a rozhodněte, co s ním"
+
+#, fuzzy
+#~ msgid "files from an earlier change of the mailbox's encryption are beside it, and don't fit the mailbox file there is now; nothing was changed, and they are left alone"
+#~ msgstr "vedle poštovní schránky jsou soubory z dřívější změny jejího šifrování a neodpovídají jejímu nynějšímu souboru; nic se nezměnilo a zůstávají, jak jsou"
+
+#, fuzzy
+#~ msgid "These are still there, because they couldn't be removed or hold something that couldn't be read or isn't MailCraft's. They may hold mail that isn't encrypted. Remove them yourself once you don't need them:"
+#~ msgstr "Tyto položky tu stále jsou, protože je nešlo odebrat nebo obsahují něco, co nešlo přečíst nebo co nepatří MailCraftu. Může v nich být nezašifrovaná pošta. Až je nebudete potřebovat, odeberte je sami:"
+
+#, fuzzy
+#~ msgid "Files from before its encryption changed are still beside it. MailCraft tries to remove them again when the mailbox is next opened."
+#~ msgstr "Vedle poštovní schránky jsou stále soubory z doby před změnou jejího šifrování. MailCraft se je pokusí znovu odebrat při příštím otevření schránky."
+
+#, fuzzy
+#~ msgid "part of the mailbox's content isn't on this computer just now (a cloud drive put it away, a disk or share isn't connected, or its folder is still being copied); nothing was changed: bring it back, and try again"
+#~ msgstr "část obsahu poštovní schránky teď není v tomto počítači (odložil ji cloudový disk, není připojen disk nebo sdílená složka, nebo se její složka ještě kopíruje); nic se nezměnilo: vraťte ji zpět a zkuste to znovu"
+
+#, fuzzy
+#~ msgid "No credential store answered (on Linux, GNOME Keyring or KWallet provides one)"
+#~ msgstr "Žádné úložiště přihlašovacích údajů neodpovědělo (v Linuxu ho poskytuje GNOME Keyring nebo KWallet)"
+
+#, fuzzy
+#~ msgid "{n} remembered sign-in could not be removed from the credential store"
+#~ msgid_plural "{n} remembered sign-ins could not be removed from the credential store"
+#~ msgstr[0] "{n} zapamatované přihlášení nešlo odebrat z úložiště přihlašovacích údajů"
+#~ msgstr[1] "{n} zapamatovaná přihlášení nešlo odebrat z úložiště přihlašovacích údajů"
+#~ msgstr[2] "{n} zapamatovaných přihlášení nešlo odebrat z úložiště přihlašovacích údajů"
+
+#, fuzzy
+#~ msgid "Preview: calendars are read-only for now."
+#~ msgstr "Zkušební verze: kalendáře jsou zatím jen pro čtení."
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "Přidat adresu"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "Adresy, ze kterých váš poštovní server dovolí tomuto účtu odesílat se stejným přihlášením, například aliasy. Odpovědi se odesílají z adresy, na kterou zpráva přišla."
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "Další adresy odesílatele"
+
+#, fuzzy
+#~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
+#~ msgstr "{service} heslo nepřijal. {service} vyžaduje heslo aplikace: vytvořte ho na stránce zabezpečení (postup je níže) a vložte sem místo svého běžného hesla."
+
+#, fuzzy
+#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
+#~ msgstr "1. Otevřete stránku zabezpečení účtu AOL a přihlaste se k účtu, který přidáváte."
+
+#, fuzzy
+#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+#~ msgstr "1. Otevřete stránku zabezpečení účtu Yahoo a přihlaste se k účtu, který přidáváte."
+
+#, fuzzy
+#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
+#~ msgstr "2. Zvolte Vygenerovat heslo aplikace (nebo Vytvořit heslo aplikace), zadejte název, například MailCraft, a heslo vytvořte."
+
+#, fuzzy
+#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+#~ msgstr "2. V části Externí připojení zvolte Vytvořit heslo aplikace, zadejte název, například MailCraft, a stiskněte Vygenerovat heslo."
+
+#, fuzzy
+#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
+#~ msgstr "3. Zkopírujte heslo, které AOL zobrazí jen jednou, a vložte ho sem."
+
+#, fuzzy
+#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+#~ msgstr "3. Zkopírujte heslo, které Yahoo zobrazí jen jednou, a vložte ho sem."
+
+#, fuzzy
+#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
+#~ msgstr "Pokud tato možnost chybí, AOL hesla aplikací pro tento účet nenabízí."
+
+#, fuzzy
+#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+#~ msgstr "Pokud tato možnost chybí, Yahoo hesla aplikací pro tento účet nenabízí."
+
+#, fuzzy
+#~ msgid "Use a {service} app password, not your everyday account password."
+#~ msgstr "Použijte heslo aplikace služby {service}, ne své běžné heslo k účtu."
+
+#~ msgid "During development, Google may restrict sign-in to approved test users. In testing mode, Google refresh tokens may expire after seven days."
+#~ msgstr "Během vývoje může Google omezit přihlášení na schválené testovací uživatele. V testovacím režimu mohou obnovovací tokeny Googlu vypršet po sedmi dnech."
+
+#, fuzzy
+#~ msgid "Google sign-in is open only to invited testers while Google reviews MailCraft."
+#~ msgstr "Přihlášení přes Google je otevřené jen pozvaným testerům, dokud Google MailCraft posuzuje."
+
+#, fuzzy
+#~ msgid "If Google says the app is in testing, ask the developer to add your email as a test user. If your organization blocks MailCraft, ask its Workspace administrator. Those pages may not return here: cancel, then retry when access is granted or use an app password if allowed."
+#~ msgstr "Pokud Google hlásí, že je aplikace v testování, požádejte vývojáře, aby váš e-mail přidal jako testovacího uživatele. Pokud vaše organizace MailCraft blokuje, obraťte se na jejího správce Workspace. Tyto stránky se sem nemusí vrátit: zrušte to a zkuste znovu, až bude přístup udělen, nebo použijte heslo aplikace, je-li povoleno."
+
+#, fuzzy
+#~ msgid "If MailCraft is still in Google's testing mode, ask its developer to add this address to the Test users list. If your organization blocked access, ask your Google Workspace administrator. Your mailbox was not changed."
+#~ msgstr "Pokud je MailCraft stále v testovacím režimu Googlu, požádejte jeho vývojáře, aby tuto adresu přidal do seznamu testovacích uživatelů. Pokud přístup zablokovala vaše organizace, obraťte se na správce Google Workspace. Vaše poštovní schránka se nezměnila."
+
+#, fuzzy
+#~ msgid "Saving sends nothing itself. MailCraft then reads the servers on its own. Giving an account other servers can't be undone, and nor can anything done before it."
+#~ msgstr "Samotné uložení nic neodesílá. MailCraft potom servery čte sám. Změnu serverů účtu nelze vrátit zpět a nelze vrátit ani nic, co bylo provedeno před ní."
+
+#, fuzzy
+#~ msgid "Calendars from Google can't be read this way. Type the address of another server that keeps calendars for you."
+#~ msgstr "Kalendáře Googlu takto číst nelze. Zadejte adresu jiného serveru, na kterém máte kalendáře."
+
+#, fuzzy
+#~ msgid "Forget these addresses and what was read from them. The calendars and contacts on the servers stay as they are."
+#~ msgstr "Zapomenout tyto adresy a vše, co z nich bylo načteno. Kalendáře a kontakty na serverech zůstanou beze změny."
+
+#, fuzzy
+#~ msgid "Saving sends nothing. Contacts aren't read yet: the address is kept for when they are."
+#~ msgstr "Uložení nic neodesílá. Kontakty se zatím nečtou: adresa se uchová, až se číst budou."
+
+#, fuzzy
+#~ msgid "Find signs in to one server at a time: leave one of the two addresses empty."
+#~ msgstr "Hledání se přihlašuje vždy jen k jednomu serveru: jednu z obou adres nechte prázdnou."
+
+#, fuzzy
+#~ msgid "Preview: calendars are read-only for now, and contacts aren't read yet."
+#~ msgstr "Zkušební verze: kalendáře jsou zatím jen pro čtení a kontakty se ještě nenačítají."
+
+#, fuzzy
+#~ msgid "Saving sends nothing itself. MailCraft then reads the calendars on its own."
+#~ msgstr "Samotné uložení nic neodesílá. MailCraft potom kalendáře čte sám."
+
+#, fuzzy
+#~ msgid "The contacts are on another server. Its password isn't needed yet."
+#~ msgstr "Kontakty jsou na jiném serveru. Jeho heslo zatím není potřeba."
+
+#, fuzzy
+#~ msgid "{n} calendar read"
+#~ msgid_plural "{n} calendars read"
+#~ msgstr[0] "{n} kalendář načten"
+#~ msgstr[1] "{n} kalendáře načteny"
+#~ msgstr[2] "{n} kalendářů načteno"
+
+#, fuzzy
+#~ msgid "a shared mailbox is kept in step as the account it is opened through is: change that account's"
+#~ msgstr "sdílená schránka se udržuje v souladu stejně jako účet, přes který se otevírá: změňte nastavení toho účtu"
+
+#, fuzzy
+#~ msgid "Outlook"
+#~ msgstr "Outlook"
+
+#~ msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+#~ msgstr "Odesílá se tak, jak je napsán, bez čehokoli, co se spouští nebo sleduje. Obrázky se načítají ze své webové adresy a programy příjemců rozhodnou, zda je načtou. Zpráva, kterou píšete, ukazuje zjednodušenou kopii tohoto podpisu; pokud ji tam upravíte, odešle se místo něj tato kopie."
+
+#~ msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
+#~ msgstr "Tato složka obsahuje jen složky jiných lidí: pošta a nové složky patří do složek uvnitř ní"
+
+#, fuzzy
+#~ msgid "Automatic replies are kept on the mail server, and MailCraft can set them only for accounts that sign in with Microsoft so far: IMAP has no standard way to set them (Sieve vacation replies may come later)"
+#~ msgstr "Automatické odpovědi jsou uloženy na poštovním serveru a MailCraft je zatím umí nastavit jen u účtů, které se přihlašují přes Microsoft: IMAP nemá standardní způsob, jak je nastavit (odpovědi o nepřítomnosti přes Sieve možná přibudou později)"
+
+#, fuzzy
+#~ msgid "no Microsoft or Exchange server account keeps mail offline"
+#~ msgstr "žádný účet Microsoft ani účet serveru Exchange neuchovává poštu offline"
+
+#, fuzzy
+#~ msgid "{name} isn't a Microsoft or Exchange server account"
+#~ msgstr "{name} není účet Microsoft ani účet serveru Exchange"
+
+#, fuzzy
+#~ msgid "GNOME requires SMTP authentication, but this server does not offer a supported sign-in."
+#~ msgstr "GNOME vyžaduje ověření SMTP, ale tento server nenabízí podporované přihlášení."
+
+#, fuzzy
+#~ msgid "it is a drawing of a kind that isn't shown (SVG)"
+#~ msgstr "je to kresba druhu, který se nezobrazuje (SVG)"
+
+#, fuzzy
+#~ msgid "Couldn't reach Microsoft to open the calendar of {address}. Try again in a moment."
+#~ msgstr "Nepodařilo se spojit s Microsoftem a otevřít kalendář {address}. Zkuste to za chvíli znovu."
+
+#, fuzzy
+#~ msgid "The e-mail address of the person whose calendar you want to open"
+#~ msgstr "E-mailová adresa osoby, jejíž kalendář chcete otevřít"
+
+#, fuzzy
+#~ msgid "{address} is a Microsoft 365 group. MailCraft can't open a group's calendar yet."
+#~ msgstr "{address} je skupina Microsoft 365. MailCraft zatím neumí otevřít kalendář skupiny."
+
+#, fuzzy
+#~ msgid "Printing {n} page on {printer}. Only the first {n} page is printed: the rest is left out"
+#~ msgid_plural "Printing {n} pages on {printer}. Only the first {n} pages are printed: the rest is left out"
+#~ msgstr[0] "Tiskne se {n} strana na {printer}. Vytiskne se jen první strana: zbytek se vynechá"
+#~ msgstr[1] "Tisknou se {n} strany na {printer}. Vytisknou se jen první {n} strany: zbytek se vynechá"
+#~ msgstr[2] "Tiskne se {n} stran na {printer}. Vytiskne se jen prvních {n} stran: zbytek se vynechá"
+
+#, fuzzy
+#~ msgid "There was also text and files that weren't encrypted, and nobody signed them. They aren't shown here."
+#~ msgstr "Byl tam také text a soubory, které nebyly zašifrovány a nikdo je nepodepsal. Nejsou zde zobrazeny."
+
+#, fuzzy
+#~ msgid "There was also {n} file that wasn't encrypted. It isn't shown here."
+#~ msgid_plural "There were also {n} files that weren't encrypted. They aren't shown here."
+#~ msgstr[0] "Byl tam také {n} soubor, který nebyl zašifrován. Není zde zobrazen."
+#~ msgstr[1] "Byly tam také {n} soubory, které nebyly zašifrovány. Nejsou zde zobrazeny."
+#~ msgstr[2] "Bylo tam také {n} souborů, které nebyly zašifrovány. Nejsou zde zobrazeny."
+
+#, fuzzy
+#~ msgid "Off: each time a message is opened, its pictures are downloaded again, and their server sees each opening."
+#~ msgstr "Vypnuto: při každém otevření zprávy se její obrázky stáhnou znovu a jejich server vidí každé otevření."
+
+#, fuzzy
+#~ msgid "With this off, a picture from the web is held in memory only while it is shown, and nothing is written to this computer's disk. The same picture is then downloaded again each time you open the message, so its server learns about each opening, not just the first. Pictures already kept stay until you clear them."
+#~ msgstr "Je-li to vypnuto, obrázek z webu se drží jen v paměti, dokud je zobrazen, a na disk tohoto počítače se nic nezapisuje. Stejný obrázek se pak stahuje znovu při každém otevření zprávy, takže jeho server se dozví o každém otevření, ne jen o prvním. Již uložené obrázky zůstanou, dokud je nevymažete."
+
+#, fuzzy
+#~ msgid "New rule"
+#~ msgstr "Nové pravidlo"
+
+#, fuzzy
+#~ msgid "this account doesn't send mail from here, so its messages can't be Digitally signed: turn Sign off"
+#~ msgstr "tento účet odsud neodesílá poštu, takže jeho zprávy nelze digitálně podepsat: vypněte Podepsat"
+
+#, fuzzy
+#~ msgid "The setting couldn't be changed."
+#~ msgstr "Nastavení se nepodařilo změnit."
+
+#, fuzzy
+#~ msgid "It is held in memory until MailCraft closes, and never saved. Send Again sends the message that waits for it."
+#~ msgstr "Je uložen v paměti, dokud se MailCraft nezavře, a nikdy se neukládá. Odeslat znovu odešle zprávu, která na něj čeká."
+
+#, fuzzy
+#~ msgid "The smartcard {token} needs its PIN to add a Digital signature."
+#~ msgstr "Čipová karta {token} potřebuje svůj PIN, aby mohla přidat digitální podpis."
+
+#, fuzzy
+#~ msgid "Read-only"
+#~ msgstr "Jen pro čtení"
+
+#, fuzzy
+#~ msgid "Calendars and contacts on a server are not read or written yet in this version."
+#~ msgstr "Kalendáře a kontakty na serveru se v této verzi zatím nečtou ani nezapisují."
+
+#, fuzzy
+#~ msgid "Kept on this phone only: it is not sent to your account."
+#~ msgstr "Uloženo jen v tomto telefonu: neodesílá se do vašeho účtu."
+
+#, fuzzy
+#~ msgid "{n} contact is put back on this computer only: too many changes are waiting to be sent."
+#~ msgid_plural "{n} contacts are put back on this computer only: too many changes are waiting to be sent."
+#~ msgstr[0] "{n} kontakt je vrácen jen do tohoto počítače: na odeslání čeká příliš mnoho změn."
+#~ msgstr[1] "{n} kontakty jsou vráceny jen do tohoto počítače: na odeslání čeká příliš mnoho změn."
+#~ msgstr[2] "{n} kontaktů je vráceno jen do tohoto počítače: na odeslání čeká příliš mnoho změn."
+
+#, fuzzy
+#~ msgid "This account's server keeps this contact. Changes made here aren't sent back yet, so it can't be edited or deleted here. Favorite and categories are kept on this computer."
+#~ msgstr "Tento kontakt uchovává server tohoto účtu. Změny provedené zde se zatím neodesílají zpět, takže ho zde nelze upravit ani odstranit. Oblíbené a kategorie se uchovávají v tomto počítači."
+
+#, fuzzy
+#~ msgid "contact"
+#~ msgstr "kontakt"
+
+#, fuzzy
+#~ msgid "Use a 12-hour clock (3:05 PM)"
+#~ msgstr "Použít 12hodinový formát času (3:05 PM)"
+
+#, fuzzy
+#~ msgid "Its {n} rule goes too; one its server keeps stays there."
+#~ msgid_plural "Its {n} rules go too; those its server keeps stay there."
+#~ msgstr[0] "Odstraní se i jeho {n} pravidlo; pokud ho uchovává jeho server, zůstane tam."
+#~ msgstr[1] "Odstraní se i jeho {n} pravidla; ta, která uchovává jeho server, tam zůstanou."
+#~ msgstr[2] "Odstraní se i jeho {n} pravidel; ta, která uchovává jeho server, tam zůstanou."
+
+#, fuzzy
+#~ msgid "New mail Gmail puts in Social, Promotions, Updates or Forums arrives without an alert."
+#~ msgstr "Nová pošta, kterou Gmail zařadí do kategorií Sociální sítě, Reklamy, Aktualizace nebo Fóra, přichází bez upozornění."
+
+#, fuzzy
+#~ msgid "a rule can't move mail to an Outbox: that would send it"
+#~ msgstr "pravidlo nemůže přesunout poštu do složky Pošta k odeslání: odeslala by se"
+
+#, fuzzy
+#~ msgid "{n} message matched"
+#~ msgid_plural "{n} messages matched"
+#~ msgstr[0] "{n} zpráva odpovídá"
+#~ msgstr[1] "{n} zprávy odpovídají"
+#~ msgstr[2] "{n} zpráv odpovídá"
+
+#, fuzzy
+#~ msgid "As the people you write to see it"
+#~ msgstr "Jak to vidí lidé, kterým píšete"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to read other people's calendars on the page that opened in your browser…"
+#~ msgstr "Povolte MailCraftu číst kalendáře jiných lidí na stránce, která se otevřela v prohlížeči…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to read shared mailboxes' calendars on the page that opened in your browser…"
+#~ msgstr "Povolte MailCraftu číst kalendáře sdílených poštovních schránek na stránce, která se otevřela v prohlížeči…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to send from shared mailboxes on the page that opened in your browser…"
+#~ msgstr "Povolte MailCraftu odesílat ze sdílených poštovních schránek na stránce, která se otevřela v prohlížeči…"
+
+#, fuzzy
+#~ msgid "Ask for permission to read the calendars of shared mailboxes: Microsoft's page opens in your browser. Without it, nothing of this mailbox's calendars is read."
+#~ msgstr "Požádejte o oprávnění číst kalendáře sdílených poštovních schránek: v prohlížeči se otevře stránka Microsoftu. Bez něj se z kalendářů této poštovní schránky nic nenačte."
+
+#, fuzzy
+#~ msgid "Mail from the shared mailbox waits: {error}"
+#~ msgstr "Pošta ze sdílené poštovní schránky čeká: {error}"
+
+#, fuzzy
+#~ msgid "Other people's calendars weren't allowed: {error}"
+#~ msgstr "Kalendáře jiných lidí nebyly povoleny: {error}"
+
+#, fuzzy
+#~ msgid "Send from a Shared Mailbox"
+#~ msgstr "Odeslat ze sdílené poštovní schránky"
+
+#, fuzzy
+#~ msgid "Shared mailboxes weren't allowed: {error}"
+#~ msgstr "Sdílené poštovní schránky nebyly povoleny: {error}"
+
+#, fuzzy
+#~ msgid "Shared mailboxes' calendars weren't allowed: {error}"
+#~ msgstr "Kalendáře sdílených poštovních schránek nebyly povoleny: {error}"
+
+#, fuzzy
+#~ msgid "Show a Shared Mailbox's Calendars"
+#~ msgstr "Zobrazit kalendáře sdílené poštovní schránky"
+
+#, fuzzy
+#~ msgid "That isn't a shared mailbox"
+#~ msgstr "To není sdílená poštovní schránka"
+
+#, fuzzy
+#~ msgid "The calendars of the shared mailbox wait: {error}"
+#~ msgstr "Kalendáře sdílené poštovní schránky čekají: {error}"
+
+#, fuzzy
+#~ msgid ""
+#~ "To answer or send meetings from {address}, MailCraft needs your permission to send from shared mailboxes. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "Whether the answer goes as {address} or on its behalf is your organisation's choice. Until you allow it, the answer waits on this computer, and nothing is sent from your own address."
+#~ msgstr ""
+#~ "Aby mohl odpovídat na schůzky nebo je odesílat z {address}, potřebuje MailCraft vaše oprávnění k odesílání ze sdílených poštovních schránek. V prohlížeči se otevře stránka Microsoftu, která se vás jednou zeptá.\n"
+#~ "\n"
+#~ "Zda odpověď odejde jako {address}, nebo jejím jménem, rozhoduje vaše organizace. Dokud to nepovolíte, odpověď čeká v tomto počítači a z vaší vlastní adresy se nic neodešle."
+
+#, fuzzy
+#~ msgid ""
+#~ "To open other people's calendars, MailCraft needs your permission to read the calendars people share with you. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "What you open is kept on this computer only: it doesn't appear in Outlook or on your other devices."
+#~ msgstr ""
+#~ "Aby mohl otevírat kalendáře jiných lidí, potřebuje MailCraft vaše oprávnění číst kalendáře, které s vámi lidé sdílejí. V prohlížeči se otevře stránka Microsoftu, která se vás jednou zeptá.\n"
+#~ "\n"
+#~ "Co otevřete, se uchovává jen v tomto počítači: nezobrazí se v Outlooku ani na vašich dalších zařízeních."
+
+#, fuzzy
+#~ msgid ""
+#~ "To send from {address}, MailCraft needs your permission to send from shared mailboxes. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "Whether your mail goes as {address} or on its behalf is your organisation's choice. Until you allow it, the mail waits in its Outbox, and nothing is sent from your own address."
+#~ msgstr ""
+#~ "Aby mohl odesílat z {address}, potřebuje MailCraft vaše oprávnění k odesílání ze sdílených poštovních schránek. V prohlížeči se otevře stránka Microsoftu, která se vás jednou zeptá.\n"
+#~ "\n"
+#~ "Zda pošta odejde jako {address}, nebo jejím jménem, rozhoduje vaše organizace. Dokud to nepovolíte, pošta čeká ve své složce Pošta k odeslání a z vaší vlastní adresy se nic neodešle."
+
+#, fuzzy
+#~ msgid ""
+#~ "To show the calendars of {address}, MailCraft needs your permission to read the calendars of shared mailboxes. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "What you may see of a calendar is for its owner and your organisation to decide: this changes nothing about that. Until you allow it, nothing of {address}'s calendars is read."
+#~ msgstr ""
+#~ "Aby mohl zobrazit kalendáře {address}, potřebuje MailCraft vaše oprávnění číst kalendáře sdílených poštovních schránek. V prohlížeči se otevře stránka Microsoftu, která se vás jednou zeptá.\n"
+#~ "\n"
+#~ "Co z kalendáře smíte vidět, rozhoduje jeho vlastník a vaše organizace: na tom se nic nemění. Dokud to nepovolíte, z kalendářů {address} se nic nečte."
+
+#, fuzzy
+#~ msgid "Your organisation doesn't allow MailCraft to read shared mailboxes' calendars"
+#~ msgstr "Vaše organizace MailCraftu nepovoluje číst kalendáře sdílených poštovních schránek"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve reading other people's calendars once: File › Info"
+#~ msgstr "Správce vaší organizace musí jednou schválit čtení kalendářů jiných lidí: Soubor › Informace"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve reading shared mailboxes once: File › Info"
+#~ msgstr "Správce vaší organizace musí jednou schválit čtení sdílených poštovních schránek: Soubor › Informace"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve reading shared mailboxes' calendars once: File › Info"
+#~ msgstr "Správce vaší organizace musí jednou schválit čtení kalendářů sdílených poštovních schránek: Soubor › Informace"
+
+#, fuzzy
+#~ msgid "Signatures are kept on this computer. They can't be kept in step with Outlook: on another device set them up there, or paste one from Outlook on the web (Settings › Signatures)."
+#~ msgstr "Podpisy se uchovávají v tomto počítači. Nelze je synchronizovat s Outlookem: na jiném zařízení je nastavte tam, nebo jeden vložte z Outlooku na webu (Nastavení › Podpisy)."
+
+#, fuzzy
+#~ msgid "Allow MailCraft to change your automatic replies on the page that opened in your browser…"
+#~ msgstr "Povolte MailCraftu měnit vaše automatické odpovědi na stránce, která se otevřela v prohlížeči…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to keep your rules on the server on the page that opened in your browser…"
+#~ msgstr "Povolte MailCraftu uchovávat vaše pravidla na serveru na stránce, která se otevřela v prohlížeči…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to keep your tasks in step with Microsoft To Do on the page that opened in your browser…"
+#~ msgstr "Povolte MailCraftu synchronizovat vaše úkoly s Microsoft To Do na stránce, která se otevřela v prohlížeči…"
+
+#, fuzzy
+#~ msgid "Ask for permission to change the rules on the server: Microsoft's page opens in your browser. Without it, new rules stay on this computer and nothing of them is sent."
+#~ msgstr "Požádejte o oprávnění měnit pravidla na serveru: v prohlížeči se otevře stránka Microsoftu. Bez něj nová pravidla zůstanou v tomto počítači a nic z nich se neodešle."
+
+#, fuzzy
+#~ msgid "Ask for permission to change your automatic replies: Microsoft's page opens in your browser. Reading them doesn't need it."
+#~ msgstr "Požádejte o oprávnění měnit automatické odpovědi: v prohlížeči se otevře stránka Microsoftu. Ke čtení není potřeba."
+
+#, fuzzy
+#~ msgid "Keep Rules on the Server"
+#~ msgstr "Uchovávat pravidla na serveru"
+
+#, fuzzy
+#~ msgid "Keep Tasks in Step with Microsoft To Do"
+#~ msgstr "Synchronizovat úkoly s Microsoft To Do"
+
+#, fuzzy
+#~ msgid "Rules stay on this computer for now: {error}"
+#~ msgstr "Pravidla zatím zůstávají v tomto počítači: {error}"
+
+#, fuzzy
+#~ msgid "Rules weren't allowed on the server: {error}"
+#~ msgstr "Pravidla na serveru nebyla povolena: {error}"
+
+#, fuzzy
+#~ msgid "Tasks weren't allowed to be kept in step: {error}"
+#~ msgstr "Synchronizace úkolů nebyla povolena: {error}"
+
+#, fuzzy
+#~ msgid "The colour is set in Outlook"
+#~ msgstr "Barva se nastavuje v Outlooku"
+
+#, fuzzy
+#~ msgid "This account doesn't keep its rules on its server"
+#~ msgstr "Tento účet neuchovává pravidla na svém serveru"
+
+#, fuzzy
+#~ msgid ""
+#~ "To change the automatic replies of {address}, MailCraft needs your permission to change your mailbox settings. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "MailCraft changes only your automatic replies and the rules of your Inbox with it, never your categories or working hours. Reading your automatic replies doesn't need it."
+#~ msgstr ""
+#~ "Aby mohl měnit automatické odpovědi {address}, potřebuje MailCraft vaše oprávnění ke změně nastavení poštovní schránky. V prohlížeči se otevře stránka Microsoftu, která se vás jednou zeptá.\n"
+#~ "\n"
+#~ "MailCraft s ním mění jen vaše automatické odpovědi a pravidla Doručené pošty, nikdy kategorie ani pracovní dobu. Ke čtení automatických odpovědí ho nepotřebuje."
+
+#, fuzzy
+#~ msgid ""
+#~ "To keep the rules of {address} on its server, where they run even while MailCraft is closed and show in Outlook on the web and on your phone, MailCraft needs your permission to change your mailbox settings, where Microsoft keeps the rules. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "Until you allow it, your rules stay on this computer and nothing of them is sent to Microsoft."
+#~ msgstr ""
+#~ "Aby mohl uchovávat pravidla {address} na jejím serveru, kde běží, i když je MailCraft zavřený, a zobrazují se v Outlooku na webu i v telefonu, potřebuje MailCraft vaše oprávnění ke změně nastavení poštovní schránky, kde Microsoft pravidla uchovává. V prohlížeči se otevře stránka Microsoftu, která se vás jednou zeptá.\n"
+#~ "\n"
+#~ "Dokud to nepovolíte, pravidla zůstávají v tomto počítači a nic z nich se Microsoftu neodesílá."
+
+#, fuzzy
+#~ msgid "Your organisation doesn't allow MailCraft to keep rules on the server"
+#~ msgstr "Vaše organizace MailCraftu nepovoluje uchovávat pravidla na serveru"
+
+#, fuzzy
+#~ msgid "Your organisation doesn't allow MailCraft to keep tasks in step with Microsoft To Do"
+#~ msgstr "Vaše organizace MailCraftu nepovoluje synchronizovat úkoly s Microsoft To Do"
+
+#, fuzzy
+#~ msgid "Your organisation doesn't let MailCraft change automatic replies"
+#~ msgstr "Vaše organizace MailCraftu nedovoluje měnit automatické odpovědi"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve MailCraft changing automatic replies once: File › Info"
+#~ msgstr "Správce vaší organizace musí jednou schválit, že MailCraft smí měnit automatické odpovědi: Soubor › Informace"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve keeping rules on the server once: File › Info"
+#~ msgstr "Správce vaší organizace musí jednou schválit uchovávání pravidel na serveru: Soubor › Informace"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve keeping tasks in step with Microsoft To Do once: File › Info"
+#~ msgstr "Správce vaší organizace musí jednou schválit synchronizaci úkolů s Microsoft To Do: Soubor › Informace"
+
+#, fuzzy
+#~ msgid "Show a notification when a calendar reminder falls due. Off, none is shown; the reminders themselves stay in the calendar."
+#~ msgstr "Zobrazit oznámení, když nastane čas připomenutí v kalendáři. Pokud je vypnuto, nezobrazí se žádné; samotná připomenutí zůstávají v kalendáři."
+
+#, fuzzy
+#~ msgid "details is true or false"
+#~ msgstr "details je true nebo false"
+
+#~ msgid "{address} is a Microsoft 365 group. Its calendar opens once your organisation's administrator allows MailCraft to read groups (Group.Read.All); it waits on your list until then."
+#~ msgstr "{address} je skupina Microsoft 365. Její kalendář se otevře, jakmile správce vaší organizace povolí aplikaci MailCraft číst skupiny (Group.Read.All); do té doby čeká ve vašem seznamu."
 
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."

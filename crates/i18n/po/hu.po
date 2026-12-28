@@ -286,20 +286,20 @@ msgstr "* A méretek kihagyják az olyan üzeneteket, amelyek mérete nem ismert
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "+ action"
-msgstr "+ Művelet"
+msgid "+ Add a condition"
+msgstr "+ Feltétel hozzáadása"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "+ condition"
-msgstr "+ Feltétel"
+msgid "+ Add an action"
+msgstr "+ Művelet hozzáadása"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "+ exception"
-msgstr "+ kivétel"
+msgid "+ Add an exception"
+msgstr "+ Kivétel hozzáadása"
 
 #. interface
 #: crates/ui-egui/src/credits.rs
@@ -920,6 +920,12 @@ msgid "A message to somebody who has no Public key goes as it is, and the window
 msgstr "A nyilvános kulccsal nem rendelkezőnek szánt üzenet változtatás nélkül megy el, és az ablak ezt jelzi a Küldés előtt."
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A new rule is for one account: choose it in Rules for"
+msgstr "Az új szabály egy fiókra vonatkozik: válassza ki a fiókot fent, a szabályok listája fölött"
+
+#. interface
 #: crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "A new version is downloaded in the background, kept only when MailCraft's own release signature says it is ours, and installed when you restart to update or quit."
@@ -1000,6 +1006,12 @@ msgstr "A postafiókád mellett van egy jelentés."
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
+msgid "A rule for every account can't be changed here: make a new rule for one account instead"
+msgstr "Az összes fiókra vonatkozó szabály itt nem módosítható: hozzon létre helyette új szabályt egy fiókhoz"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
 msgid "A rule needs a name, and something to look for."
 msgstr "Egy szabálynak kell egy név, és valami, amit keresnünk kell."
 
@@ -1008,6 +1020,36 @@ msgstr "Egy szabálynak kell egy név, és valami, amit keresnünk kell."
 #, fuzzy
 msgid "A rule needs something to do: an action, or a desktop alert."
 msgstr "A szabálynak tennie kell valamit: egy műveletet vagy egy asztali értesítést."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule still to go to the server stands after those there: it can be moved once it is there"
+msgstr "A kiszolgálóra még el nem küldött szabály az ott lévők után áll: akkor helyezhető át, amikor már ott van"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down."
+msgstr "A szabály megmondja a MailCraftnak, mit tegyen a beérkező levelekkel. A szabályok fentről lefelé futnak."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: the server's first, then this computer's."
+msgstr "A szabály megmondja a MailCraftnak, mit tegyen a beérkező levelekkel. A szabályok fentről lefelé futnak: először a kiszolgáló szabályai, aztán ennek a számítógépnek a szabályai."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: the server's first, then those of All accounts, then this computer's."
+msgstr "A szabály megmondja a MailCraftnak, mit tegyen a beérkező levelekkel. A szabályok fentről lefelé futnak: először a kiszolgáló szabályai, aztán a Minden fiók szabályai, aztán ennek a számítógépnek a szabályai."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: those of All accounts first, then these."
+msgstr "A szabály megmondja a MailCraftnak, mit tegyen a beérkező levelekkel. A szabályok fentről lefelé futnak: először a Minden fiók szabályai, aztán ezek."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -1281,8 +1323,8 @@ msgstr "A fiók aláírása"
 msgid "Accounts"
 msgstr "Fiókok"
 
-#. ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_move.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/ui-egui/src/ribbon.rs
+#. interface, ribbon, ribbon location
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_move.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Actions"
 msgstr "Műveletek"
@@ -1874,7 +1916,7 @@ msgid "All Sent Items"
 msgstr "Minden elküldött elem"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListBar.kt crates/ui-egui/src/address_book.rs crates/ui-egui/src/widgets.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListBar.kt crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/widgets.rs
 #, fuzzy
 msgid "All accounts"
 msgstr "Minden fiók"
@@ -1918,8 +1960,8 @@ msgstr "Mindet."
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
-msgid "All the conditions must hold"
-msgstr "Minden feltételnek teljesülnie kell"
+msgid "All of them must hold"
+msgstr "Mindegyiknek teljesülnie kell"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/forms.rs
@@ -1992,6 +2034,12 @@ msgstr "Már hozzáadva"
 #, fuzzy
 msgid "Already in your contacts"
 msgstr "Már a kapcsolataidban is."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Also"
+msgstr "Továbbá"
 
 #. name
 #: crates/ui-egui/src/account_setup.rs
@@ -2302,6 +2350,12 @@ msgstr "A meghívóra a naptárban válaszolhat. Ebből a fiókból nem lehet í
 #, fuzzy
 msgid "Answer the invitation. You are asked whether to tell the organizer."
 msgstr "Válaszoljon a meghívóra, és megkérdezem, hogy elmondja-e a szervezőnek."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Any one of them leaves the message alone"
+msgstr "Ha bármelyik teljesül, az üzenet érintetlen marad"
 
 #. name
 #: crates/ui-egui/src/account_setup.rs
@@ -3228,6 +3282,18 @@ msgstr "Vissza az üzenethez"
 #, fuzzy
 msgid "Back to account settings"
 msgstr "Vissza a fiókbeállításokhoz"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Back to the rules: the rule isn't changed"
+msgstr "Vissza a szabályokhoz: a szabály nem változik"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Back to the rules: this rule isn't made"
+msgstr "Vissza a szabályokhoz: ez a szabály nem jön létre"
 
 #. interface
 #: crates/ui-egui/src/ribbon.rs
@@ -4791,6 +4857,12 @@ msgstr "Befejezve: {date}"
 msgid "Completed."
 msgstr "Kész."
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Conditions"
+msgstr "Feltételek"
+
 #. command label, interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/unconfirmed.rs
 #, fuzzy
@@ -5805,8 +5877,8 @@ msgstr "Végleges törlés"
 msgid "Delete Recurring Item"
 msgstr "A visszatérő elem törlése"
 
-#. command label
-#: crates/engine/src/cmd/rules.rs
+#. command label, interface
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Delete Rule"
 msgstr "A szabály törlése"
@@ -5888,12 +5960,6 @@ msgstr "Törli ezt az eseményt?"
 #, fuzzy
 msgid "Delete this key from this computer"
 msgstr "A kulcs törlése ebből a számítógépből"
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Delete this rule"
-msgstr "A szabály törlése"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt
@@ -6152,12 +6218,6 @@ msgstr "Megjelenítendő név"
 #, fuzzy
 msgid "Distribution list"
 msgstr "Terjesztési lista"
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Do"
-msgstr "Művelet"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -6781,12 +6841,6 @@ msgstr "Feladat szerkesztése"
 msgid "Edit the original message in replies and forwards as part of my text"
 msgstr "Az eredeti üzenet szerkesztése a válaszokban és a továbbításokban a saját szövegem részeként"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Edit this rule"
-msgstr "A szabály szerkesztése"
-
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/edit.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -7210,6 +7264,12 @@ msgstr "Minden, amit a felület csinál, parancs: {commands} közülük, amely l
 #, fuzzy
 msgid "Except if"
 msgstr "Kivéve, ha"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Exceptions"
+msgstr "Kivételek"
 
 #. command label
 #: crates/engine/src/cmd/ews_directory.rs
@@ -8927,6 +8987,12 @@ msgstr "A naptár elrejtése"
 msgid "Hide this message's warning again"
 msgstr "Rejtsd el az üzenet figyelmeztetését újra!"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Hide what this rule does"
+msgstr "Annak elrejtése, hogy mit tesz ez a szabály"
+
 #. interface, what a command says
 #: crates/engine/src/cmd/tasks/status.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/printing.rs
 #, fuzzy
@@ -9893,6 +9959,18 @@ msgid "It is compressed with bzip2, which MailCraft can't open yet."
 msgstr "bzip2-vel van tömörítve, amelyet a MailCraft még nem tud megnyitni."
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "It is deleted on the server of {address} too, once MailCraft may change the server's rules (File › Info › Ask again)."
+msgstr "A(z) {address} kiszolgálóján is törlődik, amint a MailCraft engedélyt kap a szabályok módosítására (Fájl › Info › Újbóli engedélykérés)."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "It is deleted on the server of {address} too."
+msgstr "A(z) {address} kiszolgálóján is törlődik."
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "It is held in memory for this import only, and never written down."
@@ -10242,8 +10320,8 @@ msgstr "Levelek megtartása az eszköz korlátain belül"
 msgid "Keep MailCraft running for mail and reminders when you close its window. Click its icon beside the clock to show it again, or choose Quit from the icon's menu. If no system tray is available, closing exits MailCraft."
 msgstr "A MailCraft fut a levelek és emlékeztetők, amikor bezárja az ablakot. Kattintson az ikonra az óra mellett, hogy megmutassa újra, vagy válassza ki a Kilépés az ikon menüből. Ha nincs rendszertálca, zárja ki a MailCraft."
 
-#. command label
-#: crates/engine/src/cmd/rules.rs
+#. command label, interface
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Keep Rule on Server"
 msgstr "Tartsd meg a szabályt a kiszolgálón"
@@ -10349,12 +10427,6 @@ msgstr "Tartsd meg ezt."
 #, fuzzy
 msgid "Keep this person in"
 msgstr "A személy tárolási helye"
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
-msgstr "Válassza ki, melyik fiók kiszolgálóján tárolja a szabályt. A szabály akkor is lefut a fiók üzenetein, ha a MailCraft nincs megnyitva."
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -11136,12 +11208,6 @@ msgstr "Levelek ezen a telefonon"
 msgid "Mail only"
 msgstr "Csak levél"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "Mail that any one exception holds for is left alone"
-msgstr "Azokat a leveleket, amelyekre bármelyik kivétel illik, érintetlenül hagyja"
-
 #. command label, interface
 #: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -11239,6 +11305,12 @@ msgid "MailCraft can't open {name} because of its file type."
 msgstr "A MailCraft nem tudja megnyitni ezt a fájlt a típusa miatt: {name}"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "MailCraft can't run a rule with parts it can't show"
+msgstr "A MailCraft nem tud olyan szabályt futtatni, amelynek egyes részeit nem tudja megjeleníteni"
+
+#. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 #, fuzzy
 msgid "MailCraft can't sign in to this server this way yet (it wants Kerberos). Ask your administrator whether it can take a user name and password over an encrypted connection."
@@ -11334,8 +11406,8 @@ msgstr "A MailCraft elfelejtette {address} bejelentkezését ezen a számítóg�
 msgid "MailCraft has no copy of this contact's card as its server sent it, so a change could lose something of it"
 msgstr "A MailCraftnak nincs másolata a névjegy kártyájáról úgy, ahogyan a kiszolgálója küldte, ezért egy módosítással elveszhetne belőle valami"
 
-#. what a command says
-#: crates/engine/src/cmd/rules.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "MailCraft hasn't read this rule from the server yet: change it after the next Send/Receive"
 msgstr "A MailCraft még nem olvasta be ezt a szabályt a kiszolgálóról: a következő Küldés/fogadás után módosítsa"
@@ -12423,6 +12495,18 @@ msgid "More commands"
 msgstr "További parancsok"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "More for the rule {name}"
+msgstr "További lehetőségek a(z) {name} szabályhoz"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "More for this rule"
+msgstr "További lehetőségek ehhez a szabályhoz"
+
+#. interface
 #: crates/ui-egui/src/mail_view/server_rows.rs
 #, fuzzy
 msgid "More results on the server"
@@ -12585,6 +12669,18 @@ msgstr "Csak a kinevezések áthelyezése"
 #, fuzzy
 msgid "Move the message to a folder to open or save its attachments"
 msgstr "Az üzenet áthelyezése a mappába a mellékletek megnyitásához vagy mentéséhez"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Move the rule {name} down: it runs later"
+msgstr "A(z) {name} szabály lejjebb helyezése. Később fog lefutni."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Move the rule {name} up: it runs earlier"
+msgstr "A(z) {name} szabály feljebb helyezése. Korábban fog lefutni."
 
 #. interface
 #: crates/ui-egui/src/move_items.rs
@@ -13699,6 +13795,12 @@ msgstr "Nincs válasz"
 #, fuzzy
 msgid "No results in {scope}"
 msgstr "Nincs találat itt: {scope}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "No rule here has that name."
+msgstr "Itt nincs ilyen nevű szabály."
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -17689,6 +17791,12 @@ msgid "Rules for"
 msgstr "A következő szabályok:"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Rules from before a rule was for one account. They run on the mail of every account: after a server's rules, before an account's own on this computer."
+msgstr "Szabályok abból az időből, amikor egy szabály még nem egy fiókhoz tartozott. Minden fiók levelein futnak: a kiszolgáló szabályai után, a fiók saját, ezen a számítógépen lévő szabályai előtt."
+
+#. interface
 #: crates/ui-egui/src/rule_sync.rs
 #, fuzzy
 msgid "Rules: Microsoft no longer takes the sign-in"
@@ -17742,6 +17850,12 @@ msgstr "Szabályok: a szerver szabályait nem lehet ezzel a bejelentkezéssel ol
 msgid "Rules: waiting for your permission to keep them on the server"
 msgstr "Szabályok: az engedélyére várva, hogy a szerveren tartsa őket"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Run Rule Now"
+msgstr "Szabály futtatása most"
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -17779,8 +17893,26 @@ msgstr "Az összes bekapcsolt szabály futtatása ebben a mappában: {folder}"
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
+msgid "Run the rule {name} on mail as it arrives"
+msgstr "A(z) {name} szabály futtatása az üzenetek beérkezésekor"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Run the rules of All accounts that are switched on over {folder}"
+msgstr "A Minden fiók bekapcsolt szabályainak futtatása ebben a mappában: {folder}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
 msgid "Run this rule on mail as it arrives"
 msgstr "A szabály futtatása az üzenetek beérkezésekor"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Run this rule over {folder}"
+msgstr "A szabály futtatása ezen: {folder}"
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
@@ -18347,6 +18479,12 @@ msgstr "Keresés a levelekben (pl. from:, has:attachment, is:unread)"
 #, fuzzy
 msgid "Search people"
 msgstr "Keresés a névjegyek között"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Search rules by name"
+msgstr "Szabályok keresése név szerint"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
@@ -19726,6 +19864,12 @@ msgstr "Felhasználónevek, név vagy valódi nevek megjelenítése"
 msgid "Show week numbers in the Month view and the date navigator"
 msgstr "Hetek sorszámának megjelenítése a havi nézetben és a kisnaptárban"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Show what this rule does"
+msgstr "Annak megjelenítése, hogy mit tesz ez a szabály"
+
 #. command label, interface, ribbon
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
@@ -20899,6 +21043,12 @@ msgstr "Csúsztatás jobbra"
 #, fuzzy
 msgid "Switch"
 msgstr "Kapcsolás"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Switch the rule on to run it"
+msgstr "A futtatáshoz kapcsolja be a szabályt"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -23218,6 +23368,12 @@ msgstr "A riport nem működik, próbáld meg később, vagy nyisd ki GitHub-on.
 msgid "The report service's answer wasn't one MailCraft understands, so the report may have arrived. Try again later, or open it on GitHub."
 msgstr "A jelentés nem MailCraft által értett válasz volt, tehát a jelentés talán megérkezett. Próbálja meg később, vagy nyissa ki a GitHub."
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "The rule \"{name}\" will be deleted."
+msgstr "A(z) \"{name}\" szabály törlődik."
+
 #. what a command says
 #: crates/engine/src/cmd/account.rs
 #, fuzzy
@@ -23225,6 +23381,12 @@ msgid "The rule \"{rule}\" couldn't move {n} message: {why}"
 msgid_plural "The rule \"{rule}\" couldn't move {n} messages. First reason: {why}"
 msgstr[0] "A(z) „{rule}” szabály nem tudott áthelyezni {n} üzenetet: {why}"
 msgstr[1] "A(z) „{rule}” szabály nem tudott áthelyezni {n} üzenetet. Az első ok: {why}"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "The rule's page can't show this rule whole: it looks for several categories at once, or for words with a semicolon in them"
+msgstr "A szabály lapja nem tudja teljes egészében megjeleníteni ezt a szabályt: egyszerre több kategóriát keres, vagy pontosvesszőt tartalmazó szavakat"
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -23531,6 +23693,12 @@ msgstr "A kiszolgálón nincs online archívum ehhez a postafiókhoz ({account})
 #, fuzzy
 msgid "The server has {total} folders: one run reads the first {max}, and leaves out the other {left}, from \"{first}\" on"
 msgstr "A szerverben {total} mappa vannak: az egyik fut az első {max}-t olvassa, a másik {left} pedig a \"{first}\"-tól marad ki."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "The server hasn't said yet whether it made this rule: change it after the next Send/Receive"
+msgstr "A kiszolgáló még nem jelezte, hogy létrehozta-e ezt a szabályt: a következő Küldés/fogadás után módosítsa"
 
 #. what a command says
 #: crates/mobile/src/fetch.rs
@@ -24167,6 +24335,12 @@ msgid "Theme"
 msgstr "Téma"
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Then"
+msgstr "Akkor"
+
+#. interface
 #: crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "Then By"
@@ -24177,6 +24351,12 @@ msgstr "Majd"
 #, fuzzy
 msgid "Then run it over the mail already in {folder}"
 msgstr "Futtatás a(z) „{folder}” mappában lévő üzeneteken is"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "There is no Inbox to run the rules over"
+msgstr "Nincs Beérkezett üzenetek mappa, amelyen a szabályok futhatnának"
 
 #. interface
 #: crates/ui-egui/src/data_removal.rs
@@ -26988,6 +27168,18 @@ msgstr "Mi a Küldés/Értesítés előtt jött: az utolsó nem hozott semmi új
 msgid "What the people invited are asked for is for its organizer to say."
 msgstr "Amit az emberek meghívottak kérnek, az az, hogy a szervezője mondja el."
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "What the rule does to the message"
+msgstr "Mit tesz a szabály az üzenettel"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "What the rule {name} does"
+msgstr "Mit tesz a(z) {name} szabály"
+
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -27093,7 +27285,7 @@ msgid "What's new and how to get it:"
 msgstr "Mi új és hogyan lehet megszerezni:"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/reading/invitation.rs
+#: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
 msgid "When"
 msgstr "Mikor"
@@ -28412,6 +28604,12 @@ msgstr "A szabály a saját postafiókra vonatkozik, nem pedig a megosztott post
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
 #, fuzzy
+msgid "a rule is for an account's own mail, not an online archive's"
+msgstr "A szabály a fiók saját levelezésére vonatkozik, nem egy online archívumra"
+
+#. what a command says
+#: crates/engine/src/cmd/rules.rs
+#, fuzzy
 msgid "a rule of one account can't go to another account's server"
 msgstr "a fiók szabálya nem helyezhető át másik fiók kiszolgálójára"
 
@@ -29093,6 +29291,12 @@ msgstr "A mappában nem a {p} van, hanem a fiókban."
 #, fuzzy
 msgid "folders are nested too deeply"
 msgstr "A mappák túl mélyen vannak fészkelve."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "for the mail of {account}"
+msgstr "{account} leveleire"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -30334,6 +30538,13 @@ msgstr "válasz lehet menni a legtöbb {n} címek"
 msgid "revocation"
 msgstr "visszavonási"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgctxt "rule"
+msgid "When"
+msgstr "Ha"
+
 #. name
 #: crates/engine/src/agent.rs
 #, fuzzy
@@ -30559,6 +30770,12 @@ msgstr "someone@ example.org or @ example.org"
 #, fuzzy
 msgid "something MailCraft kept there may still be there: unlock it if it is locked, look for entries named MailCraft and delete them, but keep those with “mailbox-key” in the name, unless this list says that they could not be removed: a mailbox may still need them"
 msgstr "valami, amit a MailCraft ott tárolt, még ott lehet: ha zárolva van, oldja fel, keresse meg a MailCraft nevű bejegyzéseket, és törölje őket, de tartsa meg azokat, amelyek nevében „mailbox-key” szerepel, hacsak ez a lista nem mondja, hogy nem sikerült eltávolítani őket: egy postafióknak még szüksége lehet rájuk"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "stop processing more rules"
+msgstr "a további szabályok kihagyása"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31891,12 +32108,6 @@ msgstr "a kiszolgáló nem mutatta meg minden ottani üzenet fejlécét"
 #, fuzzy
 msgid "the server didn't take it ({why})"
 msgstr "A szerver nem vitte el ({why})"
-
-#. what a command says
-#: crates/engine/src/cmd/rules.rs
-#, fuzzy
-msgid "the server doesn't let the rule next to it be moved"
-msgstr "A szerver nem engedi, hogy a mellette lévő szabályt elmozdítsák."
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -35545,6 +35756,658 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Sorok"
+
+#, fuzzy
+#~ msgid "+ action"
+#~ msgstr "+ Művelet"
+
+#, fuzzy
+#~ msgid "+ condition"
+#~ msgstr "+ Feltétel"
+
+#, fuzzy
+#~ msgid "+ exception"
+#~ msgstr "+ kivétel"
+
+#, fuzzy
+#~ msgid "All the conditions must hold"
+#~ msgstr "Minden feltételnek teljesülnie kell"
+
+#, fuzzy
+#~ msgid "Delete this rule"
+#~ msgstr "A szabály törlése"
+
+#, fuzzy
+#~ msgid "Do"
+#~ msgstr "Művelet"
+
+#, fuzzy
+#~ msgid "Edit this rule"
+#~ msgstr "A szabály szerkesztése"
+
+#, fuzzy
+#~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
+#~ msgstr "Válassza ki, melyik fiók kiszolgálóján tárolja a szabályt. A szabály akkor is lefut a fiók üzenetein, ha a MailCraft nincs megnyitva."
+
+#, fuzzy
+#~ msgid "Mail that any one exception holds for is left alone"
+#~ msgstr "Azokat a leveleket, amelyekre bármelyik kivétel illik, érintetlenül hagyja"
+
+#, fuzzy
+#~ msgid "the server doesn't let the rule next to it be moved"
+#~ msgstr "A szerver nem engedi, hogy a mellette lévő szabályt elmozdítsák."
+
+#, fuzzy
+#~ msgid "Marked as read"
+#~ msgstr "Olvasottnak jelölve"
+
+#, fuzzy
+#~ msgid "a sign-in with {provider} comes back through a loopback port only"
+#~ msgstr "a(z) {provider} bejelentkezés csak visszacsatolási porton keresztül tér vissza"
+
+#, fuzzy
+#~ msgid "Its mail server didn't accept the password. Nothing is sent or received until you type it again."
+#~ msgstr "A fiók levelezőkiszolgálója nem fogadta el a jelszót. Amíg újra be nem írja, semmi sem érkezik és semmi sem megy el."
+
+#, fuzzy
+#~ msgid "The password of {address} has to be typed again: its mail server didn't accept the one MailCraft had."
+#~ msgstr "A(z) {address} jelszavát újra be kell írni: a levelezőkiszolgáló nem fogadta el azt, amelyet a MailCraft tárolt."
+
+#, fuzzy
+#~ msgid "Add a Microsoft account to read your mail here."
+#~ msgstr "Adjon hozzá egy Microsoft-fiókot, hogy itt olvashassa a leveleit."
+
+#, fuzzy
+#~ msgid "Its mail on this phone and its sign-in are removed. Nothing is deleted from Microsoft's servers, and you can add the account again later."
+#~ msgstr "A fiók levelei ezen a telefonon és a bejelentkezése eltávolításra kerülnek. A Microsoft szervereiről semmi sem törlődik, a fiókot később újra hozzáadhatja."
+
+#, fuzzy
+#~ msgid "Only a Microsoft account signs in on the phone for now."
+#~ msgstr "Csak egy Microsoft-fiókot hívunk."
+
+#~ msgid "YYYY-MM-DD"
+#~ msgstr "ÉÉÉÉ-HH-NN"
+
+#, fuzzy
+#~ msgid "Received between takes one day or two (YYYY-MM-DD), the earlier first."
+#~ msgstr "Az Érkezés ideje egy vagy két napot vár (ÉÉÉÉ-HH-NN), a korábbit elöl."
+
+#, fuzzy
+#~ msgid "Use YYYY-MM-DD"
+#~ msgstr "ÉÉÉÉ-HH-NN formátum használata"
+
+#~ msgid "An encrypted mailbox was kept here, and its encrypted content is still beside it. But its file is gone, or another one that isn't encrypted is in its place. A cloud drive may not have brought it here yet, or someone may have replaced it."
+#~ msgstr "Itt egy titkosított postafiók volt, és a titkosított tartalma még mellette van. A fájlja viszont hiányzik, vagy egy másik, nem titkosított fájl van a helyén. Lehet, hogy egy felhőmeghajtó még nem hozta ide, vagy valaki kicserélte."
+
+#, fuzzy
+#~ msgid "Files from a change of its encryption are still beside it, and don't fit the mailbox file there is now: the file may have been replaced, or changed on another computer. MailCraft leaves them alone, because they may hold the only copy of some mail."
+#~ msgstr "A titkosítás módosításából származó fájlok még a postafiók mellett vannak, és nem illenek a mostani fájljához: lehet, hogy azt kicserélték, vagy egy másik számítógépen módosították. A MailCraft nem nyúl hozzájuk, mert egyes levelek egyetlen példányát tartalmazhatják."
+
+#, fuzzy
+#~ msgid "Files from a change of its encryption are still beside it, and may hold mail that isn't encrypted. MailCraft tries to remove them again when the mailbox is next opened."
+#~ msgstr "A postafiók mellett még ott vannak a titkosítás egy módosításából származó fájlok, és titkosítatlan leveleket tartalmazhatnak. A MailCraft a postafiók következő megnyitásakor újra megpróbálja eltávolítani őket."
+
+#, fuzzy
+#~ msgid "Files written for the change couldn't be removed again, and may hold mail that isn't encrypted. Close what may be using them (a backup, a virus scanner): MailCraft tries again when the mailbox is next opened."
+#~ msgstr "A módosításhoz írt fájlokat nem sikerült eltávolítani, és titkosítatlan leveleket tartalmazhatnak. Zárja be, ami használhatja őket (biztonsági mentés, víruskereső): a MailCraft a postafiók következő megnyitásakor újra megpróbálja."
+
+#, fuzzy
+#~ msgid "an encrypted mailbox was kept here, and the file in its place isn't encrypted; its encrypted content is still beside it: open it in MailCraft's window to say what to do"
+#~ msgstr "itt egy titkosított postafiók volt, és a helyén lévő fájl nincs titkosítva; a titkosított tartalma még mellette van: nyissa meg a MailCraft ablakában, és döntse el, mi legyen vele"
+
+#, fuzzy
+#~ msgid "files from an earlier change of the mailbox's encryption are beside it, and don't fit the mailbox file there is now; nothing was changed, and they are left alone"
+#~ msgstr "a postafiók mellett a titkosítás egy korábbi módosításából származó fájlok vannak, amelyek nem illenek a mostani fájljához; semmi sem változott, és érintetlenül maradnak"
+
+#, fuzzy
+#~ msgid "These are still there, because they couldn't be removed or hold something that couldn't be read or isn't MailCraft's. They may hold mail that isn't encrypted. Remove them yourself once you don't need them:"
+#~ msgstr "Ezek még megvannak, mert nem lehetett eltávolítani őket, vagy olyasmit tartalmaznak, ami nem olvasható, vagy nem a MailCrafté. Titkosítatlan leveleket is tartalmazhatnak. Távolítsa el őket saját maga, ha már nincs rájuk szüksége:"
+
+#, fuzzy
+#~ msgid "Files from before its encryption changed are still beside it. MailCraft tries to remove them again when the mailbox is next opened."
+#~ msgstr "A postafiók mellett még ott vannak a titkosítás megváltoztatása előtti fájlok. A MailCraft a postafiók következő megnyitásakor újra megpróbálja eltávolítani őket."
+
+#, fuzzy
+#~ msgid "part of the mailbox's content isn't on this computer just now (a cloud drive put it away, a disk or share isn't connected, or its folder is still being copied); nothing was changed: bring it back, and try again"
+#~ msgstr "a postafiók tartalmának egy része most nincs ezen a számítógépen (egy felhőmeghajtó eltette, egy lemez vagy megosztás nincs csatlakoztatva, vagy a mappája másolása még tart); semmi sem változott: állítsa vissza, és próbálja újra"
+
+#, fuzzy
+#~ msgid "No credential store answered (on Linux, GNOME Keyring or KWallet provides one)"
+#~ msgstr "Nem válaszolt hiteles bolt (a Linux, a GNOME Keyring vagy a KWallet biztosít egyet)"
+
+#, fuzzy
+#~ msgid "{n} remembered sign-in could not be removed from the credential store"
+#~ msgid_plural "{n} remembered sign-ins could not be removed from the credential store"
+#~ msgstr[0] "{n} mentett bejelentkezés nem törölhető a hitelesítő adatok tárolójából"
+#~ msgstr[1] "{n} mentett bejelentkezés nem törölhető a hitelesítő adatok tárolójából"
+
+#, fuzzy
+#~ msgid "Preview: calendars are read-only for now."
+#~ msgstr "Előzetes verzió: a naptárak egyelőre csak olvashatók."
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "Cím hozzáadása"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "Azok a címek, amelyekről a levelezőszerver engedi ennek a fióknak a küldést ugyanazzal a bejelentkezéssel, például az álnevek. A válaszok arról a címről mennek, amelyre az üzenet érkezett."
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "További címek, amelyekről küld"
+
+#, fuzzy
+#~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
+#~ msgstr "A(z) {service} nem fogadta el a jelszót. A(z) {service} alkalmazásjelszót kér: hozzon létre egyet a biztonsági oldalán (a lépések alább láthatók), majd illessze be ide a megszokott jelszava helyett."
+
+#, fuzzy
+#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
+#~ msgstr "1. Nyissa meg az AOL fiókbiztonsági oldalát, és jelentkezzen be a hozzáadni kívánt fiókba."
+
+#, fuzzy
+#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+#~ msgstr "1. Nyissa meg a Yahoo fiókbiztonsági oldalát, és jelentkezzen be a hozzáadni kívánt fiókba."
+
+#, fuzzy
+#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
+#~ msgstr "2. Válassza az Alkalmazásjelszó létrehozása lehetőséget, adjon meg egy nevet, például MailCraft, és hozza létre."
+
+#, fuzzy
+#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+#~ msgstr "2. A Külső kapcsolatok alatt válassza az Alkalmazásjelszó létrehozása lehetőséget, adjon meg egy nevet, például MailCraft, és nyomja meg a Jelszó létrehozása gombot."
+
+#, fuzzy
+#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
+#~ msgstr "3. Másolja ki az AOL által csak egyszer megjelenített jelszót, és illessze be ide."
+
+#, fuzzy
+#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+#~ msgstr "3. Másolja ki a Yahoo által csak egyszer megjelenített jelszót, és illessze be ide."
+
+#, fuzzy
+#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
+#~ msgstr "Ha az opció nem látható, az AOL nem kínál alkalmazásjelszavakat ehhez a fiókhoz."
+
+#, fuzzy
+#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+#~ msgstr "Ha az opció nem látható, a Yahoo nem kínál alkalmazásjelszavakat ehhez a fiókhoz."
+
+#, fuzzy
+#~ msgid "Use a {service} app password, not your everyday account password."
+#~ msgstr "A(z) {service} alkalmazásjelszavát használja, ne a fiókja megszokott jelszavát."
+
+#~ msgid "During development, Google may restrict sign-in to approved test users. In testing mode, Google refresh tokens may expire after seven days."
+#~ msgstr "A fejlesztés során a Google korlátozhatja a bejelentkezést a tesztelt felhasználók számára. A tesztelési módban a Google frissítő zsetonok hét nap elteltével lejárhatnak."
+
+#, fuzzy
+#~ msgid "Google sign-in is open only to invited testers while Google reviews MailCraft."
+#~ msgstr "A Google-bejelentkezés csak a meghívott tesztelők számára elérhető, míg a Google MailCraft-t értékeli."
+
+#, fuzzy
+#~ msgid "If Google says the app is in testing, ask the developer to add your email as a test user. If your organization blocks MailCraft, ask its Workspace administrator. Those pages may not return here: cancel, then retry when access is granted or use an app password if allowed."
+#~ msgstr "Ha a Google azt mondja, hogy az alkalmazás tesztelés alatt áll, kérje meg a fejlesztőt, hogy tesztfelhasználóként adja hozzá e-mailjét. Ha szervezete blokkolja a MailCraft-t, kérdezze meg a Workspace-kezelőjét. Ezek az oldalak nem térhetnek vissza ide: töröljék, majd újra próbálkozzanak, ha a hozzáférés engedélyezett, vagy ha engedélyezett, használja az alkalmazás jelszavát."
+
+#, fuzzy
+#~ msgid "If MailCraft is still in Google's testing mode, ask its developer to add this address to the Test users list. If your organization blocked access, ask your Google Workspace administrator. Your mailbox was not changed."
+#~ msgstr "Ha a MailCraft még mindig a Google vizsgálati módjában van, kérje meg a fejlesztőt, hogy ezt a címet adja hozzá a Test felhasználói listához. Ha a szervezet blokkolta a hozzáférést, kérdezze meg a Google Workspace adminisztrátorát."
+
+#, fuzzy
+#~ msgid "Saving sends nothing itself. MailCraft then reads the servers on its own. Giving an account other servers can't be undone, and nor can anything done before it."
+#~ msgstr "A mentés önmagában nem küld semmit. A MailCraft ezután magától olvassa be a kiszolgálókat. Egy fiók kiszolgálóinak módosítása nem vonható vissza, és az előtte végzett műveletek sem."
+
+#, fuzzy
+#~ msgid "Calendars from Google can't be read this way. Type the address of another server that keeps calendars for you."
+#~ msgstr "A Google naptárai így nem olvashatók. Írja be egy másik kiszolgáló címét, amelyen naptárai vannak."
+
+#, fuzzy
+#~ msgid "Forget these addresses and what was read from them. The calendars and contacts on the servers stay as they are."
+#~ msgstr "Ezek a címek és a belőlük beolvasott adatok elfelejtődnek. A kiszolgálókon lévő naptárak és névjegyek változatlanok maradnak."
+
+#, fuzzy
+#~ msgid "Saving sends nothing. Contacts aren't read yet: the address is kept for when they are."
+#~ msgstr "A mentés nem küld semmit. A névjegyeket a program még nem olvassa: a címet megőrzi arra az időre, amikor már igen."
+
+#, fuzzy
+#~ msgid "Find signs in to one server at a time: leave one of the two addresses empty."
+#~ msgstr "A Keresés egyszerre csak egy kiszolgálóra jelentkezik be: hagyja üresen a két cím egyikét."
+
+#, fuzzy
+#~ msgid "Preview: calendars are read-only for now, and contacts aren't read yet."
+#~ msgstr "Előzetes verzió: a naptárak egyelőre csak olvashatók, a névjegyek beolvasása pedig még nem működik."
+
+#, fuzzy
+#~ msgid "Saving sends nothing itself. MailCraft then reads the calendars on its own."
+#~ msgstr "A mentés önmagában nem küld semmit. A MailCraft ezután magától olvassa be a naptárakat."
+
+#, fuzzy
+#~ msgid "The contacts are on another server. Its password isn't needed yet."
+#~ msgstr "A névjegyek másik kiszolgálón vannak. Annak jelszavára még nincs szükség."
+
+#, fuzzy
+#~ msgid "{n} calendar read"
+#~ msgid_plural "{n} calendars read"
+#~ msgstr[0] "{n} naptár beolvasva"
+#~ msgstr[1] "{n} naptár beolvasva"
+
+#, fuzzy
+#~ msgid "a shared mailbox is kept in step as the account it is opened through is: change that account's"
+#~ msgstr "a megosztott postafiók úgy marad szinkronban, mint a fiók, amelyen keresztül megnyitották: annak a fióknak a beállítását módosítsa"
+
+#, fuzzy
+#~ msgid "Outlook"
+#~ msgstr "Outlook"
+
+#~ msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+#~ msgstr "A képek a webcímükről származnak, és a címzettek programjai döntik el, hogy betöltik-e őket. Az Ön által írt üzenet az aláírás egyszerűbb másolatát mutatja; ha ott szerkeszti, akkor azt helyette küldik el."
+
+#~ msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
+#~ msgstr "Ez a mappa csak mások mappáit tartalmazza: a levelek és az új mappák a benne lévő mappákba kerülnek"
+
+#, fuzzy
+#~ msgid "Automatic replies are kept on the mail server, and MailCraft can set them only for accounts that sign in with Microsoft so far: IMAP has no standard way to set them (Sieve vacation replies may come later)"
+#~ msgstr "Automatikus válaszok a postaszerveren maradnak, és a MailCraft csak olyan fiókokra tudja beállítani őket, amelyek eddig a Microsoftnál jelentkeztek: IMAP nem tudja a szokásos módon beállítani azokat (a Sieve nyaralási válaszok később is bekövetkezhetnek)"
+
+#, fuzzy
+#~ msgid "no Microsoft or Exchange server account keeps mail offline"
+#~ msgstr "nincs Microsoft vagy Exchange szerver fiókja, amely offline módon kezelné a leveleket"
+
+#, fuzzy
+#~ msgid "{name} isn't a Microsoft or Exchange server account"
+#~ msgstr "A {name} nem Microsoft vagy Exchange szerver fiók"
+
+#, fuzzy
+#~ msgid "GNOME requires SMTP authentication, but this server does not offer a supported sign-in."
+#~ msgstr "A GNOME SMTP-hitelesítést igényel, de ez a kiszolgáló nem kínál támogatott bejelentkezést."
+
+#, fuzzy
+#~ msgid "it is a drawing of a kind that isn't shown (SVG)"
+#~ msgstr "Ez egy olyan rajz, amely nem jelenik meg (SVG)"
+
+#, fuzzy
+#~ msgid "Couldn't reach Microsoft to open the calendar of {address}. Try again in a moment."
+#~ msgstr "Nem sikerült elérni a Microsoftot, hogy kinyissa a {address} naptárát."
+
+#, fuzzy
+#~ msgid "The e-mail address of the person whose calendar you want to open"
+#~ msgstr "Annak a személynek az e-mail-címe, akinek a naptárát meg szeretné nyitni"
+
+#, fuzzy
+#~ msgid "{address} is a Microsoft 365 group. MailCraft can't open a group's calendar yet."
+#~ msgstr "A(z) {address} egy Microsoft 365-csoport. A MailCraft még nem tudja megnyitni egy csoport naptárát."
+
+#, fuzzy
+#~ msgid "Printing {n} page on {printer}. Only the first {n} page is printed: the rest is left out"
+#~ msgid_plural "Printing {n} pages on {printer}. Only the first {n} pages are printed: the rest is left out"
+#~ msgstr[0] "{n} oldal nyomtatása ezen: {printer}. Csak az első oldal kerül nyomtatásra: a többi kimarad"
+#~ msgstr[1] "{n} oldal nyomtatása ezen: {printer}. Csak az első {n} oldal kerül nyomtatásra: a többi kimarad"
+
+#, fuzzy
+#~ msgid "There was also text and files that weren't encrypted, and nobody signed them. They aren't shown here."
+#~ msgstr "Volt még szöveg és fájl is, amely nem volt titkosítva, és senki nem írta alá. Itt nem jelennek meg."
+
+#, fuzzy
+#~ msgid "There was also {n} file that wasn't encrypted. It isn't shown here."
+#~ msgid_plural "There were also {n} files that weren't encrypted. They aren't shown here."
+#~ msgstr[0] "Volt még {n} fájl, amely nem volt titkosítva. Itt nem jelenik meg."
+#~ msgstr[1] "Volt még {n} fájl, amely nem volt titkosítva. Itt nem jelennek meg."
+
+#, fuzzy
+#~ msgid "Off: each time a message is opened, its pictures are downloaded again, and their server sees each opening."
+#~ msgstr "Ki: az üzenet minden megnyitásakor a képei újra letöltődnek, és a szervere minden megnyitást lát."
+
+#, fuzzy
+#~ msgid "With this off, a picture from the web is held in memory only while it is shown, and nothing is written to this computer's disk. The same picture is then downloaded again each time you open the message, so its server learns about each opening, not just the first. Pictures already kept stay until you clear them."
+#~ msgstr "Kikapcsolva a weben lévő képet csak a memóriában tartja, amíg látható, és semmi nem kerül a számítógép lemezére. Ugyanazt a képet ilyenkor az üzenet minden megnyitásakor újra letölti, így a szervere minden megnyitásról tud, nem csak az elsőről. A már megtartott képek megmaradnak, amíg nem törli őket."
+
+#, fuzzy
+#~ msgid "New rule"
+#~ msgstr "Új szabály"
+
+#, fuzzy
+#~ msgid "this account doesn't send mail from here, so its messages can't be Digitally signed: turn Sign off"
+#~ msgstr "ez a fiók innen nem küld levelet, ezért az üzenetei nem írhatók alá digitálisan: kapcsolja ki az aláírást"
+
+#, fuzzy
+#~ msgid "The setting couldn't be changed."
+#~ msgstr "A beállítást nem sikerült módosítani."
+
+#, fuzzy
+#~ msgid "It is held in memory until MailCraft closes, and never saved. Send Again sends the message that waits for it."
+#~ msgstr "A MailCraft bezárásáig a memóriában marad, és soha nem kerül mentésre. Az Újraküldés elküldi az arra váró üzenetet."
+
+#, fuzzy
+#~ msgid "The smartcard {token} needs its PIN to add a Digital signature."
+#~ msgstr "A(z) {token} intelligens kártyának szüksége van a PIN-kódjára a digitális aláíráshoz."
+
+#, fuzzy
+#~ msgid "Read-only"
+#~ msgstr "Csak olvasható"
+
+#, fuzzy
+#~ msgid "Kept on this phone only: it is not sent to your account."
+#~ msgstr "Csak ezen a telefonon marad meg: nem kerül a fiókjába."
+
+#, fuzzy
+#~ msgid "{n} contact is put back on this computer only: too many changes are waiting to be sent."
+#~ msgid_plural "{n} contacts are put back on this computer only: too many changes are waiting to be sent."
+#~ msgstr[0] "{n} névjegy csak ezen a számítógépen marad: túl sok módosítás vár küldésre."
+#~ msgstr[1] "{n} névjegy csak ezen a számítógépen marad: túl sok módosítás vár küldésre."
+
+#, fuzzy
+#~ msgid "This account's server keeps this contact. Changes made here aren't sent back yet, so it can't be edited or deleted here. Favorite and categories are kept on this computer."
+#~ msgstr "Ez a fiók szerver tartja ezt a kapcsolatot. Az itt végzett változtatások még nem küldhetők vissza, így nem lehet szerkeszteni vagy törölni itt. Kedvenc és kategóriákat tartanak ezen a számítógépen."
+
+#, fuzzy
+#~ msgid "contact"
+#~ msgstr "érintés"
+
+#, fuzzy
+#~ msgid "Use a 12-hour clock (3:05 PM)"
+#~ msgstr "12 órás időformátum használata (du. 3:05)"
+
+#, fuzzy
+#~ msgid "Its {n} rule goes too; one its server keeps stays there."
+#~ msgid_plural "Its {n} rules go too; those its server keeps stay there."
+#~ msgstr[0] "A hozzá tartozó {n} helyi szabály is törlődik. A kiszolgálón tárolt szabályok megmaradnak."
+#~ msgstr[1] "A hozzá tartozó {n} helyi szabály is törlődik. A kiszolgálón tárolt szabályok megmaradnak."
+
+#, fuzzy
+#~ msgid "New mail Gmail puts in Social, Promotions, Updates or Forums arrives without an alert."
+#~ msgstr "Új posta A Gmail figyelmeztetés nélkül érkezik a Social, Promóciók, Frissítések vagy Fórumokba."
+
+#, fuzzy
+#~ msgid "a rule can't move mail to an Outbox: that would send it"
+#~ msgstr "Egy szabály nem tudja átvinni a postát egy Outbox-ba: az elküldené."
+
+#, fuzzy
+#~ msgid "{n} message matched"
+#~ msgid_plural "{n} messages matched"
+#~ msgstr[0] "{n} üzenet felel meg a keresésnek"
+#~ msgstr[1] "{n} üzenet felel meg a keresésnek"
+
+#, fuzzy
+#~ msgid "As the people you write to see it"
+#~ msgstr "Mint az emberek, akiket írsz, hogy lássák."
+
+#, fuzzy
+#~ msgid "Allow MailCraft to read other people's calendars on the page that opened in your browser…"
+#~ msgstr "Hagyja, hogy a MailCraft elolvassa mások naptárait a böngészőjében megnyílt oldalon…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to read shared mailboxes' calendars on the page that opened in your browser…"
+#~ msgstr "Hagyja, hogy MailCraft elolvassa a megosztott postafiókok naptárait a böngészőjében megnyitott oldalon…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to send from shared mailboxes on the page that opened in your browser…"
+#~ msgstr "Hagyja, hogy MailCraft küldjen megosztott postafiókákról a böngészőjében megnyitott oldalon…"
+
+#, fuzzy
+#~ msgid "Ask for permission to read the calendars of shared mailboxes: Microsoft's page opens in your browser. Without it, nothing of this mailbox's calendars is read."
+#~ msgstr "Kérjen engedélyt a megosztott postafiókok naptárainak elolvasására: A Microsoft oldala a böngészőjében nyílik meg. Enélkül a postafiók naptárából semmi sem olvasható."
+
+#, fuzzy
+#~ msgid "Mail from the shared mailbox waits: {error}"
+#~ msgstr "A megosztott postafiókából érkező levelek várnak: {error}"
+
+#, fuzzy
+#~ msgid "Other people's calendars weren't allowed: {error}"
+#~ msgstr "Más emberek naptárai nem voltak megengedettek: {error}"
+
+#, fuzzy
+#~ msgid "Send from a Shared Mailbox"
+#~ msgstr "Küldés megosztott postafiókából"
+
+#, fuzzy
+#~ msgid "Shared mailboxes weren't allowed: {error}"
+#~ msgstr "Megosztott postafiókák nem engedélyezettek: {error}"
+
+#, fuzzy
+#~ msgid "Shared mailboxes' calendars weren't allowed: {error}"
+#~ msgstr "Megosztott postafiókák naptárai nem megengedettek: {error}"
+
+#, fuzzy
+#~ msgid "Show a Shared Mailbox's Calendars"
+#~ msgstr "Megosztásos postafiók naptárak megjelenítése"
+
+#, fuzzy
+#~ msgid "That isn't a shared mailbox"
+#~ msgstr "Ez nem megosztott postafiók"
+
+#, fuzzy
+#~ msgid "The calendars of the shared mailbox wait: {error}"
+#~ msgstr "A megosztott postafiók naptárai várakoznak: {error}"
+
+#, fuzzy
+#~ msgid ""
+#~ "To answer or send meetings from {address}, MailCraft needs your permission to send from shared mailboxes. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "Whether the answer goes as {address} or on its behalf is your organisation's choice. Until you allow it, the answer waits on this computer, and nothing is sent from your own address."
+#~ msgstr ""
+#~ "A {address}-tól érkező találkozók megválaszolásához vagy küldéséhez MailCraft-nak szüksége van az engedélyére, hogy közös postafiókákból küldhessen.\n"
+#~ "\n"
+#~ "A Microsoft oldala egyszer megnyílik a böngészőjében. A válasz {address}-ként vagy annak nevében a szervezet választása. Amíg nem engedi, a válasz ezen a számítógépen vár, és semmi sem kerül elküldésre a saját címéről."
+
+#, fuzzy
+#~ msgid ""
+#~ "To open other people's calendars, MailCraft needs your permission to read the calendars people share with you. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "What you open is kept on this computer only: it doesn't appear in Outlook or on your other devices."
+#~ msgstr ""
+#~ "Mások megosztott naptárainak megnyitásához a MailCraft olvasási engedélyt kér. A Microsoft oldala egyszer nyílik meg a böngészőben az engedélykéréshez.\n"
+#~ "\n"
+#~ "A megnyitott naptárak csak ezen a számítógépen jelennek meg. Az Outlookban és más eszközökön nem lesznek láthatók."
+
+#, fuzzy
+#~ msgid ""
+#~ "To send from {address}, MailCraft needs your permission to send from shared mailboxes. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "Whether your mail goes as {address} or on its behalf is your organisation's choice. Until you allow it, the mail waits in its Outbox, and nothing is sent from your own address."
+#~ msgstr ""
+#~ "Ahhoz, hogy erről a címről küldhessen levelet, a MailCraft engedélyt kér a megosztott postafiókokból való küldéshez: {address}. A Microsoft engedélykérő oldala egyszer nyílik meg a böngészőben.\n"
+#~ "\n"
+#~ "A szervezet beállítása dönti el, hogy a levél feladójaként a(z) {address} cím jelenik meg, vagy a levél ennek nevében megy ki. Engedélyezésig az üzenet a megosztott fiók Postázandó üzenetek mappájában vár. A saját címéről nem megy ki üzenet."
+
+#, fuzzy
+#~ msgid ""
+#~ "To show the calendars of {address}, MailCraft needs your permission to read the calendars of shared mailboxes. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "What you may see of a calendar is for its owner and your organisation to decide: this changes nothing about that. Until you allow it, nothing of {address}'s calendars is read."
+#~ msgstr ""
+#~ "A {address} naptárainak megjelenítéséhez MailCraft-nak szüksége van az engedélyére, hogy elolvassa a megosztott postafiókák naptárait.\n"
+#~ "\n"
+#~ "A Microsoft oldala egyszer megnyílik a böngészőjében. A naptárról csak egyszer láthatja a tulajdonosát és a szervezetét, hogy döntsön: ez nem változtat semmin. Amíg nem engedi, {address} naptáraiból semmit sem olvasunk."
+
+#, fuzzy
+#~ msgid "Your organisation doesn't allow MailCraft to read shared mailboxes' calendars"
+#~ msgstr "A szervezet nem engedi, hogy MailCraft elolvassa a megosztott postafiókák naptárait."
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve reading other people's calendars once: File › Info"
+#~ msgstr "A szervezet adminisztrátorának jóvá kell hagynia a mások naptárainak olvasását egyszer: Fájl › Infó"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve reading shared mailboxes once: File › Info"
+#~ msgstr "A szervezet adminisztrátorának jóvá kell hagynia a megosztott postafiókok olvasását egyszer: Fájl › Info"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve reading shared mailboxes' calendars once: File › Info"
+#~ msgstr "A szervezet adminisztrátorának jóvá kell hagynia a megosztott postafiókok naptárainak olvasását egyszer: Fájl › Info"
+
+#, fuzzy
+#~ msgid "Signatures are kept on this computer. They can't be kept in step with Outlook: on another device set them up there, or paste one from Outlook on the web (Settings › Signatures)."
+#~ msgstr "Az aláírások ezen a számítógépen maradnak. Nem lehet lépést tartani az Outlook-kal: egy másik eszközön, amit ott helyeznek el, vagy az Outlook-ból az interneten (Beállítások › Aláírások)."
+
+#, fuzzy
+#~ msgid "Allow MailCraft to change your automatic replies on the page that opened in your browser…"
+#~ msgstr "Engedje meg, hogy a MailCraft módosítsa az automatikus válaszokat az oldalon, amely megnyílt a böngésző…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to keep your rules on the server on the page that opened in your browser…"
+#~ msgstr "Hagyja, hogy a MailCraft tartsa a szabályokat a szerveren azon az oldalon, amely a böngészőjében megnyílt…"
+
+#, fuzzy
+#~ msgid "Allow MailCraft to keep your tasks in step with Microsoft To Do on the page that opened in your browser…"
+#~ msgstr "Hagyja, hogy a MailCraft lépést tartson a feladataival a Microsoft To Do oldalán, amely a böngészőjében…"
+
+#, fuzzy
+#~ msgid "Ask for permission to change the rules on the server: Microsoft's page opens in your browser. Without it, new rules stay on this computer and nothing of them is sent."
+#~ msgstr "Kérjen engedélyt a szerveren található szabályok megváltoztatására: A Microsoft oldala megnyílik a böngészőjében. Enélkül új szabályok maradnak ezen a számítógépen, és ezek közül semmit sem küldenek."
+
+#, fuzzy
+#~ msgid "Ask for permission to change your automatic replies: Microsoft's page opens in your browser. Reading them doesn't need it."
+#~ msgstr "Kérjen engedélyt az automatikus válaszok megváltoztatására: A Microsoft oldala a böngészőjében nyílik meg. Nem szükséges elolvasni őket."
+
+#, fuzzy
+#~ msgid "Keep Rules on the Server"
+#~ msgstr "A szabályok megtartása a kiszolgálón"
+
+#, fuzzy
+#~ msgid "Keep Tasks in Step with Microsoft To Do"
+#~ msgstr "A feladatok lépésben tartása a Microsoft- lal"
+
+#, fuzzy
+#~ msgid "Rules stay on this computer for now: {error}"
+#~ msgstr "A szabályok egyelőre ezen a számítógépen maradnak: {error}"
+
+#, fuzzy
+#~ msgid "Rules weren't allowed on the server: {error}"
+#~ msgstr "A szabályok nem voltak megengedettek a szerveren: {error}"
+
+#, fuzzy
+#~ msgid "Tasks weren't allowed to be kept in step: {error}"
+#~ msgstr "A feladatokat nem lehetett lépést tartani: {error}"
+
+#, fuzzy
+#~ msgid "The colour is set in Outlook"
+#~ msgstr "A szín az Outlook-ban van beállítva"
+
+#, fuzzy
+#~ msgid "This account doesn't keep its rules on its server"
+#~ msgstr "A fiók szabályai helyben vannak tárolva"
+
+#, fuzzy
+#~ msgid ""
+#~ "To change the automatic replies of {address}, MailCraft needs your permission to change your mailbox settings. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "MailCraft changes only your automatic replies and the rules of your Inbox with it, never your categories or working hours. Reading your automatic replies doesn't need it."
+#~ msgstr ""
+#~ "A {address} automatikus válaszának megváltoztatásához MailCraft-nak szüksége van az engedélyére a postafiók beállításai megváltoztatásához.\n"
+#~ "\n"
+#~ "A Microsoft oldala egyszer megnyílik a böngészőjében. A MailCraft csak az automatikus válaszodat és az Inbox szabályait változtatja meg vele, soha nem a kategóriákat vagy a munkaidőt. Az automatikus válasz olvasása nem szükséges."
+
+#, fuzzy
+#~ msgid ""
+#~ "To keep the rules of {address} on its server, where they run even while MailCraft is closed and show in Outlook on the web and on your phone, MailCraft needs your permission to change your mailbox settings, where Microsoft keeps the rules. Microsoft's page opens in your browser to ask you, once.\n"
+#~ "\n"
+#~ "Until you allow it, your rules stay on this computer and nothing of them is sent to Microsoft."
+#~ msgstr ""
+#~ "Ahhoz, hogy a {address} szabályait a szerverén tartsa, ahol még MailCraft bezárása alatt is fut, és az Outlook-ban jelenjen meg az interneten és a telefonon, a MailCraft-nak szüksége van az engedélyére, hogy megváltoztassa a postafiók beállításait, ahol a Microsoft fenntartja a szabályokat.\n"
+#~ "\n"
+#~ "A Microsoft oldala egyszer megnyílik a böngészőjében, és amíg nem engedi, addig a szabályai ezen a számítógépen maradnak, és ebből semmit sem küld a Microsoftnak."
+
+#, fuzzy
+#~ msgid "Your organisation doesn't allow MailCraft to keep rules on the server"
+#~ msgstr "A szervezeted nem engedi, hogy MailCraft betartsa a szabályokat a szerveren."
+
+#, fuzzy
+#~ msgid "Your organisation doesn't allow MailCraft to keep tasks in step with Microsoft To Do"
+#~ msgstr "A szervezet nem teszi lehetővé, hogy a MailCraft lépést tartson a Microsoft To Do-val"
+
+#, fuzzy
+#~ msgid "Your organisation doesn't let MailCraft change automatic replies"
+#~ msgstr "A szervezeted nem engedi, hogy MailCraft automatikusan válaszoljon."
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve MailCraft changing automatic replies once: File › Info"
+#~ msgstr "A szervezet adminisztrátorának jóvá kell hagynia a MailCraft automatikus válaszváltását egyszer: Fájl › Info"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve keeping rules on the server once: File › Info"
+#~ msgstr "A szervezet adminisztrátorának jóvá kell hagynia a szerverre vonatkozó szabályok betartását egyszer: Fájl › Info"
+
+#, fuzzy
+#~ msgid "Your organisation's administrator has to approve keeping tasks in step with Microsoft To Do once: File › Info"
+#~ msgstr "A szervezet adminisztrátorának jóvá kell hagynia a feladatoknak a Microsoft To Do egyszer: File › Info"
+
+#, fuzzy
+#~ msgid "Show a notification when a calendar reminder falls due. Off, none is shown; the reminders themselves stay in the calendar."
+#~ msgstr "Értesítést jelenít meg, amikor egy naptáremlékeztető esedékessé válik. Kikapcsolva nem jelenik meg értesítés; az emlékeztetők megmaradnak a naptárban."
+
+#, fuzzy
+#~ msgid "A calendar server wouldn't sign in. MailCraft will try again later, or when the password changes."
+#~ msgstr "Egy naptárkiszolgáló nem engedte a bejelentkezést. A MailCraft később újra próbálkozik, vagy amikor a jelszó megváltozik."
+
+#, fuzzy
+#~ msgid "A calendar server's certificate isn't trusted, so nothing was sent to it."
+#~ msgstr "Egy naptárkiszolgáló tanúsítványa nem megbízható, ezért semmit nem küldtünk neki."
+
+#, fuzzy
+#~ msgid "Calendars and contacts on a server are not read or written yet in this version."
+#~ msgstr "A kiszolgáló naptárait és névjegyeit ez a verzió még nem olvassa és nem írja."
+
+#, fuzzy
+#~ msgid "Writing a message is not available in this version yet."
+#~ msgstr "Üzenet írása ebben a verzióban még nem érhető el."
+
+#, fuzzy
+#~ msgid "The attachment is too large to open on the phone."
+#~ msgstr "A melléklet túl nagy ahhoz, hogy a telefonon megnyissa."
+
+#, fuzzy
+#~ msgid "The list of sign-ins kept on this phone was damaged, so some older sign-ins may still be kept on it. Clearing MailCraft's storage in Android's Settings removes them."
+#~ msgstr "A telefonon tárolt beiratkozások listája megsérült, így néhány régebbi beiratkozás még mindig rajta lehet. MailCraft Android Beállításaiban lévő tárolójának törlése eltávolítja őket."
+
+#, fuzzy
+#~ msgid "New mail only, Primary or Focused only"
+#~ msgstr "Csak „Új levél”, csak Elsődleges vagy Fókuszált"
+
+#, fuzzy
+#~ msgid "Notify only for the mail that would alert: Primary for Gmail, Focused for Microsoft."
+#~ msgstr "Csak azokról a levelekről értesít, amelyek figyelmeztetnének: Gmailnél az Elsődleges, Microsoftnál a Fókuszált."
+
+#, fuzzy
+#~ msgid "Primary or Focused only"
+#~ msgstr "Csak Elsődleges vagy Fókuszált"
+
+#, fuzzy
+#~ msgid "a .pst file is imported into a calendar on this computer only, never an account on a server"
+#~ msgstr "a .pst fájlt csak a számítógépen lévő naptárba importálják, és soha nem egy kiszolgálón lévő fiókba."
+
+#, fuzzy
+#~ msgid "the mailbox has no calendar"
+#~ msgstr "a postafiókának nincs naptára"
+
+#, fuzzy
+#~ msgid "A sign-in is already open."
+#~ msgstr "Már van bejelentkezés."
+
+#, fuzzy
+#~ msgid "Sign-in isn't set up on this phone."
+#~ msgstr "A bejelentkezés nincs bekapcsolva a telefonba."
+
+#, fuzzy
+#~ msgid "Signing in isn't available on this phone."
+#~ msgstr "A bejelentkezés nem elérhető ezen a telefonon."
+
+#, fuzzy
+#~ msgid "The sample mailbox has no Inbox."
+#~ msgstr "A mintapostafiókban nincs Beérkezett üzenetek mappa."
+
+#, fuzzy
+#~ msgid "The sign-in couldn't be started."
+#~ msgstr "A bejelentkezést nem lehetett elkezdeni."
+
+#, fuzzy
+#~ msgid "This build has no application id to sign in with."
+#~ msgstr "A MailCraft ezen verziójában nincs alkalmazásazonosító a bejelentkezéshez."
+
+#, fuzzy
+#~ msgid "details is true or false"
+#~ msgstr "A details értéke true vagy false"
+
+#~ msgid "{address} is a Microsoft 365 group. Its calendar opens once your organisation's administrator allows MailCraft to read groups (Group.Read.All); it waits on your list until then."
+#~ msgstr "A(z) {address} egy Microsoft 365-csoport. A naptára akkor nyílik meg, amikor a szervezet rendszergazdája engedélyezi a MailCraftnak a csoportok olvasását (Group.Read.All); addig a listájában vár."
 
 #, fuzzy
 #~ msgid "Some messages couldn't be dragged out: those not downloaded whole, and any beyond the first 20. Save Message As takes those."

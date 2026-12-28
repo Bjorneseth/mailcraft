@@ -235,17 +235,17 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms.rs
-msgid "+ action"
+msgid "+ Add a condition"
 msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms.rs
-msgid "+ condition"
+msgid "+ Add an action"
 msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms.rs
-msgid "+ exception"
+msgid "+ Add an exception"
 msgstr ""
 
 #. interface
@@ -765,6 +765,11 @@ msgid "A message to somebody who has no Public key goes as it is, and the window
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+msgid "A new rule is for one account: choose it in Rules for"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/updates.rs
 msgid "A new version is downloaded in the background, kept only when MailCraft's own release signature says it is ours, and installed when you restart to update or quit."
 msgstr ""
@@ -831,12 +836,42 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms.rs
+msgid "A rule for every account can't be changed here: make a new rule for one account instead"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
 msgid "A rule needs a name, and something to look for."
 msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "A rule needs something to do: an action, or a desktop alert."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "A rule still to go to the server stands after those there: it can be moved once it is there"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: the server's first, then this computer's."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: the server's first, then those of All accounts, then this computer's."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: those of All accounts first, then these."
 msgstr ""
 
 #. android
@@ -1063,8 +1098,8 @@ msgstr ""
 msgid "Accounts"
 msgstr ""
 
-#. ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_move.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/ui-egui/src/ribbon.rs
+#. interface, ribbon, ribbon location
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_move.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 msgid "Actions"
 msgstr ""
 
@@ -1554,7 +1589,7 @@ msgid "All Sent Items"
 msgstr ""
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListBar.kt crates/ui-egui/src/address_book.rs crates/ui-egui/src/widgets.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListBar.kt crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/widgets.rs
 msgid "All accounts"
 msgstr ""
 
@@ -1590,7 +1625,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms.rs
-msgid "All the conditions must hold"
+msgid "All of them must hold"
 msgstr ""
 
 #. android, interface
@@ -1651,6 +1686,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/address_book.rs crates/ui-egui/src/lib.rs
 msgid "Already in your contacts"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Also"
 msgstr ""
 
 #. name
@@ -1910,6 +1950,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
 msgid "Answer the invitation. You are asked whether to tell the organizer."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Any one of them leaves the message alone"
 msgstr ""
 
 #. name
@@ -2681,6 +2726,16 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
 msgid "Back to account settings"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Back to the rules: the rule isn't changed"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Back to the rules: this rule isn't made"
 msgstr ""
 
 #. interface
@@ -3981,6 +4036,11 @@ msgstr ""
 msgid "Completed."
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Conditions"
+msgstr ""
+
 #. command label, interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/unconfirmed.rs
 msgid "Confirm Servers"
@@ -4826,8 +4886,8 @@ msgstr ""
 msgid "Delete Recurring Item"
 msgstr ""
 
-#. command label
-#: crates/engine/src/cmd/rules.rs
+#. command label, interface
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 msgid "Delete Rule"
 msgstr ""
 
@@ -4894,11 +4954,6 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/security.rs
 msgid "Delete this key from this computer"
-msgstr ""
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-msgid "Delete this rule"
 msgstr ""
 
 #. android
@@ -5114,11 +5169,6 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/address_book.rs crates/ui-egui/src/check_names.rs
 msgid "Distribution list"
-msgstr ""
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-msgid "Do"
 msgstr ""
 
 #. ribbon
@@ -5637,11 +5687,6 @@ msgstr ""
 msgid "Edit the original message in replies and forwards as part of my text"
 msgstr ""
 
-#. interface
-#: crates/ui-egui/src/forms.rs
-msgid "Edit this rule"
-msgstr ""
-
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/edit.rs crates/ui-egui/src/ribbon.rs
 msgid "Editing"
@@ -5995,6 +6040,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "Except if"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Exceptions"
 msgstr ""
 
 #. command label
@@ -7411,6 +7461,11 @@ msgstr ""
 msgid "Hide this message's warning again"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Hide what this rule does"
+msgstr ""
+
 #. interface, what a command says
 #: crates/engine/src/cmd/tasks/status.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/printing.rs
 msgid "High"
@@ -8216,6 +8271,16 @@ msgid "It is compressed with bzip2, which MailCraft can't open yet."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+msgid "It is deleted on the server of {address} too, once MailCraft may change the server's rules (File › Info › Ask again)."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "It is deleted on the server of {address} too."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/security.rs
 msgid "It is held in memory for this import only, and never written down."
 msgstr ""
@@ -8507,8 +8572,8 @@ msgstr ""
 msgid "Keep MailCraft running for mail and reminders when you close its window. Click its icon beside the clock to show it again, or choose Quit from the icon's menu. If no system tray is available, closing exits MailCraft."
 msgstr ""
 
-#. command label
-#: crates/engine/src/cmd/rules.rs
+#. command label, interface
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 msgid "Keep Rule on Server"
 msgstr ""
 
@@ -8595,11 +8660,6 @@ msgstr ""
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonEditor.kt
 msgid "Keep this person in"
-msgstr ""
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 msgstr ""
 
 #. interface
@@ -9252,11 +9312,6 @@ msgstr ""
 msgid "Mail only"
 msgstr ""
 
-#. interface
-#: crates/ui-egui/src/forms.rs
-msgid "Mail that any one exception holds for is left alone"
-msgstr ""
-
 #. command label, interface
 #: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs
 msgid "Mail to Keep Offline"
@@ -9335,6 +9390,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/attachment_open.rs
 msgid "MailCraft can't open {name} because of its file type."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "MailCraft can't run a rule with parts it can't show"
 msgstr ""
 
 #. interface
@@ -9417,8 +9477,8 @@ msgstr ""
 msgid "MailCraft has no copy of this contact's card as its server sent it, so a change could lose something of it"
 msgstr ""
 
-#. what a command says
-#: crates/engine/src/cmd/rules.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 msgid "MailCraft hasn't read this rule from the server yet: change it after the next Send/Receive"
 msgstr ""
 
@@ -10320,6 +10380,16 @@ msgid "More commands"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+msgid "More for the rule {name}"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "More for this rule"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/mail_view/server_rows.rs
 msgid "More results on the server"
 msgstr ""
@@ -10454,6 +10524,16 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/reading.rs
 msgid "Move the message to a folder to open or save its attachments"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Move the rule {name} down: it runs later"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Move the rule {name} up: it runs earlier"
 msgstr ""
 
 #. interface
@@ -11371,6 +11451,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/mail_view.rs
 msgid "No results in {scope}"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "No rule here has that name."
 msgstr ""
 
 #. interface
@@ -14683,6 +14768,11 @@ msgid "Rules for"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Rules from before a rule was for one account. They run on the mail of every account: after a server's rules, before an account's own on this computer."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/rule_sync.rs
 msgid "Rules: Microsoft no longer takes the sign-in"
 msgstr ""
@@ -14727,6 +14817,11 @@ msgstr ""
 msgid "Rules: waiting for your permission to keep them on the server"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Run Rule Now"
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 msgid ""
@@ -14756,7 +14851,22 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms.rs
+msgid "Run the rule {name} on mail as it arrives"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Run the rules of All accounts that are switched on over {folder}"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
 msgid "Run this rule on mail as it arrives"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Run this rule over {folder}"
 msgstr ""
 
 #. interface
@@ -15223,6 +15333,11 @@ msgstr ""
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PeopleScreen.kt crates/ui-egui/src/chrome.rs
 msgid "Search people"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Search rules by name"
 msgstr ""
 
 #. interface
@@ -16368,6 +16483,11 @@ msgstr ""
 msgid "Show week numbers in the Month view and the date navigator"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Show what this rule does"
+msgstr ""
+
 #. command label, interface, ribbon
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
 msgid "Show/Hide formatting marks"
@@ -17343,6 +17463,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
 msgid "Switch"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Switch the rule on to run it"
 msgstr ""
 
 #. interface
@@ -19275,12 +19400,22 @@ msgstr ""
 msgid "The report service's answer wasn't one MailCraft understands, so the report may have arrived. Try again later, or open it on GitHub."
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "The rule \"{name}\" will be deleted."
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/account.rs
 msgid "The rule \"{rule}\" couldn't move {n} message: {why}"
 msgid_plural "The rule \"{rule}\" couldn't move {n} messages. First reason: {why}"
 msgstr[0] ""
 msgstr[1] ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "The rule's page can't show this rule whole: it looks for several categories at once, or for words with a semicolon in them"
+msgstr ""
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
@@ -19535,6 +19670,11 @@ msgstr ""
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 msgid "The server has {total} folders: one run reads the first {max}, and leaves out the other {left}, from \"{first}\" on"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "The server hasn't said yet whether it made this rule: change it after the next Send/Receive"
 msgstr ""
 
 #. what a command says
@@ -20069,6 +20209,11 @@ msgid "Theme"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Then"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/mail_view.rs
 msgid "Then By"
 msgstr ""
@@ -20076,6 +20221,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "Then run it over the mail already in {folder}"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "There is no Inbox to run the rules over"
 msgstr ""
 
 #. interface
@@ -22409,6 +22559,16 @@ msgstr ""
 msgid "What the people invited are asked for is for its organizer to say."
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "What the rule does to the message"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "What the rule {name} does"
+msgstr ""
+
 #. command label
 #: crates/ui-egui/src/lib.rs
 msgid "What to Do When Your Organisation Has to Approve MailCraft"
@@ -22497,7 +22657,7 @@ msgid "What's new and how to get it:"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/reading/invitation.rs
+#: crates/ui-egui/src/reading/invitation.rs
 msgid "When"
 msgstr ""
 
@@ -23596,6 +23756,11 @@ msgstr ""
 
 #. what a command says
 #: crates/engine/src/cmd/rules.rs
+msgid "a rule is for an account's own mail, not an online archive's"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/rules.rs
 msgid "a rule of one account can't go to another account's server"
 msgstr ""
 
@@ -24166,6 +24331,11 @@ msgstr ""
 #. what a command says
 #: crates/model/src/mailbox.rs
 msgid "folders are nested too deeply"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "for the mail of {account}"
 msgstr ""
 
 #. interface
@@ -25202,6 +25372,12 @@ msgstr ""
 msgid "revocation"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgctxt "rule"
+msgid "When"
+msgstr ""
+
 #. name
 #: crates/engine/src/agent.rs
 msgid "safe"
@@ -25389,6 +25565,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/data_removal.rs
 msgid "something MailCraft kept there may still be there: unlock it if it is locked, look for entries named MailCraft and delete them, but keep those with “mailbox-key” in the name, unless this list says that they could not be removed: a mailbox may still need them"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "stop processing more rules"
 msgstr ""
 
 #. interface
@@ -26499,11 +26680,6 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "the server didn't take it ({why})"
-msgstr ""
-
-#. what a command says
-#: crates/engine/src/cmd/rules.rs
-msgid "the server doesn't let the rule next to it be moved"
 msgstr ""
 
 #. what a command says
