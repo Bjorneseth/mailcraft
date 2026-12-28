@@ -607,6 +607,27 @@ fn the_window_in_front_is_the_one_used_last() {
     assert_eq!(front(&app), second);
 }
 
+/// CodeRabbit on #3115: with no message-file window to save from (none is open, or the one named
+/// is closed), no folder is asked for: one opened before the answer would be taken for it.
+#[test]
+fn no_folder_is_asked_for_without_a_window_to_save_from() {
+    let (mut app, id, _, window, files) = opened_plans();
+    let answer = answering(&mut app);
+    app.run("ui.closeWindow", json!({"window": window})).unwrap();
+    let one = json!({"window": window, "index": files["plans.pdf"]});
+    let asks = [("ui.saveAllWindowAttachments", json!({"window": window})), ("ui.saveWindowAttachment", one)];
+    let unnamed = [("ui.saveAllWindowAttachments", json!({})), ("ui.saveAllWindowAttachments", json!([]))];
+    for (command, params) in asks.iter().chain(&unnamed) {
+        assert_eq!(app.run(command, params.clone()).unwrap_err(), "No window shows a message file", "{command} {params}");
+    }
+    // Another one open isn't taken for the one named either.
+    app.run("mail.openAttachment", json!({"id": id, "index": 0})).unwrap();
+    for (command, params) in &asks {
+        assert_eq!(app.run(command, params.clone()).unwrap_err(), "No window shows a message file", "{command} {params}");
+    }
+    assert!(answer.lock().unwrap().is_none(), "nothing was asked");
+}
+
 /// #2167 asks for `message/global` too, a message whose headers may be in UTF-8 (RFC 6532): it
 /// opens in a window, inside another attached message as well, and is saved as a message's file.
 #[test]

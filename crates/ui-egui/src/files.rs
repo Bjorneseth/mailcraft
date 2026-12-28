@@ -184,7 +184,7 @@ pub(crate) fn intercept(app: &mut MailApp, id: &str, params: &Value) -> Option<R
         }
         app.services.file_dialog.as_ref()?;
         // (Of the window it was asked for, whatever becomes of that one meanwhile.)
-        let params = crate::windows::bind_file(app, params);
+        let params = crate::windows::bind_file(app, params)?;
         return Some(ask(app, FileDialogRequest::Folder, AfterPick::Export { command: id.to_string(), params }));
     }
     if params.get("path").is_some() || !app.enabled(id) {
@@ -201,7 +201,7 @@ pub(crate) fn intercept(app: &mut MailApp, id: &str, params: &Value) -> Option<R
     // window's (#3112).
     let params = match id {
         "mail.saveAttachment" => crate::attachment_open::bind(app, params),
-        "ui.saveWindowAttachment" => crate::windows::bind_file(app, params),
+        "ui.saveWindowAttachment" => crate::windows::bind_file(app, params)?,
         _ => params.clone(),
     };
     Some(ask(app, FileDialogRequest::Save { name }, AfterPick::Export { command: id.to_string(), params }))

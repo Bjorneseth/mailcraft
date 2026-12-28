@@ -676,13 +676,13 @@ pub(crate) fn file_window(app: &MailApp, p: &Value) -> Result<(u64, Arc<Message>
 /// when they name none: a question or a file dialog comes between, and by the time it is answered
 /// another may be in front. Numbers aren't used again, so a window closed or filed meanwhile leaves
 /// the command nothing to do. (Params that are no object name nothing: they become one, which the
-/// path picked goes into too.)
-pub(crate) fn bind_file(app: &MailApp, params: &Value) -> Value {
-    let mut bound = if params.is_object() { params.clone() } else { json!({}) };
-    if let (Ok((window, _)), Some(o)) = (file_window(app, params), bound.as_object_mut()) {
-        o.insert("window".into(), json!(window));
-    }
-    bound
+/// path picked goes into too.) `None` when there is no such window: then nothing is to be asked,
+/// since one opened before the answer would be taken for it, and the command says so itself.
+pub(crate) fn bind_file(app: &MailApp, params: &Value) -> Option<Value> {
+    let (window, _) = file_window(app, params).ok()?;
+    let mut bound = params.as_object().cloned().unwrap_or_default();
+    bound.insert("window".into(), json!(window));
+    Some(Value::Object(bound))
 }
 
 /// As [`file_window`], with the number of the attachment `p` names (`index`) in its message.
