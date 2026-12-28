@@ -1371,7 +1371,9 @@ pub fn cjk_face(fonts: &FontDefinitions, region: Cjk) -> Option<Arc<FontData>> {
     }
     fonts.font_data.iter().filter(|(name, _)| name.starts_with("SystemFallback")).find_map(|(_, data)| {
         let index = cjk_face_index(data.bytes(), region.tag())?;
-        Some(Arc::new(FontData { index, ..(**data).clone() }))
+        // (The weight is worked out again: each face has axes of its own.)
+        let tweak = egui::FontTweak { coords: Default::default(), ..data.tweak.clone() };
+        Some(Arc::new(regular_weight(FontData { index, tweak, ..(**data).clone() })))
     })
 }
 
