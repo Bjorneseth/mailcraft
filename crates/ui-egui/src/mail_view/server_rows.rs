@@ -258,8 +258,8 @@ fn result_row(app: &mut MailApp, ui: &mut Ui, index: usize, rect: Rect, shade: b
         }
         let tail_end = super::end_before_tail(app, text_end, tail_from, sx);
         let subject_end = match (lines > 0, compact) {
-            (false, _) => tail_end,
-            (true, true) => text_end,
+            (false, _) => tail_end.min(time_end),
+            (true, true) => time_end,
             (true, false) => text_end.min(time_end - subject_room),
         };
         let subject = if m.subject.trim().is_empty() { tl!("(no subject)") } else { m.subject.as_str() };

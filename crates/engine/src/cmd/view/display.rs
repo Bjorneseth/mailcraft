@@ -26,7 +26,7 @@ pub fn specs() -> Vec<CommandSpec> {
             .params(r#"{"value"?: bool} (default: toggle) — an unread message wears a bar in the accent down its row's left edge in place of the dot, with its subject and time in the accent too (#2817)"#),
         CommandSpec::new("view.compactRows", "Compact Rows", "View › Arrangement", compact_rows)
             .reads()
-            .params(r#"{"value"?: bool} (default: toggle) — a row of the message list has its time on the sender's line, and its subject and preview run to the row's end, short of the marks it has (#2313). Rows of one line and the list in columns stay as they are"#),
+            .params(r#"{"value"?: bool} (default: toggle) — a row of the message list has its time on the sender's line, its subject runs to under the time's end and its preview to the row's, short of the marks it has (#2313). Rows of one line and the list in columns stay as they are"#),
         CommandSpec::new("view.zoom", "Zoom", "View › Zoom", zoom).reads().params(
             r#"{"value"?: 50-300 (percent), "step"?: "in"|"out"|"reset"} — how large the text of the message being read is (in the reading pane and in a window of its own); omit both to read it"#,
         ),

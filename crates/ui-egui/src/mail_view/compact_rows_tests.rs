@@ -100,7 +100,7 @@ fn on_the_time_is_beside_the_sender_and_the_text_runs_to_the_rows_end() {
 
         let end = rect.max.x - if overlay { OVERLAY_SCROLL_INSET.max(COMPACT_TEXT_RIGHT) } else { COMPACT_TEXT_RIGHT };
         let (subject, preview) = long_text_ends(&harness, rect);
-        for (what, x) in [("subject", subject), ("preview", preview)] {
+        for (what, x, end) in [("subject", subject, time.max.x), ("preview", preview, end)] {
             assert!(x <= end + 0.5, "overlay {overlay}: the {what} ends at {x}, past {end}");
             assert!(x > end - WORD, "overlay {overlay}: the {what} ends at {x}, well short of {end}");
         }
@@ -110,30 +110,35 @@ fn on_the_time_is_beside_the_sender_and_the_text_runs_to_the_rows_end() {
 /// A row with marks keeps them where they were, and only its own text stops short of them.
 #[test]
 fn a_rows_marks_keep_their_place_and_only_shorten_their_own_line() {
-    let (app, _, marked) = with_long_messages(false);
+    let (app, plain, marked) = with_long_messages(false);
     let mut harness = window(app);
     set(&mut harness, "view.compactRows", json!(true));
     let rect = at(&harness, "message", marked);
     let mark = rect.max.x - TIME_RIGHT - 10.0;
-    // With a preview, the category is on the preview's line: the subject has the whole row.
+    // With a preview, the category is on the preview's line: the subject is as long as without it.
     let (subject, preview) = long_text_ends(&harness, rect);
     assert!(preview < mark, "the preview ends at {preview}, the mark starts at {mark}");
-    assert!(subject > mark, "the subject ends at {subject}, not short of a mark on another line");
+    let unmarked = long_text_ends(&harness, at(&harness, "message", plain)).0;
+    assert!((subject - unmarked).abs() < 0.01, "the subject ends at {subject}, without a mark at {unmarked}");
 }
 
-/// Delete comes up at the end of the subject's line: the subject stops before it, and the time
-/// and the row stay as they were.
+/// Delete comes up clear of the words the row shows without the pointer, so that a click on the
+/// end of a long subject or preview opens the message; the text and the time stay as they were.
 #[test]
-fn under_the_pointer_the_subject_stops_before_delete() {
+fn delete_never_comes_up_over_the_rows_text() {
     let (app, plain, _) = with_long_messages(false);
     let mut harness = window(app);
     set(&mut harness, "view.compactRows", json!(true));
     let (rect, time) = (at(&harness, "message", plain), at(&harness, "messageTime", plain));
+    let texts = long_texts(&harness, rect);
     harness.event(egui::Event::PointerMoved(rect.center()));
     harness.run_steps(3);
     let (delete, flag) = (at(&harness, "messageDelete", plain), at(&harness, "messageFlag", plain));
-    let (subject, _) = long_text_ends(&harness, rect);
-    assert!(subject <= delete.min.x + 0.5, "the subject ends at {subject}, under {delete:?}");
+    assert_eq!(long_texts(&harness, rect), texts);
+    let (subject, preview) = (texts[0], texts[1]);
+    assert!(subject.max.x <= delete.min.x + 0.5, "the subject {subject:?} is under {delete:?}");
+    assert!(delete.max.y <= preview.min.y + 0.5, "the preview {preview:?} is under {delete:?}");
+    assert!(delete.height() >= 15.0, "still tall enough to hit: {delete:?}");
     assert_eq!(at(&harness, "messageTime", plain), time);
     assert!(time.max.x <= flag.min.x, "{time:?} {flag:?}");
 }
