@@ -456,10 +456,20 @@ fn same_person(a: &Contact, b: &Contact) -> bool {
     a.name() == b.name() && a.primary_email() == b.primary_email()
 }
 
+/// Whether `theirs`, as the server gives it, is the same person as `sent`, what it was sent. An
+/// Exchange server gives the e-mail addresses in the order of its own keys, so another than the
+/// first sent may come first: there, all it was sent have to be the same (#2302), as one address
+/// may be two people's.
+fn same_as_sent(sent: &Contact, theirs: &Contact, ews: bool) -> bool {
+    // (The first address stands for the name of somebody with none: not the same one there.)
+    let name = |c: &Contact| Contact { emails: Vec::new(), ..c.clone() }.name();
+    same_person(sent, theirs) || ews && name(sent) == name(theirs) && mailcraft_model::contact_sync::same_ews_emails(sent, theirs)
+}
+
 /// A new contact here that was sent and whose answer may have been lost, matching `fresh`:
 /// matched against what was sent (the owner may have changed it since). One whose address was
 /// chosen here is the one at that address, and no other.
-fn twin(mailbox: &Mailbox, account: Id, folder: Id, fresh: &Contact) -> Option<Id> {
+fn twin(mailbox: &Mailbox, account: Id, folder: Id, fresh: &Contact, ews: bool) -> Option<Id> {
     mailbox
         .contact_changes
         .iter()
@@ -468,7 +478,7 @@ fn twin(mailbox: &Mailbox, account: Id, folder: Id, fresh: &Contact) -> Option<I
             if !c.place.is_empty() {
                 return c.place == fresh.origin.id;
             }
-            c.base.as_deref().or_else(|| mailbox.contact(c.contact)).is_some_and(|sent| same_person(sent, fresh))
+            c.base.as_deref().or_else(|| mailbox.contact(c.contact)).is_some_and(|sent| same_as_sent(sent, fresh, ews))
         })
         // One still here first: rather taken in than deleted there when it can't be told which.
         .min_by_key(|c| !c.wanted(mailbox))
@@ -558,7 +568,10 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
     let mut extra: Vec<Id> = Vec::new();
     // (Only this folder's: what another folder of the account lists, or says is gone, is not this one's.)
     for c in mailbox.contacts.values().filter(|c| c.origin.account == account && !c.origin.id.is_empty() && c.folder == folder) {
-        extra.extend(known.insert(c.origin.id.clone(), c.id));
+        // (Of two under one id, the older is the one made here, with what only it has.)
+        if *known.entry(c.origin.id.clone()).or_insert(c.id) != c.id {
+            extra.push(c.id);
+        }
     }
     // Deleted here and not told yet: still listed there, and not brought back. (With the server's
     // mark of the version that was deleted.)
@@ -591,7 +604,7 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
         // (An Exchange server is given the full name of one made here with name parts alone, and
         // says it back (#2747): no name the owner gave it.)
         if ews && fresh.display_name == mailcraft_model::full_name(&fresh.first, &fresh.middle, &fresh.last) {
-            let here = known.get(&remote.id).copied().or_else(|| twin(mailbox, account, folder, &fresh));
+            let here = known.get(&remote.id).copied().or_else(|| twin(mailbox, account, folder, &fresh, ews));
             if here.and_then(|id| mailbox.contact(id)).is_some_and(|c| c.display_name.is_empty()) {
                 fresh.display_name.clear();
             }
@@ -670,7 +683,7 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
                     }
                 }
             }
-            None => match twin(mailbox, account, folder, &fresh).inspect(|twin| {
+            None => match twin(mailbox, account, folder, &fresh, ews).inspect(|twin| {
                 // A server that didn't say what its categories are has those that were sent.
                 if remote.categories.is_none() {
                     let sent = mailbox
@@ -1012,7 +1025,10 @@ pub fn apply_contact_outcomes(s: &mut Session, uploaded: &ContactsUploaded) -> R
         // (Made, but under what name wasn't said, or it is somebody else's here, which linking both
         // to it would lose one of: tried again, as for a failure.)
         let others = |c: &Contact| {
-            c.id != id && c.origin.account == account && c.origin.id == outcome.remote && !same_person(c, &contact_from_remote(&outcome.op.values))
+            c.id != id
+                && c.origin.account == account
+                && c.origin.id == outcome.remote
+                && !same_as_sent(&contact_from_remote(&outcome.op.values), c, in_ews)
         };
         let unnamed = outcome.result == ContactResult::Done
             && kind == ContactChangeKind::Create

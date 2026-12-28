@@ -1375,6 +1375,96 @@ fn ews_session() -> (Session, Id) {
     (s, account)
 }
 
+/// #2302: a contact made for an Exchange account with the labels the form offers has them still when
+/// it is read back, be it by the id its server gave it or, with no answer heard, as the one that was
+/// sent. Nothing goes up a second time for it. Before, its work number and address became
+/// "business" ones, and its second home e-mail address a "work" one.
+#[test]
+fn a_contact_read_back_from_an_exchange_server_keeps_its_labels() {
+    for heard in [true, false] {
+        let (mut s, account) = ews_session();
+        let emails = json!([{"label": "home", "value": "dee@example.org"}, {"label": "home", "value": "dee@example.net"}]);
+        let phones = json!([{"label": "fax", "value": "1"}, {"label": "work", "value": "2"}, {"label": "mobile", "value": "3"}]);
+        let addresses = json!([{"label": "work", "street": "1 Navy Yard"}]);
+        let made = json!({"first": "Dee", "emails": emails, "phones": phones, "addresses": addresses});
+        let id = run(&mut s, "people.new", made)["id"].as_u64().unwrap();
+        let was = s.mailbox.contact(id).unwrap().clone();
+        assert_eq!((was.emails.len(), was.phones.len(), was.addresses.len()), (2, 3, 1));
+        let op = upload(&mut s, account).ops.remove(0);
+        answer(&mut s, account, &op, ContactResult::Done, if heard { "c-dee" } else { "" });
+        let dee = |key: &str| RemoteContact {
+            change_key: key.into(),
+            emails: vec![Labeled::new("work", "dee@example.net"), Labeled::new("home", "dee@example.org")],
+            phones: vec![Labeled::new("business", "2"), Labeled::new("mobile", "3"), Labeled::new("other fax", "1")],
+            addresses: vec![PostalAddress { label: "business".into(), street: "1 Navy Yard".into(), ..Default::default() }],
+            ..person("c-dee", "Dee")
+        };
+        for key in ["ck-new", "ck-later"] {
+            run(&mut s, "sync.applyContacts", json!({"download": download(account, vec![person("c-bo", "Bo"), person("c-cy", "Cy"), dee(key)])}));
+            let now = s.mailbox.contact(id).unwrap();
+            assert_eq!((&now.emails, &now.phones, &now.addresses), (&was.emails, &was.phones, &was.addresses), "heard: {heard}, {key}");
+            assert_eq!(now.origin.id, "c-dee");
+            assert_eq!(notes(&s), [], "heard: {heard}, {key}");
+        }
+    }
+}
+
+/// #2302: a list read before the server's answer is taken in shows a new contact with another
+/// address first than it was sent with. It is still the one that was sent: not a second one, not
+/// sent again, and with all it has here alone.
+#[test]
+fn a_new_contact_an_exchange_server_lists_before_its_answer_is_one_contact() {
+    let (mut s, account) = ews_session();
+    let emails = json!([{"label": "home", "value": "dee@example.org"}, {"label": "home", "value": "dee@example.net"}]);
+    let phones = json!([{"label": "mobile", "value": "1"}, {"label": "mobile", "value": "2"}]);
+    let id = run(&mut s, "people.new", json!({"first": "Dee", "emails": emails, "phones": phones}))["id"].as_u64().unwrap();
+    s.mailbox.contact_mut(id).unwrap().favorite = true;
+    let was = s.mailbox.contact(id).unwrap().clone();
+    let op = upload(&mut s, account).ops.remove(0);
+    let emails = vec![Labeled::new("work", "dee@example.net"), Labeled::new("home", "dee@example.org")];
+    let dee = RemoteContact { emails, phones: vec![Labeled::new("mobile", "1")], ..person("c-dee", "Dee") };
+    let list = vec![person("c-bo", "Bo"), person("c-cy", "Cy"), dee];
+    run(&mut s, "sync.applyContacts", json!({"download": download(account, list.clone())}));
+    answer(&mut s, account, &op, ContactResult::Done, "c-dee");
+    assert_eq!(notes(&s), []);
+    run(&mut s, "sync.applyContacts", json!({"download": download(account, list)}));
+    assert_eq!(s.mailbox.contacts.values().filter(|c| c.first == "Dee").count(), 1);
+    let now = s.mailbox.contact(id).expect("the one made here stays");
+    assert_eq!((&now.emails, &now.phones, now.favorite), (&was.emails, &was.phones, true));
+    assert_eq!(notes(&s), []);
+}
+
+/// #2302: which contact on an Exchange server is the one whose answer was lost: the one with the
+/// addresses that were sent, in whatever order and with no name too, and nobody else with one of
+/// them and the same name, whose data would go under what is here.
+#[test]
+fn a_new_contact_whose_answer_was_lost_is_told_by_all_its_addresses() {
+    let (p, q, z) = ("dee@example.org", "dee@example.net", "team@example.com");
+    // The name, the addresses as made here, as the server lists them, and whether it is that one.
+    type Case<'a> = (&'a str, &'a [(&'a str, &'a str)], &'a [(&'a str, &'a str)], bool);
+    let cases: [Case; 6] = [
+        ("Dee", &[("home", p), ("home", q)], &[("work", q), ("home", p)], true),
+        ("Dee", &[("home", p), ("home", q)], &[("work", z), ("home", p)], false),
+        ("Dee", &[("home", p), ("home", q)], &[("home", p), ("other", z)], true), // (the first is the same, as before)
+        ("Dee", &[("home", p), ("home", q)], &[("work", p), ("home", q)], true),
+        ("", &[("home", p), ("home", q)], &[("work", q), ("home", p)], true),
+        ("", &[("home", p), ("home", q)], &[("work", z), ("home", q)], false),
+    ];
+    for (name, made, there, same) in cases {
+        let (mut s, account) = ews_session();
+        let emails: Vec<Value> = made.iter().map(|(label, value)| json!({"label": label, "value": value})).collect();
+        let id = run(&mut s, "people.new", json!({"first": name, "emails": emails}))["id"].as_u64().unwrap();
+        let op = upload(&mut s, account).ops.remove(0);
+        answer(&mut s, account, &op, ContactResult::Done, "");
+        let before = s.mailbox.contacts.len();
+        let emails = there.iter().map(|(label, value)| Labeled::new(*label, *value)).collect();
+        let listed = RemoteContact { emails, ..person("c-dee", name) };
+        run(&mut s, "sync.applyContacts", json!({"download": download(account, vec![person("c-bo", "Bo"), person("c-cy", "Cy"), listed])}));
+        let linked = s.mailbox.contact(id).unwrap().origin.id == "c-dee";
+        assert_eq!((linked, s.mailbox.contacts.len()), (same, before + usize::from(!same)), "{name:?} {made:?} {there:?}");
+    }
+}
+
 /// #2857: a number kept here that takes a place the server let go is a change to send. With no
 /// room in the queue to note it, or in a folder that may only be read, the number stays
 /// through every read, recorded as waiting (#3113), and goes up once the change can be noted.
