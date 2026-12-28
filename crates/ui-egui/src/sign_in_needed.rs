@@ -19,7 +19,8 @@ use egui::{Align, Align2, Pos2, Rect, Sense, Stroke, Ui, pos2, vec2};
 use mailcraft_model::Id;
 use serde_json::json;
 
-use crate::theme::{Tokens, medium, regular, semibold};
+use crate::chrome::{pill_font, pill_width};
+use crate::theme::{Tokens, regular, semibold};
 use crate::{MailApp, icons};
 
 /// How wide the folder pane's mark is, its icon and the room before it.
@@ -125,17 +126,18 @@ impl MailApp {
 
 /// Account Problems, at the top right of the window while an account has to be signed in again
 /// (item kind `accountProblems`): a click lists each of them with Sign in again
-/// (`accountProblemsSignIn`, by account id). Nothing when every account is signed in.
-pub(crate) fn indicator(app: &mut MailApp, ui: &mut Ui, h: f32) {
+/// (`accountProblemsSignIn`, by account id). Nothing when every account is signed in. Its icon
+/// alone where its words take more than `room`, which the search box needs; the tooltip then names it.
+pub(crate) fn indicator(app: &mut MailApp, ui: &mut Ui, h: f32, room: f32) {
     let accounts = app.to_sign_in();
     if accounts.is_empty() {
         return;
     }
     let t = Tokens::get(ui.ctx());
     let label = tl!("Account Problems");
-    let font = medium(11.5);
-    let w = ui.ctx().fonts_mut(|f| f.layout_no_wrap(label.to_string(), font.clone(), t.text).size().x);
-    let (r, resp) = ui.allocate_exact_size(vec2(w + 34.0, h), Sense::click());
+    let w = pill_width(ui, label);
+    let words = w <= room;
+    let (r, resp) = ui.allocate_exact_size(vec2(if words { w } else { h }, h), Sense::click());
     app.hit.add("accountProblems", 0, r);
     let fill = if resp.is_pointer_button_down_on() {
         t.pressed
@@ -145,17 +147,21 @@ pub(crate) fn indicator(app: &mut MailApp, ui: &mut Ui, h: f32) {
         t.title_bar
     };
     ui.painter().rect(r, h / 2.0, fill, Stroke::new(1.0, t.orange), egui::StrokeKind::Inside);
-    // Mirrored in Hebrew, as the pills beside it.
-    let (icon_x, text_x, align) = if crate::rtl::is_rtl() {
+    // Mirrored in Hebrew, as the pills beside it; the icon alone stands in the middle of its circle.
+    let (icon_x, text_x, align) = if !words {
+        (r.center().x, r.center().x, Align2::CENTER_CENTER)
+    } else if crate::rtl::is_rtl() {
         (r.max.x - 15.0, r.max.x - 26.0, Align2::RIGHT_CENTER)
     } else {
         (r.min.x + 15.0, r.min.x + 26.0, Align2::LEFT_CENTER)
     };
     icons::paint(ui.painter(), Rect::from_center_size(pos2(icon_x, r.center().y), vec2(16.0, 16.0)), "warning", t.orange, t.orange);
-    ui.painter().text(pos2(text_x, r.center().y), align, label, font, t.text);
+    if words {
+        ui.painter().text(pos2(text_x, r.center().y), align, label, pill_font(), t.text);
+    }
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     let tip = tln!(accounts.len(), "{n} account has to be signed in again", "{n} accounts have to be signed in again");
-    let resp = resp.on_hover_text(tip);
+    let resp = resp.on_hover_text(if words { tip } else { format!("{label}\n{tip}") });
     egui::Popup::menu(&resp).show(|ui| {
         ui.set_min_width(280.0);
         crate::rtl::body(ui, |ui| {

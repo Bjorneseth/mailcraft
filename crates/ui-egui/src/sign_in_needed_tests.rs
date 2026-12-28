@@ -822,6 +822,48 @@ fn the_folder_panes_mark_leaves_room_for_the_count_and_the_colour() {
     }
 }
 
+/// In a narrow window Account Problems is its icon alone, so that the search box keeps its place;
+/// it is still named, and its menu opens as it does from the words.
+#[test]
+fn account_problems_leaves_room_for_the_search_box_in_a_narrow_window() {
+    let _language = crate::i18n::RestoreLanguage::hold();
+    let mut a = app();
+    a.execute("ui.language", json!({"language": "en"})).unwrap();
+    let id = a.execute("account.add", json!({"email": "cy@example.org", "kind": "exchange", "ews": {"url": EWS}})).unwrap()["id"].as_u64().unwrap();
+    mailcraft_engine::cmd::account::note_sign_in_needed(&mut a.session, id, true);
+    let mut h = window(a);
+    let at = |h: &mut Harness<'static, MailApp>, width: f32| {
+        h.set_size(egui::vec2(width, 700.0));
+        h.run_steps(3);
+        let button = h.state().hit.rect("accountProblems", 0).unwrap_or_else(|| panic!("no Account Problems at {width}"));
+        assert!(h.query_all_by_label("Account Problems").next().is_some(), "named at {width}");
+        (h.state().search_box_shown, button)
+    };
+    let (shown, words) = at(&mut h, 1280.0);
+    assert!(shown && words.width() > 100.0, "{words:?}");
+    for width in [760.0, 800.0] {
+        let (shown, icon) = at(&mut h, width);
+        assert!(shown, "the search box at {width}");
+        assert!(icon.width() <= 24.0, "{width}: {icon:?}");
+    }
+    // Whatever the width, the words never take the search box's room.
+    for width in (760..=1000).step_by(10) {
+        assert!(at(&mut h, width as f32).0, "the search box at {width}");
+    }
+    let (_, icon) = at(&mut h, 760.0);
+    click_at(&mut h, icon.center());
+    assert!(h.state().hit.rect("accountProblemsSignIn", id).is_some(), "the menu's Sign in again");
+    // Longer words take the icon's place later; from the right in Hebrew it is the same.
+    for language in ["de", "he"] {
+        h.state_mut().execute("ui.language", json!({"language": language})).unwrap();
+        for width in [760.0, 800.0] {
+            h.set_size(egui::vec2(width, 700.0));
+            h.run_steps(3);
+            assert!(h.state().search_box_shown, "{language}: the search box at {width}");
+        }
+    }
+}
+
 /// Account Problems' menu, opened on `accounts` accounts that all have to be signed in again.
 fn open_problems(language: &str, accounts: usize) -> (Harness<'static, MailApp>, Vec<Id>) {
     let mut a = MailApp::new(Session::empty(), Services::default());
