@@ -730,3 +730,27 @@ fn its_ribbon_leaves_the_message_lists_order() {
         assert!(tab.groups.iter().all(|g| !g.items.is_empty()));
     }
 }
+
+/// Dragged by its corner as small as it goes, the calendar's window and the contacts' keep the size
+/// their module can be read at.
+#[test]
+fn a_modules_window_is_never_too_small_to_read() {
+    for module in [Module::Calendar, Module::People] {
+        let mut h = window();
+        run(&mut h, "ui.dismissReminder", json!({"all": true}));
+        let id = open(&mut h, if module == Module::People { "people" } else { "calendar" });
+        let layer = crate::windows::embedded_layer(id).id;
+        let size = |h: &Harness| h.ctx.memory(|m| m.area_rect(layer)).expect("the window");
+        let corner = size(&h).max - egui::vec2(2.0, 2.0);
+        h.event(egui::Event::PointerMoved(corner));
+        h.step();
+        h.event(egui::Event::PointerButton { pos: corner, button: egui::PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
+        h.step();
+        h.event(egui::Event::PointerMoved(egui::pos2(10.0, 10.0)));
+        h.run_steps(3);
+        let [width, height] = crate::module_window::min_size(module);
+        let shown = size(&h);
+        assert!(shown.width() >= width && shown.height() >= height, "{module:?}: {shown:?}");
+        assert!(shown.width() < width + 8.0, "{module:?} didn't shrink: {shown:?}");
+    }
+}

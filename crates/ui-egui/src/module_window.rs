@@ -27,6 +27,21 @@ pub(crate) const MODULES: [Module; 2] = [Module::Calendar, Module::People];
 /// The size such a window first opens at, in points.
 pub(crate) const SIZE: [f32; 2] = [1100.0, 760.0];
 
+/// The least size of the calendar's window: under it the week's day names, the dates above them or
+/// the list of calendars can't be read. It fits a 1024×768 screen.
+const CALENDAR_MIN: [f32; 2] = [600.0, 500.0];
+
+/// The least size of the contacts' window: the list, and beside it what an empty card says.
+const PEOPLE_MIN: [f32; 2] = [480.0, 360.0];
+
+/// The least size of the window of `module`.
+pub(crate) fn min_size(module: Module) -> [f32; 2] {
+    match module {
+        Module::People => PEOPLE_MIN,
+        _ => CALENDAR_MIN,
+    }
+}
+
 /// The tabs of its ribbon.
 const TABS: [&str; 2] = ["Home", "View"];
 

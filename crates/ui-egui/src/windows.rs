@@ -35,7 +35,7 @@
 
 use std::sync::Arc;
 
-use egui::{Key, Modifiers, Ui, vec2};
+use egui::{Key, Modifiers, Ui, Vec2, vec2};
 use mailcraft_model::{FlagStatus, Id, Message};
 use serde_json::{Value, json};
 
@@ -1676,6 +1676,14 @@ fn opening_size(what: &What) -> [f32; 2] {
     }
 }
 
+/// The least size a window showing `what` can be given, in points.
+fn least_size(what: &What) -> [f32; 2] {
+    match what {
+        What::Module(m) => module_window::min_size(m.module),
+        _ => MIN_SIZE,
+    }
+}
+
 /// A window of the system. `last`: where the last other window of its kind that is open is, for
 /// it to cascade from when it opens. `true` when it is to close.
 fn show_native(app: &mut MailApp, ctx: &egui::Context, window: &mut Open, last: Option<egui::Rect>) -> bool {
@@ -1707,12 +1715,13 @@ fn show_native(app: &mut MailApp, ctx: &egui::Context, window: &mut Open, last: 
             Some(form) => [form.window_width(), FORM_HEIGHT],
         };
         let monitors = app.windows.monitors.as_deref().unwrap_or(&[]);
-        let min = vec2(MIN_SIZE[0], MIN_SIZE[1]);
+        let min = Vec2::from(least_size(&window.what));
         let saved = app.ui.window_places.get(kind);
         window.start = Some(window_places::place_new(saved, default.into(), min, last, monitors, ctx.zoom_factor()));
     }
     let Some(start) = window.start else { return false };
-    let builder = egui::ViewportBuilder::default().with_title(window.title.clone()).with_inner_size(start.size).with_min_inner_size(MIN_SIZE);
+    let builder =
+        egui::ViewportBuilder::default().with_title(window.title.clone()).with_inner_size(start.size).with_min_inner_size(least_size(&window.what));
     // Near its place to begin with (the system takes a place in points by a scale of its choice),
     // then put there exactly, by its own scale, once it is open.
     let builder = match start.at {
@@ -1911,8 +1920,11 @@ fn show_embedded(app: &mut MailApp, ctx: &egui::Context, window: &mut Open, behi
     inner = match window.what.form() {
         None => {
             let wanted = opening_size(&window.what);
-            let size = vec2(wanted[0].min(screen.width() - 40.0), wanted[1].min(screen.height() - 60.0)).max(vec2(MIN_SIZE[0], MIN_SIZE[1]));
-            inner.resizable(true).default_size(size).min_size(MIN_SIZE)
+            // (Never more than the page holds, or its close button would be out of reach.)
+            let room = vec2(screen.width() - 40.0, screen.height() - 60.0);
+            let least = Vec2::from(least_size(&window.what)).min(room).max(Vec2::from(MIN_SIZE));
+            let size = Vec2::from(wanted).min(room).max(least);
+            inner.resizable(true).default_size(size).min_size(least)
         }
         Some(form) => {
             let width = form.window_width().min((screen.width() - 24.0).max(MIN_SIZE[0]));
