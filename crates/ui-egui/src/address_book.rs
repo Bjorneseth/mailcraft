@@ -844,7 +844,7 @@ fn card(app: &mut MailApp, ui: &mut Ui) {
             ui.add_space(12.0);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing = vec2(6.0, 0.0);
-                if widgets::primary_button(ui, tl!("Email"), true).clicked() {
+                if widgets::icon_text_button(ui, "mail", tl!("Email"), true).clicked() {
                     new_email(app, &person);
                 }
                 match known_contact(app, &person) {

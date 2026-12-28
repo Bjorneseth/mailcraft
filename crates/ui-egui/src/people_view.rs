@@ -838,7 +838,7 @@ fn card_actions(app: &mut MailApp, ui: &mut Ui, c: &Contact) {
     let id = c.id;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing = vec2(6.0, 0.0);
-        if c.address().is_some() && widgets::primary_button(ui, tl!("Email"), true).clicked() {
+        if c.address().is_some() && widgets::icon_text_button(ui, "mail", tl!("Email"), true).clicked() {
             let _ = app.run("people.email", json!({"id": id}));
         }
         // The card shows the selected contact, so Edit opens its form. Edit and Delete are off for
