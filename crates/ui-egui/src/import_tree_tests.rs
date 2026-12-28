@@ -139,6 +139,22 @@ fn cancelling_the_import_leaves_the_mailbox_as_it_was() {
     assert!(h.state().session.staged_tree.is_none() && !h.state().session.can_undo());
 }
 
+/// The reading ends in the very frame Escape or Cancel is pressed in: called off, it doesn't come in.
+#[test]
+fn called_off_as_the_reading_ends_nothing_comes_in() {
+    for by_key in [true, false] {
+        let (mut h, jobs) = window();
+        let before = fingerprint(&h);
+        open(&mut h);
+        jobs.lock().unwrap()[0].2.send(Ok(parsed(true))).unwrap();
+        h.run_steps(4);
+        click(&mut h, "Import");
+        crate::import_mbox::import_mbox_tests::call_off(&mut h, by_key, || jobs.lock().unwrap()[1].2.send(Ok(parsed(false))).unwrap());
+        assert!(!shown(&h));
+        assert_eq!(fingerprint(&h), before);
+    }
+}
+
 #[test]
 fn a_finished_import_is_put_in_as_one_undo_step() {
     let (mut h, jobs) = window();

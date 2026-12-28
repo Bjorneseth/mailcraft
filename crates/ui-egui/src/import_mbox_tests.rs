@@ -109,6 +109,48 @@ fn cancelling_changes_nothing() {
     assert_eq!(count(&h), before);
 }
 
+/// Escape or a click of Cancel, with `then` done just before the frame that sees it.
+pub(crate) fn call_off(h: &mut Harness<'static, MailApp>, by_key: bool, then: impl FnOnce()) {
+    let modifiers = egui::Modifiers::NONE;
+    let last = if by_key {
+        egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers }
+    } else {
+        let pos = h.get_by_label("Cancel").rect().center();
+        let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers };
+        h.input_mut().events.extend([egui::Event::PointerMoved(pos), button(true)]);
+        h.run_steps(1);
+        button(false)
+    };
+    then();
+    h.input_mut().events.push(last);
+    h.run_steps(4);
+}
+
+/// The reading ends in the very frame Escape or Cancel is pressed in: called off, it doesn't come in.
+#[test]
+fn called_off_as_the_reading_ends_nothing_comes_in() {
+    let file = File::new("escaped", 200);
+    for by_key in [true, false] {
+        let mut h = window();
+        let before = count(&h);
+        let path = file.0.to_string_lossy().into_owned();
+        let job = mailcraft_engine::import_mbox::job(&h.state().session, &path, &path, None).unwrap();
+        let read = mailcraft_engine::import_mbox::read(job, &super::Progress::default()).unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let dialog = super::ImportMbox {
+            name: "old.mbox".into(),
+            phase: super::Phase::Reading(rx),
+            progress: std::sync::Arc::default(),
+            opening: h.state().session.openings(),
+        };
+        h.state_mut().set_dialog(Some(crate::dialogs::Dialog::ImportMbox(Box::new(dialog))));
+        h.run_steps(4);
+        call_off(&mut h, by_key, || tx.send(Ok(read)).unwrap());
+        assert!(h.state().dialog.is_none());
+        assert_eq!(count(&h), before);
+    }
+}
+
 #[test]
 fn a_file_that_goes_wrong_says_why_until_it_is_closed() {
     let file = File::new("empty", 0);

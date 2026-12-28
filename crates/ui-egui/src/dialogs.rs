@@ -3571,13 +3571,15 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
         Dialog::ImportTree(dialog) => {
             let mut done = false;
             let open = window(ctx, tl!("Import a Folder of Mailboxes"), crate::import_tree::WIDTH, |ui| done = dialog.show(app, ui, enter));
-            close |= !open || done;
+            // (Called off, what has just been read doesn't come in.)
+            close = close || !open || done || dialog.poll(app);
         }
         #[cfg(not(target_arch = "wasm32"))]
         Dialog::ImportMbox(dialog) => {
             let mut done = false;
-            let open = window(ctx, tl!("Import Mail"), crate::import_mbox::WIDTH, |ui| done = dialog.show(app, ui, enter));
-            close |= !open || done;
+            let open = window(ctx, tl!("Import Mail"), crate::import_mbox::WIDTH, |ui| done = dialog.show(ui, enter));
+            // (Called off, what has just been read doesn't come in.)
+            close = close || !open || done || dialog.poll(app);
         }
         Dialog::ImportPst(dialog) => {
             let mut done = false;

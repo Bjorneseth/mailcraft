@@ -146,8 +146,14 @@ impl ImportTree {
         }
     }
 
-    /// Take in what the thread has sent, if anything.
-    fn poll(&mut self, app: &mut MailApp) {
+    /// Take in what the thread has sent, if anything; `true` when there is nothing more to show.
+    /// Only for a dialog that was not called off in this very frame.
+    pub fn poll(&mut self, app: &mut MailApp) -> bool {
+        self.take_in(app);
+        self.dropped
+    }
+
+    fn take_in(&mut self, app: &mut MailApp) {
         if self.opening != app.session.openings() {
             // Another mailbox was opened meanwhile: what comes back is not for this one.
             self.progress.cancel();
@@ -204,10 +210,6 @@ impl ImportTree {
     fn contents(&mut self, app: &mut MailApp, ui: &mut Ui, enter: bool) -> bool {
         let t = Tokens::get(ui.ctx());
         let mut done = false;
-        self.poll(app);
-        if self.dropped {
-            return true;
-        }
         let importing = match &self.phase {
             Phase::Preview(_) | Phase::Done(_) => None,
             Phase::Scanning(_) => Some(false),

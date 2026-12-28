@@ -90,7 +90,8 @@ pub(crate) fn start(app: &mut MailApp, params: &Value) -> Option<Result<Value, S
 
 impl ImportMbox {
     /// Take in what the thread has sent, if anything; `true` when there is nothing more to show.
-    fn poll(&mut self, app: &mut MailApp) -> bool {
+    /// Only for a dialog that was not called off in this very frame.
+    pub fn poll(&mut self, app: &mut MailApp) -> bool {
         let Phase::Reading(rx) = &self.phase else { return false };
         if self.opening != app.session.openings() {
             return true;
@@ -118,14 +119,11 @@ impl ImportMbox {
     }
 
     /// The dialog's contents; `true` when it is done with.
-    pub fn show(&mut self, app: &mut MailApp, ui: &mut Ui, enter: bool) -> bool {
-        egui::Frame::new().inner_margin(egui::Margin::symmetric(10, 6)).show(ui, |ui| self.contents(app, ui, enter)).inner
+    pub fn show(&mut self, ui: &mut Ui, enter: bool) -> bool {
+        egui::Frame::new().inner_margin(egui::Margin::symmetric(10, 6)).show(ui, |ui| self.contents(ui, enter)).inner
     }
 
-    fn contents(&mut self, app: &mut MailApp, ui: &mut Ui, enter: bool) -> bool {
-        if self.poll(app) {
-            return true;
-        }
+    fn contents(&mut self, ui: &mut Ui, enter: bool) -> bool {
         let t = Tokens::get(ui.ctx());
         let size = egui::TextStyle::Body.resolve(ui.style()).size;
         ui.add(egui::Label::new(RichText::new(self.name.as_str()).font(crate::theme::semibold(size))).truncate());
@@ -156,4 +154,4 @@ impl ImportMbox {
 
 #[cfg(test)]
 #[path = "import_mbox_tests.rs"]
-mod import_mbox_tests;
+pub(crate) mod import_mbox_tests;
