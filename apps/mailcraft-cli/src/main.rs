@@ -42,7 +42,9 @@ USAGE:
   mailcraft-cli export <mailbox> <out> [--folder FOLDER] [--id N]
                                                 by extension: .mbox (a folder), .eml (message --id),
                                                 .ics (the calendar), .vcf (the contacts),
-                                                .mailcraft (everything, in one file)
+                                                .mailcraft (everything, in one file; it fails when
+                                                some of the mailbox can't be read: the copy is then
+                                                written without it, but never over another file)
   mailcraft-cli convert <in> <out>              between .mailcraft, .eml, .mbox, .ics and .vcf
   mailcraft-cli run [--file F | --sample] --cmd 'id={json}' [--cmd ...] [--save OUT] [--print]
                                                 run commands headlessly, then save
@@ -228,6 +230,23 @@ fn written_by(opened: Option<&str>, cmds: &[(String, Value)]) -> Vec<String> {
         }
     }
     written
+}
+
+/// An error, for the error stream and the exit status, when the copy `file.saveAs` wrote (its answer
+/// `r`) is without something of the mailbox: nothing else tells it from a whole one, and nobody
+/// reads what a scheduled copy says.
+fn whole_copy(id: &str, r: &Value) -> Result<(), Failure> {
+    let n = |k: &str| r.get(k).and_then(Value::as_u64).filter(|_| id == "file.saveAs").unwrap_or(0);
+    let held = match n("held") {
+        0 => String::new(),
+        1 => "; 1 message still to be sent or uploaded is held back in it".to_string(),
+        n => format!("; {n} messages still to be sent or uploaded are held back in it"),
+    };
+    match n("unavailable") {
+        0 => Ok(()),
+        1 => Err(format!("the copy is not complete: 1 file of the mailbox couldn't be read{held}").into()),
+        n => Err(format!("the copy is not complete: {n} files of the mailbox couldn't be read{held}").into()),
+    }
 }
 
 fn sample() -> Session {
@@ -685,9 +704,9 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 None => None,
             };
             let (command, params) = export_command(out, id)?;
-            s.run(command, &params)?;
+            let r = s.run(command, &params)?;
             eprintln!("wrote {out}");
-            Ok(())
+            whole_copy(command, &r)
         }
         "convert" => {
             let pos = positionals("convert", &rest, &[])?;
@@ -708,9 +727,9 @@ fn run(args: &[String]) -> Result<(), Failure> {
             // One message converts as itself; the rest by what the output holds.
             let only = if s.mailbox.messages.len() == 1 { s.mailbox.messages.keys().next().copied() } else { None };
             let (command, params) = export_command(out, only)?;
-            s.run(command, &params)?;
+            let r = s.run(command, &params)?;
             eprintln!("wrote {out}");
-            Ok(())
+            whole_copy(command, &r)
         }
         "run" => {
             positionals("run", &rest, &[value("--file"), flag("--sample"), value("--cmd"), value("--save"), flag("--print")])?;
@@ -740,17 +759,22 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 (None, false) => trusting(Session::new(Mailbox::with_local_account("", ""))),
             };
             let print = rest.iter().any(|a| a == "--print");
+            // (A copy that isn't whole stops nothing that comes after it.)
+            let mut whole = Ok(());
             for (id, params) in cmds {
                 let r = s.run(&id, &params).map_err(|e| format!("{id}: {e}"))?;
-                if print {
-                    print_json(&json!({"command": id, "result": r}))?;
+                whole = whole.and(whole_copy(&id, &r));
+                if print && let Err(e) = print_json(&json!({"command": id, "result": r})) {
+                    // (Nobody reading what is printed is no error; a copy that isn't whole still is.)
+                    return whole.and(Err(e));
                 }
             }
             if let Some(out) = arg_value(&rest, "--save") {
-                s.run("file.saveAs", &json!({"path": out}))?;
+                let r = s.run("file.saveAs", &json!({"path": out}))?;
                 eprintln!("wrote {out}");
+                whole = whole.and(whole_copy("file.saveAs", &r));
             }
-            Ok(())
+            whole
         }
         "sync" => {
             let pos = positionals("sync", &rest, &[value("--account")])?;

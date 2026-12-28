@@ -8617,6 +8617,8 @@ fn feedback(id: &str, v: &Value) -> Option<String> {
                 (lost, graph) => lost.or(graph),
             }
         }
+        // A copy of the mailbox without what couldn't be read of it never passes for a whole one.
+        "file.saveAs" => files::copy_not_whole(v),
         "compose.send" => Some(tl!("Sent").to_string()),
         "compose.saveDraft" => Some(tl!("Draft saved").to_string()),
         "mail.markAllRead" | "rules.run" => n("changed").or(n("matched")).map(|c| tln!(c, "{n} message changed", "{n} messages changed")),

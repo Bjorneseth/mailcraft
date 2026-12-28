@@ -13436,6 +13436,11 @@ msgstr "Pas encore lu."
 msgid "Not saved"
 msgstr "Non enregistré"
 
+#. what a command says
+#: crates/engine/src/cmd/file.rs
+msgid "Not saved: some of the mailbox can't be read, so this copy would not be complete, and “{name}” is already there. Save it under another name"
+msgstr ""
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonPlaces.kt crates/ui-egui/src/people_view.rs
 #, fuzzy
@@ -21338,6 +21343,13 @@ msgid "The conversations' messages in other folders stay where they are."
 msgstr "Les messages des conversations dans d'autres dossiers restent où ils sont."
 
 #. interface
+#: crates/ui-egui/src/files.rs
+msgid "The copy is not complete: {n} file of the mailbox couldn't be read"
+msgid_plural "The copy is not complete: {n} files of the mailbox couldn't be read"
+msgstr[0] ""
+msgstr[1] ""
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "The custom dictionary is full."
@@ -29009,6 +29021,11 @@ msgid "only a message you sent can be sent again"
 msgstr "seul un message que vous avez envoyé peut être renvoyé"
 
 #. what a command says
+#: crates/engine/src/cmd/compose.rs
+msgid "only a part of “{subject}” is on this computer, so it can't be edited"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/graph_send.rs
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
 msgstr ""
@@ -33371,6 +33388,13 @@ msgid "{n} message stays where it was moved: it is Digitally signed or Encrypted
 msgid_plural "{n} messages stay where they were moved: they are Digitally signed or Encrypted, and their copies in the mailbox they came from were removed while the copies they were first moved out of keep the bytes they came as. Move them back to put them there again."
 msgstr[0] "{n} message reste là où il a été déplacé : il est signé numériquement ou chiffré, et sa copie dans la boîte aux lettres d'origine a été supprimée alors que la copie dont il a d'abord été déplacé conserve les octets tels qu'il les a reçus. Replacez-le pour l'y remettre."
 msgstr[1] "{n} messages restent là où ils ont été déplacés : ils sont signés numériquement ou chiffrés, et leurs copies dans la boîte aux lettres d'origine ont été supprimées alors que les copies dont ils ont d'abord été déplacés conservent les octets tels qu'ils les ont reçus. Replacez-les pour les y remettre."
+
+#. interface
+#: crates/ui-egui/src/files.rs
+msgid "{n} message still to be sent or uploaded is held back in the copy"
+msgid_plural "{n} messages still to be sent or uploaded are held back in the copy"
+msgstr[0] ""
+msgstr[1] ""
 
 #. interface
 #: crates/ui-egui/src/lib.rs

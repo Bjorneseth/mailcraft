@@ -316,3 +316,169 @@ fn a_file_is_not_removed_while_its_message_waits_to_be_downloaded_again() {
         assert!(s.mailbox.message(file).unwrap().parts_removed, "{kind:?}");
     }
 }
+
+/// The mailbox at `path` in a session, nothing of any body in memory.
+fn session_at(path: &Path) -> Session {
+    *lock(&shared(path).state) = State::default();
+    let mut s = Session::new(with_budget(1, || open(path).unwrap()).mailbox);
+    s.path = Some(path.to_path_buf());
+    s
+}
+
+#[test]
+fn a_copy_of_the_mailbox_is_written_without_what_is_missing_and_says_how_much() {
+    let mb = mailbox(24);
+    let (text, file) = text_and_file(&mb);
+    let tmp = Temp::new("copy-with-missing");
+    let path = tmp.file();
+    save(&path, &mb).unwrap();
+    clear_cache();
+    lose(&path, &mb, text, file);
+    let mut s = session_at(&path);
+    let (before, kept) = (s.mailbox.clone(), files(&tmp.0));
+    let copy = tmp.0.join("copy.mailcraft");
+    let r = s.run("file.saveAs", &json!({"path": copy})).unwrap();
+    assert_eq!((r["copy"].as_bool(), r["unavailable"].as_u64()), (Some(true), Some(2)));
+
+    // Everything else is there. The file keeps its name and type, and the text says it is unavailable.
+    let read = crate::io::read_mailbox(&fs::read(&copy).unwrap()).unwrap();
+    let mut want = mb.clone();
+    want.message_mut(text).unwrap().body.text = UNAVAILABLE.to_string();
+    want.message_mut(file).unwrap().attachments[0].data = Arc::default();
+    assert!(read == want);
+    let (there, was) = (&read.message(file).unwrap().attachments[0], &mb.message(file).unwrap().attachments[0]);
+    assert_eq!((&there.name, &there.mime, there.data.len()), (&was.name, &was.mime, 0));
+
+    // The mailbox copied is as it was, its files on disk too.
+    assert!(s.mailbox == before && !s.dirty && s.path.as_deref() == Some(path.as_path()));
+    fs::remove_file(&copy).unwrap();
+    assert_eq!(files(&tmp.0), kept);
+}
+
+/// The last whole copy may be the only place that has what is missing here.
+#[test]
+fn a_copy_that_is_not_whole_never_replaces_a_file() {
+    let mb = mailbox(24);
+    let (text, file) = text_and_file(&mb);
+    let tmp = Temp::new("copy-over");
+    let path = tmp.file();
+    save(&path, &mb).unwrap();
+    clear_cache();
+    let mut s = session_at(&path);
+    let copy = tmp.0.join("copy.mailcraft");
+    // Whole, it does.
+    for _ in 0..2 {
+        s.run("file.saveAs", &json!({"path": copy})).unwrap();
+    }
+    let good = fs::read(&copy).unwrap();
+    lose(&path, &mb, text, file);
+    clear_cache();
+    let there = files(&tmp.0);
+    let e = s.run("file.saveAs", &json!({"path": copy})).unwrap_err().to_string();
+    assert!(e.contains("“copy.mailcraft” is already there"), "{e}");
+    assert!(fs::read(&copy).unwrap() == good && files(&tmp.0) == there, "nothing is changed, and nothing left behind");
+    let r = s.run("file.saveAs", &json!({"path": tmp.0.join("another.mailcraft")})).unwrap();
+    assert_eq!(r["unavailable"].as_u64(), Some(2));
+}
+
+#[test]
+fn a_whole_copy_of_the_mailbox_says_nothing_is_missing() {
+    let mb = mailbox(12);
+    let tmp = Temp::new("copy-whole");
+    let path = tmp.file();
+    save(&path, &mb).unwrap();
+    clear_cache();
+    let mut s = session_at(&path);
+    let copy = tmp.0.join("copy.mailcraft");
+    let r = s.run("file.saveAs", &json!({"path": copy})).unwrap();
+    assert_eq!(r["unavailable"].as_u64(), Some(0));
+    assert!(crate::io::read_mailbox(&fs::read(&copy).unwrap()).unwrap() == mb);
+}
+
+#[test]
+fn a_text_that_failed_before_is_read_again_for_a_copy_and_counted_when_it_fails_again() {
+    let mb = mailbox(24);
+    let (text, _) = text_and_file(&mb);
+    let tmp = Temp::new("copy-failed-before");
+    let path = tmp.file();
+    save(&path, &mb).unwrap();
+    clear_cache();
+    let mut s = session_at(&path);
+    // Out of reach while it was shown: the message says so in its place from then on.
+    let blob = blob_file(&path, mb.message(text).unwrap().body.text.as_bytes());
+    let aside = tmp.0.join("aside");
+    fs::rename(&blob, &aside).unwrap();
+    assert!(s.load_where(text, |_| false).is_err());
+    assert!(s.mailbox.message(text).unwrap().kept.as_ref().unwrap().failed);
+    let copy = tmp.0.join("copy.mailcraft");
+    let r = s.run("file.saveAs", &json!({"path": copy})).unwrap();
+    assert_eq!(r["unavailable"].as_u64(), Some(1));
+    // Back again, the copy has it.
+    fs::rename(&aside, &blob).unwrap();
+    let r = s.run("file.saveAs", &json!({"path": copy})).unwrap();
+    assert_eq!(r["unavailable"].as_u64(), Some(0));
+    assert!(crate::io::read_mailbox(&fs::read(&copy).unwrap()).unwrap() == mb);
+}
+
+#[test]
+fn what_a_server_still_has_is_downloaded_again_in_a_copy() {
+    let mb = on_server(24, AccountKind::Exchange);
+    let (text, file) = text_and_file(&mb);
+    let tmp = Temp::new("copy-on-server");
+    let path = tmp.file();
+    save(&path, &mb).unwrap();
+    clear_cache();
+    let mut s = session_at(&path);
+    lose(&path, &mb, text, file);
+    let copy = tmp.0.join("copy.mailcraft");
+    let r = s.run("file.saveAs", &json!({"path": copy})).unwrap();
+    assert_eq!(r["unavailable"].as_u64(), Some(2));
+    let read = crate::io::read_mailbox(&fs::read(&copy).unwrap()).unwrap();
+    assert!(asked(&read, text) && asked(&read, file));
+    assert_eq!(read.messages.values().filter(|m| m.unfetched).count(), 2);
+    assert!(!asked(&s.mailbox, text) && !asked(&s.mailbox, file), "the mailbox copied is as it was");
+}
+
+/// One too large to download is here as it always will be: a copy lacks nothing of it, and says it
+/// is too large as the mailbox does.
+#[test]
+fn a_message_too_large_to_download_is_nothing_a_copy_is_without() {
+    let mut mb = on_server(12, AccountKind::Exchange);
+    let id = *mb.messages.keys().next().unwrap();
+    let m = mb.message_mut(id).unwrap();
+    (m.unfetched, m.not_downloaded, m.attachments, m.body.html) = (true, 200 << 20, Vec::new(), None);
+    m.body.text = "The start of it".into();
+    let tmp = Temp::new("copy-too-large");
+    let path = tmp.file();
+    save(&path, &mb).unwrap();
+    clear_cache();
+    let mut s = session_at(&path);
+    let copy = tmp.0.join("copy.mailcraft");
+    let r = s.run("file.saveAs", &json!({"path": copy})).unwrap();
+    assert_eq!((r["unavailable"].as_u64(), r["held"].as_u64()), (Some(0), Some(0)));
+    let read = crate::io::read_mailbox(&fs::read(&copy).unwrap()).unwrap();
+    assert!(read.message(id).unwrap().never_coming() && !asked(&read, id));
+    assert!(read == mb);
+}
+
+#[test]
+fn saving_the_mailbox_where_it_is_keeps_naming_a_file_that_cannot_be_read() {
+    let mb = mailbox(24);
+    let (_, file) = text_and_file(&mb);
+    let tmp = Temp::new("save-names-missing");
+    let path = tmp.file();
+    save(&path, &mb).unwrap();
+    clear_cache();
+    let blob = blob_file(&path, &mb.message(file).unwrap().attachments[0].data);
+    let aside = tmp.0.join("aside");
+    fs::rename(&blob, &aside).unwrap();
+    let mut s = session_at(&path);
+    s.run("mail.flag", &json!({"id": file})).unwrap();
+    // Save As onto the mailbox's own file is that save too.
+    s.run("file.saveAs", &json!({"path": path})).unwrap();
+    s.run("file.save", &json!({})).unwrap();
+    // The fault passes: the file is there again, for the mailbox still names it.
+    fs::rename(&aside, &blob).unwrap();
+    clear_cache();
+    assert!(whole(&path).message(file).unwrap().attachments == mb.message(file).unwrap().attachments);
+}

@@ -13943,6 +13943,11 @@ msgstr "טרם נקרא."
 msgid "Not saved"
 msgstr "לא נשמר"
 
+#. what a command says
+#: crates/engine/src/cmd/file.rs
+msgid "Not saved: some of the mailbox can't be read, so this copy would not be complete, and “{name}” is already there. Save it under another name"
+msgstr ""
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonPlaces.kt crates/ui-egui/src/people_view.rs
 #, fuzzy
@@ -21945,6 +21950,13 @@ msgid "The conversations' messages in other folders stay where they are."
 msgstr "הודעות השיחות בתיקיות אחרות נשארות במקומן."
 
 #. interface
+#: crates/ui-egui/src/files.rs
+msgid "The copy is not complete: {n} file of the mailbox couldn't be read"
+msgid_plural "The copy is not complete: {n} files of the mailbox couldn't be read"
+msgstr[0] ""
+msgstr[1] ""
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "The custom dictionary is full."
@@ -29678,6 +29690,11 @@ msgid "only a message you sent can be sent again"
 msgstr "רק הודעה שנשלחה בעבר ניתנת לשליחה חוזרת"
 
 #. what a command says
+#: crates/engine/src/cmd/compose.rs
+msgid "only a part of “{subject}” is on this computer, so it can't be edited"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/graph_send.rs
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
 msgstr ""
@@ -34049,6 +34066,13 @@ msgid "{n} message stays where it was moved: it is Digitally signed or Encrypted
 msgid_plural "{n} messages stay where they were moved: they are Digitally signed or Encrypted, and their copies in the mailbox they came from were removed while the copies they were first moved out of keep the bytes they came as. Move them back to put them there again."
 msgstr[0] "{n} הודעה נשארת במקום שאליו הועברה: היא חתומה דיגיטלית או מוצפנת, והעותק שלה בתיבת הדואר שממנה הגיעה הוסר בעוד העותק שממנו הועברה לראשונה שומר על הבתים המקוריים שבהם הגיעה. יש להעביר אותה בחזרה כדי להשיבה לשם."
 msgstr[1] "{n} הודעות נשארות במקום שאליו הועברו: הן חתומות דיגיטלית או מוצפנות, והעותקים שלהן בתיבת הדואר שממנה הגיעו הוסרו בעוד העותקים שמהם הועברו לראשונה שומרים על הבתים המקוריים שבהם הגיעו. יש להעביר אותן בחזרה כדי להשיבן לשם."
+
+#. interface
+#: crates/ui-egui/src/files.rs
+msgid "{n} message still to be sent or uploaded is held back in the copy"
+msgid_plural "{n} messages still to be sent or uploaded are held back in the copy"
+msgstr[0] ""
+msgstr[1] ""
 
 #. interface
 #: crates/ui-egui/src/lib.rs

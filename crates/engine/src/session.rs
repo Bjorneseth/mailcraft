@@ -1668,6 +1668,17 @@ pub struct RefusedDocument {
     pub said: String,
 }
 
+/// What a copy of the whole mailbox is without, counted while it is written
+/// ([`Session::message_for_copy`]).
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Default)]
+pub(crate) struct CopyGaps {
+    /// The files that couldn't be read.
+    pub files: std::cell::Cell<usize>,
+    /// The messages that were still to be sent or uploaded, and never go from the copy.
+    pub held: std::cell::Cell<usize>,
+}
+
 pub struct Session {
     /// Trusted host settings only, never loaded from a mailbox or exposed as command parameters.
     /// Called afresh when a message chooses its account's default signature.
@@ -3789,13 +3800,13 @@ impl Session {
     ///
     /// The copy doesn't name what is missing, so nothing there tells it from the message: one that
     /// was to be sent, or to go up as a draft, is marked in what the file keeps, which every
-    /// version goes by. In an Outbox it is held, with only a part of it here
-    /// ([`Message::only_a_part_here`]), so that Send Again refuses it too; a draft no longer waits
-    /// to go up.
+    /// version goes by, as one with only a part of it here ([`Message::incomplete`]): Send Again
+    /// and Open Draft refuse it, it is put on no server, and the original of one moved or copied out
+    /// of another account stays where it is. In an Outbox it is held too, and a draft no longer
+    /// waits to go up.
     pub(crate) fn loaded_for_copy(&self, id: Id) -> Result<Arc<Message>, CmdError> {
         let m = self.mailbox.message(id).ok_or_else(|| failed!("no message with id {id}", id))?;
-        let in_outbox = self.mailbox.folder(m.folder).is_some_and(|f| f.kind == mailcraft_model::FolderKind::Outbox);
-        let goes = in_outbox || m.server_draft.as_ref().is_some_and(|d| d.pending);
+        let goes = self.goes(m);
         if let Ok(whole) = if goes { self.loaded_to_send(id) } else { self.loaded_message(id) } {
             return Ok(whole);
         }
@@ -3809,8 +3820,36 @@ impl Session {
             return Ok(copy);
         }
         let mut copy = Arc::unwrap_or_clone(copy);
-        if in_outbox {
-            copy.incomplete = true;
+        self.mark_part_in_copy(&mut copy);
+        Ok(Arc::new(copy))
+    }
+
+    /// Whether `m` is to be sent, to go up as a draft, or to take the place of another copy of it
+    /// ([`Session::replaces_another`]).
+    fn goes(&self, m: &Message) -> bool {
+        self.in_outbox(m) || m.server_draft.as_ref().is_some_and(|d| d.pending) || self.replaces_another(m)
+    }
+
+    /// Whether `m` waits to be put on its account's server, or its original on another account's
+    /// server goes once it is safe here (#451).
+    fn replaces_another(&self, m: &Message) -> bool {
+        use mailcraft_model::{Pending, Queued};
+        m.moving_out.is_some()
+            || self.mailbox.queued.iter().any(|q| matches!(q, Queued::PlaceMessage { message, .. } if *message == m.id))
+            || self.mailbox.pending.iter().any(|p| matches!(p, Pending::Move { account, message, .. } if *message == m.id && *account != m.account))
+    }
+
+    fn in_outbox(&self, m: &Message) -> bool {
+        self.mailbox.folder(m.folder).is_some_and(|f| f.kind == mailcraft_model::FolderKind::Outbox)
+    }
+
+    /// Mark `copy`, a message that goes ([`Session::goes`]) in a copy of the mailbox that hasn't all
+    /// of it, as [`Session::loaded_for_copy`] says. Whether that holds back something that would go.
+    fn mark_part_in_copy(&self, copy: &mut Message) -> bool {
+        let state = |m: &Message| (m.incomplete, m.held.is_empty(), m.server_draft.as_ref().is_some_and(|d| d.pending));
+        let was = state(copy);
+        copy.incomplete = true;
+        if self.in_outbox(copy) {
             // (One handed to a server already is held by the next run, which says that it may have
             // gone; one held for another reason keeps that.)
             if !copy.sending && (copy.held.is_empty() || copy.held == crate::cmd::graph_send::UNREADABLE_HELD) {
@@ -3819,7 +3858,7 @@ impl Session {
         } else if let Some(draft) = copy.server_draft.as_mut() {
             draft.pending = false;
         }
-        Ok(Arc::new(copy))
+        state(copy) != was
     }
 
     /// Message `m` with what can be read of its body, for a copy: a text that can't says so in its
@@ -3924,6 +3963,81 @@ impl Session {
                 copy.original = None;
                 self.want_original(id);
             }
+        }
+        Ok(Arc::new(copy))
+    }
+
+    /// [`Session::loaded_message`] for a copy of the whole mailbox (File › Save Mailbox As): what
+    /// can't be read is no reason to have no copy. Each part that couldn't be is counted in
+    /// `gaps`, for the copy to say so, and reads there as at opening: the notice in place of the
+    /// text, an attachment by its name with nothing in it, and a message its server still has whole
+    /// is downloaded again by whoever opens the copy. One that goes ([`Session::goes`]) is marked as
+    /// [`Session::loaded_for_copy`] marks it, and any other draft as only a part. The mailbox itself is as it was. Never for
+    /// saving the mailbox where it is kept: there what can't be read stays named.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn message_for_copy(&self, id: Id, gaps: &CopyGaps) -> Result<Arc<Message>, CmdError> {
+        let m = self.mailbox.messages.get(&id).ok_or_else(|| failed!("no message with id {id}", id))?;
+        let failed = m.kept.as_deref().is_some_and(|k| k.failed);
+        // (One that says what stands in place of its text, from a copy of another mailbox, isn't whole.)
+        if m.is_loaded() && !failed && m.header_block.is_loaded() && !(crate::says_unavailable(m) && self.goes(m)) {
+            return Ok(m.clone());
+        }
+        let missed = || gaps.files.set(gaps.files.get().saturating_add(1));
+        let read = |r: &ContentRef| self.fetch(r).inspect_err(|_| missed()).ok();
+        let mut copy = Message::clone(m);
+        let mut lost = false;
+        if let Some(kept) = m.kept.as_deref() {
+            // (As `store::prepare` has it: the HTML goes with the text it was kept with.)
+            let text = kept.text.filter(|_| m.body.text.is_empty() || (kept.failed && m.body.text == crate::store_placeholder()));
+            let same_text = text.is_some() || kept.same_text(&m.body.text);
+            if let Some(r) = text {
+                let bytes = read(&r);
+                lost |= bytes.is_none();
+                copy.body.text = bytes.map_or_else(|| crate::store_placeholder().to_string(), |b| text_of(&b));
+            }
+            if let Some(r) = kept.html.filter(|_| same_text && m.body.html.is_none()) {
+                copy.body.html = read(&r).map(|b| text_of(&b));
+                lost |= copy.body.html.is_none();
+            }
+            if let Some(r) = kept.hidden.filter(|_| same_text && m.hidden_text.is_empty())
+                && let Some(hidden) = read(&r)
+            {
+                copy.hidden_text = text_of(&hidden);
+            }
+            copy.kept = None;
+        }
+        for a in copy.attachments.iter_mut().filter(|a| !a.is_loaded()) {
+            match a.kept.take().and_then(|r| read(&r)) {
+                Some(bytes) => (a.data, a.kept_meeting) = (bytes, None),
+                None => lost = true,
+            }
+        }
+        if let Some(o) = copy.original.as_mut().filter(|o| !o.is_loaded()) {
+            match o.kept.take().and_then(|r| read(&r)) {
+                Some(bytes) => o.data = bytes,
+                None => copy.original = None,
+            }
+        }
+        let copy = self.with_header_block(Arc::new(copy));
+        if !copy.header_block.is_loaded() {
+            missed();
+        }
+        // (What goes may be all in the bytes it is kept as, #30, as [`Session::loaded_to_send`] has it.)
+        let part = (lost || crate::says_unavailable(&copy) || (copy.original.is_none() && m.original.is_some())) && self.goes(m);
+        if !lost && !part {
+            return Ok(copy);
+        }
+        let mut copy = Arc::unwrap_or_clone(copy);
+        if part {
+            if self.mark_part_in_copy(&mut copy) {
+                gaps.held.set(gaps.held.get().saturating_add(1));
+            }
+            return Ok(Arc::new(copy));
+        }
+        let kind = self.mailbox.account(copy.account).map(|a| a.kind);
+        // (A draft no server gives again would be written on, and sent, with an empty file.)
+        if !crate::cmd::mail::check_again::content_lost(kind, &mut copy) {
+            copy.incomplete |= copy.draft;
         }
         Ok(Arc::new(copy))
     }
