@@ -127,6 +127,47 @@ fn a_superscript_or_a_subscript_is_no_part_of_an_address() {
     assert_eq!(found("<p>Ada<sup>https://example.org/<b>page</b></sup></p>"), [page]);
 }
 
+/// A link must lead where its text reads as leading. Text raised so little that nobody sees it, or
+/// raised in a way the display draws on the line all the same (as large as the text beside it, or
+/// with no text on the line beside it), reads as one address with what is beside it.
+#[test]
+fn an_address_goes_on_through_text_that_is_not_seen_to_be_raised() {
+    let shop = [pair("https://shop.com", "https://shop.com")];
+    let ada = [pair("ada.lovelace@example.org", ADA)];
+    for (open, close) in [
+        ("<span style=\"vertical-align:0.02em\">", "</span>"),
+        ("<span style=\"vertical-align:-1px\">", "</span>"),
+        ("<sup style=\"vertical-align:baseline;font-size:100%\">", "</sup>"),
+        ("<sup style=\"vertical-align:baseline\">", "</sup>"),
+        ("<sup style=\"vertical-align:1px\">", "</sup>"),
+        ("<sup style=\"font-size:100%\">", "</sup>"),
+        ("<sup><span style=\"font-size:18px\">", "</span></sup>"),
+        ("<sub style=\"font-size:12px\">", "</sub>"),
+        ("<span style=\"vertical-align:40%\">", "</span>"),
+        // Other looks, as before.
+        ("<span style=\"font-size:10px\">", "</span>"),
+        ("<span style=\"color:#fff\">", "</span>"),
+        ("<span style=\"background-color:#ff0\">", "</span>"),
+        ("<span style=\"font-family:Georgia\">", "</span>"),
+        ("<b><i><u>", "</u></i></b>"),
+    ] {
+        assert_eq!(found(&format!("<p>https://shop.co{open}m{close}</p>")), shop, "{open}");
+        assert_eq!(found(&format!("<p>ada.{open}lovelace@example.org{close}</p>")), ada, "{open}");
+        assert_eq!(found(&format!("<p>{open}ada.{close}lovelace@example.org</p>")), ada, "{open}");
+    }
+    // Nothing on the line to tell the two from.
+    assert_eq!(found("<p><sup>https://shop.co</sup><sub>m</sub></p>"), shop);
+    // One small step after another ends it nowhere.
+    let steps: String = "op.com".chars().enumerate().map(|(n, c)| format!("<span style=\"vertical-align:{}%\">{c}</span>", 10 * (n + 1))).collect();
+    assert_eq!(found(&format!("<p>https://sh{steps}</p>")), shop);
+    // Nothing seen in the superscript: no address either side is all of what is read.
+    assert_eq!(found("<p>https://shop.co<sup>\u{200b}</sup>m</p>"), []);
+    // A footnote's mark ends one in a heading and in small print too.
+    for page in ["<h1>https://example.org/page<sup>1</sup></h1>", "<p style=\"font-size:12px\">https://example.org/page<sup>1</sup></p>"] {
+        assert_eq!(found(page), [pair("https://example.org/page", "https://example.org/page")], "{page}");
+    }
+}
+
 #[test]
 fn a_link_across_styles_leaves_each_its_own() {
     let html = "<p>to <b>ada.love</b><i>lace@exam</i><span style=\"color:#c00000;background-color:#ffff00\">ple.org</span><s>, now</s></p>";

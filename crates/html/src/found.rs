@@ -10,6 +10,7 @@
 use std::ops::Range;
 use std::sync::Arc;
 
+use crate::style::{BASE_FONT_PX, heading_px};
 use crate::text::{addresses, is_atext, is_cased};
 use crate::{Block, BlockKind, Span, is_format};
 
@@ -34,8 +35,9 @@ const COPY_FLOOR: usize = 16 * 1024;
 /// - what the sender linked already, nor an address that runs into a link of the sender's: what
 ///   is read there as one address would lead to two places;
 /// - an address across a line break, a picture, a paragraph or a table cell;
-/// - a superscript or a subscript ([`Span::rise`]) as a part of an address on the line: a
-///   footnote's number against an address is none of it, and the address ends there;
+/// - a superscript or a subscript as a part of an address on the line: a footnote's number against
+///   an address is none of it, and the address ends there. (Only one that is seen to be: see
+///   [`stands_off`].)
 /// - an address with an invisible character in it, or with one between it and more of what looks
 ///   like the same address: what is shown would not be where it goes;
 /// - anything after a character that changes the direction of the text in its paragraph (an
@@ -79,7 +81,8 @@ impl Finder {
                 // (A picture's spans are its description.)
                 BlockKind::Image { .. } | BlockKind::Rule => {}
                 BlockKind::Paragraph | BlockKind::Heading(_) | BlockKind::ListItem { .. } | BlockKind::Preformatted => {
-                    let found = self.find(&block.spans);
+                    let plain = if let BlockKind::Heading(level) = &block.kind { f32::from(heading_px(*level)) } else { BASE_FONT_PX };
+                    let found = self.find(&block.spans, plain);
                     if !found.is_empty() {
                         let before = block.spans.len();
                         block.spans = linked(std::mem::take(&mut block.spans), &found);
@@ -90,14 +93,15 @@ impl Finder {
         }
     }
 
-    /// The addresses in the text of `spans` that are to be links, in order.
-    fn find(&mut self, spans: &[Span]) -> Vec<Found> {
+    /// The addresses in the text of `spans` that are to be links, in order; `plain` is the size of
+    /// text that names none.
+    fn find(&mut self, spans: &[Span], plain: f32) -> Vec<Found> {
         self.text.clear();
         // Where each span ends in the text, where the sender's links are, and the runs of text that
         // stand on the line or off it.
         let mut ends = Vec::with_capacity(spans.len());
         let mut senders: Vec<Range<usize>> = Vec::new();
-        let mut runs: Vec<(i8, Range<usize>)> = Vec::new();
+        let mut runs: Vec<(&Span, Range<usize>)> = Vec::new();
         for span in spans {
             let start = self.text.len();
             self.text.push_str(&span.text);
@@ -106,8 +110,9 @@ impl Finder {
                 senders.push(start..self.text.len());
             }
             match runs.last_mut() {
-                Some((rise, run)) if *rise == span.rise || span.text.is_empty() => run.end = self.text.len(),
-                _ => runs.push((span.rise, start..self.text.len())),
+                Some((_, run)) if span.text.is_empty() => run.end = self.text.len(),
+                Some((before, run)) if !stands_off(before, span, plain) => (*before, run.end) = (span, self.text.len()),
+                _ => runs.push((span, start..self.text.len())),
             }
         }
         let text = self.text.as_str();
@@ -138,6 +143,26 @@ impl Finder {
         }
         found
     }
+}
+
+/// The least rise, in hundredths of the size of the text beside it, that is seen at a glance.
+/// (`<sup>` has 33, `<sub>` -20.)
+const SEEN_RISE: u8 = 15;
+
+/// Whether of two texts that follow one another one is on the line and the other a superscript or a
+/// subscript that is seen to be one, so that nobody reads them as one word. How far a text is
+/// raised is the sender's to say, and a link must lead where its text reads as leading: raised by a
+/// little it looks as if it weren't. Neither is one enough that isn't clearly smaller than the text on
+/// the line: the display makes no line taller for it, and draws it on the line when it has no room,
+/// as it does where nothing is on the line beside it.
+fn stands_off(a: &Span, b: &Span, plain: f32) -> bool {
+    let (line, off) = match (a.rise, b.rise) {
+        (0, _) => (a, b),
+        (_, 0) => (b, a),
+        _ => return false,
+    };
+    let size = |span: &Span| span.size.map_or(plain, f32::from);
+    off.rise.unsigned_abs() >= SEEN_RISE && size(off) * 6.0 <= size(line) * 5.0
 }
 
 /// Whether what is shown at `at` is the address as it is written, and all of it: no invisible
