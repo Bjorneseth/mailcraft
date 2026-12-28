@@ -327,6 +327,8 @@ fn own_imap_servers() -> Discovered {
 
 /// What the IMAP page offers a domain that names an Exchange server too.
 const EXCHANGE_INSTEAD: &str = "Use Exchange instead";
+/// Why: said in the page itself, not on hover (#3231).
+const EXCHANGE_WHY: &str = "With Exchange, your calendar and contacts come along with your mail.";
 
 #[test]
 fn a_domain_that_names_imap_and_an_exchange_server_is_offered_exchange_on_the_imap_page() {
@@ -412,7 +414,7 @@ fn the_imap_page_keeps_its_own_user_name_and_what_was_changed_on_it() {
 }
 
 #[test]
-fn the_other_ways_to_sign_in_stand_side_by_side() {
+fn the_exchange_choice_is_said_above_the_password_without_hovering() {
     let mut a = app(false);
     sign_ins(&mut a, None);
     checks(&mut a, None);
@@ -420,8 +422,12 @@ fn the_other_ways_to_sign_in_stand_side_by_side() {
     autodiscovers(&mut a, Some(Ok(vec![HOSTED_AUTODISCOVER])));
     let mut h = open(a, json!({}));
     connect(&mut h, "noor@lumen.example");
-    let (oauth, exchange) = (h.get_by_label("Sign in with OAuth 2.0 instead").rect(), h.get_by_label(EXCHANGE_INSTEAD).rect());
-    assert!(oauth.top() == exchange.top() && oauth.right() < exchange.left(), "{oauth:?} {exchange:?}");
+    assert!(says(&h, EXCHANGE_WHY), "the reason is on the page");
+    let password = h.get_by_role(Role::PasswordInput).rect();
+    let exchange = h.get_by_label(EXCHANGE_INSTEAD).rect();
+    assert!(exchange.bottom() <= password.top(), "{exchange:?} above {password:?}");
+    // The one place: the label is on the page once.
+    assert_eq!(h.query_all_by_label(EXCHANGE_INSTEAD).count(), 1);
 }
 
 #[test]
@@ -440,7 +446,7 @@ fn exchange_is_offered_on_the_imap_page_only_when_the_domain_names_both() {
     for hosts in [vec![], vec!["cpanelemaildiscovery.cpanel.net"]] {
         let h = start(own_imap_servers(), hosts.clone());
         assert_eq!(page(&h), Some(Page::Password), "{hosts:?}");
-        assert!(!says(&h, EXCHANGE_INSTEAD), "{hosts:?}");
+        assert!(!says(&h, EXCHANGE_INSTEAD) && !says(&h, EXCHANGE_WHY), "{hosts:?}");
     }
     // The owner was asked, and said IMAP.
     let mut listed = own_imap_servers();

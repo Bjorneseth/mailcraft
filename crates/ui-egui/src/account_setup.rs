@@ -2546,6 +2546,23 @@ impl AccountSetup {
                         change_method = Some(Action::PasswordInstead);
                     }
                 } else if asks {
+                    // Above the password: a domain that names an Exchange server too (#3231).
+                    if !self.exchange_too.is_empty() {
+                        crate::reading::remote::notice(t.accent, &t).show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            note(
+                                ui,
+                                tl!(
+                                    "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
+                                ),
+                                t.text,
+                            );
+                            if button(ui, tl!("Use Exchange instead"), false, true).clicked() {
+                                change_method = Some(Action::Pick(Kind::Exchange));
+                            }
+                        });
+                        ui.add_space(4.0);
+                    }
                     self.password_field(ui, pass, app.secret_watch(), "");
                     note(ui, kept_where(app), t.text_dim);
                 } else {
@@ -2564,23 +2581,12 @@ impl AccountSetup {
                 if own_provider && !self.own.offered.is_empty() {
                     note(ui, &fmt(tl!("{domain} says its mail signs in with an identity provider (OAuth 2.0)."), &[("domain", &domain)]), t.text_dim);
                 }
-                // The other ways in, on one line (a language with longer words takes a second).
-                let exchange = !self.exchange_too.is_empty() && !own;
-                if own_provider || exchange {
+                // The other way in, on one line (a language with longer words takes a second).
+                if own_provider {
                     ui.horizontal_wrapped(|ui| {
-                        if own_provider {
-                            let why = tl!("Sign in with your identity provider (OAuth 2.0) instead");
-                            if button(ui, tl!("Sign in with OAuth 2.0 instead"), false, true).on_hover_text(why).clicked() {
-                                change_method = Some(Action::OwnProvider);
-                            }
-                        }
-                        if exchange {
-                            let why = tl!(
-                                "Your domain names a server for Exchange's automatic setup too. With Exchange, your calendar and contacts come along with your mail."
-                            );
-                            if button(ui, tl!("Use Exchange instead"), false, true).on_hover_text(why).clicked() {
-                                change_method = Some(Action::Pick(Kind::Exchange));
-                            }
+                        let why = tl!("Sign in with your identity provider (OAuth 2.0) instead");
+                        if button(ui, tl!("Sign in with OAuth 2.0 instead"), false, true).on_hover_text(why).clicked() {
+                            change_method = Some(Action::OwnProvider);
                         }
                     });
                 }
