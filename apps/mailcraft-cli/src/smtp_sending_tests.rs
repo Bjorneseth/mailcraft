@@ -141,33 +141,46 @@ fn a_message_that_went_over_smtp_is_kept_in_sent_items() {
     assert!(!kept.draft && kept.message_id == "filed@outlook.example", "{kept:?}");
 }
 
-/// Runs before the server lists its copy, and after: the message is there once all the while, the
-/// same one, and nothing of it is put on the server.
+/// The message is there once, the same one, while the server hasn't listed its copy and once it has;
+/// nothing of it is put on the server, and it goes no second time. (`sync` brings no messages down:
+/// that run is the window's.)
 #[test]
 fn a_message_that_went_over_smtp_is_there_once_when_the_servers_copy_is_listed() {
     let rig = Rig::new("once", Directory::Personal, SmtpWorld { queued_as: "<filed@outlook.example>".into(), ..Default::default() });
     let id = rig.outbox()[0].id;
-    let in_sent = |rig: &Rig| {
-        let s = open(&rig.path).unwrap();
+    // A run as the window has it, and what is in Sent Items after it: whether the server has it.
+    let window = |rig: &Rig| {
+        let _graph = rig.graph.route();
+        let mut s = open(&rig.path).unwrap();
+        let request = graph_request(&mut s, rig.account).unwrap();
+        assert!(request.sends.is_empty() && request.messages.is_empty() && request.places.is_empty(), "nothing goes up: {request:?}");
+        let mut pieces = Vec::new();
+        mailcraft_net::graph::sync_mail(TOKEN, &request, &std::sync::atomic::AtomicBool::new(false), &mut |piece| pieces.push(piece));
+        for piece in pieces {
+            mailcraft_engine::cmd::graph_mail::apply_graph_mail(&mut s, piece).unwrap();
+        }
+        s.run("file.save", &json!({"path": rig.path})).unwrap();
         let sent = s.mailbox.folder_of_kind(rig.account, FolderKind::Sent).unwrap();
         s.mailbox.messages_in(sent).map(|m| (m.id, m.server.is_some())).collect::<Vec<_>>()
     };
+    rig.sync(|s, r| rig.signed_in(s, r)).unwrap();
     for _ in 0..2 {
-        rig.sync(|s, r| rig.signed_in(s, r)).unwrap();
-        assert_eq!(in_sent(&rig), [(id, false)], "kept, until it is listed");
+        assert_eq!(window(&rig), [(id, false)], "kept, until it is listed");
     }
-    {
+    let sent = {
         let mut state = rig.graph.state();
         let sent = state.well_known("sentitems");
         let copy = state.mailbox.add(&sent, "Rota", mailcraft_time::now());
         assert!(state.mailbox.update(&copy, |m| m.internet_id = "<filed@outlook.example>".into()));
-    }
+        sent
+    };
     for _ in 0..2 {
+        assert_eq!(window(&rig), [(id, true)], "the server's copy is taken for it");
         rig.sync(|s, r| rig.signed_in(s, r)).unwrap();
-        assert_eq!(in_sent(&rig), [(id, true)], "the server's copy is taken for it");
     }
-    let sent = rig.graph.state().well_known("sentitems");
-    assert_eq!((rig.graph.state().mailbox.counts(&sent).0, rig.sent_through_graph(), rig.smtp.world().delivered.len()), (1, 0, 1));
+    let copies = rig.graph.state().mailbox.counts(&sent).0;
+    assert_eq!((copies, rig.sent_through_graph()), (1, 0));
+    assert_eq!(rig.smtp.world().delivered.len(), 1);
 }
 
 #[test]
