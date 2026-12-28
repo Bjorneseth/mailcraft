@@ -134,6 +134,13 @@ fn a_message_stored_as_message_eml_is_shown_by_its_subject_read_once() {
     assert_eq!(shown(&mut app), "message.eml");
     assert_eq!(shown(&mut app), "message.eml");
     assert_eq!(app.attached_names.len(), 2);
+    // Once they are there and the mailbox has changed, they are read (CodeRabbit on #3115): shown
+    // by the name it is saved under.
+    app.session.mailbox.message_mut(id).unwrap().attachments[0].data = Arc::new(forwarded("Site visit, 4 March", &[]));
+    assert_eq!(shown(&mut app), "message.eml", "not asked for in every frame");
+    app.run("mail.flag", json!({"id": id})).unwrap();
+    assert_eq!(shown(&mut app), "Site visit, 4 March.eml");
+    assert_eq!(app.execute("mail.saveAttachment", json!({"id": id, "index": 0})).unwrap()["name"], "Site visit, 4 March.eml");
 }
 
 #[test]
@@ -488,7 +495,7 @@ fn the_names_in_view_are_read_once_however_many_there_are() {
     assert_eq!(app.attached_names.len(), 600, "both messages' names are kept");
     // Full of other messages' names: those go.
     let held = crate::attached_files::Bytes::Held { at: 0, len: 0 };
-    let others = (0..crate::attached_files::MAX_NAMES).map(|n| ((0, 987_654, n, held), None));
+    let others = (0..crate::attached_files::MAX_NAMES).map(|n| ((0, 987_654, n, held), Ok(None)));
     app.attached_names = others.collect();
     show(&mut app, first);
     assert_eq!(app.attached_names.len(), 300);
@@ -518,4 +525,184 @@ fn the_windows_being_laid_out_count_against_the_bounds() {
     app.run("ui.closeWindow", json!({"all": true})).unwrap();
     open(&mut app).unwrap();
     crate::windows::while_laid_out(&mut app, open).unwrap();
+}
+
+/// CodeRabbit on #3115: a command that names no window is about the one in front when it is given.
+/// What is asked before it is done (where to save, whether to open) stays about that window: with
+/// another in front by then it is still its files, and closed meanwhile, nothing is done, though
+/// another message-file window is there.
+#[test]
+fn what_is_asked_about_a_window_stays_about_that_window() {
+    let (mut app, id, opened, behind, files) = opened_plans();
+    let answer = answering(&mut app);
+    let front = |app: &mut MailApp| app.run("mail.openAttachment", json!({"id": id, "index": 0})).unwrap()["window"].as_u64().unwrap();
+    for (command, params, whole, saves) in [
+        ("ui.saveWindowAttachment", json!({"index": files["plans.pdf"]}), false, 1),
+        ("ui.saveAllWindowAttachments", json!({}), true, files.len() + 1),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = if whole { dir.path().display().to_string() } else { dir.path().join("plans.pdf").display().to_string() };
+        let reply = |app: &mut MailApp| {
+            answer.lock().unwrap().take().unwrap().send(Some(vec![path.clone()])).unwrap();
+            crate::files::poll(app).unwrap()
+        };
+        let saved = || std::fs::read_dir(dir.path()).unwrap().count();
+        // Closed before the answer: nothing is saved from the one behind.
+        let window = front(&mut app);
+        assert_eq!(app.run(command, params.clone()).unwrap()["pending"], "fileDialog");
+        app.run("ui.closeWindow", json!({"window": window})).unwrap();
+        let e = reply(&mut app).unwrap_err();
+        assert!(e.contains("No window shows a message file"), "{command}: {e}");
+        assert_eq!(saved(), 0, "{command}");
+        // Answered with another in front, Cleo's, which has no files: it is this one's that are saved.
+        let window = front(&mut app);
+        assert_eq!(app.run(command, params.clone()).unwrap()["pending"], "fileDialog");
+        let cleo = app.run("ui.openWindowAttachment", json!({"window": window, "index": files["Drawings.eml"]})).unwrap()["window"].clone();
+        reply(&mut app).unwrap();
+        assert_eq!(saved(), saves, "{command}");
+        assert_eq!(std::fs::read(dir.path().join("plans.pdf")).unwrap(), b"%PDF-1.4 plans", "{command}");
+        for opened in [cleo, json!(window)] {
+            app.run("ui.closeWindow", json!({"window": opened})).unwrap();
+        }
+    }
+    // The question before a web page opens, likewise.
+    let window = front(&mut app);
+    let page = json!({"index": files["plans.html"]});
+    let ask = crate::dialogs::confirmation(&app, "ui.openWindowAttachment", &page).unwrap();
+    assert_eq!(ask.with, json!({"confirmed": true, "window": window}));
+    app.run("ui.closeWindow", json!({"window": window})).unwrap();
+    let yes = json!({"index": files["plans.html"], "confirmed": true, "window": window});
+    assert!(app.execute("ui.openWindowAttachment", yes).is_err());
+    assert!(opened.lock().unwrap().is_empty());
+    assert_eq!(file_windows(&app).iter().map(|w| w["id"].as_u64().unwrap()).collect::<Vec<_>>(), [behind]);
+}
+
+/// One frame in which window `window` of the system has the keyboard (none: the main window has).
+fn keyboard_in(app: &mut MailApp, window: Option<u64>) {
+    let ctx = egui::Context::default();
+    ctx.set_embed_viewports(false);
+    egui::Context::set_immediate_viewport_renderer(|ctx, mut viewport| {
+        let mut input = egui::RawInput { viewport_id: viewport.ids.this, ..Default::default() };
+        input.viewports.insert(viewport.ids.this, Default::default());
+        ctx.run_ui(input, |ui| (viewport.viewport_ui_cb)(ui)).drop_without_applying_deltas();
+    });
+    let numbers: Vec<u64> = crate::windows::inspect(app).as_array().unwrap().iter().map(|w| w["id"].as_u64().unwrap()).collect();
+    let mut input = egui::RawInput::default();
+    input.viewports.entry(egui::ViewportId::ROOT).or_default().focused = Some(window.is_none());
+    for (viewport, number) in crate::windows::viewports(app).into_iter().zip(numbers) {
+        input.viewports.entry(viewport).or_default().focused = Some(window == Some(number));
+    }
+    ctx.run_ui(input, |ui| crate::windows::show(app, ui.ctx())).drop_without_applying_deltas();
+}
+
+/// CodeRabbit on #3115: the message-file window in front is the one the owner was in last, though
+/// the main window has the keyboard since, or another was opened before it; one opened after that
+/// is in front of it, and once it is closed, another is.
+#[test]
+fn the_window_in_front_is_the_one_used_last() {
+    let (mut app, id, _, first, _) = opened_plans();
+    let front = |app: &MailApp| crate::windows::file_window(app, &json!({})).unwrap().0;
+    let open = |app: &mut MailApp| app.run("mail.openAttachment", json!({"id": id, "index": 0})).unwrap()["window"].as_u64().unwrap();
+    let second = open(&mut app);
+    keyboard_in(&mut app, Some(second));
+    assert_eq!(front(&app), second);
+    keyboard_in(&mut app, Some(first));
+    assert_eq!(front(&app), first);
+    keyboard_in(&mut app, None);
+    assert_eq!(front(&app), first, "the main window has the keyboard");
+    // What is asked for there is about it, also from a script whose params are no object.
+    let answer = answering(&mut app);
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(app.run("ui.saveAllWindowAttachments", json!([])).unwrap()["pending"], "fileDialog");
+    let third = open(&mut app);
+    assert_eq!(front(&app), third);
+    app.run("ui.closeWindow", json!({"window": first})).unwrap();
+    answer.lock().unwrap().take().unwrap().send(Some(vec![dir.path().display().to_string()])).unwrap();
+    assert!(crate::files::poll(&mut app).unwrap().is_err(), "its window is closed");
+    assert_eq!(app.run("ui.saveAllWindowAttachments", json!([])).unwrap()["pending"], "fileDialog");
+    answer.lock().unwrap().take().unwrap().send(Some(vec![dir.path().display().to_string()])).unwrap();
+    assert_eq!(crate::files::poll(&mut app).unwrap().unwrap()["path"], dir.path().display().to_string(), "into the folder picked");
+    app.run("ui.closeWindow", json!({"window": third})).unwrap();
+    assert_eq!(front(&app), second);
+}
+
+/// CodeRabbit on #3115: where the windows are inside the main one (a browser), the one in front is
+/// the one last clicked, and stays it when the main window is clicked.
+#[test]
+fn a_window_inside_the_main_one_is_in_front_once_it_is_clicked() {
+    use crate::people_view::testing::click;
+    let (app, id, _, first, _) = opened_plans();
+    let mut h = crate::testing::TestWindow::new(1280.0, 800.0).show(app);
+    let second = h.state_mut().run("mail.openAttachment", json!({"id": id, "index": 0})).unwrap()["window"].as_u64().unwrap();
+    h.run_steps(3);
+    let front = |h: &egui_kittest::Harness<'_, MailApp>| crate::windows::file_window(h.state(), &json!({})).unwrap().0;
+    assert_eq!(front(&h), second, "the one opened last");
+    let area = |h: &egui_kittest::Harness<'_, MailApp>, id: u64| h.ctx.memory(|m| m.area_rect(crate::windows::embedded_layer(id).id)).unwrap();
+    // (The second one lies a little below and to the right: the first one's title is in sight.)
+    let title = area(&h, first).min + egui::vec2(60.0, 10.0);
+    assert!(!area(&h, second).contains(title));
+    click(&mut h, title, egui::PointerButton::Primary, 1);
+    assert_eq!(crate::keys::active(&h.ctx), crate::windows::embedded_layer(first), "the click was on the first one");
+    assert_eq!(front(&h), first);
+    let main = egui::pos2(1270.0, 790.0);
+    assert!(![first, second].iter().any(|id| area(&h, *id).contains(main)));
+    click(&mut h, main, egui::PointerButton::Primary, 1);
+    assert!(![first, second].iter().any(|id| crate::keys::active(&h.ctx) == crate::windows::embedded_layer(*id)), "the main window is active");
+    assert_eq!(front(&h), first, "it stays in front of the other");
+}
+
+/// CodeRabbit on #3115: with no message-file window to save from (none is open, or the one named
+/// is closed), no folder is asked for: one opened before the answer would be taken for it.
+#[test]
+fn no_folder_is_asked_for_without_a_window_to_save_from() {
+    let (mut app, id, _, window, files) = opened_plans();
+    let answer = answering(&mut app);
+    app.run("ui.closeWindow", json!({"window": window})).unwrap();
+    let one = json!({"window": window, "index": files["plans.pdf"]});
+    let asks = [("ui.saveAllWindowAttachments", json!({"window": window})), ("ui.saveWindowAttachment", one)];
+    let unnamed = [("ui.saveAllWindowAttachments", json!({})), ("ui.saveAllWindowAttachments", json!([]))];
+    for (command, params) in asks.iter().chain(&unnamed) {
+        assert_eq!(app.run(command, params.clone()).unwrap_err(), "No window shows a message file", "{command} {params}");
+    }
+    // Another one open isn't taken for the one named either.
+    app.run("mail.openAttachment", json!({"id": id, "index": 0})).unwrap();
+    for (command, params) in &asks {
+        assert_eq!(app.run(command, params.clone()).unwrap_err(), "No window shows a message file", "{command} {params}");
+    }
+    assert!(answer.lock().unwrap().is_none(), "nothing was asked");
+}
+
+/// #2167 asks for `message/global` too, a message whose headers may be in UTF-8 (RFC 6532): it
+/// opens in a window, inside another attached message as well, and is saved as a message's file.
+#[test]
+fn an_attached_message_with_utf8_headers_opens_in_a_window_too() {
+    let inner = forwarded("Fw: Отчет", &[("Проект", "message/global", DRAWINGS)]);
+    let (mut app, id, opened) = app(Attachment::new("Отчет - Проект", "message/global", inner));
+    assert!(crate::dialogs::confirmation(&app, "mail.openAttachment", &json!({"id": id, "index": 0})).is_none());
+    let window = app.run("mail.openAttachment", json!({"id": id, "index": 0})).unwrap()["window"].as_u64().unwrap();
+    app.run("mail.openAttachment", json!({"id": id, "index": 0, "inner": 0})).unwrap();
+    app.run("ui.openWindowAttachment", json!({"window": window, "index": 0})).unwrap();
+    assert_eq!(shown(&app), ["Fw: Отчет", "Drawings", "Drawings"]);
+    assert!(opened.lock().unwrap().is_empty());
+    assert_eq!(app.execute("mail.saveAttachment", json!({"id": id, "index": 0})).unwrap()["name"], "Отчет - Проект.eml");
+    assert_eq!(app.run("ui.saveWindowAttachment", json!({"window": window, "index": 0})).unwrap()["name"], "Проект.eml");
+}
+
+/// CodeRabbit on #3115: the Save dialog for a message inside an attached message suggests the name
+/// it is saved under, short enough for a folder.
+#[test]
+fn the_save_dialog_suggests_a_name_a_folder_takes_for_a_message_inside() {
+    let long = forwarded(&"\u{1f4d0}".repeat(80), &[]);
+    let inner = String::from_utf8(long).unwrap();
+    let (mut app, id, _) = app(Attachment::new("Fw.eml", "message/rfc822", forwarded("Fw", &[("", "message/global", &inner)])));
+    let asked: Arc<Mutex<Vec<String>>> = Default::default();
+    let names = asked.clone();
+    app.services.file_dialog = Some(Box::new(move |request| {
+        if let crate::FileDialogRequest::Save { name } = request {
+            names.lock().unwrap().push(name);
+        }
+        std::sync::mpsc::channel().1
+    }));
+    app.run("mail.saveAttachment", json!({"id": id, "index": 0, "inner": 0})).unwrap();
+    assert_eq!(*asked.lock().unwrap(), [format!("{}.eml", "\u{1f4d0}".repeat(50))]);
 }

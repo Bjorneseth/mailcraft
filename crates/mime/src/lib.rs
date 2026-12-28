@@ -142,7 +142,7 @@ pub fn field_value(header: &[u8], name: &str) -> Option<String> {
 }
 pub use encrypting::{NOT_ENCRYPTED, entity_to_encrypt, is_encrypted, multipart_encrypted, smime_enveloped};
 pub use mbox::{MboxItem, MboxMessages, MboxReader, count_mbox, mbox_messages, parse_mbox, write_mbox};
-pub use media::media_type_for;
+pub use media::{is_message_type, media_type_for};
 pub use message::{Address, Attachment, Body, FlagStatus, Importance, Message, Timestamp};
 pub use parse::{MAX_CATEGORIES, MAX_READ_HEADER, MAX_RECIPIENTS, message_file_name, parse};
 pub use protected::{MAX_ARMOUR_SCAN, MAX_ORIGINAL, Protection, crlf, has_binary, is_protected, parse_fetched, protection};

@@ -608,3 +608,18 @@ fn a_multipart_nested_past_the_depth_limit_says_its_parts_were_cut() {
     assert!(parse(&nested(200)).parts_cut);
     assert!(!parse(&nested(3)).parts_cut);
 }
+
+/// #2167: a `message/global` part, whose headers may be in UTF-8 as they are (RFC 6532), is an
+/// attached message as a `message/rfc822` one is: with no name of its own it goes by its subject.
+#[test]
+fn an_attached_message_with_utf8_headers_goes_by_its_subject_too() {
+    let raw = "From: Bo <bo@example.org>\r\nSubject: Fw\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"b\"\r\n\r\n--b\r\nContent-Type: Message/Global; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nFrom: Cy <cy@example.org>\r\nSubject: Отчет - Проект\r\n\r\nHi.\r\n--b\r\nContent-Type: message/global\r\n\r\nFrom: Cy <cy@example.org>\r\n\r\nNo subject.\r\n--b--\r\n";
+    let m = parse(raw.as_bytes());
+    assert_eq!(m.attachments.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["Отчет - Проект.eml", "message.eml"]);
+    assert!(m.attachments.iter().all(|a| crate::is_message_type(&a.mime)));
+    for (kind, message) in
+        [("message/rfc822", true), (" MESSAGE/Global ; x=y", true), ("message/partial", false), ("message/global-headers", false), ("", false)]
+    {
+        assert_eq!(crate::is_message_type(kind), message, "{kind}");
+    }
+}

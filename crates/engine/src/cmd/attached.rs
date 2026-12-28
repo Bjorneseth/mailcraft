@@ -29,11 +29,13 @@ pub const MAX_ATTACHED_MESSAGE: usize = 64 << 20;
 const MAX_STEM_BYTES: usize = 200;
 
 /// One file inside an attached message, as it is listed: its number there (`inner`), its name
-/// as the message gives it, its media type and its size in bytes.
+/// as the message gives it, the name it is saved under ([`held_save_names`]), its media type and
+/// its size in bytes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AttachedFile {
     pub inner: usize,
     pub name: String,
+    pub saved: String,
     pub mime: String,
     pub size: usize,
 }
@@ -53,16 +55,12 @@ impl std::ops::Deref for AttachedFiles {
     }
 }
 
-/// Whether `a` is an attached message (`message/rfc822`, whatever its letter case or parameters).
+/// Whether `a` is an attached message ([`is_message_type`]), whatever its name.
 pub fn is_attached_message(a: &Attachment) -> bool {
     is_message_type(&a.mime)
 }
 
-/// Whether the media type `mime` is a message's (`message/rfc822`, whatever its letter case or
-/// parameters).
-pub fn is_message_type(mime: &str) -> bool {
-    mime.split(';').next().is_some_and(|kind| kind.trim().eq_ignore_ascii_case("message/rfc822"))
-}
+pub use mailcraft_mime::is_message_type;
 
 /// The name an attachment is saved under. An attached message is a message's file whatever its
 /// own name says (#3112): its name, made safe, with `.eml` after it, so that one a sender named
@@ -93,9 +91,10 @@ pub fn message_save_name(name: &str) -> String {
 /// its name, the next is `Site visit (2).eml`, then `(3)` (#3112; malard's version of it numbered
 /// them too). Names that differ only in case read alike, as they do to a Mac's or a Windows PC's
 /// folder. A number is never one another name already has, and none takes a name of `others`, the
-/// files listed beside them that aren't messages: those keep their names.
+/// files listed beside them that aren't messages: those keep their names, two of one name the
+/// numbers Save All gives them.
 pub fn numbered(names: &[String], others: &[String]) -> Vec<String> {
-    let mut used: std::collections::HashSet<String> = others.iter().map(|n| n.to_lowercase()).collect();
+    let mut used = written_as(others);
     let taken: std::collections::HashSet<String> = names.iter().map(|n| n.to_lowercase()).chain(used.iter().cloned()).collect();
     // The next number to try for each name: tried from 2 again for every one that reads alike, a
     // message with hundreds of them would be counted through in every frame its chips are drawn.
@@ -121,6 +120,26 @@ pub fn numbered(names: &[String], others: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// The names, in small letters, that Save All writes files named `names` under into an empty
+/// folder: each its own, or the first number after it that none before it took.
+fn written_as(names: &[String]) -> std::collections::HashSet<String> {
+    let mut used = std::collections::HashSet::new();
+    // (The next number to try for each name, as in [`numbered`].)
+    let mut next: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for name in names {
+        let own = name.to_lowercase();
+        if used.insert(own.clone()) {
+            continue;
+        }
+        let n = next.entry(own).or_insert(2);
+        // (At most as many are passed over as there are names, so this ends.)
+        while !used.insert(with_number(name, *n).to_lowercase()) && *n <= names.len().saturating_add(2) {
+            *n = n.saturating_add(1);
+        }
+    }
+    used
+}
+
 /// `name` with ` (n)` before its extension: `Site visit (2).eml`.
 fn with_number(name: &str, n: usize) -> String {
     match name.rfind('.').filter(|at| *at > 0) {
@@ -129,10 +148,16 @@ fn with_number(name: &str, n: usize) -> String {
     }
 }
 
-/// The names the files of `m`, a message held in memory (a message-file window's, #3112), are
-/// saved under, by their index: [`saved_name`], and its attached messages [`numbered`].
+/// The names the files of `m`, a message held in memory (a message-file window's, #3112, or an
+/// attached message read for its files, #3026), are saved under, by their index: [`saved_name`], and its attached messages [`numbered`].
 pub fn held_save_names(m: &Message) -> Vec<(usize, String)> {
     save_names(m.listed_attachments().map(|(i, a)| (i, is_attached_message(a), saved_name(a))).collect())
+}
+
+/// The one of [`held_save_names`] for file `index` of `m`, `a` (a picture its text shows in place
+/// is in no list, and goes by its own).
+fn held_save_name(m: &Message, index: usize, a: &Attachment) -> String {
+    held_save_names(m).into_iter().find(|(i, _)| *i == index).map(|(_, name)| name).unwrap_or_else(|| saved_name(a))
 }
 
 /// `listed`, each file's index, whether it is an attached message and its own name, with the
@@ -159,7 +184,14 @@ pub fn inner_param(v: &Value) -> Result<Option<usize>, CmdError> {
 
 /// The files `m` lists (not the pictures its text shows in place), as [`AttachedFile`]s.
 fn listing(m: &Message) -> Vec<AttachedFile> {
-    m.listed_attachments().map(|(inner, a)| AttachedFile { inner, name: a.name.clone(), mime: a.mime.clone(), size: a.size() }).collect()
+    let file = |((inner, a), (_, saved)): ((usize, &Attachment), (usize, String))| AttachedFile {
+        inner,
+        name: a.name.clone(),
+        saved,
+        mime: a.mime.clone(),
+        size: a.size(),
+    };
+    m.listed_attachments().zip(held_save_names(m)).map(file).collect()
 }
 
 #[cfg(test)]
@@ -193,7 +225,7 @@ impl Session {
     fn own_save_name(&self, id: Id, index: usize, a: &Attachment) -> String {
         if a.name == "message.eml"
             && is_attached_message(a)
-            && let Some(name) = self.attached_message_name(id, index)
+            && let Ok(Some(name)) = self.attached_message_name(id, index)
         {
             return message_save_name(&name);
         }
@@ -203,15 +235,14 @@ impl Session {
     /// The name the message attached at `index` of message `id` goes by, read from its bytes:
     /// its subject, as an attached message with no name of its own is named since #3112 (see
     /// [`mailcraft_mime::message_file_name`]). For one that came before, still named
-    /// `message.eml`. `None` for any other attachment, one larger than [`MAX_ATTACHED_MESSAGE`],
-    /// one whose bytes can't be read, and one with no subject.
-    pub fn attached_message_name(&self, id: Id, index: usize) -> Option<String> {
-        let a = self.mailbox.message(id)?.attachments.get(index)?;
-        if !is_attached_message(a) || a.size() > MAX_ATTACHED_MESSAGE {
-            return None;
+    /// `message.eml`. `None` for any other attachment, one larger than [`MAX_ATTACHED_MESSAGE`]
+    /// and one with no subject; `Err` when its bytes can't be read, which they may be later.
+    pub fn attached_message_name(&self, id: Id, index: usize) -> Result<Option<String>, CmdError> {
+        let a = self.mailbox.message(id).and_then(|m| m.attachments.get(index));
+        if !a.is_some_and(|a| is_attached_message(a) && a.size() <= MAX_ATTACHED_MESSAGE) {
+            return Ok(None);
         }
-        let bytes = self.content(id, Part::Attachment(index)).ok()?;
-        mailcraft_mime::message_file_name(&bytes)
+        Ok(mailcraft_mime::message_file_name(&self.content(id, Part::Attachment(index))?))
     }
 
     /// The bytes of the message attached at `index` of message `id`. Refused for an attachment
@@ -262,12 +293,20 @@ impl Session {
         self.attached_message(id, index).map(|m| AttachedFiles { files: listing(&m), cut: m.parts_cut })
     }
 
-    /// File `inner` of the message attached at `index` of message `id`: its name as that
-    /// message gives it (made safe by whoever writes it), and its bytes.
+    /// File `inner` of the message attached at `index` of message `id`: its name, as that
+    /// message gives it (made safe by whoever writes it) or, an attached message's, as it is saved
+    /// ([`held_save_names`]: a message's file whatever its own name says); and its bytes.
     pub fn attached_file(&self, id: Id, index: usize, inner: usize) -> Result<(String, Arc<Vec<u8>>), CmdError> {
         let m = self.attached_message(id, index)?;
         let a = m.attachments.get(inner).ok_or_else(|| failed!("the attached message has no file {inner}", inner))?;
-        Ok((a.name.clone(), a.data.clone()))
+        Ok((if is_attached_message(a) { held_save_name(&m, inner, a) } else { a.name.clone() }, a.data.clone()))
+    }
+
+    /// [`Self::attached_file`] as it is saved: under the name Save All gives it.
+    pub fn attached_file_to_save(&self, id: Id, index: usize, inner: usize) -> Result<(String, Arc<Vec<u8>>), CmdError> {
+        let m = self.attached_message(id, index)?;
+        let a = m.attachments.get(inner).ok_or_else(|| failed!("the attached message has no file {inner}", inner))?;
+        Ok((held_save_name(&m, inner, a), a.data.clone()))
     }
 }
 
@@ -315,6 +354,6 @@ type FileToSave = (usize, String, Arc<Vec<u8>>);
 /// than the reader takes (#3139), so that others may be missing.
 pub(crate) fn files_to_save(s: &Session, id: Id, index: usize) -> Result<(Vec<FileToSave>, bool), CmdError> {
     let m = s.attached_message(id, index)?;
-    let files = m.listed_attachments().map(|(i, a)| (i, crate::opening::save_name(&a.name), a.data.clone())).collect();
+    let files = m.listed_attachments().zip(held_save_names(&m)).map(|((i, a), (_, name))| (i, name, a.data.clone())).collect();
     Ok((files, m.parts_cut))
 }

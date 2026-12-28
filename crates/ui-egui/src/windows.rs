@@ -244,6 +244,9 @@ pub struct Windows {
     /// The window of the system that had the keyboard at the last frame (none: the main window,
     /// or another program). A file dialog remembers it ([`crate::files`]).
     pub(crate) focused: Option<u64>,
+    /// The message-file window in front of the others: the one opened, brought forward or given
+    /// the keyboard last. The system says nothing of the order of its windows.
+    front_file: Option<u64>,
     /// The window a file dialog was asked from, to come forward again now the dialog is answered:
     /// the dialog is parented to the main window, which the system brings forward when it closes
     /// (#1282).
@@ -365,6 +368,9 @@ impl Windows {
     /// `by_agent`: the control channel opened it ([`Open::by_agent`]).
     fn add(&mut self, what: What, by_agent: bool) -> u64 {
         self.last = self.last.saturating_add(1);
+        if matches!(what, What::File { .. }) {
+            self.front_file = Some(self.last);
+        }
         self.open.push(Open {
             id: self.last,
             what,
@@ -420,7 +426,20 @@ impl Windows {
             let mut window = self.open.remove(at);
             window.raise = true;
             self.open.push(window);
+            self.in_front(id);
         }
+    }
+
+    /// Note that window `id` is the one in front now ([`Self::front_file`]).
+    fn in_front(&mut self, id: u64) {
+        if self.is_file(id) {
+            self.front_file = Some(id);
+        }
+    }
+
+    /// Whether window `id` is open and shows a message file.
+    fn is_file(&self, id: u64) -> bool {
+        self.open.iter().any(|w| w.id == id && matches!(w.what, What::File { .. }))
     }
 
     /// How many appointments and meetings that are being made have a window.
@@ -592,14 +611,21 @@ pub(crate) fn open_form(app: &mut MailApp, name: &str, p: &Value) -> Option<Resu
     })
 }
 
+/// The number of the message-file window `p` names, or else of the one in front
+/// ([`Windows::front_file`]).
+fn file_number(windows: &Windows, p: &Value) -> Result<u64, String> {
+    let wanted = p.get("window").filter(|v| !v.is_null()).map(|v| v.as_u64().ok_or_else(|| "`window` is a number".to_string())).transpose()?;
+    let front = || {
+        let newest = || windows.open.iter().rev().find(|w| matches!(w.what, What::File { .. })).map(|w| w.id);
+        windows.front_file.filter(|id| windows.is_file(*id)).or_else(newest)
+    };
+    wanted.or_else(front).filter(|id| windows.is_file(*id)).ok_or_else(|| tl!("No window shows a message file").to_string())
+}
+
 /// The window numbered by `p`, or the one in front, when it shows a message file.
 fn opened_file<'a>(app: &'a mut MailApp, p: &Value) -> Result<&'a mut Open, String> {
-    let wanted = p.get("window").filter(|v| !v.is_null()).map(|v| v.as_u64().ok_or_else(|| "`window` is a number".to_string())).transpose()?;
-    let found = match wanted {
-        Some(n) => app.windows.open.iter_mut().find(|w| w.id == n),
-        None => app.windows.open.iter_mut().rev().find(|w| matches!(w.what, What::File { .. })),
-    };
-    found.filter(|w| matches!(w.what, What::File { .. })).ok_or_else(|| tl!("No window shows a message file").to_string())
+    let id = file_number(&app.windows, p)?;
+    app.windows.open.iter_mut().find(|w| w.id == id).ok_or_else(|| tl!("No window shows a message file").to_string())
 }
 
 /// `ui.moveWindowMessage`: the message of a message-file window is filed into `folder` and the
@@ -639,15 +665,24 @@ fn save_opened(app: &mut MailApp, p: &Value) -> Result<Value, String> {
 /// The window numbered by `p` (or the one in front) when it shows a message file, and its message
 /// as the window holds it in memory.
 pub(crate) fn file_window(app: &MailApp, p: &Value) -> Result<(u64, Arc<Message>), String> {
-    let wanted = p.get("window").filter(|v| !v.is_null()).map(|v| v.as_u64().ok_or_else(|| "`window` is a number".to_string())).transpose()?;
-    let found = match wanted {
-        Some(n) => app.windows.open.iter().find(|w| w.id == n),
-        None => app.windows.open.iter().rev().find(|w| matches!(w.what, What::File { .. })),
-    };
-    match found.map(|w| (w.id, &w.what)) {
+    let id = file_number(&app.windows, p)?;
+    match app.windows.open.iter().find(|w| w.id == id).map(|w| (w.id, &w.what)) {
         Some((id, What::File { message, .. })) => Ok((id, message.clone())),
         _ => Err(tl!("No window shows a message file").to_string()),
     }
+}
+
+/// `params` of a command about a message-file window with that window named, the one in front now
+/// when they name none: a question or a file dialog comes between, and by the time it is answered
+/// another may be in front. Numbers aren't used again, so a window closed or filed meanwhile leaves
+/// the command nothing to do. (Params that are no object name nothing: they become one, which the
+/// path picked goes into too.) `None` when there is no such window: then nothing is to be asked,
+/// since one opened before the answer would be taken for it, and the command says so itself.
+pub(crate) fn bind_file(app: &MailApp, params: &Value) -> Option<Value> {
+    let (window, _) = file_window(app, params).ok()?;
+    let mut bound = params.as_object().cloned().unwrap_or_default();
+    bound.insert("window".into(), json!(window));
+    Some(Value::Object(bound))
 }
 
 /// As [`file_window`], with the number of the attachment `p` names (`index`) in its message.
@@ -1156,6 +1191,12 @@ pub(crate) fn viewports(app: &MailApp) -> Vec<egui::ViewportId> {
 fn note_focus(app: &mut MailApp, ctx: &egui::Context) {
     if ctx.embed_viewports() {
         app.windows.refocus = None;
+        // Inside the main window it is the one last clicked or typed in; while that is the main
+        // window itself, the one in front stays it.
+        let active = crate::keys::active(ctx);
+        if let Some(id) = app.windows.open.iter().find(|w| embedded_layer(w.id) == active).map(|w| w.id) {
+            app.windows.in_front(id);
+        }
         return;
     }
     if let Some(id) = app.windows.refocus.take()
@@ -1165,6 +1206,9 @@ fn note_focus(app: &mut MailApp, ctx: &egui::Context) {
     }
     let focused = |v: egui::ViewportId| ctx.input(|i| i.raw.viewports.get(&v).and_then(|info| info.focused)).unwrap_or(false);
     app.windows.focused = app.windows.open.iter().find(|w| focused(viewport_of(w.id))).map(|w| w.id);
+    if let Some(id) = app.windows.focused {
+        app.windows.in_front(id);
+    }
 }
 
 /// The command that brings window `id` forward, when it is still open.
