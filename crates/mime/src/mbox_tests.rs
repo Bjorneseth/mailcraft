@@ -92,6 +92,30 @@ fn a_message_over_the_cap_is_passed_over_and_its_neighbours_are_read() {
     assert_eq!(streamed(&mbox, 7), whole(&mbox), "and whole without a cap, its long line in one piece");
 }
 
+/// What a line is, told wherever in it the reader's pieces end (64 KB): a separator by its time, a
+/// quoted `From ` by what follows its `>`s.
+#[test]
+fn a_very_long_line_is_what_it_is_wherever_it_is_cut() {
+    const PIECE: usize = 64 << 10;
+    for n in (PIECE - 8..PIECE + 4).chain([3 * PIECE]) {
+        let (a, quotes) = ("a".repeat(n), ">".repeat(n));
+        for line in [format!("From {a} 12:34"), format!("From {a}"), format!("{quotes}From x"), format!("{quotes}Fro"), format!("{quotes}\r"), a] {
+            let mbox = format!("From a@example.org\nSubject: one\n\nbody\n{line}\nSubject: two\n\nbody\n");
+            let got = streamed(mbox.as_bytes(), 1 << 13);
+            assert!(got == whole(mbox.as_bytes()), "{} and {n}", line.trim_matches(['>', 'a']));
+            assert_eq!(got.len(), crate::count_mbox(mbox.as_bytes()));
+            // Unfinished, at the end of the file.
+            let mbox = mbox.split_inclusive('\n').take(5).collect::<String>();
+            assert!(streamed(mbox.trim_end().as_bytes(), 1 << 13) == whole(mbox.trim_end().as_bytes()));
+        }
+    }
+    // Never held past the cap: such a line without an end is a message passed over.
+    for byte in *b">a" {
+        let line = BufReader::new(Cursor::new(b"x\nFrom ".to_vec()).chain(Endless(48 << 20, byte)));
+        assert_eq!(MboxReader::new(line, 1 << 20).map(Result::unwrap).collect::<Vec<_>>(), [MboxItem::TooLarge((48 << 20) + 7)]);
+    }
+}
+
 #[test]
 fn counting_goes_on_without_holding_a_message() {
     let mbox = [SEPARATOR, b"Subject: x\n\nx\n\n"].concat().repeat(5);

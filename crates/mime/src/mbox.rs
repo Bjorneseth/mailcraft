@@ -53,8 +53,8 @@ pub enum MboxItem {
     TooLarge(u64),
 }
 
-/// The most of one line looked at to tell what the line is; the rest of a longer one is content,
-/// whatever it says.
+/// The most of a line read at once. A longer line whose beginning doesn't say what it is yet is held
+/// whole, up to the cap of a message ([`MboxReader::settle`]).
 const LINE_HEAD: u64 = 64 << 10;
 
 /// The UTF-8 byte order mark some programs begin a file with.
@@ -124,9 +124,27 @@ impl<R: BufRead> MboxReader<R> {
     /// The next line, or as much of it as [`LINE_HEAD`], into `self.line`.
     fn piece(&mut self) -> std::io::Result<()> {
         self.line.clear();
+        // (After a very long line that was held whole.)
+        self.line.shrink_to(LINE_HEAD as usize);
         (&mut self.input).take(LINE_HEAD).read_until(b'\n', &mut self.line)?;
         if std::mem::take(&mut self.first) && self.line.starts_with(BOM) {
             self.line.drain(..BOM.len());
+        }
+        Ok(())
+    }
+
+    /// Read on in a line longer than its first piece while that doesn't say what the line is: a
+    /// separator has its time anywhere in it, and a quoted `From ` any number of `>` before it. One
+    /// longer than a message may be is content.
+    fn settle(&mut self) -> std::io::Result<()> {
+        let text = self.line.iter().position(|b| *b != b'>').and_then(|i| self.line.get(i..)).unwrap_or_default();
+        let open = if self.line.starts_with(b">") {
+            text.len() < b"From ".len() && b"From ".starts_with(text)
+        } else {
+            !self.previous_blank && text.starts_with(b"From ") && !has_time(text)
+        };
+        if open && !self.line.ends_with(b"\n") {
+            (&mut self.input).take((self.cap as u64).max(LINE_HEAD)).read_until(b'\n', &mut self.line)?;
         }
         Ok(())
     }
@@ -138,6 +156,7 @@ impl<R: BufRead> MboxReader<R> {
                 self.done = true;
                 return Ok(self.current.take().and_then(|cut| cut.finish(self.cap)));
             }
+            self.settle()?;
             let (line, _) = header::line_at(&self.line, 0);
             let blank = line.is_empty();
             let starts = line.starts_with(b"From ") && (self.previous_blank || has_time(line));
