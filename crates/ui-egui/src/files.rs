@@ -183,7 +183,8 @@ pub(crate) fn intercept(app: &mut MailApp, id: &str, params: &Value) -> Option<R
             return Some(download_all(app, id, params.clone()));
         }
         app.services.file_dialog.as_ref()?;
-        return Some(ask(app, FileDialogRequest::Folder, AfterPick::Export { command: id.to_string(), params: params.clone() }));
+        let params = in_its_window(app, params);
+        return Some(ask(app, FileDialogRequest::Folder, AfterPick::Export { command: id.to_string(), params }));
     }
     if params.get("path").is_some() || !app.enabled(id) {
         return None;
@@ -196,8 +197,22 @@ pub(crate) fn intercept(app: &mut MailApp, id: &str, params: &Value) -> Option<R
     app.services.file_dialog.as_ref()?;
     // An attachment, or a file inside an attached message: the one chosen, whatever happens to the
     // message while where to save it is asked (#3026).
-    let params = if id == "mail.saveAttachment" { crate::attachment_open::bind(app, params) } else { params.clone() };
+    let params = match id {
+        "mail.saveAttachment" => crate::attachment_open::bind(app, params),
+        "ui.saveWindowAttachment" => in_its_window(app, params),
+        _ => params.clone(),
+    };
     Some(ask(app, FileDialogRequest::Save { name }, AfterPick::Export { command: id.to_string(), params }))
+}
+
+/// `params` naming the message-file window they mean now: the one in front when they name none,
+/// which may be another by the time the owner has picked where to save.
+fn in_its_window(app: &MailApp, params: &Value) -> Value {
+    let mut params = params.clone();
+    if let (Ok((window, _)), Some(p)) = (crate::windows::file_window(app, &params), params.as_object_mut()) {
+        p.insert("window".into(), json!(window));
+    }
+    params
 }
 
 /// Run an export without a path and hand its bytes to the browser.

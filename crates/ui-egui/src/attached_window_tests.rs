@@ -246,6 +246,25 @@ fn a_file_of_the_window_is_saved_as_a_mailbox_attachment_is() {
     assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 12, "{again}");
 }
 
+/// A script that names no window means the one in front when it asks, not when the owner has picked
+/// where (CodeRabbit on #3115): closed meanwhile, another window's file isn't saved under its name.
+#[test]
+fn a_save_holds_the_window_it_was_asked_in() {
+    let (mut app, id, _, back, files) = opened_plans();
+    let dir = tempfile::tempdir().unwrap();
+    let answer = answering(&mut app);
+    for (command, params) in [("ui.saveWindowAttachment", json!({"index": files["plans.pdf"]})), ("ui.saveAllWindowAttachments", json!({}))] {
+        let front = app.run("mail.openAttachment", json!({"id": id, "index": 0})).unwrap()["window"].as_u64().unwrap();
+        assert_ne!(front, back);
+        assert_eq!(app.run(command, params).unwrap()["pending"], "fileDialog", "{command}");
+        app.run("ui.closeWindow", json!({"window": front})).unwrap();
+        let to = if command == "ui.saveWindowAttachment" { dir.path().join("plans.pdf") } else { dir.path().to_path_buf() };
+        answer.lock().unwrap().take().unwrap().send(Some(vec![to.display().to_string()])).unwrap();
+        assert!(crate::files::poll(&mut app).unwrap().is_err(), "{command}");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0, "{command}");
+    }
+}
+
 #[test]
 fn the_window_commands_are_refused_once_the_window_is_closed_or_filed() {
     let (mut app, id, opened, window, files) = opened_plans();
