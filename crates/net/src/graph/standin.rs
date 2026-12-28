@@ -556,6 +556,12 @@ pub struct State {
     /// the reference has every message made so (#70). Otherwise flags written with it that say
     /// it isn't unsent make it received mail, as Exchange does.
     pub drafts_only: bool,
+    /// A draft that is sent is filed in Sent Items under a new id, not the one it had ([`send`]).
+    pub new_id_on_send: bool,
+    /// While `Some`, what was sent as a draft and isn't filed in Sent Items yet: it has left
+    /// Drafts, and [`State::file_late`] files it (#1175).
+    /// Each with the mailbox it was sent from (`users/{address}`, or nothing for the owner's).
+    pub sent_late: Option<Vec<(String, Message)>>,
     /// What it sent, in order ([`send`]).
     pub sent: Vec<Sent>,
     /// What every search of messages is answered with instead (a status and Graph's code), when

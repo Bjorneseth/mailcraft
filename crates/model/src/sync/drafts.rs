@@ -324,6 +324,9 @@ pub struct DraftDone {
     /// The server's change key of it after all of this, when it was read.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub change_key: String,
+    /// The Message-ID the server gave it, read with the change key; a server's word (#1175).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub message_id: String,
     /// The fields named went up.
     #[serde(skip_serializing_if = "is_false")]
     pub fields: bool,
