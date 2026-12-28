@@ -211,10 +211,12 @@ pub(crate) fn is_atext(c: char) -> bool {
 }
 
 /// Whether `c` beside an address says that the address goes on past what ASCII has of it: a letter
-/// that has a case, or an accent (of that range, U+034F shows nothing). Scripts without case are
-/// often written without a space beside an address.
+/// that has a case (a digraph's title case, `\u{1c5}`, is neither upper nor lower), or an accent of
+/// Unicode's five blocks of them (U+034F shows nothing). Scripts without case are often written
+/// without a space beside an address.
 pub(crate) fn is_cased(c: char) -> bool {
-    !c.is_ascii() && (c.is_lowercase() || c.is_uppercase() || matches!(c, '\u{300}'..='\u{34e}' | '\u{350}'..='\u{36f}'))
+    let accent = matches!(c, '\u{300}'..='\u{34e}' | '\u{350}'..='\u{36f}' | '\u{1ab0}'..='\u{1aff}' | '\u{1dc0}'..='\u{1dff}' | '\u{20d0}'..='\u{20ff}' | '\u{fe20}'..='\u{fe2f}');
+    !c.is_ascii() && (accent || c.is_lowercase() || c.is_uppercase() || !c.to_lowercase().eq([c]))
 }
 
 /// Where the name before the `@` at byte `at` starts, no earlier than `floor`; `end` is where the

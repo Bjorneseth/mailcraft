@@ -446,6 +446,8 @@ fn the_end_of_a_longer_address_is_no_link() {
         "'Ada'ada@example.org",
         "jos\u{e9}.garcia@example.org",
         "jose\u{301}.garcia@example.org",
+        "jose\u{1ab0}.garcia@example.org",
+        "mi\u{1c5}.garcia@example.org",
         "zo\u{eb}'s@example.org",
         "o'\u{200b}brien@example.org",
         "o''brien@example.org'",
@@ -453,6 +455,8 @@ fn the_end_of_a_longer_address_is_no_link() {
         "ada@shop.fr\u{e9}d\u{e9}ric.example",
         "ada@a.shop.\u{e9}vian.example",
         "ada@shop.fre\u{301}.example",
+        "ada@shop.fr\u{1ab0}.example",
+        "ada@shop.fr\u{1c5}.example",
         long.as_str(),
     ] {
         assert_eq!(found(&format!("<p>{}</p>", super::escape(text))), [], "{text}");
