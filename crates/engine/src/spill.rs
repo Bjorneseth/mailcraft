@@ -13,12 +13,14 @@ use mailcraft_model::Message;
 use crate::CmdError;
 
 /// A reader that counts what passes and stops, with an error, once `stop` says so.
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) struct Watched<'a, R> {
     pub(crate) inner: R,
     pub(crate) stop: &'a dyn Fn() -> bool,
     pub(crate) count: &'a dyn Fn(u64),
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl<R: std::io::Read> std::io::Read for Watched<'_, R> {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
         if (self.stop)() {
@@ -55,6 +57,7 @@ pub(crate) struct Batch {
 
 impl Batch {
     /// Whether any of the file has been put on disk yet.
+    #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn spilled(&self) -> bool {
         self.whole > 0
     }

@@ -86,6 +86,7 @@ impl ImportTree {
                 return;
             }
         };
+        #[cfg(not(target_arch = "wasm32"))]
         if !count_only {
             // The mailbox file stays where it is while the content is written beside it.
             app.session.tree_reading = Arc::downgrade(&self.progress);

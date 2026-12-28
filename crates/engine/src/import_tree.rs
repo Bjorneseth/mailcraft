@@ -148,6 +148,7 @@ struct Found {
     source: Source,
 }
 
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 struct Walk {
     found: Vec<Found>,
     skipped: Vec<(String, &'static str)>,
@@ -596,6 +597,7 @@ fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress
 
 /// Whether a read stopped early on purpose (the file was not read to its end, so its length
 /// proves nothing).
+#[cfg(not(target_arch = "wasm32"))]
 fn got_more(got: &Result<FileRead, CmdError>) -> bool {
     got.as_ref().is_ok_and(|g| g.more)
 }
