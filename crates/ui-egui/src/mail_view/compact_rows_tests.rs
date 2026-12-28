@@ -124,6 +124,7 @@ fn a_rows_marks_keep_their_place_and_only_shorten_their_own_line() {
 
 /// Delete comes up clear of the words the row shows without the pointer, so that a click on the
 /// end of a long subject or preview opens the message; the text and the time stay as they were.
+/// So too in closer rows, whose lines are further up: Tighter Spacing, and Classic Light's.
 #[test]
 fn delete_never_comes_up_over_the_rows_text() {
     // (Tighter Spacing and Classic Light move the lines and the preview up.)
