@@ -118,16 +118,18 @@ impl Session {
     /// Take in what the check with `token` of message `id` came to (`None`: it ended without an
     /// answer, which is a signature that can't be read). Let go of when it is another check than
     /// the one waited for, when the message is gone or another mailbox took its place, or when
-    /// anything it rests on has changed since: the message then still waits for a check.
+    /// anything it rests on has changed since: the message then still waits for a check, and
+    /// only copies of the keys still kept are taken from it, as one may bring a revocation.
     pub fn finish_signature_check(&mut self, id: Id, token: u64, checked: Option<SignatureChecked>) {
         if self.signatures.pending.get(&id).is_none_or(|(_, waiting)| *waiting != token) {
             return;
         }
         let Some((rested_on, _)) = self.signatures.pending.remove(&id) else { return };
-        let Some(m) = self.mailbox.messages.get(&id).cloned() else { return };
-        if basis(self, &m) != rested_on {
+        // (Another mailbox in this one's place leaves no check waited for.)
+        let Some(m) = self.mailbox.messages.get(&id).cloned().filter(|m| basis(self, m) == rested_on) else {
+            self.keep_copies_of_kept_keys(checked.map(|c| c.keys).unwrap_or_default());
             return;
-        }
+        };
         let checked = checked.unwrap_or_else(|| {
             let format = if looks_smime_signed(&m) { SignatureFormat::Smime } else { SignatureFormat::OpenPgp };
             let result = DigitalSignature::bare(format, Verdict::Unchecked, Why::Unreadable);
@@ -135,10 +137,31 @@ impl Session {
         });
         // (The keys it found are kept now, and no others: what the result rests on is then what it
         // will be, and the next command doesn't send the message to be checked again.)
-        let waiting = std::mem::replace(&mut self.signatures.to_keep, checked.keys);
-        self.keep_found_certificates();
-        self.signatures.to_keep = waiting;
+        self.keep_these_keys(checked.keys);
         let rests_on: Basis = basis(self, &m);
         self.keep_found(id, rests_on, checked.found);
+    }
+
+    /// Of the keys `found` by a check whose result no longer counts, keep the copies of OpenPGP
+    /// keys that are kept still, for whichever address: no new key, and none the owner removed.
+    fn keep_copies_of_kept_keys(&mut self, found: Vec<(String, PublicKey)>) {
+        let keys = &self.mailbox.public_keys;
+        let has = |at: &str, key: &PublicKey| keys.of(at).iter().any(|k| k.format == key.format && k.fingerprint == key.fingerprint);
+        let copies = found
+            .into_iter()
+            .filter(|(_, key)| key.format == SignatureFormat::OpenPgp)
+            .filter_map(|(at, key)| {
+                let at = if has(&at, &key) { at } else { keys.iter().find(|(other, _)| has(other, &key))?.0.to_string() };
+                Some((at, key))
+            })
+            .collect();
+        self.keep_these_keys(copies);
+    }
+
+    /// Keep `keys` now, and none of those other checks found, which wait for the next command.
+    fn keep_these_keys(&mut self, keys: Vec<(String, PublicKey)>) {
+        let waiting = std::mem::replace(&mut self.signatures.to_keep, keys);
+        self.keep_found_certificates();
+        self.signatures.to_keep = waiting;
     }
 }
