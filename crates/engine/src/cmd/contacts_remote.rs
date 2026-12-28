@@ -40,8 +40,8 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use mailcraft_model::contact_sync::{
-    ContactChange, ContactChangeKind, ContactField, ContactFolder, ContactOp, ContactResult, ContactsUpload, ContactsUploaded, LONGEST_WAIT,
-    MAX_CONTACT_CHANGES, MAX_CONTACT_OPS, RemoteContactFolder, delta, wait_after, waiting_of, with_addresses_that_came,
+    ContactChange, ContactChangeKind, ContactField, ContactFolder, ContactOp, ContactResult, ContactsUpload, ContactsUploaded, EWS_CONTACT_READER,
+    LONGEST_WAIT, MAX_CONTACT_CHANGES, MAX_CONTACT_OPS, RemoteContactFolder, delta, wait_after, waiting_of, with_addresses_that_came,
 };
 use mailcraft_model::remote::{ContactsDownload, MAX_CONTACTS, RemoteContact, clean_key};
 use mailcraft_model::sync::JmapContactPlace;
@@ -297,7 +297,7 @@ pub(crate) fn after_undo(mailbox: &mut Mailbox, now: &Mailbox, touched: &crate::
             // [`super::contacts_move`]). Any other stays where it is now, also when a refusal or
             // a move back put it elsewhere since, outside any step.
             if !touched.moved_contact(*id) {
-                (c.origin, c.folder, c.moved_from) = (cur.origin.clone(), cur.folder, cur.moved_from);
+                (c.origin, c.folder, c.moved_from, c.unlisted) = (cur.origin.clone(), cur.folder, cur.moved_from, cur.unlisted);
             }
         }
         // In a folder that may only be read now, with nothing waiting for it (which would be
@@ -520,6 +520,15 @@ pub(super) fn kept_from(mailbox: &mut Mailbox, id: Id) -> Vec<String> {
     applied.messages
 }
 
+/// The server said it made contact `id` and doesn't have it: it is kept on this computer. What
+/// the owner is told.
+fn keep_unlisted(mailbox: &mut Mailbox, id: Id, folder: &str) -> Option<String> {
+    let name = called(mailbox.contact(id));
+    let c = mailbox.contact_mut(id).ok()?;
+    (c.folder, c.origin, c.moved_from, c.unlisted) = (0, Origin::default(), 0, 0);
+    Some(said!("The server said it added {name} to {folder}, but doesn't have it: it is kept on this computer.", name, folder).to_string())
+}
+
 /// The retry state of a note: kept when a download leaves what it says as it was.
 fn retry_state(change: &ContactChange) -> (u32, i64, bool, String) {
     (change.attempts, change.next_try, change.denied, change.error.clone())
@@ -576,6 +585,14 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
         }
         fresh.origin.account = account;
         fresh.folder = folder;
+        // (An Exchange server is given the full name of one made here with name parts alone, and
+        // says it back (#2747): no name the owner gave it.)
+        if ews && fresh.display_name == mailcraft_model::full_name(&fresh.first, &fresh.middle, &fresh.last) {
+            let here = known.get(&remote.id).copied().or_else(|| twin(mailbox, account, folder, &fresh));
+            if here.and_then(|id| mailbox.contact(id)).is_some_and(|c| c.display_name.is_empty()) {
+                fresh.display_name.clear();
+            }
+        }
         match known.get(&remote.id).and_then(|id| mailbox.contact(*id)).cloned() {
             Some(old) => {
                 let waiting = mailbox.contact_changes.iter().find(|c| c.contact == old.id);
@@ -734,6 +751,18 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
         // A deletion made here that the server has had (or another device made).
         mailbox.contact_changes.retain(|c| !(c.folder == folder && c.kind == ContactChangeKind::Delete && c.remote == remote));
         let Some(id) = known.get(&remote).copied() else { continue };
+        // The server said it made this one, and no list has had it since (#2747): not deleted
+        // there. A list read before that answer says nothing about it.
+        if let Some(made) = mailbox.contact(id).map(|c| c.unlisted).filter(|at| *at != 0) {
+            if download.read_at > made {
+                mailbox.contact_changes.retain(|c| c.contact != id);
+                let name = mailbox.contact_folder(folder).map(|f| f.name.clone()).unwrap_or_default();
+                let line = keep_unlisted(mailbox, id, &name);
+                merged.messages.extend(line.filter(|_| merged.messages.len() < MAX_MESSAGES));
+                merged.updated += 1;
+            }
+            continue;
+        }
         // (Nothing of the owner's waits but the news of a change taken back since.)
         let nothing_waits =
             |c: &ContactChange| c.contact == id && c.fields.is_empty() && c.unsure.as_deref().is_some_and(|u| !u.deleted) && !c.remote.is_empty();
@@ -770,10 +799,19 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
         && !(newer_passed_over && !position.is_empty())
         && (!position.is_empty() || download.complete)
         && let Some(f) = mailbox.contact_folders.iter_mut().find(|f| f.id == folder)
-        && f.delta != position
     {
-        f.delta = position;
-        merged.checked = true;
+        // (What read it, and when, goes with a position a whole read brought: one found unchanged
+        // was not read, and is still to be read again when its day is over.)
+        let read = match (ews && !position.is_empty(), download.complete) {
+            (true, true) => (EWS_CONTACT_READER, download.read_at),
+            (true, false) => (f.read_as, f.read_at),
+            (false, _) => (0, 0),
+        };
+        if f.delta != position || (f.read_as, f.read_at) != read {
+            f.delta = position;
+            (f.read_as, f.read_at) = read;
+            merged.checked = true;
+        }
     }
     note_waiting(mailbox);
     merged.checked |= mailbox.contact_changes != queue;
@@ -903,10 +941,10 @@ impl ContactsApplied {
     }
 }
 
-/// A name for a line about a contact: short, and never empty.
+/// A name for a line about a contact: as names are shown (#454), short, and never empty.
 pub(crate) fn called(c: Option<&Contact>) -> String {
-    let name: String = c.map(Contact::name).unwrap_or_default().chars().filter(|ch| !ch.is_control()).take(60).collect();
-    if name.trim().is_empty() { "A contact".to_string() } else { format!("\"{}\"", name.trim()) }
+    let name = c.map(|c| c.shown_name(60)).unwrap_or_default();
+    if name.is_empty() { "A contact".to_string() } else { format!("\"{name}\"") }
 }
 
 /// Take in what a server said to a [`ContactsUpload`] (see the module). Not an undo step.
@@ -918,7 +956,7 @@ pub(crate) fn called(c: Option<&Contact>) -> String {
 /// - Refused (and Denied a second time): put back as the server has it, and said once.
 /// - Denied the first time, and Failed: kept, and tried again later, longer after each failure.
 pub fn apply_contact_outcomes(s: &mut Session, uploaded: &ContactsUploaded) -> Result<ContactsApplied, CmdError> {
-    let account = owner(&s.mailbox, uploaded.account, &uploaded.email)?.id;
+    let (account, in_ews) = owner(&s.mailbox, uploaded.account, &uploaded.email).map(|a| (a.id, a.contacts_in_ews()))?;
     let now = s.now();
     let mut applied = ContactsApplied::default();
     let mailbox = &mut s.mailbox;
@@ -955,8 +993,14 @@ pub fn apply_contact_outcomes(s: &mut Session, uploaded: &ContactsUploaded) -> R
             .and_then(|c| mailbox.contact_folder(c.folder))
             .filter(|f| !f.owner.is_own())
             .map(|f| f.id);
-        // (Made, but under what name wasn't said: tried again, as for a failure.)
-        let unnamed = outcome.result == ContactResult::Done && kind == ContactChangeKind::Create && outcome.remote.is_empty();
+        // (Made, but under what name wasn't said, or it is somebody else's here, which linking both
+        // to it would lose one of: tried again, as for a failure.)
+        let others = |c: &Contact| {
+            c.id != id && c.origin.account == account && c.origin.id == outcome.remote && !same_person(c, &contact_from_remote(&outcome.op.values))
+        };
+        let unnamed = outcome.result == ContactResult::Done
+            && kind == ContactChangeKind::Create
+            && (outcome.remote.is_empty() || in_ews && mailbox.contacts.values().any(|c| others(c)));
         match outcome.result {
             ContactResult::Failed => {
                 if let Some(change) = at.and_then(|at| mailbox.contact_changes.get_mut(at)) {
@@ -1036,6 +1080,10 @@ pub fn apply_contact_outcomes(s: &mut Session, uploaded: &ContactsUploaded) -> R
                     }
                     ContactChangeKind::Delete => None,
                 };
+                let made = in_ews && kind == ContactChangeKind::Create && at.is_some();
+                if made && let Ok(c) = mailbox.contact_mut(id) {
+                    c.unlisted = now;
+                }
                 if note_contact(mailbox, id, server).is_err() {
                     applied.say("Too many contact changes are waiting to be sent to the server. Let Send/Receive get them through first.".into());
                 }
@@ -1208,6 +1256,12 @@ pub(crate) fn drop_gone_folders(mailbox: &mut Mailbox, account: Id, listed: &[Jm
     mailbox.contact_folders.retain(|f| !gone.contains_key(&f.id));
     let contacts: Vec<(Id, Id)> = mailbox.contacts.values().filter(|c| gone.contains_key(&c.folder)).map(|c| (c.id, c.folder)).collect();
     for (id, folder) in contacts {
+        if !kept.contains(&id) && mailbox.contact(id).is_some_and(|c| c.unlisted != 0) {
+            // (No list ever had it: not known to have gone with the folder, #2747.)
+            let line = keep_unlisted(mailbox, id, gone.get(&folder).map_or("", String::as_str));
+            lines.extend(line.filter(|_| lines.len() < MAX_KEPT_LINES));
+            continue;
+        }
         if !kept.contains(&id) {
             let _ = mailbox.remove_contact(id);
             continue;
