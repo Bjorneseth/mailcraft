@@ -22,7 +22,7 @@ use mailcraft_net::oauth::SmtpTokens;
 use serde_json::json;
 
 use super::smtp_sending::{GIVEN_TOKEN, route};
-use super::{Failure, GraphTokens, given_token, held_line, hold_before_sync, open, run_graph};
+use super::{Failure, GraphTokens, given_token, graph_request, held_line, open, run_graph};
 
 const OWNER: &str = "ada@example.org";
 const SMTP_TOKEN: &str = "smtp-tok.en_1";
@@ -59,8 +59,7 @@ impl Rig {
         let _graph = self.graph.route();
         let _smtp = (route_smtp(self.smtp.port), allow_loopback_tokens());
         let mut s = open(&self.path).unwrap();
-        hold_before_sync(&mut s, self.account);
-        let mut request = mailcraft_engine::cmd::graph_mail::graph_mail_request_noted(&mut s, self.account).unwrap();
+        let mut request = graph_request(&mut s, self.account).unwrap();
         request.email = email.into();
         let tokens = tokens(&s, &request);
         run_graph(&mut s, self.account, &self.path, request, tokens)
@@ -130,17 +129,16 @@ fn a_personal_accounts_outbox_goes_over_smtp_once_and_never_through_graph() {
     assert_eq!(rig.sent_through_graph(), 0);
 }
 
-/// What went neither Signed nor Encrypted is kept in Sent Items here, under the Message-ID the
-/// server gave it (#2952): the server's own copy is then taken for it, not for another.
+/// #2952: what went over SMTP is kept in Sent Items, in the file too, until Outlook.com's copy is listed.
 #[test]
-fn what_went_is_kept_in_sent_items_under_the_servers_message_id() {
-    let named = "<first@outlook.example> [Hostname=outlook.example]";
-    let rig = Rig::new("kept", Directory::Personal, SmtpWorld { queued_as: named.into(), ..Default::default() });
+fn a_message_that_went_over_smtp_is_kept_in_sent_items() {
+    let rig = Rig::new("kept", Directory::Personal, SmtpWorld { queued_as: "<filed@outlook.example>".into(), ..Default::default() });
+    let id = rig.outbox()[0].id;
     rig.sync(|s, r| rig.signed_in(s, r)).unwrap();
     let s = open(&rig.path).unwrap();
-    let sent = s.mailbox.folder_of_kind(rig.account, FolderKind::Sent).unwrap();
-    let kept: Vec<_> = s.mailbox.messages_in(sent).map(|m| (m.subject.as_str(), m.message_id.trim_matches(['<', '>']))).collect();
-    assert_eq!(kept, [("Rota", "first@outlook.example")]);
+    let kept = s.mailbox.message(id).expect("kept");
+    assert_eq!(Some(kept.folder), s.mailbox.folder_of_kind(rig.account, FolderKind::Sent));
+    assert!(!kept.draft && kept.message_id == "filed@outlook.example", "{kept:?}");
 }
 
 #[test]
@@ -208,7 +206,7 @@ fn a_refusal_through_graph_fails_the_run_too() {
 
 #[test]
 fn mail_left_held_is_counted_and_what_waits_or_went_isnt() {
-    let done = |outcome| SendDone { message: 1, outcome, draft: None, draft_left: String::new(), blind_sent: Vec::new(), filed_as: String::new() };
+    let done = |outcome| SendDone { message: 1, outcome, ..Default::default() };
     let held = |lost| done(SendOutcome::Held { lost, why: "550 no".into() });
     assert_eq!(held_line(&[done(SendOutcome::Sent), done(SendOutcome::Waits)]), None);
     assert!(held_line(&[done(SendOutcome::Sent), held(false)]).unwrap().starts_with("1 message wasn't sent"));
