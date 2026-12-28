@@ -25,6 +25,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Weak};
 
+use super::mail::check_again;
 use mailcraft_model::messages::Chunk;
 use mailcraft_model::sync::{GraphMessage, GraphProgress, MessagePage, ServerMessage, merge_categories};
 use mailcraft_model::time::Timestamp;
@@ -753,6 +754,7 @@ pub fn sweep(mb: &mut Mailbox, account: Id, since: Option<Timestamp>, down: &mut
         let waits = m.account == account && keeps && m.server.as_ref().is_some_and(|s| s.gone);
         if waits {
             let m = std::sync::Arc::make_mut(m);
+            check_again::no_words_come(m);
             m.server = None;
             if let Some(sd) = m.server_draft.as_mut() {
                 sd.synced = None;
@@ -947,6 +949,7 @@ pub fn take_fetched_as(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, i
     if !mb.message(here).is_some_and(|m| may_take(mb, m) || wants_from_source(m)) {
         return None;
     }
+    let words_alone = mb.message(here).is_some_and(check_again::wants_words);
     // Whole, not only the bytes it came as: a draft as the server has it now, what a change made
     // here is worked out from.
     if take_mime(mb, here, account, mime, true)?
@@ -955,7 +958,12 @@ pub fn take_fetched_as(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, i
     {
         let state = mailcraft_model::sync::DraftState::of(m);
         let sd = m.server_draft.get_or_insert_with(Default::default);
-        if !sd.pending {
+        if words_alone {
+            // (The words are the server's, the rest its owner's.)
+            if let Some(synced) = sd.synced.as_mut() {
+                synced.body = state.body;
+            }
+        } else if !sd.pending {
             sd.synced = Some(state);
         }
     }
@@ -1003,8 +1011,9 @@ pub(crate) fn mark_too_large(
 /// Message `here`, fetched whole as `mime` from the server of `account`: its text, attachments
 /// and headers from it, with what the mailbox keeps of it (where it is, its marks, its server
 /// state) as it was. An IMAP account's too (#653, [`super::imap_fetch`]). With `alone`, one that
-/// asked for the bytes it came as alone (#30, Check again or a move) takes only those. Whether it
-/// was taken whole; `None` when there is no such message.
+/// asked for the bytes it came as alone (#30, Check again or a move) takes only those. A draft
+/// changed here whose words alone are gone takes only the words ([`check_again::wants_words`],
+/// #3255). Whether it was taken whole; `None` when there is no such message.
 pub(crate) fn take_mime(mb: &mut Mailbox, here: Id, account: Id, mime: &[u8], alone: bool) -> Option<bool> {
     // (Its pictures are marked below, once it is known whether it is a draft.)
     let mut read = crate::mime::parse_fetched_unmarked(mime);
@@ -1048,6 +1057,11 @@ pub(crate) fn take_mime(mb: &mut Mailbox, here: Id, account: Id, mime: &[u8], al
             (m.unfetched, m.not_downloaded, m.attachments_on_server) = (false, 0, false);
             return Some(false);
         }
+    }
+    if check_again::wants_words(m) {
+        m.parts_sealed = sealed;
+        check_again::take_words(m, read);
+        return Some(true);
     }
     // What a listing left out of its recipients and subject comes with it whole, but for one of
     // them the download doesn't give, which stays as the listing said (#566).
@@ -1127,6 +1141,10 @@ pub(crate) fn take_mime(mb: &mut Mailbox, here: Id, account: Id, mime: &[u8], al
     (m.unfetched, m.not_downloaded) = (false, 0);
     m.stale = false;
     m.attachments_on_server = false;
+    // (All of a draft is as the server has it: nothing told of an earlier version holds.)
+    if let Some(sd) = m.server_draft.as_mut() {
+        sd.earlier = false;
+    }
     // Its size is that of the MIME brought (#300), which the fetch caps and which is measured
     // here: kept for when it is back to its preview, and taken anew at every fetch, so that a
     // draft changed elsewhere and fetched again doesn't keep the size it had.
@@ -1209,9 +1227,10 @@ pub(crate) fn wants_from_source(m: &Message) -> bool {
 }
 
 /// Whether `m` is one to fetch whole, and may take what was fetched: it is still only its headers
-/// here, isn't known to be too large to take, has no change of the owner's waiting to go up, and
-/// isn't in an Outbox. Only such a message
-/// is asked for, so that one whose answer would be dropped is never asked for again and again.
+/// here, isn't known to be too large to take, has no change of the owner's waiting to go up (but
+/// for a draft whose words alone are awaited, [`check_again::wants_words`]), and isn't in an Outbox.
+/// Only such a message is asked for, so that one whose answer would be dropped is never asked for
+/// again and again.
 pub(crate) fn still_to_fetch(mb: &Mailbox, m: &Message) -> bool {
     !m.never_coming() && may_take(mb, m)
 }
@@ -1221,13 +1240,19 @@ pub(crate) fn still_to_fetch(mb: &Mailbox, m: &Message) -> bool {
 pub(crate) fn may_take(mb: &Mailbox, m: &Message) -> bool {
     // (The cheap tests first: the folder is looked up by a walk over the folders, and this is asked
     // of every message of the mailbox, most of them whole: tens of milliseconds for a large one.)
-    m.unfetched && !m.server_draft.as_ref().is_some_and(|d| d.pending) && !mb.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Outbox)
+    m.unfetched && !change_waits(m) && !mb.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Outbox)
 }
 
 /// [`still_to_fetch`] for a walk over many messages, `outboxes` being the mailbox's Outboxes,
 /// found once for all of them.
 fn waits_to_be_fetched(m: &Message, outboxes: &[Id]) -> bool {
-    m.unfetched && !m.never_coming() && !m.server_draft.as_ref().is_some_and(|d| d.pending) && !outboxes.contains(&m.folder)
+    m.unfetched && !m.never_coming() && !change_waits(m) && !outboxes.contains(&m.folder)
+}
+
+/// Whether `m`, not fetched, has a change of the owner's waiting to go up that what is fetched would
+/// undo.
+fn change_waits(m: &Message) -> bool {
+    m.server_draft.as_ref().is_some_and(|d| d.pending) && !check_again::wants_words(m)
 }
 
 /// Back to its headers and `preview` (#143): what [`take_fetched_as`] brought in goes, and the

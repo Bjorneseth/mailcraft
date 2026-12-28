@@ -56,7 +56,7 @@ fn a_draft_in_the_reading_pane_has_the_bar_and_its_button_opens_it() {
 /// pane, and over the message being written once it is opened.
 #[test]
 fn a_draft_that_is_an_earlier_version_says_so_where_it_is_read_and_written() {
-    const SAID: &str = "This is an earlier version of the draft, from the server: its last changes were lost.";
+    const SAID: &str = "The text of this draft is an earlier version, from the server: what was written since was lost.";
     let mut h = window(true);
     assert!(h.query_by_label(SAID).is_none());
     let id = h.state().session.sel.messages[0];

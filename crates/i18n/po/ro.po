@@ -23785,6 +23785,11 @@ msgid "The test appointment is gone again. Nothing else in the calendar was read
 msgstr "Programarea de test a dispărut din nou. Nimic altceva din calendar nu a fost citit sau modificat."
 
 #. interface
+#: crates/ui-egui/src/reading.rs
+msgid "The text of this draft is an earlier version, from the server: what was written since was lost."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/find_replace.rs
 #, fuzzy
 msgid "The text wasn't found."
@@ -24728,11 +24733,6 @@ msgstr "Acesta este un certificat RSA, pe care MailCraft nu îl folosește singu
 #, fuzzy
 msgid "This is an RSA key, which MailCraft doesn't use by itself: keep it in GnuPG, whose agent MailCraft signs with, and leave it out of here."
 msgstr "Aceasta este o cheie RSA, pe care MailCraft nu o folosește singur: păstrați-o în GnuPG, cu al cărui agent semnează MailCraft, și nu o adăugați aici."
-
-#. interface
-#: crates/ui-egui/src/reading.rs
-msgid "This is an earlier version of the draft, from the server: its last changes were lost."
-msgstr ""
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/invitation.rs

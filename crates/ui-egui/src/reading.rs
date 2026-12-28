@@ -238,10 +238,10 @@ fn draft_bar(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>) {
     app.hit.add("draftBar", 0, r.response.rect);
 }
 
-/// Said over a draft whose changes made here were lost with its content file, and which its server
-/// gave again as it had it ([`mailcraft_model::sync::ServerDraft::earlier`], #3255).
+/// Said over a draft whose text written here was lost with its content file, and which has the text
+/// its server had ([`mailcraft_model::sync::ServerDraft::earlier`], #3255).
 pub(crate) fn earlier_draft_said() -> &'static str {
-    tl!("This is an earlier version of the draft, from the server: its last changes were lost.")
+    tl!("The text of this draft is an earlier version, from the server: what was written since was lost.")
 }
 
 /// One message in the room `ui` has: its header, its attachments, and its body, which scrolls.

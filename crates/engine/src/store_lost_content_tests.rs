@@ -183,14 +183,98 @@ fn a_draft_whose_text_is_gone_is_fetched_again_and_only_lost_changes_are_told() 
                 let account = s.mailbox.message(text).unwrap().account;
                 let there = s.mailbox.message(text).unwrap().server.as_ref().unwrap().id.clone();
                 let mime = b"Subject: Plans\r\nMIME-Version: 1.0\r\nContent-Type: text/plain\r\n\r\nAs the server has it.\r\n";
-                assert!(crate::cmd::graph_down::take_fetched(&mut s.mailbox, &mut Default::default(), account, &there, mime));
+                let sd = s.mailbox.message(text).unwrap().server_draft.as_ref().unwrap();
+                assert_eq!(sd.pending, pending, "it waits until the server's version is here");
+                assert!(crate::cmd::graph_down::take_fetched_as(&mut s.mailbox, &mut Default::default(), account, &there, mime).is_some());
                 let m = s.mailbox.message(text).unwrap();
                 assert!(m.draft && !m.unfetched && m.body.text.contains("As the server has it."));
                 let sd = m.server_draft.as_ref().unwrap();
-                assert_eq!((sd.pending, sd.earlier, sd.synced.is_some()), (false, pending, true), "{kind:?} {pending} {later}");
+                assert_eq!((sd.pending, sd.earlier, sd.synced.is_some()), (pending, pending, !pending), "{kind:?} {pending} {later}");
             }
         }
     }
+}
+
+/// Changed here and its text alone gone, a draft keeps the rest of what its owner made of it: the
+/// server is asked for the text, and what was changed goes up as it would have.
+#[test]
+fn a_changed_draft_whose_text_is_gone_keeps_its_subject_its_recipients_and_its_files() {
+    use mailcraft_model::Address;
+    use mailcraft_model::sync::{DraftState, ServerDraft};
+    for kind in [AccountKind::Microsoft, AccountKind::Exchange] {
+        for later in [false, true] {
+            let mut mb = on_server(4, kind);
+            let id = *mb.messages.keys().next().unwrap();
+            let m = mb.message_mut(id).unwrap();
+            (m.draft, m.subject, m.to) = (true, "Plans".into(), vec![Address::new("Bo", "bo@example.org")]);
+            (m.body.text, m.body.html) = (long_text(77), None);
+            let there = Attachment::new("there.bin", "application/octet-stream", noise(71, 6_000));
+            m.attachments = vec![there.clone()];
+            let synced = Some(DraftState::of(m));
+            m.server_draft = Some(ServerDraft { marker: "mark".into(), pending: true, saves: 2, synced, ..Default::default() });
+            // Changed since: all of it.
+            (m.subject, m.to, m.cc) =
+                ("Plans for May".into(), vec![Address::new("Cy", "cy@example.org")], vec![Address::new("Di", "di@example.org")]);
+            let mine = Attachment::new("mine.bin", "application/octet-stream", noise(72, 6_000));
+            m.attachments.push(mine.clone());
+            m.body.text = long_text(78);
+            let (account, server) = (m.account, m.server.as_ref().unwrap().id.clone());
+            let tmp = Temp::new("lost-draft-text");
+            let path = tmp.file();
+            save(&path, &mb).unwrap();
+            clear_cache();
+            fs::remove_file(blob_file(&path, long_text(78).as_bytes())).unwrap();
+            // A file its server has went as well: that copy is the same file.
+            fs::remove_file(blob_file(&path, &there.data)).unwrap();
+            let launch = if later { Launch { checks_later: true, rows: Some(1) } } else { Launch::default() };
+            let mut s = Session::new(opened_as(&path, launch).mailbox);
+            s.path = Some(path.clone());
+            if later {
+                let (missing, _) = content_later(&path);
+                s.mark_unavailable(&missing.refs);
+                s.ask_for_lost_content(&missing.gone);
+            }
+            let why = format!("{kind:?}, later: {later}");
+            assert!(asked(&s.mailbox, id), "{why}");
+            // Until it comes, nothing goes up and nothing is given up.
+            assert_eq!(crate::cmd::graph_drafts::draft_changes(&s, account, 10), (Vec::new(), 1), "{why}");
+            let b64 = |bytes: &[u8]| crate::cmd::base64_encode(bytes);
+            let mime = format!(
+                "Subject: Plans\r\nTo: Bo <bo@example.org>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n\
+                 --b\r\nContent-Type: text/plain\r\n\r\nAs the server has it.\r\n--b\r\nContent-Type: application/octet-stream\r\n\
+                 Content-Disposition: attachment; filename=there.bin\r\nContent-Transfer-Encoding: base64\r\n\r\n{}\r\n--b--\r\n",
+                b64(&there.data)
+            );
+            assert!(crate::cmd::graph_down::take_fetched_as(&mut s.mailbox, &mut Default::default(), account, &server, mime.as_bytes()).is_some());
+            let m = s.loaded_message(id).unwrap();
+            assert!(m.body.text.contains("As the server has it.") && !m.unfetched, "{why}");
+            assert_eq!((m.subject.as_str(), m.to[0].email.as_str(), m.cc[0].email.as_str()), ("Plans for May", "cy@example.org", "di@example.org"));
+            let files: Vec<_> = m.attachments.iter().map(|a| (a.name.as_str(), a.data.clone())).collect();
+            assert_eq!(files, [("there.bin", there.data.clone()), ("mine.bin", mine.data.clone())], "{why}");
+            let sd = m.server_draft.as_ref().unwrap();
+            assert!(sd.pending && sd.earlier, "{why}");
+            // What was changed goes up; the server's own text isn't sent back to it.
+            let (ups, _) = crate::cmd::graph_drafts::draft_changes(&s, account, 10);
+            assert_eq!(ups[0].subject.as_deref(), Some("Plans for May"), "{why}");
+            assert!(ups[0].to.is_some() && ups[0].cc.is_some() && ups[0].body.is_none(), "{why}");
+            assert_eq!(ups[0].attachments.as_ref().unwrap().here.len(), 2, "{why}");
+        }
+    }
+}
+
+/// A draft changed on its server too while its text was awaited is kept beside the server's (S26),
+/// and waits for nothing that can't come any more.
+#[test]
+fn a_draft_kept_beside_its_servers_version_waits_for_no_text() {
+    let mut mb = on_server(4, AccountKind::Exchange);
+    let id = *mb.messages.keys().next().unwrap();
+    let m = mb.message_mut(id).unwrap();
+    (m.draft, m.unfetched) = (true, true);
+    m.server_draft = Some(mailcraft_model::sync::ServerDraft { pending: true, earlier: true, ..Default::default() });
+    crate::cmd::graph_drafts::keep_twice(&mut mb, id, None);
+    let m = mb.message(id).unwrap();
+    let sd = m.server_draft.as_ref().unwrap();
+    assert_eq!((m.unfetched, sd.earlier, sd.pending), (false, false, true));
 }
 
 #[test]

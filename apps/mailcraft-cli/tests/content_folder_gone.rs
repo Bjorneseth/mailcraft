@@ -343,7 +343,9 @@ fn a_draft_whose_changes_are_lost_comes_again_and_says_it_is_an_earlier_version(
         let id = r.note(COUNT).id;
         assert_eq!(r.show(COUNT), Some(id));
         assert_eq!(r.fetch(Some(id)), 1);
-        r.assert_whole(COUNT);
+        let m = r.s.loaded_message(id).unwrap();
+        assert!(m.body.text.contains(&format!("Line of message {COUNT},")), "{}", m.body.text);
+        assert!(m.attachments[0].data.starts_with(format!("File of message {COUNT}.").as_bytes()));
         assert!(r.note(COUNT).draft && earlier(r.note(COUNT)));
         // Said after a restart too, and to whoever goes on writing; saved again, it is theirs.
         store::save(&r.tmp.file(), &r.s.mailbox).unwrap();
@@ -355,6 +357,29 @@ fn a_draft_whose_changes_are_lost_comes_again_and_says_it_is_an_earlier_version(
         r.s.run("compose.saveDraft", &json!({})).unwrap();
         assert!(!earlier(r.note(COUNT)));
         assert!(r.s.compose.as_ref().unwrap().earlier_draft, "said while it is open");
+    }
+}
+
+/// Who it goes to and what it is about are in the mailbox file: only the text comes from the server.
+#[test]
+fn a_draft_whose_text_is_lost_keeps_the_subject_and_recipients_given_to_it_here() {
+    for mut r in both("draft-fields") {
+        let id = r.note(COUNT).id;
+        r.s.run("mail.editDraft", &json!({"id": id})).unwrap();
+        r.s.run("compose.set", &json!({"subject": "Mine", "to": "kit@example.org", "body": "What I wrote since. ".repeat(100)})).unwrap();
+        r.s.run("compose.saveDraft", &json!({})).unwrap();
+        r.s.run("compose.close", &json!({})).unwrap();
+        store::save(&r.tmp.file(), &r.s.mailbox).unwrap();
+        std::fs::remove_dir_all(r.folder()).unwrap();
+        r.open();
+        r.s.view.folder = r.s.mailbox.message(id).unwrap().folder;
+        r.s.sel.messages = vec![id];
+        assert_eq!(r.s.fetch_shown(false).map(|(_, id)| id), Some(id));
+        assert_eq!(r.fetch(Some(id)), 1);
+        let m = r.s.loaded_message(id).unwrap();
+        assert_eq!((m.subject.as_str(), m.to.len(), m.to[0].email.as_str()), ("Mine", 1, "kit@example.org"));
+        assert!(m.body.text.contains(&format!("Line of message {COUNT},")) && earlier(&m), "{}", m.body.text);
+        assert!(m.attachments[0].data.starts_with(format!("File of message {COUNT}.").as_bytes()));
     }
 }
 

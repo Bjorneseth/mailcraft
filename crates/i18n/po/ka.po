@@ -23742,6 +23742,11 @@ msgid "The test appointment is gone again. Nothing else in the calendar was read
 msgstr "სატესტო ჩანაწერი ისევ წაიშალა. კალენდარში სხვა არაფერი წაკითხულა ან შეცვლილა."
 
 #. interface
+#: crates/ui-egui/src/reading.rs
+msgid "The text of this draft is an earlier version, from the server: what was written since was lost."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/find_replace.rs
 #, fuzzy
 msgid "The text wasn't found."
@@ -24676,11 +24681,6 @@ msgstr "ეს RSA სერტიფიკატია, რომელსა�
 #, fuzzy
 msgid "This is an RSA key, which MailCraft doesn't use by itself: keep it in GnuPG, whose agent MailCraft signs with, and leave it out of here."
 msgstr "ეს RSA გასაღებია, რომელსაც MailCraft დამოუკიდებლად არ იყენებს: შეინახეთ ის GnuPG-ში, რომლის აგენტითაც MailCraft ხელს აწერს, და აქ ნუ შემოიტანთ."
-
-#. interface
-#: crates/ui-egui/src/reading.rs
-msgid "This is an earlier version of the draft, from the server: its last changes were lost."
-msgstr ""
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/invitation.rs
