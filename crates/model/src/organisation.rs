@@ -13,7 +13,7 @@
 
 use std::collections::HashSet;
 
-use crate::sender_warnings::normal_domain;
+use crate::sender_warnings::{normal_domain, sender_domain};
 use crate::{Account, Mailbox, mailbox_address, provider};
 
 /// Most addresses kept of what a server says a mailbox takes mail at.
@@ -148,6 +148,19 @@ impl Account {
 }
 
 impl Mailbox {
+    /// Whether `domain` ([`crate::sender_warnings::sender_domain`]) is one of the owner's
+    /// organisation's, as [`crate::sender_warnings::Facts::is_inside`] has it: the domain of an
+    /// address the owner takes mail at, a public mail provider's never, or one the owner added;
+    /// or a name under one.
+    pub(crate) fn is_of_organisation(&self, domain: &str) -> bool {
+        let is_in = |ours: &str| domain == ours || domain.strip_suffix(ours).is_some_and(|head| head.ends_with('.'));
+        let of_address = |address: &str| {
+            sender_domain(address).is_some_and(|ours| is_in(&ours) && !provider::is_mail_provider(&ours) && !provider::is_public_suffix(&ours))
+        };
+        self.accounts.iter().flat_map(Account::takes_mail_at).any(of_address)
+            || self.organisation_domains.iter().filter_map(|d| organisation_domain(d).ok()).any(|ours| is_in(&ours))
+    }
+
     /// Keep the organisation domains a file names to what can be kept: those that are domains of
     /// an organisation, once each, at most [`MAX_ORGANISATION_DOMAINS`].
     pub(crate) fn clamp_organisation_domains(&mut self) {

@@ -22,7 +22,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde_json::{Value, json};
 
-use crate::auth_results::{self, Failed};
+use crate::auth_results::{self, Failed, Receiver};
 use crate::brands;
 use crate::confusables::{as_seen, hides, skeleton};
 use crate::send_warnings::Local;
@@ -510,13 +510,13 @@ fn name_parts(seen: &str) -> Vec<(usize, &str)> {
 /// (`postmaster@<tenant>.onmicrosoft.com`) keep their warning: anybody can make a tenant and
 /// name its `postmaster` "Microsoft Outlook" or "PayPal", and what would mark a real bounce (its
 /// content type, `Auto-Submitted`) is written by the sender too.
-fn brand_name(facts: &Facts, m: &Message, account: Option<&Account>, domain: &str) -> Option<Warning> {
+fn brand_name(facts: &Facts, m: &Message, to: Receiver<'_>, domain: &str) -> Option<Warning> {
     let seen = as_seen(&m.from.name, MAX_NAME_CHARS);
     let mine = registrable(domain);
     let address = m.from.email.trim().to_lowercase();
     let bounce = address.rsplit_once('@').is_some_and(|(local, _)| BOUNCE_SENDERS.contains(&local))
         && provider::is_mail_provider(mine)
-        && auth_results::vouched(account, m);
+        && auth_results::vouched(to, m);
     if via_list(&seen) && from_list(m)
         || facts.domains.contains(mine) && !provider::is_mail_provider(mine)
         || facts.addresses.contains(&address)
@@ -924,7 +924,7 @@ pub fn link_mismatches<'a>(links: impl IntoIterator<Item = (&'a str, &'a str)>) 
     out
 }
 
-/// The sender warnings of `m`, in the account `account` and a folder of `kind`, measured against
+/// The sender warnings of `m`, which came to `to`, in a folder of `kind`, measured against
 /// `facts`; with `links` (each link's text and where it goes) when the body was looked at. In
 /// order: warnings, cautions, then the External tag. Nothing for mail in Sent Items, Drafts or
 /// the Outbox. Mail from the owner's own addresses (a shared mailbox's too) is only checked for a
@@ -932,7 +932,7 @@ pub fn link_mismatches<'a>(links: impl IntoIterator<Item = (&'a str, &'a str)>) 
 /// it was not the owner who sent it.
 pub fn check<'a>(
     m: &Message,
-    account: Option<&Account>,
+    to: impl Into<Receiver<'a>>,
     kind: Option<FolderKind>,
     facts: &Facts,
     links: Option<impl IntoIterator<Item = (&'a str, &'a str)>>,
@@ -940,8 +940,9 @@ pub fn check<'a>(
     if matches!(kind, Some(FolderKind::Sent | FolderKind::Drafts | FolderKind::Outbox)) {
         return Vec::new();
     }
+    let to = to.into();
     let mut out = Vec::new();
-    if let Some(failed) = auth_results::failed_check(account, m) {
+    if let Some(failed) = auth_results::failed_check(to, m) {
         out.push(Warning::FailedCheck(failed));
     }
     if facts.is_own(&m.from.email) {
@@ -950,7 +951,7 @@ pub fn check<'a>(
     out.extend(name_hides(facts, m));
     let domain = sender_domain(&m.from.email);
     if let Some(domain) = &domain {
-        out.extend(brand_name(facts, m, account, domain));
+        out.extend(brand_name(facts, m, to, domain));
         if let Some(like) = lookalike(facts, domain) {
             out.push(Warning::LookalikeSender { domain: wire(registrable(domain)), like: wire(&like) });
         }

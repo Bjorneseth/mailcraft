@@ -61,12 +61,26 @@ fn chip(ui: &mut Ui, t: &Tokens, text: &str, tip: &str, removable: bool, remove_
     let mut removed = false;
     let fill = if removable { t.accent_soft } else { t.pill_quiet };
     let ink = if removable { t.accent_soft_text } else { t.text };
+    // (A frame doesn't go to the next line by itself: one that has no room left here starts it.)
+    let cross = if removable { 18.0 } else { 0.0 };
+    let wide = ui.painter().layout_no_wrap(text.to_string(), regular(12.0), ink).size().x + cross + 20.0;
+    let left = ui.available_size_before_wrap().x;
+    if wide > left && left + 1.0 < ui.max_rect().width() {
+        ui.end_row();
+    }
+    let too_long = wide > ui.available_size_before_wrap().x;
     egui::Frame::new().fill(fill).stroke(Stroke::new(1.0, t.border_faint)).corner_radius(11.0).inner_margin(egui::Margin::symmetric(9, 3)).show(
         ui,
         |ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             crate::rtl::line(ui, |ui| {
-                ui.label(egui::RichText::new(text).font(regular(12.0)).color(ink)).on_hover_text(tip);
+                let name = egui::Label::new(egui::RichText::new(text).font(regular(12.0)).color(ink));
+                if too_long {
+                    ui.set_max_width((ui.available_width() - cross).max(20.0));
+                    ui.add(name.truncate()).on_hover_text(format!("{text}\n{tip}"));
+                } else {
+                    ui.add(name).on_hover_text(tip);
+                }
                 if removable {
                     let (r, resp) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::click());
                     if resp.hovered() {

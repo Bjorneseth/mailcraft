@@ -761,7 +761,7 @@ fn get(s: &mut Session, v: &Value) -> CmdResult {
         }
         // What the account's own server says of SPF, DKIM and DMARC (#1472), from the
         // `Authentication-Results` it wrote alone; left out when it says nothing, never guessed.
-        if let Some(a) = mailcraft_model::auth_results::summary(s.mailbox.account(m.account), &m) {
+        if let Some(a) = mailcraft_model::auth_results::summary(s.mailbox.receiver(m.account), &m) {
             let mut auth = serde_json::Map::new();
             for (key, value) in [("spf", a.spf), ("dkim", a.dkim), ("dkimDomain", a.dkim_domain), ("dmarc", a.dmarc)] {
                 if let Some(value) = value {

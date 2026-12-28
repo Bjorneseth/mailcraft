@@ -4426,7 +4426,7 @@ impl Mailbox {
             (FolderKind::Inbox, Some(crate::JunkList::Blocked)) => FolderKind::Junk,
             // The `From:` is the sender's word: a safe sender's mail leaves Junk E-mail only when
             // the account's own server doesn't say it failed its checks.
-            (FolderKind::Junk, Some(crate::JunkList::Safe)) if crate::auth_results::failed_check(self.account(m.account), m).is_none() => {
+            (FolderKind::Junk, Some(crate::JunkList::Safe)) if crate::auth_results::failed_check(self.receiver(m.account), m).is_none() => {
                 FolderKind::Inbox
             }
             _ => return false,

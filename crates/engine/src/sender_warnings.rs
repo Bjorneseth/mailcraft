@@ -381,7 +381,7 @@ impl Session {
         let kind = self.mailbox.folder(m.folder).map(|f| f.kind);
         let body = links.then(|| m.body.html.as_deref().map(links_in_every_look)).flatten();
         let pairs = body.as_ref().map(|(pairs, _)| pairs.iter().map(|(text, href)| (text.as_str(), href.as_str())));
-        let mut warnings = sender_warnings::check(m, account, kind, &facts, pairs);
+        let mut warnings = sender_warnings::check(m, self.mailbox.receiver(m.account), kind, &facts, pairs);
         // A look not checked may hold a link that goes somewhere else (AU3-14): said, before the
         // External tag, where the links are judged at all.
         if body.as_ref().is_some_and(|(_, every)| !every)

@@ -199,6 +199,51 @@ fn a_read_again_that_fails_is_said_though_an_earlier_one_was_read() {
     assert_eq!(said(&app, account), Some(vec!["avery@corvid.example".to_string()]));
 }
 
+/// A failed read's reason, and as many domains as an owner may add, stay within a small window.
+/// (Pictures of both when `MAILCRAFT_SHOTS_DIR` names a folder.)
+#[test]
+fn a_failed_read_and_many_domains_stay_within_a_small_window() {
+    use egui_kittest::kittest::Queryable as _;
+    let why = "Couldn't download the organisation's address book: the server refused it.";
+    for (name, size, count) in [("error", egui::vec2(1280.0, 800.0), 1), ("many", egui::vec2(900.0, 640.0), 40)] {
+        let (mut app, _, _, _) = window_answering(move |n, request| {
+            Some(if n == 0 {
+                list(request.account, Some(vec!["avery@corvid.example"]))
+            } else {
+                EwsResolveResult { account: request.account, error: Some(why.into()), ..Default::default() }
+            })
+        });
+        poll(&mut app);
+        app.run("ui.readOrganisation", json!({})).unwrap();
+        poll(&mut app);
+        let added: Vec<String> = (1..=count).map(|n| format!("branch-{n}.harbor.example")).collect();
+        app.run("mail.setOrganisationDomains", json!({"domains": added})).unwrap();
+        app.execute("ui.backstage", json!({"value": true, "page": "options"})).unwrap();
+        let mut harness = egui_kittest::Harness::builder()
+            .with_accessibility_check(false)
+            .allow_missing_glyphs()
+            .with_size(size)
+            .with_step_dt(1.0 / 60.0)
+            .build_ui_state(
+                |ui, app: &mut MailApp| {
+                    app.logic(ui.ctx());
+                    app.ui(ui);
+                },
+                app,
+            );
+        harness.run_steps(6);
+        harness.get_by_label("Your organisation").scroll_to_me();
+        harness.run_steps(6);
+        if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+            harness.render().unwrap().save(std::path::Path::new(&dir).join(format!("organisation-{name}.png"))).unwrap();
+        }
+        for label in added.iter().map(String::as_str).chain([why, "lumen.example"]) {
+            let rect = harness.get_by_label(label).rect();
+            assert!(rect.width() > 0.0 && rect.left() >= 0.0 && rect.right() <= size.x, "{name}: {label}: {rect:?}");
+        }
+    }
+}
+
 /// An `account` that names no account is refused, not taken for every account.
 #[test]
 fn an_account_that_is_not_one_is_refused() {
