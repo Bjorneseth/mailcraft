@@ -610,13 +610,13 @@ pub fn emptied_with(s: &Session, id: Id) -> Vec<Id> {
     emptied_folders(s, id).into_iter().flat_map(|c| s.mailbox.subtree(c)).collect()
 }
 
-/// The folders that stay when `folder.empty` of `id` empties Deleted Items, with mail in them (or
-/// in a folder under them): a standard folder its server keeps there, Archive say, or one of the
-/// server's own ([`emptied_folders`] leaves them). Not of any other folder, and not those with no
-/// mail: nothing of theirs is lost to be told of. (`folder.delete` takes a folder's whole subtree,
+/// The folders in `id` that stay when `folder.empty` empties it for good, with mail in them (or in
+/// a folder under them): in Deleted Items a standard folder its server keeps there, Archive say, or
+/// one of the server's own ([`emptied_folders`] leaves them); in Junk E-mail every folder. Not of a
+/// folder whose mail goes to Deleted Items, and not those with no mail: there is none to tell of. (`folder.delete` takes a folder's whole subtree,
 /// so nothing stays there.)
 pub fn kept_with_mail(s: &Session, id: Id) -> Vec<Id> {
-    if s.mailbox.folder(id).map(|f| f.kind) != Some(FolderKind::Deleted) {
+    if !empties_for_good(s, id) {
         return Vec::new();
     }
     let going = emptied_folders(s, id);

@@ -781,7 +781,7 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
             // JMAP account only folders its server doesn't have can go, and its mail goes there.)
             let told = folders == 0 || mb.queues_deletions(f.account);
             let mut text = format!("{everything}{}", server_too(on_server(f.account) && told && (!jmap || theirs())));
-            // What stays: a standard folder its server keeps in Deleted Items, with mail in it.
+            // What stays: a standard folder its server keeps in Deleted Items, or any in Junk E-mail.
             for kept in mailcraft_engine::cmd::folder::kept_with_mail(&app.session, f.id).into_iter().filter_map(|k| mb.folder(k)) {
                 text.push(' ');
                 text.push_str(&crate::i18n::fmt(tl!("\"{folder}\" and the mail in it stay."), &[("folder", crate::nav::folder_name(kept))]));

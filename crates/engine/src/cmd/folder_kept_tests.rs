@@ -47,9 +47,26 @@ fn a_folder_the_server_owns_stays_too_and_one_the_owner_made_does_not() {
     mail(&mut s, theirs);
     mail(&mut s, mine);
     assert_eq!(kept_with_mail(&s, bin), vec![theirs]);
-    // Not of any folder but Deleted Items.
+    // Not of a folder whose mail goes to Deleted Items.
+    let under = s.mailbox.add_folder(account, s.mailbox.folder_of_kind(account, FolderKind::Inbox), "Under").unwrap();
+    mail(&mut s, under);
     let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
     assert!(kept_with_mail(&s, inbox).is_empty());
+}
+
+/// Emptying Junk E-mail takes the mail in it and no folder: those with mail are told of.
+#[test]
+fn the_folders_in_junk_stay_and_are_told_of() {
+    let (mut s, bin, _) = session();
+    let account = s.mailbox.folder(bin).unwrap().account;
+    let junk = s.mailbox.folder_of_kind(account, FolderKind::Junk).unwrap();
+    let lists = s.mailbox.add_folder(account, Some(junk), "Lists").unwrap();
+    s.mailbox.add_folder(account, Some(junk), "Nothing in it").unwrap();
+    mail(&mut s, junk);
+    mail(&mut s, lists);
+    assert_eq!(kept_with_mail(&s, junk), vec![lists]);
+    s.run("folder.empty", &json!({"id": junk})).unwrap();
+    assert_eq!((s.mailbox.messages_in(junk).count(), s.mailbox.messages_in(lists).count()), (0, 1));
 }
 
 #[test]
