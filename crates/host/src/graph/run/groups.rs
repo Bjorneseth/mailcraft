@@ -125,7 +125,13 @@ impl GroupsAsk {
 /// it asked for. When they can't be read now, each says why on the list (and the changes wait).
 /// Answers the token renewed for groups, when one was: its refresh token is the account's newest
 /// ([`hand_back`]).
-pub(super) fn read_groups(out: &mut GraphResult, ask: GroupsAsk, renew: RenewGroups<'_>) -> Option<Tokens> {
+pub(super) fn read_groups(out: &mut GraphResult, mut ask: GroupsAsk, renew: RenewGroups<'_>) -> Option<Tokens> {
+    // Graph asked for a pause, or couldn't be reached, while the job's own changes or reminders
+    // went up: the groups' wait for the next job, unanswered, and nothing is asked for their sake.
+    // (What is read is read all the same, as the job's own calendars are.)
+    if out.uploaded.as_ref().is_some_and(|own| own.paused) {
+        ask.writes = None;
+    }
     let found: Vec<String> = match (&out.calendars, ask.directory) {
         (Some(list), true) => list.refused.iter().filter(|refusal| refusal.why == OpenedWhy::IsGroup).map(|r| r.address.clone()).collect(),
         _ => Vec::new(),
@@ -326,10 +332,6 @@ const NOT_MEMBER: &str = "the owner isn't a member of the group";
 /// when the token was refused part-way.
 fn write_groups(out: &mut GraphResult, ask: &GroupsAsk, access: &str, write: Option<bool>, members: Option<&[String]>) -> Result<(), OpenedWhy> {
     let (Some(writes), Some(write)) = (&ask.writes, write) else { return Ok(()) };
-    // (Asked for already, while the job's own changes or reminders went up: these wait too.)
-    if out.uploaded.as_ref().is_some_and(|own| own.paused) {
-        return Err(OpenedWhy::Unreachable);
-    }
     for opened in &ask.known {
         let calendar = opened_id(&opened.address);
         let ops = writes.ops.iter().filter(|op| op.calendar.eq_ignore_ascii_case(&calendar)).cloned().collect();
