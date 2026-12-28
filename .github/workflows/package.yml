@@ -310,6 +310,32 @@ jobs:
           $p = Start-Process msiexec.exe -ArgumentList @('/x', $entry.PSChildName, '/qn', '/norestart') -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "uninstall failed ($($p.ExitCode))" }
           if (Test-Path (Join-Path $dir 'mailcraft.exe')) { throw 'uninstall left mailcraft.exe behind' }
+      - name: An install over an install keeps its folder (#3337)
+        if: matrix.arch == 'x64'
+        shell: pwsh
+        run: |
+          $msi = (Get-Item dist/release/*.msi).FullName
+          # A folder with a space and a non-ASCII letter; no trailing backslash on the command line.
+          $custom = Join-Path $env:RUNNER_TEMP 'Mail Craft ü'
+          $default = Join-Path $env:ProgramFiles 'MailCraft'
+          function Run-Msi($extra) {
+            $a = @('/i', "`"$msi`"", '/qn', '/norestart', '/l*v', "$env:RUNNER_TEMP\keep.log") + $extra
+            $p = Start-Process msiexec.exe -ArgumentList $a -Wait -PassThru
+            if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\keep.log" -Tail 60; throw "install failed ($($p.ExitCode))" }
+          }
+          Run-Msi @("INSTALLFOLDER=`"$custom`"")
+          if (-not (Test-Path (Join-Path $custom 'mailcraft.exe'))) { throw 'the explicit folder was not used' }
+          # Again, as an update or a newer .msi run by hand: no folder given.
+          Run-Msi @()
+          if (-not (Test-Path (Join-Path $custom 'mailcraft.exe'))) { throw 'the second install left the folder' }
+          if (Test-Path (Join-Path $default 'mailcraft.exe')) { throw 'the second install went to Program Files' }
+          # An explicit folder still wins.
+          $other = Join-Path $env:RUNNER_TEMP 'MailCraft other'
+          Run-Msi @("INSTALLFOLDER=`"$other`"")
+          if (-not (Test-Path (Join-Path $other 'mailcraft.exe'))) { throw 'an explicit folder lost to the old one' }
+          $entry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'MailCraft' }
+          $p = Start-Process msiexec.exe -ArgumentList @('/x', $entry.PSChildName, '/qn', '/norestart') -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "uninstall failed ($($p.ExitCode))" }
 
   # Compiles the two macOS programs for both architectures. No signing secret, no environment.
   macos-build:
