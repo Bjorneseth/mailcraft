@@ -874,7 +874,6 @@ impl Discovery {
         let Some((_, auth)) = self.signed_in.iter_mut().find(|(have, _)| *have == ask.origin) else { return false };
         let Some(new) = auth.renewed(response) else { return false };
         *auth = new;
-        self.has_taken(&ask.origin);
         true
     }
 
@@ -991,7 +990,14 @@ impl Discovery {
             // a DAV multistatus, or the search is over. No redirect is followed with it, no other
             // place is asked, and nothing is sent to it again.
             // (In the listing phase, that too is the home's alone.)
-            Ok(response) if ask.authed && response.status() == 401 && self.in_listing(&ask) => self.home_failed(&ask, self.refusal(&ask, &response)),
+            Ok(response) if ask.authed && response.status() == 401 && self.in_listing(&ask) => {
+                let why = self.refusal(&ask, &response);
+                // (Only the nonce was too old: the password was taken.)
+                if why == Failure::ServerRefused {
+                    self.has_taken(&ask.origin);
+                }
+                self.home_failed(&ask, why);
+            }
             Ok(response) if unproven => match response.status() {
                 207 => self.answered(&ask, &response),
                 401 => self.finish(Outcome::Failed(self.refusal(&ask, &response))),
