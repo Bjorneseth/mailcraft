@@ -670,6 +670,7 @@ macOS, `mailto:` links are handed to the program (`CFBundleURLTypes`, #514), not
 a release build. On Linux a
 sign-in remembered in the Secret Service across a restart is still to be seen on GNOME and KDE,
 and in the Flatpak (which is granted `org.freedesktop.secrets` for it).
+The Flatpak is also granted `org.kde.StatusNotifierWatcher` (and nothing wider) so Close to system tray can register its icon, which there owns no bus name of its own (#1443); to be tried on a desktop with a tray.
 
 ## Revision history
 
