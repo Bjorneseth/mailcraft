@@ -1881,8 +1881,9 @@ impl Graph<'_> {
             for entry in page.entries.iter().take(200) {
                 let found = Found::of(entry, mailcraft_model::remote::clean_key(text(entry, "id")));
                 let all_day = found.all_day;
-                // A whole-day one is named by its day; a timed one by when the series has it.
-                let at = if all_day { when(entry.get("start")) } else { instant(text(entry, "originalStart")).or_else(|| when(entry.get("start"))) };
+                // A whole-day one is named by its day, wherever it was made (its midnight there can be
+                // nearer to the day before's or after's here); a timed one by when the series has it.
+                let at = if all_day { found.start } else { instant(text(entry, "originalStart")) }.or_else(|| when(entry.get("start")));
                 let Some(off) = at.map(|at| at.saturating_sub(time).saturating_abs()) else { continue };
                 let near = off <= if all_day { NEAR_DAY } else { NEAR };
                 if !found.id.is_empty() && near && best.as_ref().is_none_or(|(least, _)| off < *least) {

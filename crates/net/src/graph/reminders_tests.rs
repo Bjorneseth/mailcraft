@@ -243,6 +243,32 @@ fn a_whole_day_is_compared_by_its_day_wherever_it_was_made() {
     }
 }
 
+/// CodeRabbit on #2863: an occurrence of a whole-day series is found by its day wherever the series
+/// was made, for its reminder and for a change to it: a day of Auckland's begins nearer to the
+/// midnight, UTC, that the day before is known by.
+#[test]
+fn a_whole_day_occurrence_is_found_by_its_day_wherever_it_was_made() {
+    let day = NOW - 13 * 3_600;
+    for (zone, midnight) in [("UTC", day), ("New Zealand Standard Time", day - 13 * 3_600), ("Eastern Standard Time", day + 4 * 3_600)] {
+        let (server, reminder) = standup();
+        {
+            let mut state = server.state();
+            let series = state.events.iter_mut().find(|e| e.id == reminder.series).unwrap();
+            (series.all_day, series.zone, series.start, series.end) = (true, zone.into(), midnight, midnight + 86_400);
+        }
+        let tomorrow = ReminderAction { occurrence: day + 86_400, start: day + 86_400, ..reminder };
+        let sent = push_events_at(&server.url(), TOKEN, &upload(vec![tomorrow.clone()]), &EventOptions::default());
+        assert_eq!(results(&sent.reminders), [EventResult::Done], "{zone}: {:?}", sent.reminders);
+        let change = EventsUpload { ops: vec![moved(&tomorrow)], ..upload(Vec::new()) };
+        let sent = push_events_at(&server.url(), TOKEN, &change, &EventOptions::default());
+        assert_eq!(sent.outcomes.iter().map(|o| o.result).collect::<Vec<_>>(), [EventResult::Done], "{zone}: {:?}", sent.outcomes);
+        let state = server.state();
+        let changed: Vec<_> = state.events.iter().filter(|e| !e.series.is_empty()).collect();
+        assert_eq!(changed.iter().map(|e| (e.original, e.location.as_str())).collect::<Vec<_>>(), [(midnight + 86_400, "Room 2")], "{zone}");
+        assert_eq!(state.reminders, [format!("dismiss:{}", changed[0].id)], "{zone}: tomorrow's too");
+    }
+}
+
 /// An event that couldn't be asked when it starts is told later, as when the reminder itself met
 /// that answer; one the server no longer has is gone; and an id that is a step up a path is
 /// refused with nothing asked.
