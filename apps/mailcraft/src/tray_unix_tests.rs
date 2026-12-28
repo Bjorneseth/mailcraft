@@ -93,3 +93,10 @@ fn failed_startup_clears_the_optimistic_online_state() {
     assert!(result.is_err());
     assert!(!signals.online.load(Ordering::Relaxed));
 }
+
+#[test]
+fn the_tray_item_asks_for_its_own_bus_name_only_outside_a_sandbox() {
+    // Inside Flatpak the sandbox refuses the well-known name; the watcher is reached by its own.
+    assert!(owns_bus_name(false));
+    assert!(!owns_bus_name(true));
+}
