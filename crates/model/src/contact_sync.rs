@@ -107,6 +107,12 @@ pub struct ContactFolder {
     /// Where the server's list of changes was last read up to; empty until it was.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub delta: String,
+    /// How many by-id confirmation windows this book has spent: its own reads step the window
+    /// along, so a deletion waiting behind the window is reached even when other reads — the
+    /// days on screen, another account's books — run between two reads of this book
+    /// (#1270 review round 37).
+    #[serde(skip_serializing_if = "is_zero_u64")]
+    pub confirm_cursor: u64,
     /// What read the contacts up to `delta` ([`EWS_CONTACT_READER`]), and when it read them all
     /// (Unix seconds): of an Exchange server account's folder alone, which isn't read again while
     /// its server says nothing in it changed. 0 in a file from before they were kept.
@@ -114,6 +120,10 @@ pub struct ContactFolder {
     pub read_as: u32,
     #[serde(skip_serializing_if = "is_no_time")]
     pub read_at: i64,
+}
+
+fn is_zero_u64(value: &u64) -> bool {
+    *value == 0
 }
 
 fn is_no_reader(reader: &u32) -> bool {
