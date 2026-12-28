@@ -70,6 +70,8 @@ pub(crate) struct ExtraRun {
     /// A piece said the server turned the password down, or a certificate asks the owner.
     refused: bool,
     untrusted: bool,
+    /// What it told the owner went wrong, as the first run's is kept.
+    said: Vec<String>,
 }
 
 impl ExtraRun {
@@ -271,6 +273,7 @@ impl MailApp {
             sent,
             refused: false,
             untrusted: false,
+            said: Vec::new(),
         });
         true
     }
@@ -409,6 +412,7 @@ impl MailApp {
         // (What the server took lowers its line at once, as the first run's does: a change the
         // owner makes before the next look still counts, [`MailApp::call_off_extra_for_changes`].)
         let (applied, took) = self.take_counted(account, piece, apply_ews_mail);
+        let whole = whole && applied.is_ok();
         if let Some(run) = self.ews_extra.get_mut(at) {
             run.baseline = run.baseline.saturating_sub(took);
         }
@@ -419,7 +423,11 @@ impl MailApp {
                 self.ews_calendar_run_read(stretch, &said);
                 // (A rule's desktop alert for mail this run took in, as for the first run's.)
                 crate::alerts::downloaded(self, &said);
-                self.note_ews_answer(account, &said, last && !push_only);
+                let mut told = self.ews_extra.get_mut(at).map(|run| std::mem::take(&mut run.said)).unwrap_or_default();
+                self.note_ews_answer(account, &said, last && !push_only, &mut told);
+                if let Some(run) = self.ews_extra.get_mut(at) {
+                    run.said = told;
+                }
             }
             Err(e) => {
                 // A piece that was refused is not skipped over: the run is called off.
@@ -486,7 +494,11 @@ impl MailApp {
         } else if whole && !push_only {
             self.keep_extra_password(at);
             self.ews_certificate.remove(&account);
-            self.note_sync_problems(account, &[], true);
+            let said = self.ews_extra.get_mut(at).map(|run| std::mem::take(&mut run.said)).unwrap_or_default();
+            self.note_ews_run_ended(account, &said);
+        } else if push_only {
+            let said = self.ews_extra.get_mut(at).map(|run| std::mem::take(&mut run.said)).unwrap_or_default();
+            self.note_ews_part_ended(account, &said);
         }
         self.note_pushed(account);
     }

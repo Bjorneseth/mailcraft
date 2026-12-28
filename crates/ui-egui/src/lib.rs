@@ -180,6 +180,8 @@ mod ews_push_lane_gate_tests;
 #[cfg(test)]
 mod ews_push_lane_tests;
 #[cfg(test)]
+mod ews_run_problems_tests;
+#[cfg(test)]
 mod ews_send_while_reading_tests;
 pub mod ews_setup;
 #[cfg(test)]
@@ -2654,8 +2656,13 @@ pub struct MailApp {
     /// it couldn't read, a piece refused): an online archive's run is judged by the whole run,
     /// never by its last piece alone (#1834 review).
     ews_run_trouble: bool,
-    /// Whether the Exchange server run under way told the owner of something (#1834 review).
-    ews_run_said: bool,
+    /// What the Exchange server run under way told the owner went wrong, each line once (#1834
+    /// review, #3303).
+    ews_run_said: Vec<String>,
+    /// What a run that was to read only some (it only went up, or read one folder) told the owner
+    /// went wrong, by account: the whole run after it says it again, so that it isn't taken away
+    /// before it could be read (#3303). Kept in memory only.
+    ews_carried: std::collections::HashMap<Id, Vec<String>>,
     /// The Exchange run under way only goes up, or reads the Inbox and the folder on screen because
     /// its server said there is new mail: called off to go up first, it starts again as the same
     /// kind of run, not a whole one (#2594).
@@ -3076,7 +3083,8 @@ impl MailApp {
             sync_refused: false,
             token_retried: Default::default(),
             ews_run_trouble: false,
-            ews_run_said: false,
+            ews_run_said: Vec::new(),
+            ews_carried: std::collections::HashMap::new(),
             ews_run_follows: false,
             ews_run_marks: (false, false),
             ews_run_took: (false, false),
@@ -3941,6 +3949,7 @@ impl MailApp {
             self.jmap_refused.remove(&account);
             self.ews_refused.remove(&account);
             self.ews_unreadable.remove(&account);
+            self.ews_carried.remove(&account);
             self.ews_signed_in.remove(&account);
             self.ews_certificate.remove(&account);
             // Then the one the credential store holds, read just before it is deleted; all are
