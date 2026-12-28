@@ -159,6 +159,8 @@ const MAX_BATCH: usize = 8 * 1024 * 1024;
 /// timed one to the minute, a whole-day one within half a day (it is named by its day).
 const NEAR: i64 = 90;
 const NEAR_DAY: i64 = 12 * 3_600 - 1;
+/// Most pages read for one occurrence: a few days of one series fit in one.
+const MAX_INSTANCE_PAGES: usize = 8;
 const CONTACT_FIELDS: &str = "id,changeKey,displayName,givenName,middleName,surname,nickName,companyName,jobTitle,department,emailAddresses,\
                               businessPhones,homePhones,mobilePhone,businessAddress,homeAddress,otherAddress,businessHomePage,birthday,\
                               personalNotes,lastModifiedDateTime,categories";
@@ -1549,8 +1551,9 @@ fn push_events_at(base: &str, token: &str, upload: &EventsUpload, options: &Even
     }
     log::debug!("calendar: {} of {} changes answered", uploaded.outcomes.len(), upload.ops.len());
     // Then the reminders the owner dismissed or snoozed here (#2860): once every change was
-    // answered, in the owner's own calendars alone (never a shared mailbox's).
-    let mut answered = uploaded.outcomes.len() >= upload.ops.len().min(MAX_EVENT_OPS) && !uploaded.token_refused;
+    // answered, in the owner's own calendars alone (never a shared mailbox's). A busy answer to
+    // the last change is an answer too, but nothing more is asked after it.
+    let mut answered = uploaded.outcomes.len() >= upload.ops.len().min(MAX_EVENT_OPS) && !uploaded.token_refused && !uploaded.paused;
     if answered && !graph.shared() {
         for action in upload.reminders.iter().take(MAX_REMINDER_OPS) {
             match graph.remind(action) {
@@ -1618,16 +1621,11 @@ impl Graph<'_> {
             match self.occurrence(&events, &op.series, op.occurrence) {
                 Ok(Some(id)) => id,
                 Ok(None) => return Wrote::Outcome(outcome(op, EventResult::Gone, "the series no longer has that occurrence".into()), false),
-                Err(e) if e.is_refused_sign_in() => return Wrote::TokenRefused,
+                Err(e) if e.error.is_refused_sign_in() => return Wrote::TokenRefused,
                 Err(e) => {
-                    let stop = !matches!(e, NetError::Proto(ProtoError::Rejected(_)) | NetError::Forbidden(_));
-                    let result = match e {
-                        NetError::Forbidden(_) => EventResult::Denied,
-                        NetError::Proto(ProtoError::Rejected(_)) => EventResult::Refused,
-                        _ => EventResult::Failed,
-                    };
-                    let mut said = outcome(op, result, e.to_string());
-                    if let NetError::Busy { retry_after, .. } = e {
+                    let (result, stop) = e.makes();
+                    let mut said = outcome(op, result, e.error.to_string());
+                    if let NetError::Busy { retry_after, .. } = e.error {
                         said.retry_after = retry_after;
                     }
                     return Wrote::Outcome(said, stop);
@@ -1856,8 +1854,9 @@ impl Graph<'_> {
     /// What Graph calls the occurrence that the series `series` (among `events`, the events of
     /// its calendar) has at `when` (Unix seconds): asked for among the occurrences of the day
     /// before and after. `None` when the series is
-    /// gone, or has nothing then (it was deleted there, or the series was changed).
-    fn occurrence(&self, events: &str, series: &str, time: Timestamp) -> Result<Option<String>, NetError> {
+    /// gone, or has nothing then (it was deleted there, or the series was changed): said once every
+    /// page of the answer was read, since what is on a page not read yet isn't gone.
+    fn occurrence(&self, events: &str, series: &str, time: Timestamp) -> Result<Option<String>, Unfound> {
         if series.is_empty() || time == 0 {
             return Ok(None);
         }
@@ -1865,26 +1864,61 @@ impl Graph<'_> {
         let (start, end) = (mailcraft_time::format_iso_utc(from), mailcraft_time::format_iso_utc(to));
         let query =
             http::form(&[("startDateTime", &start), ("endDateTime", &end), ("$top", PAGE_SIZE), ("$select", "id,start,originalStart,isAllDay")]);
-        let url = self.url(&format!("{events}/{}/instances?{query}", http::encode(series)));
-        let reply = self.ask(&url, "GET", &[("Prefer", EVENT_PREFERENCES)], None, ASK_TIMEOUT, MAX_PAGE)?;
-        match reply.status {
-            200 => {}
-            404 | 410 => return Ok(None),
-            _ => return Err(self.refusal(Doing::Writing, &reply, series)),
-        }
-        let mut best: Option<(i64, String)> = None;
-        for entry in page_of(&reply.body)?.entries.iter().take(200) {
-            let id = mailcraft_model::remote::clean_key(text(entry, "id"));
-            let all_day = entry.get("isAllDay").and_then(Value::as_bool).unwrap_or(false);
-            // A whole-day one is named by its day; a timed one by when the series has it.
-            let at = if all_day { when(entry.get("start")) } else { instant(text(entry, "originalStart")).or_else(|| when(entry.get("start"))) };
-            let Some(off) = at.map(|at| at.saturating_sub(time).saturating_abs()) else { continue };
-            let near = off <= if all_day { NEAR_DAY } else { NEAR };
-            if !id.is_empty() && near && best.as_ref().is_none_or(|(least, _)| off < *least) {
-                best = Some((off, id));
+        let mut url = self.url(&format!("{events}/{}/instances?{query}", http::encode(series)));
+        for _ in 0..MAX_INSTANCE_PAGES {
+            let reply = self.ask(&url, "GET", &[("Prefer", EVENT_PREFERENCES)], None, ASK_TIMEOUT, MAX_PAGE)?;
+            match reply.status {
+                200 => {}
+                404 | 410 => return Ok(None),
+                status => return Err(Unfound { status, error: self.refusal(Doing::Writing, &reply, series) }),
             }
+            let page = page_of(&reply.body)?;
+            let mut best: Option<(i64, String)> = None;
+            for entry in page.entries.iter().take(200) {
+                let id = mailcraft_model::remote::clean_key(text(entry, "id"));
+                let all_day = entry.get("isAllDay").and_then(Value::as_bool).unwrap_or(false);
+                // A whole-day one is named by its day; a timed one by when the series has it.
+                let at = if all_day { when(entry.get("start")) } else { instant(text(entry, "originalStart")).or_else(|| when(entry.get("start"))) };
+                let Some(off) = at.map(|at| at.saturating_sub(time).saturating_abs()) else { continue };
+                let near = off <= if all_day { NEAR_DAY } else { NEAR };
+                if !id.is_empty() && near && best.as_ref().is_none_or(|(least, _)| off < *least) {
+                    best = Some((off, id));
+                }
+            }
+            if let Some((_, id)) = best {
+                return Ok(Some(id));
+            }
+            let Some(link) = &page.next else { return Ok(None) };
+            url = self.next_page(link, &url)?;
         }
-        Ok(best.map(|(_, id)| id))
+        Err(nonsense("Microsoft Graph's list of the occurrences has too many pages").into())
+    }
+}
+
+/// Why Graph didn't say what it calls an occurrence ([`Graph::occurrence`]), and the status of the
+/// answer that didn't (0: there was none that could be read).
+struct Unfound {
+    status: u16,
+    error: NetError,
+}
+
+impl From<NetError> for Unfound {
+    fn from(error: NetError) -> Unfound {
+        Unfound { status: 0, error }
+    }
+}
+
+impl Unfound {
+    /// What that makes of the change or the reminder the occurrence was asked for, and whether the
+    /// rest is better left for later: as the same answer to the change itself would. A server that
+    /// is in trouble (5xx) hasn't refused anything: it is asked again another time.
+    fn makes(&self) -> (EventResult, bool) {
+        match &self.error {
+            NetError::Forbidden(_) => (EventResult::Denied, false),
+            NetError::Proto(ProtoError::Rejected(_)) if self.status >= 500 => (EventResult::Failed, false),
+            NetError::Proto(ProtoError::Rejected(_)) => (EventResult::Refused, false),
+            _ => (EventResult::Failed, true),
+        }
     }
 }
 

@@ -54,6 +54,28 @@ fn which_reminder_an_action_is_about() {
     assert!(snoozed.same_action(&ReminderAction { failures: 3, ..snoozed.clone() }));
     assert!(!one.same_reminder(&ReminderAction { account: 4, ..one.clone() }));
     assert!(!day.same_reminder(&ReminderAction { occurrence: NOW + 86_400, ..day.clone() }));
+    // An occurrence the server named for itself since is the one known by its series till then.
+    let named = ReminderAction { remote: "AAMkSeries-1=".into(), ..day.clone() };
+    assert!(named.names_one() && !named.of_occurrence());
+    assert!(named.same_reminder(&day) && day.same_reminder(&named) && named.same_reminder(&dismissed("AAMkSeries-1=")));
+    assert!(!named.same_reminder(&one) && !named.same_reminder(&ReminderAction { account: 4, ..day.clone() }));
+    // Two that name no reminder are not about the same one.
+    assert!(!ReminderAction::default().same_reminder(&ReminderAction::default()));
+}
+
+/// CodeRabbit on #2863: what a mailbox file has is cut to size when it is read, so that a server's
+/// answer, about the action as it was sent, is known for the one that waits.
+#[test]
+fn what_a_file_has_waiting_is_cut_to_size() {
+    let mut mb = crate::Mailbox::with_local_account("Ann", "ann@example.org");
+    mb.repair();
+    mb.reminder_actions = vec![dismissed(" AAMkEvent= "), dismissed("AAMk Event\r\n"), dismissed("AAMkOther=")];
+    assert!(mb.repair().iter().any(|said| said.contains("reminders waiting for their server")));
+    assert_eq!(mb.reminder_actions, [dismissed("AAMkEvent="), dismissed("AAMkOther=")]);
+    assert!(mb.repair().is_empty(), "and stays as it is");
+    mb.reminder_actions = (0..MAX_REMINDER_ACTIONS + 5).map(|n| dismissed(&format!("AAMkEvent-{n}="))).collect();
+    mb.repair();
+    assert_eq!((mb.reminder_actions.len(), mb.reminder_actions[0].remote.as_str()), (MAX_REMINDER_ACTIONS, "AAMkEvent-5="), "the oldest give way");
 }
 
 #[test]

@@ -37,12 +37,9 @@ struct Rig {
     local: Id,
 }
 
-fn rig() -> Rig {
-    let mut s = Session::at(Mailbox::with_local_account("Ann", "ann@example.org"), now(), OFFSET);
-    let local =
-        s.run("calendar.new", &json!({"title": "Walk", "start": "2026-10-14T09:00", "end": "2026-10-14T10:00"})).unwrap()["id"].as_u64().unwrap();
-    let added = s.run("account.add", &json!({"email": "ada@example.org", "kind": "microsoft"})).unwrap();
-    let account = added["id"].as_u64().unwrap();
+/// What the server has in October: "Budget review" and the stand-up, whose occurrence of the day
+/// `later` was put off by an hour on its own.
+fn october(account: Id, later: Option<u8>) -> EventsDownload {
     let event = |id: &str, title: &str, start: Timestamp| RemoteEvent {
         id: id.into(),
         change_key: format!("ck-{id}"),
@@ -59,14 +56,17 @@ fn rig() -> Rig {
         series_day: Date::new(2026, 10, 5),
         ..event("AAMkSeries-1=", "Stand-up", at(10, 5, 13, 0))
     };
-    // Its occurrences in October, each just as the series has it.
-    let instances = [5, 7, 9, 12, 14, 16, 19, 21, 23, 26, 28, 30].map(|day| RemoteEvent {
-        kind: RemoteEventKind::Occurrence,
-        series: "AAMkSeries-1=".into(),
-        original: Some(at(10, day, 13, 0)),
-        ..event(&format!("AAMkSeries-1-{day}="), "Stand-up", at(10, day, 13, 0))
+    // Its occurrences, each just as the series has it but for the one put off.
+    let instances = [5, 7, 9, 12, 14, 16, 19, 21, 23, 26, 28, 30].map(|day| {
+        let (kind, hour) = if later == Some(day) { (RemoteEventKind::Exception, 14) } else { (RemoteEventKind::Occurrence, 13) };
+        RemoteEvent {
+            kind,
+            series: "AAMkSeries-1=".into(),
+            original: Some(at(10, day, 13, 0)),
+            ..event(&format!("AAMkSeries-1-{day}="), "Stand-up", at(10, day, hour, 0))
+        }
     });
-    let download = EventsDownload {
+    EventsDownload {
         account,
         email: "ada@example.org".into(),
         from: at(10, 1, 0, 0),
@@ -74,8 +74,16 @@ fn rig() -> Rig {
         complete: true,
         events: [event("AAMkOnce-1=", "Budget review", at(10, 14, 13, 0)), standup].into_iter().chain(instances).collect(),
         ..Default::default()
-    };
-    apply_events(&mut s, &download).unwrap();
+    }
+}
+
+fn rig() -> Rig {
+    let mut s = Session::at(Mailbox::with_local_account("Ann", "ann@example.org"), now(), OFFSET);
+    let local =
+        s.run("calendar.new", &json!({"title": "Walk", "start": "2026-10-14T09:00", "end": "2026-10-14T10:00"})).unwrap()["id"].as_u64().unwrap();
+    let added = s.run("account.add", &json!({"email": "ada@example.org", "kind": "microsoft"})).unwrap();
+    let account = added["id"].as_u64().unwrap();
+    apply_events(&mut s, &october(account, None)).unwrap();
     let called = |s: &Session, id: &str| s.mailbox.events.values().find(|e| e.origin.id == id).map(|e| e.id).unwrap();
     let (once, series) = (called(&s, "AAMkOnce-1="), called(&s, "AAMkSeries-1="));
     // (What made the rig is no step to undo in the tests.)
@@ -280,4 +288,65 @@ fn what_waits_is_capped_and_kept_in_the_mailbox_file_and_goes_with_its_account()
     // An account that goes takes what waited for it along.
     s.mailbox.remove_account(account).unwrap();
     assert!(s.mailbox.reminder_actions.is_empty());
+}
+
+/// CodeRabbit on #2863: a Dismiss or a Snooze is no step to undo, so an undo of something else
+/// leaves what the server is still to be told as it is now, never as it was at that step.
+#[test]
+fn an_undo_leaves_what_the_server_is_still_to_be_told() {
+    let Rig { mut s, account, once, .. } = rig();
+    run(&mut s, "calendar.snoozeReminder", json!({"event": once, "minutes": 5}));
+    run(&mut s, "calendar.new", json!({"title": "Tea", "start": "2026-10-14T16:00", "end": "2026-10-14T16:30"}));
+    run(&mut s, "calendar.dismissReminder", json!({"event": once}));
+    let waiting = s.mailbox.reminder_actions.clone();
+    assert_eq!((waiting.len(), waiting[0].action), (1, ReminderDo::Dismiss));
+    let tea = |s: &Session| s.mailbox.events.values().any(|e| e.title == "Tea");
+    run(&mut s, "edit.undo", json!({}));
+    assert!(!tea(&s));
+    assert_eq!(s.mailbox.reminder_actions, waiting, "the dismissal waits, not the snooze it replaced");
+    run(&mut s, "edit.redo", json!({}));
+    assert!(tea(&s));
+    assert_eq!(s.mailbox.reminder_actions, waiting);
+    assert_eq!(event_upload(&s, account).unwrap().reminders, waiting);
+    // Told since: an undo doesn't bring it back to be told again.
+    let said = answer(&s, account, EventResult::Done);
+    apply_event_outcomes(&mut s, &said).unwrap();
+    run(&mut s, "edit.undo", json!({}));
+    assert!(s.mailbox.reminder_actions.is_empty());
+}
+
+/// CodeRabbit on #2863: an occurrence snoozed while it was known by its series alone, which the
+/// server then named for itself, is the same reminder: dismissed since, the snooze is not sent.
+#[test]
+fn an_occurrence_named_since_is_the_same_reminder() {
+    let Rig { mut s, account, series, .. } = rig();
+    run(&mut s, "calendar.snoozeReminder", json!({"event": series, "occurrence": "2026-10-16T09:00", "minutes": 60}));
+    let snoozed = s.mailbox.reminder_actions[0].clone();
+    assert!(snoozed.of_occurrence());
+    apply_events(&mut s, &october(account, Some(16))).unwrap();
+    let named = s.mailbox.events.values().find(|e| e.origin.id == "AAMkSeries-1-16=").map(|e| e.id).unwrap();
+    run(&mut s, "calendar.dismissReminder", json!({"event": named}));
+    let [dismissed] = s.mailbox.reminder_actions.as_slice() else { panic!("{:?}", s.mailbox.reminder_actions) };
+    assert_eq!((dismissed.action, dismissed.remote.as_str()), (ReminderDo::Dismiss, "AAMkSeries-1-16="));
+    assert_eq!((&dismissed.series, dismissed.occurrence), (&snoozed.series, snoozed.occurrence), "known by its series too");
+    // It goes by its own name, and its answer is known for its own.
+    assert!(!dismissed.of_occurrence());
+    let said = answer(&s, account, EventResult::Done);
+    assert_eq!(apply_event_outcomes(&mut s, &said).unwrap().reminders.told, 1);
+    assert!(s.mailbox.reminder_actions.is_empty());
+}
+
+/// CodeRabbit on #2863: a snooze whose time came goes when an answer is taken in, and doesn't hide
+/// that another reminder failed and is to be tried again.
+#[test]
+fn a_failure_is_counted_beside_a_snooze_whose_time_came() {
+    let Rig { mut s, account, once, series, .. } = rig();
+    run(&mut s, "calendar.snoozeReminder", json!({"event": once, "minutes": 1}));
+    run(&mut s, "calendar.dismissReminder", json!({"event": series, "occurrence": "2026-10-16T09:00"}));
+    s.clock.now = Some(now() + 61);
+    let said = answer(&s, account, EventResult::Failed);
+    assert_eq!(said.reminders.len(), 1, "the snooze has nothing left to say");
+    let taken = apply_event_outcomes(&mut s, &said).unwrap().reminders;
+    assert_eq!((taken.told, taken.given_up, taken.failed), (0, 1, 1));
+    assert_eq!(s.mailbox.reminder_actions.len(), 1);
 }

@@ -135,7 +135,15 @@ fn action_for(s: &Session, event: Id, start: Option<DateTime>) -> Result<Reminde
         if start.is_some_and(|start| start != e.start) {
             return Err(failed!("The event doesn't start then."));
         }
-        return Ok(ReminderAction { account, remote: id, at: now, ..Default::default() });
+        // (That occurrence is known by its series too: a snooze of it that still waits from before
+        // it had a name gives way to what is done with it now.)
+        let here = remote::offset_of(s);
+        let master = s.mailbox.events.values().find(|m| m.origin.account == account && m.origin.id == e.origin.series && m.recurrence.is_some());
+        let (series, occurrence) = match (master, e.origin.occurrence) {
+            (Some(master), Some(day)) => (clean_key(&master.origin.id), remote::occurrence_instant(master, day, &here)),
+            _ => Default::default(),
+        };
+        return Ok(ReminderAction { account, remote: id, series, occurrence, at: now, ..Default::default() });
     }
     // One occurrence of a series: named by the series and when the series has it.
     let start = start.ok_or_else(|| bad("say which occurrence of the series (`occurrence`)"))?;
@@ -234,16 +242,15 @@ pub(crate) fn take_in(s: &mut Session, account: Id, outcomes: &[ReminderOutcome]
                 action.failures = action.failures.saturating_add(1);
                 action.retry_at = now.saturating_add(remote::wait_after(action.failures, outcome.retry_after));
                 action.error.clone_from(&outcome.error);
-                taken.failed += 1;
+                // (Tried too often, it goes below, and isn't one to be tried again.)
+                taken.failed += usize::from(!action.stale(now));
             }
         }
     }
     // What has nothing left to say goes: a Snooze whose time came, what was tried too often.
     let before = list.len();
     list.retain(|action| !(action.account == account && action.stale(now)));
-    let stale = before.saturating_sub(list.len());
-    taken.given_up = taken.given_up.saturating_add(stale);
-    taken.failed = taken.failed.saturating_sub(stale.min(taken.failed));
+    taken.given_up = taken.given_up.saturating_add(before.saturating_sub(list.len()));
     taken
 }
 

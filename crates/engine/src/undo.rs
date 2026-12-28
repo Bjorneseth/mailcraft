@@ -590,6 +590,11 @@ pub(crate) fn keep_in_step(mut out: Mailbox, touched: &Touched, now: &Mailbox, l
     // Reminders kept for a sent copy to come down are what was learnt of the server, not the owner's
     // change: an undo leaves them as they are now (#948).
     out.follow_ups_pending = now.follow_ups_pending.clone();
+    // A reminder dismissed or snoozed is no step to undo (#2860): what its server is still to be
+    // told of it stays as it is now, but for the accounts the undo takes away.
+    let mut reminders = now.reminder_actions.clone();
+    reminders.retain(|action| out.account(action.account).is_some());
+    out.reminder_actions = reminders;
     // Mail set aside with a folder its server deleted waits for the delta that lists it elsewhere
     // (#2400): what the server did, not the owner, so an undo leaves it as it is now; but for the
     // accounts the undo takes away, whose mail goes with them, and the categories the change

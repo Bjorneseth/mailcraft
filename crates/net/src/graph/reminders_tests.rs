@@ -3,7 +3,7 @@
 //! A reminder dismissed or snoozed here, told to Microsoft's server (#2860), through the strict
 //! Graph stand-in. Nothing leaves this machine and everything is invented.
 
-use mailcraft_model::remote::{EventResult, EventsUpload};
+use mailcraft_model::remote::{EventChangeKind, EventFields, EventOp, EventResult, EventsUpload};
 use mailcraft_model::remote_reminders::{ReminderAction, ReminderDo, ReminderOutcome};
 use serde_json::json;
 
@@ -103,4 +103,83 @@ fn a_refused_sign_in_stops_and_a_shared_mailbox_is_never_told() {
     let sent = push_events_at(&server.url(), TOKEN, &upload(vec![dismiss(&budget)]), &shared);
     assert!(sent.reminders.is_empty());
     assert!(server.state().reminders.is_empty());
+}
+
+/// The stand-in with a stand-up every day from [`NOW`], and the reminder of tomorrow's.
+fn standup() -> (StandIn, ReminderAction) {
+    let server = StandIn::start().unwrap();
+    let main = server.state().main_calendar();
+    let series = server.state().add_event(&main, "Stand-up", NOW);
+    let daily = json!({"pattern": {"type": "daily", "interval": 1}, "range": {"type": "noEnd", "startDate": "2026-10-14"}});
+    server.state().events.iter_mut().find(|e| e.id == series).unwrap().recurrence = Some(daily);
+    (server, ReminderAction { account: 3, series, occurrence: NOW + 86_400, at: NOW, ..Default::default() })
+}
+
+/// A change of that occurrence's place, to be found the same way.
+fn moved(reminder: &ReminderAction) -> EventOp {
+    let fields = EventFields { location: Some("Room 2".into()), ..Default::default() };
+    EventOp { kind: EventChangeKind::Update, series: reminder.series.clone(), occurrence: reminder.occurrence, fields, ..Default::default() }
+}
+
+/// CodeRabbit on #2863: a server in trouble when the occurrence is asked for hasn't refused the
+/// reminder: it is told again later. One that won't say is a refusal, for good. The same for a
+/// change to an occurrence.
+#[test]
+fn an_occurrence_a_server_in_trouble_couldnt_name_is_tried_again() {
+    let (server, tomorrow) = standup();
+    for (status, result) in [(500, EventResult::Failed), (502, EventResult::Failed), (400, EventResult::Refused)] {
+        server.state().fail_next.push(("GET".into(), status, "ErrorInternalServerError".into()));
+        let sent = push_events_at(&server.url(), TOKEN, &upload(vec![tomorrow.clone()]), &EventOptions::default());
+        assert_eq!((results(&sent.reminders), sent.reminders[0].status), (vec![result], status), "{:?}", sent.reminders);
+        assert!(!sent.paused, "the rest needn't wait");
+        server.state().fail_next.push(("GET".into(), status, "ErrorInternalServerError".into()));
+        let change = EventsUpload { ops: vec![moved(&tomorrow)], ..upload(Vec::new()) };
+        let sent = push_events_at(&server.url(), TOKEN, &change, &EventOptions::default());
+        assert_eq!(sent.outcomes.iter().map(|o| o.result).collect::<Vec<_>>(), [result], "{:?}", sent.outcomes);
+    }
+    assert!(server.state().reminders.is_empty());
+    // Asked again, it is told.
+    let sent = push_events_at(&server.url(), TOKEN, &upload(vec![tomorrow]), &EventOptions::default());
+    assert_eq!(results(&sent.reminders), [EventResult::Done]);
+}
+
+/// CodeRabbit on #2863: an occurrence that isn't on the first page of the answer is looked for on
+/// the next, and is gone only when no page has it. Pages without an end are no answer.
+#[test]
+fn an_occurrence_is_gone_only_when_no_page_has_it() {
+    let (server, tomorrow) = standup();
+    let page = |n: usize| {
+        let window = "startDateTime=2026-10-14T13%3A00%3A00Z&endDateTime=2026-10-16T13%3A00%3A00Z&%24top=50";
+        let next = format!("{}/v1.0/me/events/{}/instances?{window}&page={n}", server.url(), crate::http::encode(&tomorrow.series));
+        ("GET".to_string(), 200, json!({"value": [], "@odata.nextLink": next}).to_string())
+    };
+    let first = page(2);
+    server.state().fail_next.push(first);
+    let sent = push_events_at(&server.url(), TOKEN, &upload(vec![tomorrow.clone()]), &EventOptions::default());
+    assert_eq!(results(&sent.reminders), [EventResult::Done], "{:?}", sent.reminders);
+    assert_eq!(server.state().reminders.len(), 1);
+    let endless: Vec<_> = (2..20).map(page).collect();
+    server.state().fail_next.extend(endless);
+    let sent = push_events_at(&server.url(), TOKEN, &upload(vec![tomorrow]), &EventOptions::default());
+    assert_eq!(results(&sent.reminders), [EventResult::Failed], "tried again another time");
+    assert_eq!(server.state().reminders.len(), 1);
+}
+
+/// CodeRabbit on #2863: when the last change meets a busy server, no reminder is sent after it.
+#[test]
+fn no_reminder_is_sent_after_a_change_met_a_busy_server() {
+    let server = StandIn::start().unwrap();
+    let main = server.state().main_calendar();
+    let budget = server.state().add_event(&main, "Budget review", NOW);
+    let fields = EventFields { location: Some("Room 2".into()), ..Default::default() };
+    let change = EventOp { kind: EventChangeKind::Update, remote: budget.clone(), fields, ..Default::default() };
+    let both = EventsUpload { ops: vec![change], ..upload(vec![dismiss(&budget)]) };
+    server.state().fail_next.push(("PATCH".into(), 503, "ServiceUnavailable".into()));
+    let sent = push_events_at(&server.url(), TOKEN, &both, &EventOptions::default());
+    assert_eq!(sent.outcomes.iter().map(|o| o.result).collect::<Vec<_>>(), [EventResult::Failed]);
+    assert!(sent.paused && sent.reminders.is_empty() && server.state().reminders.is_empty(), "{:?}", sent.reminders);
+    // Once it has time again, both go.
+    let sent = push_events_at(&server.url(), TOKEN, &both, &EventOptions::default());
+    assert!(!sent.paused);
+    assert_eq!((results(&sent.reminders), server.state().reminders.len()), (vec![EventResult::Done], 1));
 }

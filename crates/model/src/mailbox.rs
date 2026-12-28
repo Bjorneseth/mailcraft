@@ -6712,6 +6712,9 @@ impl Mailbox {
         if self.repair_follow_ups_pending() {
             fixed.push("reminders waiting for a sent copy cut".to_string());
         }
+        if crate::remote_reminders::repair(&mut self.reminder_actions) {
+            fixed.push("dismissed and snoozed reminders waiting for their server tidied".to_string());
+        }
         let unwanted = self.sent_copies_unwanted.len();
         self.sent_copies_unwanted.retain(|(_, id, _)| !id.is_empty() && id.len() <= 998);
         let over = self.sent_copies_unwanted.len().saturating_sub(MAX_SENT_COPIES_UNWANTED);

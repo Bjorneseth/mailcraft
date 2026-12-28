@@ -59,7 +59,8 @@ pub struct ReminderAction {
     /// For an occurrence of a series that has no name of its own here: what the server calls the
     /// series, and when the series has the occurrence (Unix seconds; for a whole day, midnight UTC
     /// of its day), as [`crate::remote::EventOp::series`] says it. Whoever carries the action out
-    /// asks the server for the occurrence first.
+    /// asks the server for the occurrence first. An occurrence that has a name of its own says
+    /// both when it can: what was noted before it had one is about the same reminder.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub series: String,
     #[serde(skip_serializing_if = "is_zero")]
@@ -105,9 +106,12 @@ impl ReminderAction {
     }
 
     /// Whether `other` is about the same reminder: the same event, or the same occurrence of the
-    /// same series, of the same account. (Whatever was done with it.)
+    /// same series, of the same account. (Whatever was done with it, and whether or not the server
+    /// had named the occurrence for itself yet when it was.)
     pub fn same_reminder(&self, other: &ReminderAction) -> bool {
-        self.account == other.account && self.remote == other.remote && self.series == other.series && self.occurrence == other.occurrence
+        let event = !self.remote.is_empty() && self.remote == other.remote;
+        let occurrence = !self.series.is_empty() && self.occurrence != 0 && self.series == other.series && self.occurrence == other.occurrence;
+        self.account == other.account && (event || occurrence)
     }
 
     /// Whether it is the very action `other` is: the same reminder, the same thing done with it.
@@ -137,6 +141,18 @@ impl ReminderAction {
         };
         self.error = line(&self.error, MAX_WHY);
     }
+}
+
+/// `actions` as a mailbox file has them, cut to size ([`ReminderAction::tidy`]): what comes back
+/// from a server is matched to them as they are sent. One that names no reminder goes, and past
+/// [`MAX_REMINDER_ACTIONS`] the oldest do. Answers whether anything changed.
+pub(crate) fn repair(actions: &mut Vec<ReminderAction>) -> bool {
+    let was = actions.clone();
+    actions.iter_mut().for_each(ReminderAction::tidy);
+    actions.retain(ReminderAction::names_one);
+    let over = actions.len().saturating_sub(MAX_REMINDER_ACTIONS);
+    actions.drain(..over);
+    *actions != was
 }
 
 /// What became of one [`ReminderAction`], with the action itself: the mailbox may have moved on

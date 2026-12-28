@@ -53,16 +53,11 @@ impl Graph<'_> {
             match self.occurrence(&events, &action.series, action.occurrence) {
                 Ok(Some(id)) => id,
                 Ok(None) => return Reminded::Outcome(said(action, EventResult::Gone, 0, "the series no longer has that occurrence".into()), false),
-                Err(e) if e.is_refused_sign_in() => return Reminded::TokenRefused,
+                Err(e) if e.error.is_refused_sign_in() => return Reminded::TokenRefused,
                 Err(e) => {
-                    let stop = !matches!(e, NetError::Proto(ProtoError::Rejected(_)) | NetError::Forbidden(_));
-                    let result = match e {
-                        NetError::Forbidden(_) => EventResult::Denied,
-                        NetError::Proto(ProtoError::Rejected(_)) => EventResult::Refused,
-                        _ => EventResult::Failed,
-                    };
-                    let mut outcome = said(action, result, 0, e.to_string());
-                    if let NetError::Busy { retry_after, .. } = e {
+                    let (result, stop) = e.makes();
+                    let mut outcome = said(action, result, e.status, e.error.to_string());
+                    if let NetError::Busy { retry_after, .. } = e.error {
                         outcome.retry_after = retry_after;
                     }
                     return Reminded::Outcome(outcome, stop);
