@@ -17,6 +17,7 @@ use mailcraft_dav::discovery::{Discovery, MAX_REQUESTS, Outcome, SrvAnswer, Step
 use mailcraft_dav::http::{HttpResponse, Method, TransportError};
 use mailcraft_dav::login::Login;
 use mailcraft_dav::request::Kind;
+use mailcraft_dav::status::challenges;
 use mailcraft_model::{is_exchange_online, is_google_host};
 
 /// Statuses a hostile server uses, picked by a byte: most are the ones the machine acts on.
@@ -48,7 +49,16 @@ fn valid_name(word: &str) -> bool {
         })
 }
 
-libfuzzer_sys::fuzz_target!(|data: &[u8]| {
+/// Whether a `WWW-Authenticate` value offers Basic or Digest: by its schemes, not by a word in it.
+fn offers(www: &str) -> bool {
+    let response = HttpResponse::new(401, Vec::new()).with_field("WWW-Authenticate", www);
+    challenges(&response).iter().any(|scheme| matches!(scheme.as_str(), "basic" | "digest"))
+}
+
+libfuzzer_sys::fuzz_target!(init: {
+    assert!(offers("Negotiate, Digest realm=\"x\"") && offers("BASIC"));
+    assert!(!offers("Bearer realm=\"digest\"") && !offers("Bearer realm=basic"));
+}, |data: &[u8]| {
     let Ok(login) = Login::new("fuzz", "fuzz", [0; 16]) else { return };
     let Ok(mut search) = Discovery::new("ada@example.org", login, true, true) else { return };
     search = search.mail_host("imap.example.org");
@@ -160,8 +170,7 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
                 // Only an answer that arrived counts.
                 let arrived = !matches!(kind, 0xfe | 0xfd);
                 if arrived && !carries {
-                    let asks = www.to_ascii_lowercase();
-                    if status == 401 && (asks.contains("basic") || asks.contains("digest")) {
+                    if status == 401 && offers(www) {
                         challenged.push(origin.clone());
                     }
                     if names_service && ((status == 401) || (options && matches!(status, 200 | 204))) {
