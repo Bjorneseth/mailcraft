@@ -119,8 +119,8 @@ fn folders_made_renamed_moved_and_deleted_here_are_so_there() {
         FolderChange::Create { folder: 41, name: "A\\B".into(), parent: String::new(), parent_folder: Some(40) },
         FolderChange::Create { folder: 42, name: "In the Inbox".into(), parent: inbox.clone(), parent_folder: None },
         FolderChange::Rename { folder: 43, id: old.clone(), name: "New name".into() },
-        FolderChange::Move { folder: 44, id: wanders.clone(), parent: inbox.clone() },
-        FolderChange::Move { folder: 45, id: going.clone(), parent: deleted.clone() },
+        FolderChange::Move { folder: 44, id: wanders.clone(), name: String::new(), parent: inbox.clone() },
+        FolderChange::Move { folder: 45, id: going.clone(), name: String::new(), parent: deleted.clone() },
         FolderChange::Delete { id: gone_for_good.clone(), shown: Default::default() },
     ];
     let result = run(&server, changes);
@@ -181,7 +181,7 @@ fn a_new_folder_is_never_taken_for_one_that_goes_away_in_the_same_run() {
         };
         let away = match what {
             "deleted" => FolderChange::Delete { id: old.clone(), shown: Default::default() },
-            "moved" => FolderChange::Move { folder: 39, id: old.clone(), parent: deleted.clone() },
+            "moved" => FolderChange::Move { folder: 39, id: old.clone(), name: "Clients".into(), parent: deleted.clone() },
             _ => FolderChange::Rename { folder: 39, id: old.clone(), name: "Customers".into() },
         };
         let request = GraphMailRequest {
@@ -315,10 +315,10 @@ fn a_folder_the_server_says_is_its_own_is_answered_so_and_the_run_goes_on() {
     let result = run(
         &server,
         vec![
-            FolderChange::Move { folder: 40, id: rss.clone(), parent: deleted.clone() },
+            FolderChange::Move { folder: 40, id: rss.clone(), name: String::new(), parent: deleted.clone() },
             FolderChange::Delete { id: feeds.clone(), shown: mailcraft_model::sync::Shown::of("Feeds kept", [feeds.as_str()], []) },
-            FolderChange::Move { folder: 42, id: kept, parent: deleted.clone() },
-            FolderChange::Move { folder: 43, id: odd, parent: deleted },
+            FolderChange::Move { folder: 42, id: kept, name: String::new(), parent: deleted.clone() },
+            FolderChange::Move { folder: 43, id: odd, name: String::new(), parent: deleted },
         ],
     );
     let outcomes: Vec<&ChangeOutcome> = result.changes.iter().map(|done| &done.outcome).collect();
