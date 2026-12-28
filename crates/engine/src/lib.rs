@@ -33,6 +33,7 @@ pub mod columns;
 pub mod composing;
 mod conversations;
 pub mod counts;
+mod dav_aside;
 pub(crate) mod dav_cards;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod dav_raw;
@@ -92,6 +93,8 @@ mod signed_by_gnupg_tests;
 #[cfg(test)]
 mod signed_whole_tests;
 pub mod spelling;
+#[cfg(test)]
+mod steps_aside_tests;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod store;
 #[cfg(not(target_arch = "wasm32"))]
