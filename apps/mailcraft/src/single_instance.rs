@@ -471,7 +471,12 @@ fn try_hand_over(info_path: &Path, args: &[String], token: Option<&str>) -> Resu
     if let (Some(token), Some(map)) = (token.and_then(token_checked), request.as_object_mut()) {
         map.insert("token".into(), Value::String(token));
     }
-    writeln!(stream, "{request}").map_err(|e| e.to_string())?;
+    let mut line = request.to_string();
+    if line.len() >= MAX_LINE {
+        // (With its newline too long to be read: what to open matters more than the token.)
+        line = json!({"key": key, "open": args}).to_string();
+    }
+    writeln!(stream, "{line}").map_err(|e| e.to_string())?;
     let answer = read_line(&stream).and_then(|line| serde_json::from_str::<Value>(&line).ok()).ok_or("no answer")?;
     if answer.get("ok").and_then(Value::as_bool) == Some(true) { Ok(()) } else { Err("it refused".to_string()) }
 }
