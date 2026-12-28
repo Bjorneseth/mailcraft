@@ -241,7 +241,8 @@ pub struct ImapPlace {
     /// How many runs it has waited through because a copy put there before couldn't be looked for
     /// ([`SyncResult::deferred`]). From [`MAX_TRIES`] on, one that isn't the copy of a sent message
     /// goes there when the server's search finds none, whatever the server won't say of its newest
-    /// messages: a second copy is better than a move that is never made.
+    /// messages: a second copy is better than a move that is never made. Past it, when even that
+    /// search broke the connection, it goes there without being looked for.
     pub tries: u8,
 }
 

@@ -1343,7 +1343,8 @@ fn exchange<'a>(run: &mut Run<'a>, sent: &[Message], host: Host) -> Option<Imap<
     // Another that two waiting folders would be made as is the first's whose mail it holds, or
     // else the first's. When the connection goes while either is looked for, neither the list
     // nor any of them is handed over: the next run decides.
-    let standard = plan.iter().filter(|(mailbox, kind)| kinds::designated(mailbox, *kind)).map(|(mailbox, _)| kinds::remote_name(mailbox)).collect();
+    let standard: HashSet<String> =
+        plan.iter().filter(|(mailbox, kind)| kinds::designated(mailbox, *kind)).map(|(mailbox, _)| kinds::remote_name(mailbox)).collect();
     // The mailbox the list gives each standard job: a folder of that kind here that follows none
     // yet goes there, and none is made beside it (#1700).
     let jobs: HashMap<FolderKind, String> = plan
@@ -1351,9 +1352,17 @@ fn exchange<'a>(run: &mut Run<'a>, sent: &[Message], host: Host) -> Option<Imap<
         .filter(|(_, kind)| !matches!(kind, FolderKind::Custom | FolderKind::Inbox))
         .map(|(mailbox, kind)| (*kind, kinds::remote_name(mailbox)))
         .collect();
-    let made = match crate::push::already_made(&mut imap, request, &mailboxes, personal.as_ref(), standard, &jobs) {
+    let mut made = crate::push::already_made(&mut imap, request, &mailboxes, personal.as_ref(), standard.clone(), &jobs, true);
+    // It went over the newest messages of that mailbox: a fresh one goes by the search alone.
+    if made.as_ref().is_err_and(|(_, _, newest)| *newest) && !run.cancelled() && run.reconnects < MAX_RECONNECTS {
+        run.reconnects += 1;
+        if replace_session(run, &mut imap).is_ok() {
+            made = crate::push::already_made(&mut imap, request, &mailboxes, personal.as_ref(), standard, &jobs, false);
+        }
+    }
+    let made = match made {
         Ok(made) => made,
-        Err((name, e)) => {
+        Err((name, e, _)) => {
             let alive = run.failed(said!("Couldn't read \"{name}\"", name = shown(&name)), &e);
             run.out.unfiled.extend(lost);
             return alive.then_some(imap);

@@ -1165,6 +1165,28 @@ fn a_connection_lost_while_the_look_is_made_hands_nothing_over_and_the_next_run_
     }
 }
 
+/// #3392 review: a server that always breaks the connection when asked for a mailbox's newest
+/// messages: whose the mailbox is goes by its search alone, and the run goes on to the new mail.
+#[test]
+fn a_look_at_the_newest_messages_that_breaks_the_connection_keeps_no_new_mail_away() {
+    let mut world = world();
+    world.mailboxes[0].messages = vec![on_server(1, "Report")];
+    let mut r = Rig::with(world);
+    let made = r.made_at_top("Junk");
+    let report = r.s.mailbox.messages.values().find(|m| m.subject == "Report").map(|m| m.id).unwrap();
+    r.s.run("mail.move", &json!({"ids": [report], "folder": made})).unwrap();
+    r.lost_run();
+    {
+        let mut world = r.imap.world();
+        world.mailbox("Junk").flags = "\\HasNoChildren \\Junk".into();
+        world.search_blind_to = vec!["Message-ID".into()];
+        world.hang_up_on = Some("HEADER.FIELDS".into());
+        world.mailbox("INBOX").messages.push(on_server(9, "Fresh"));
+    }
+    let said = run_in_pieces(&mut r.s, r.account);
+    assert_eq!(r.where_is("Fresh").len(), 1, "{said:?}");
+}
+
 /// What the three other mailboxes are to the look, in
 /// [`the_look_finds_the_move_the_lost_run_made_behind_moves_that_say_nothing`].
 #[derive(Clone, Copy, Debug, PartialEq)]

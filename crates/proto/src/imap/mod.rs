@@ -1329,9 +1329,15 @@ impl<S: Read + Write> Imap<S> {
         self.fetch_one(uid, "(UID FLAGS INTERNALDATE BODY.PEEK[HEADER])", Section::Header)
     }
 
+    /// How many messages the open mailbox holds, as the server last said.
+    pub fn exists(&self) -> u32 {
+        self.selected.exists
+    }
+
     /// FETCH <n>:* (UID FLAGS BODY.PEEK[HEADER.FIELDS (fields)]): the newest `count` messages of
     /// the open mailbox (by their place in it, however far apart their UIDs are), in UID order, each
-    /// with its flags and, in [`Fetched::body`], the lines of its header that `fields` name. Fails
+    /// with its flags and, in [`Fetched::body`], the lines of its header that `fields` name (`None`
+    /// when the server showed nothing for it, which isn't an empty header). Fails
     /// past `bytes` of those, all messages together, and past `count` messages; what the server says
     /// of any other message isn't taken in.
     pub fn fetch_newest_fields(&mut self, count: u32, fields: &[&str], bytes: usize) -> Result<Vec<Fetched>, ProtoError> {

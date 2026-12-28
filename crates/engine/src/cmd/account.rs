@@ -3030,7 +3030,8 @@ fn places_waited(mb: &mut Mailbox, account: Id, deferred: &[Id], maybe_placed: &
             if maybe_placed.contains(message) {
                 *tries = 0;
             } else if deferred.contains(message) {
-                *tries = tries.saturating_add(1).min(MAX_TRIES);
+                // (Past it when even the search ended the run's work on it.)
+                *tries = tries.saturating_add(1).min(MAX_TRIES.saturating_add(1));
             }
         }
     }
