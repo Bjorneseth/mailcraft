@@ -334,7 +334,7 @@ pub async fn sync_directory<E: HttpExchange>(
         email: request.email.clone(),
         url: request.url.clone(),
         username: request.username.clone(),
-        read_at: request.read_at,
+        turn: request.turn,
         ..Default::default()
     };
     if let Err(stop) = run.directory(request, &mut out).await {
