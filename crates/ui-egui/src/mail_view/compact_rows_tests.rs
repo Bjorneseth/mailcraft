@@ -46,9 +46,8 @@ fn at(harness: &Window, kind: &str, id: Id) -> Rect {
     harness.state().hit.rect(kind, id).unwrap_or_else(|| panic!("no {kind} {id} on screen"))
 }
 
-/// Where the subject and the preview of a row of [`LONG`] end: the texts painted on the row that
-/// start with its words, the higher first.
-fn long_text_ends(harness: &Window, rect: Rect) -> (f32, f32) {
+/// Where the texts painted on a row that start with [`LONG`]'s words are, the higher first.
+fn long_texts(harness: &Window, rect: Rect) -> Vec<Rect> {
     let mut lines: Vec<Rect> = harness
         .output()
         .shapes
@@ -60,6 +59,12 @@ fn long_text_ends(harness: &Window, rect: Rect) -> (f32, f32) {
         .filter(|r| rect.contains(r.left_center()))
         .collect();
     lines.sort_by(|a, b| a.min.y.total_cmp(&b.min.y));
+    lines
+}
+
+/// Where the subject and the preview of a row of [`LONG`] end.
+fn long_text_ends(harness: &Window, rect: Rect) -> (f32, f32) {
+    let lines = long_texts(harness, rect);
     assert_eq!(lines.len(), 2, "a subject and a preview in {rect:?}: {lines:?}");
     (lines[0].max.x, lines[1].max.x)
 }
@@ -133,16 +138,28 @@ fn under_the_pointer_the_subject_stops_before_delete() {
     assert!(time.max.x <= flag.min.x, "{time:?} {flag:?}");
 }
 
-/// A row of one line has its time on the sender's line already: nothing of it changes.
+/// A row of one line has its time on the sender's line already: nothing of it changes, and its
+/// subject runs up to the time, or to Delete under the pointer, and never over either.
 #[test]
 fn a_single_line_row_stays_as_it_is() {
     let (app, plain, _) = with_long_messages(false);
     let mut harness = window(app);
     set(&mut harness, "view.oneLine", json!(true));
     let parts = |h: &Window| ["message", "messageTime", "messageSender"].map(|kind| at(h, kind, plain));
-    let before = parts(&harness);
-    set(&mut harness, "view.compactRows", json!(true));
-    assert_eq!(parts(&harness), before);
+    let subject = |h: &Window| long_texts(h, at(h, "message", plain))[0].max.x;
+    let before = (parts(&harness), subject(&harness));
+    for compact in [false, true] {
+        set(&mut harness, "view.compactRows", json!(compact));
+        assert_eq!((parts(&harness), subject(&harness)), before, "compact {compact}");
+        // The clear space before the time (16), and at most a letter more.
+        let gap = at(&harness, "messageTime", plain).min.x - subject(&harness);
+        assert!((15.5..26.0).contains(&gap), "compact {compact}: the subject ends {gap} before the time");
+    }
+    let rect = at(&harness, "message", plain);
+    harness.event(egui::Event::PointerMoved(rect.center()));
+    harness.run_steps(3);
+    let delete = at(&harness, "messageDelete", plain);
+    assert!(subject(&harness) <= delete.min.x + 0.5, "the subject ends at {}, under {delete:?}", subject(&harness));
 }
 
 /// What a search finds on the server is laid out as the list's own rows are.

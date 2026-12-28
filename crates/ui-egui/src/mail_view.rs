@@ -1880,7 +1880,8 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         sx -= w + 5.0;
     }
     if tail_on_subject {
-        subject_end = subject_end.min(end_before_tail(app, text_end, tail_from, sx));
+        // In a single line the time or Delete is what the tail starts from: always stop before it.
+        subject_end = subject_end.min(if one { sx - 6.0 } else { end_before_tail(app, text_end, tail_from, sx) });
     }
     let subject = if m.subject.trim().is_empty() { tl!("(no subject)") } else { m.subject.as_str() };
     let (sfont, scolor) = match (unread, overdue) {
