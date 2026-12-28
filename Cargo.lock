@@ -3668,6 +3668,7 @@ dependencies = [
  "mailcraft-names",
  "mailcraft-time",
  "mailcraft-vcard",
+ "md-5 0.11.0",
  "proptest",
  "quick-xml 0.42.0",
 ]

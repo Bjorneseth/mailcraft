@@ -3,6 +3,7 @@
 //! Discovery against the strict stand-in, one server for each host of the world a test makes:
 //! every step, and the rules about where the password goes (nothing here is a real account's).
 use super::*;
+use crate::http::Secret;
 use crate::standin::{DAV_HEADER, Quirks, StandIn};
 use std::sync::Mutex;
 
@@ -84,8 +85,8 @@ impl HttpExchange for World {
     }
 }
 
-fn secret() -> Secret {
-    Secret::basic(USER, PASSWORD).unwrap()
+fn secret() -> Login {
+    Login::new(USER, PASSWORD, [7; 16]).unwrap()
 }
 
 fn search(email: &str, calendars: bool, contacts: bool) -> Discovery {
@@ -392,7 +393,7 @@ fn a_challenge_that_is_not_basic_gets_no_password() {
 #[test]
 fn a_wrong_password_stops_the_search_at_once() {
     let world = World::new(&["https://one.example.net", "https://two.example.net"]);
-    let wrong = Secret::basic(USER, "not-the-password").unwrap();
+    let wrong = Login::new(USER, "not-the-password", [7; 16]).unwrap();
     let mut disc = Discovery::new(USER, wrong, true, true).unwrap();
     let outcome = disc.run(
         &world,
@@ -533,7 +534,7 @@ fn a_provider_s_password_does_not_go_to_another_provider_s_hosts_without_asking(
 fn shard_world(provider: &str, shard: &str) -> World {
     let world = World::new(&[shard]);
     let (provider, shard) = (provider.to_owned(), shard.to_owned());
-    let ok = secret();
+    let ok = Secret::basic(USER, PASSWORD).unwrap();
     world.with(move |r| {
         if !r.url().starts_with(&provider) {
             return None;
@@ -1244,8 +1245,9 @@ fn the_request_cap_is_checked_before_the_password_question() {
         origin: "https://dav.example.com".into(),
         authed: false,
         options: false,
-        basic: true,
+        auth: Some(Secret::basic(USER, PASSWORD).unwrap().into()),
         before: false,
+        renewed: false,
     };
     disc.evidence_found(ask);
     assert!(matches!(disc.step(), Step::Done(Outcome::Failed(_))));
@@ -1633,4 +1635,34 @@ fn an_address_typed_with_a_path_is_still_the_only_place_asked() {
     assert!(matches!(disc.run(&world, no_srv, never_asked), Outcome::Failed(_)));
     assert!(world.sent().iter().all(|s| !s.path.starts_with("/.well-known/")), "{:?}", world.sent());
     assert!(world.credentialed().is_empty() || world.credentialed().iter().all(|(_, p)| p == "/nothing-here/"));
+}
+
+/// Baïkal signs in with Digest alone (#3373), and may give a new nonce at any time.
+#[test]
+fn a_server_that_offers_digest_alone_is_signed_in_to_under_the_same_rules() {
+    let digest = |uses, bare_401| {
+        let world = World::new(&["https://dav.example.net"]);
+        world.servers[0].set_quirks(Quirks { digest: Some(uses), bare_401, ..Quirks::default() });
+        world
+    };
+    for (uses, bare) in [(100, false), (2, false), (1, false), (100, true)] {
+        let world = digest(uses, bare);
+        let done = found(run_typed(Kind::Calendar, &world));
+        assert_eq!(done.calendars().unwrap().collections().calendars.len(), 2, "{uses} {bare}");
+    }
+    // A wrong password is sent once.
+    let world = digest(100, false);
+    let wrong = Login::new(USER, "not-the-password", [7; 16]).unwrap();
+    let mut disc = Discovery::new(USER, wrong, true, false).unwrap().typed(Kind::Calendar, "https://dav.example.net/dav/").unwrap();
+    assert_eq!(disc.run(&world, no_srv, never_asked), Outcome::Failed(Failure::SignInRefused));
+    assert_eq!(world.credentialed().len(), 1);
+    // A server that finds every nonce too old ends the search too, with nothing against the password.
+    let asked = std::cell::Cell::new(0);
+    let world = World::new(&[]).with(move |_| {
+        asked.set(asked.get() + 1);
+        let scheme = format!("Digest realm=\"x\", qop=\"auth\", nonce=\"{}\", stale=true", asked.get());
+        Some(Ok(HttpResponse::new(401, Vec::new()).with_field("WWW-Authenticate", &scheme).with_field("DAV", DAV_HEADER)))
+    });
+    assert_eq!(run_typed(Kind::Calendar, &world), Outcome::Failed(Failure::ServerRefused));
+    assert_eq!(world.credentialed().len(), 2);
 }
