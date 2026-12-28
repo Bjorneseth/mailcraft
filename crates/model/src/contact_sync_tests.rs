@@ -6,9 +6,9 @@ use proptest::prelude::*;
 
 use crate::contact_sync::{
     ContactChange, ContactChangeKind, ContactField, ContactFolder, ContactResult, EWS_CONTACT_READER, EWS_CONTACTS_STAND, FolderOwner,
-    MAX_CONTACT_CHANGES, MAX_CONTACT_FOLDERS, wait_after,
+    MAX_CONTACT_CHANGES, MAX_CONTACT_FOLDERS, addresses_merged, in_their_order, same_value, wait_after,
 };
-use crate::{Account, Contact, Id, Labeled, Mailbox, Origin};
+use crate::{Account, Contact, Id, Labeled, Mailbox, Origin, PostalAddress};
 
 fn ada() -> Contact {
     Contact { first: "Ada".into(), last: "Lovelace".into(), emails: vec![Labeled::new("work", "ada@example.org")], ..Default::default() }
@@ -819,6 +819,77 @@ fn a_refusal_stands_until_the_servers_copy_changes_and_goes_through_a_file() {
         assert_eq!(!read.waiting.to_send().is_empty(), sends, "{key}");
     }
     assert!(!serde_json::to_string(&ada()).unwrap().contains("waiting"));
+}
+
+/// #3041: what another device put in another order is in that one here, unless the owner moved
+/// something too; an entry the server doesn't have stays where the owner has it.
+#[test]
+fn an_order_given_elsewhere_moves_only_what_the_server_has() {
+    for (known, mine, theirs, wanted) in [
+        ("a b", "a b", "b a", "b a"),
+        ("a b c", "b a c", "c a b", "b a c"),
+        ("a b", "n a b", "b a", "n b a"),
+        ("a b c", "a2 b c", "c a b", "a2 c b"),
+        ("a b c", "a c", "c b a", "c a"),
+        ("a b", "a2 b", "a new b", "a2 b"),
+        ("a b a", "a c a", "a b a", "a c a"),
+        ("a b a", "a b a", "b a a", "b a a"),
+        // One value twice: each has its own place there, and moved here, they stay as they are.
+        ("a a b", "a a b", "a b a", "a b a"),
+        // One of them deleted here, the first or the last, moves nothing.
+        ("a b a", "a b", "b a a", "b a"),
+        ("a b a", "b a", "a a b", "a b"),
+        ("w:a h:a b", "w:a h:a x:b", "h:a b w:a", "h:a x:b w:a"),
+        ("w:a h:a b", "h:a w:a b", "b w:a h:a", "h:a w:a b"),
+        ("w:a h:a b", "x:a h:a b", "b w:a h:a", "b x:a h:a"),
+        ("w:a h:a b", "w:a h:a x:b", "h:a w:a b", "h:a w:a x:b"),
+        ("w:a h:a b", "h:a h:a b", "b w:a h:a", "b h:a h:a"),
+        // One deleted and the other given a new label.
+        ("w:a b h:a", "b x:a", "h:a b", "x:a b"),
+        ("w:a b h:a", "x:a b", "h:a b", "x:a b"),
+        ("w:a b h:a", "h:a b", "b h:a", "h:a b"),
+        // The one left goes where the one it was went.
+        ("w:a b h:a c", "b x:a c", "w:a b c h:a", "b c x:a"),
+        ("", "a b", "b a", "a b"),
+        ("a b", "", "b a", ""),
+    ] {
+        // ("home:a" is `a` under the label home.)
+        let one = |v: &str| v.split_once(':').map_or_else(|| Labeled::new("", v), |(label, v)| Labeled::new(label, v));
+        let list = |text: &str| text.split_whitespace().map(one).collect::<Vec<_>>();
+        let mut got = list(mine);
+        in_their_order(&mut got, &list(known), &list(theirs), same_value);
+        assert_eq!(got, list(wanted), "{known} | {mine} | {theirs}");
+    }
+}
+
+/// #3041: so are postal addresses; one deleted there, or new here, stays where the owner has it.
+#[test]
+fn postal_addresses_go_in_the_servers_order_and_one_it_lacks_stays() {
+    let list = |text: &str| {
+        let one = |v: &str| {
+            let (key, street) = v.split_once(':').unwrap_or((v, v));
+            PostalAddress { key: key.into(), street: street.into(), ..Default::default() }
+        };
+        text.split_whitespace().map(one).collect::<Vec<_>>()
+    };
+    for (known, mine, theirs, wanted) in [
+        ("a1 a2 a3", "a1:new a2 a3", "a3 a2", "a1 a3 a2"),
+        ("a1 a2", ":new a1 a2", "a2 a1", " a2 a1"),
+        ("a1 a2 a3", "a2 a1 a3", "a3 a2 a1", "a2 a1 a3"),
+        // One added there stands where it was put.
+        ("a1 a2", "a1 a2:new", "n a1 a2", "n a1 a2"),
+    ] {
+        let got = addresses_merged(&list(mine), &list(known), &list(theirs));
+        assert_eq!(got.iter().map(|a| a.key.as_str()).collect::<Vec<_>>().join(" "), wanted, "{known} | {mine} | {theirs}");
+    }
+    // From a server that gives no keys: those that say the same are the same, one changed here stays.
+    for (known, mine, theirs, wanted) in [
+        (":a :b :c", ":a :new :c", ":c :b :a", ":c :new :a"),
+        (":a :b :c", ":b :a :c", ":c :b :a", ":b :a :c"),
+        (":a :b :a", ":a :b", ":b :a :a", ":b :a"),
+    ] {
+        assert_eq!(addresses_merged(&list(mine), &list(known), &list(theirs)), list(wanted), "{known} | {mine} | {theirs}");
+    }
 }
 
 /// What read an Exchange server's folder, and when, is kept in the mailbox file (#3027 review): a

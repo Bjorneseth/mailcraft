@@ -10295,7 +10295,7 @@ msgid "Move All…"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/nav.rs
 msgid "Move Down"
 msgstr ""
 
@@ -10345,7 +10345,7 @@ msgid "Move These Appointments?"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/nav.rs
 msgid "Move Up"
 msgstr ""
 
