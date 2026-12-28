@@ -43,7 +43,9 @@ impl Backend {
         // Connecting to a desktop that is slow or absent must never hold the window up.
         if let Err(e) = std::thread::Builder::new().name("system-tray".into()).spawn(move || {
             let result = start_item(signals.clone(), |item| {
-                item.disable_dbus_name(!owns_bus_name(crate::file_launcher::in_flatpak()))
+                // (A Flatpak's sandbox refuses the item a bus name of its own: the desktop then
+                // reaches it by its connection, #1443.)
+                item.disable_dbus_name(crate::file_launcher::in_flatpak())
                     .spawn()
                     .map(|handle| ShutdownOnDrop {
                         handle,
@@ -108,14 +110,6 @@ impl Backend {
     pub fn badged(&self) -> bool {
         self.badged
     }
-}
-
-/// Whether the tray item asks the bus for its own `StatusNotifierItem-PID-ID` name, as the
-/// specification wants. A Flatpak sandbox refuses a name it wasn't given, so there the item is
-/// reached by its bus connection instead (ksni's `disable_dbus_name`, for sandboxes); the manifests
-/// grant `--talk-name=org.kde.StatusNotifierWatcher` so it can register with the host.
-fn owns_bus_name(sandboxed: bool) -> bool {
-    !sandboxed
 }
 
 fn start_item<T>(signals: Arc<Signals>, spawn: impl FnOnce(Item) -> Result<T, String>) -> Result<T, String> {
