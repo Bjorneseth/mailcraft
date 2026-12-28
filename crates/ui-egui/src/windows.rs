@@ -650,6 +650,18 @@ pub(crate) fn file_window(app: &MailApp, p: &Value) -> Result<(u64, Arc<Message>
     }
 }
 
+/// `params` of a command about a message-file window with that window named, the one in front now
+/// when they name none: a question or a file dialog comes between, and by the time it is answered
+/// another may be in front. Numbers aren't used again, so a window closed or filed meanwhile leaves
+/// the command nothing to do.
+pub(crate) fn bind_file(app: &MailApp, params: &Value) -> Value {
+    let mut bound = params.clone();
+    if let (Ok((window, _)), Some(o)) = (file_window(app, params), bound.as_object_mut()) {
+        o.insert("window".into(), json!(window));
+    }
+    bound
+}
+
 /// As [`file_window`], with the number of the attachment `p` names (`index`) in its message.
 pub(crate) fn file_attachment(app: &MailApp, p: &Value) -> Result<(u64, Arc<Message>, usize), String> {
     let (window, message) = file_window(app, p)?;

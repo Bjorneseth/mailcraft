@@ -404,7 +404,7 @@ impl Walk {
         // shows one: several `message.eml` say nothing of what they are.
         let name = match file_name {
             Some(name) => name,
-            None if mime.eq_ignore_ascii_case("message/rfc822") => message_file_name(&data).unwrap_or_else(|| media::default_name(&mime)),
+            None if media::is_message_type(&mime) => message_file_name(&data).unwrap_or_else(|| media::default_name(&mime)),
             None => media::default_name(&mime),
         };
         let inline = disposition.value == "inline" || (!content_id.is_empty() && parent == Parent::Related);

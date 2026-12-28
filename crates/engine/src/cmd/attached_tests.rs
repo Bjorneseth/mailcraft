@@ -573,3 +573,29 @@ fn an_attached_messages_name_is_short_enough_for_a_folder() {
     assert_eq!(names.len(), 2, "{saved}");
     assert!(names[0].ends_with(".eml") && names[1].ends_with(" (2).eml") && names.iter().all(|n| n.len() <= 255), "{saved}");
 }
+
+/// CodeRabbit on #3115: the files inside an attached message are saved under the names a
+/// message-file window saves them under: an attached message among them short enough for a folder,
+/// ending in `.eml`, and numbered where two read alike; one by one as by Save All.
+#[test]
+fn a_message_inside_an_attached_message_is_saved_under_a_name_a_folder_takes() {
+    let (mut s, id) = session();
+    let subject = "\u{1f4d0}".repeat(80);
+    let nested = format!("--cy\r\nContent-Type: message/rfc822\r\n\r\nFrom: Bo <bo@example.org>\r\nSubject: {subject}\r\n\r\nHi.\r\n");
+    let bare = "--cy\r\nContent-Type: message/global; name=\"Topic\"\r\n\r\nFrom: Bo <bo@example.org>\r\n\r\nHi.\r\n";
+    let outer = format!(
+        "From: Cy Cole <cy@example.net>\r\nSubject: Fw\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"cy\"\r\n\r\n{nested}{nested}{bare}--cy--\r\n"
+    );
+    s.mailbox.message_mut(id).unwrap().attachments[0] = Attachment::new("Fw.eml", "message/rfc822", outer.into_bytes());
+    let short = "\u{1f4d0}".repeat(50);
+    let expected = [format!("{short}.eml"), format!("{short} (2).eml"), "Topic.eml".to_string()];
+    let dir = Temp::new("inner-names");
+    let all = s.run("mail.saveAllAttachments", &json!({"id": id, "index": 0, "path": dir.0})).unwrap();
+    assert_eq!(all["files"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect::<Vec<_>>(), expected, "{all}");
+    for (inner, name) in expected.iter().enumerate() {
+        assert_eq!(s.run("mail.saveAttachment", &json!({"id": id, "index": 0, "inner": inner})).unwrap()["name"], name.as_str());
+        assert_eq!(&s.attached_files(id, 0).unwrap()[inner].saved, name, "listed by the name it is saved under");
+    }
+    // What the message says is still what `mail.get` lists.
+    assert_eq!(listed(&mut s, id, json!(0))["attachments"][2]["name"], "Topic");
+}

@@ -134,6 +134,13 @@ fn a_message_stored_as_message_eml_is_shown_by_its_subject_read_once() {
     assert_eq!(shown(&mut app), "message.eml");
     assert_eq!(shown(&mut app), "message.eml");
     assert_eq!(app.attached_names.len(), 2);
+    // Once they are there and the mailbox has changed, they are read (CodeRabbit on #3115): shown
+    // by the name it is saved under.
+    app.session.mailbox.message_mut(id).unwrap().attachments[0].data = Arc::new(forwarded("Site visit, 4 March", &[]));
+    assert_eq!(shown(&mut app), "message.eml", "not asked for in every frame");
+    app.run("mail.flag", json!({"id": id})).unwrap();
+    assert_eq!(shown(&mut app), "Site visit, 4 March.eml");
+    assert_eq!(app.execute("mail.saveAttachment", json!({"id": id, "index": 0})).unwrap()["name"], "Site visit, 4 March.eml");
 }
 
 #[test]
@@ -469,7 +476,7 @@ fn the_names_in_view_are_read_once_however_many_there_are() {
     assert_eq!(app.attached_names.len(), 600, "both messages' names are kept");
     // Full of other messages' names: those go.
     let held = crate::attached_files::Bytes::Held { at: 0, len: 0 };
-    let others = (0..crate::attached_files::MAX_NAMES).map(|n| ((0, 987_654, n, held), None));
+    let others = (0..crate::attached_files::MAX_NAMES).map(|n| ((0, 987_654, n, held), Ok(None)));
     app.attached_names = others.collect();
     show(&mut app, first);
     assert_eq!(app.attached_names.len(), 300);
@@ -499,4 +506,89 @@ fn the_windows_being_laid_out_count_against_the_bounds() {
     app.run("ui.closeWindow", json!({"all": true})).unwrap();
     open(&mut app).unwrap();
     crate::windows::while_laid_out(&mut app, open).unwrap();
+}
+
+/// CodeRabbit on #3115: a command that names no window is about the one in front when it is given.
+/// What is asked before it is done (where to save, whether to open) stays about that window: with
+/// another in front by then it is still its files, and closed meanwhile, nothing is done, though
+/// another message-file window is there.
+#[test]
+fn what_is_asked_about_a_window_stays_about_that_window() {
+    let (mut app, id, opened, behind, files) = opened_plans();
+    let answer = answering(&mut app);
+    let front = |app: &mut MailApp| app.run("mail.openAttachment", json!({"id": id, "index": 0})).unwrap()["window"].as_u64().unwrap();
+    for (command, params, whole, saves) in [
+        ("ui.saveWindowAttachment", json!({"index": files["plans.pdf"]}), false, 1),
+        ("ui.saveAllWindowAttachments", json!({}), true, files.len() + 1),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = if whole { dir.path().display().to_string() } else { dir.path().join("plans.pdf").display().to_string() };
+        let reply = |app: &mut MailApp| {
+            answer.lock().unwrap().take().unwrap().send(Some(vec![path.clone()])).unwrap();
+            crate::files::poll(app).unwrap()
+        };
+        let saved = || std::fs::read_dir(dir.path()).unwrap().count();
+        // Closed before the answer: nothing is saved from the one behind.
+        let window = front(&mut app);
+        assert_eq!(app.run(command, params.clone()).unwrap()["pending"], "fileDialog");
+        app.run("ui.closeWindow", json!({"window": window})).unwrap();
+        let e = reply(&mut app).unwrap_err();
+        assert!(e.contains("No window shows a message file"), "{command}: {e}");
+        assert_eq!(saved(), 0, "{command}");
+        // Answered with another in front, Cleo's, which has no files: it is this one's that are saved.
+        let window = front(&mut app);
+        assert_eq!(app.run(command, params.clone()).unwrap()["pending"], "fileDialog");
+        let cleo = app.run("ui.openWindowAttachment", json!({"window": window, "index": files["Drawings.eml"]})).unwrap()["window"].clone();
+        reply(&mut app).unwrap();
+        assert_eq!(saved(), saves, "{command}");
+        assert_eq!(std::fs::read(dir.path().join("plans.pdf")).unwrap(), b"%PDF-1.4 plans", "{command}");
+        for opened in [cleo, json!(window)] {
+            app.run("ui.closeWindow", json!({"window": opened})).unwrap();
+        }
+    }
+    // The question before a web page opens, likewise.
+    let window = front(&mut app);
+    let page = json!({"index": files["plans.html"]});
+    let ask = crate::dialogs::confirmation(&app, "ui.openWindowAttachment", &page).unwrap();
+    assert_eq!(ask.with, json!({"confirmed": true, "window": window}));
+    app.run("ui.closeWindow", json!({"window": window})).unwrap();
+    let yes = json!({"index": files["plans.html"], "confirmed": true, "window": window});
+    assert!(app.execute("ui.openWindowAttachment", yes).is_err());
+    assert!(opened.lock().unwrap().is_empty());
+    assert_eq!(file_windows(&app).iter().map(|w| w["id"].as_u64().unwrap()).collect::<Vec<_>>(), [behind]);
+}
+
+/// #2167 asks for `message/global` too, a message whose headers may be in UTF-8 (RFC 6532): it
+/// opens in a window, inside another attached message as well, and is saved as a message's file.
+#[test]
+fn an_attached_message_with_utf8_headers_opens_in_a_window_too() {
+    let inner = forwarded("Fw: Отчет", &[("Проект", "message/global", DRAWINGS)]);
+    let (mut app, id, opened) = app(Attachment::new("Отчет - Проект", "message/global", inner));
+    assert!(crate::dialogs::confirmation(&app, "mail.openAttachment", &json!({"id": id, "index": 0})).is_none());
+    let window = app.run("mail.openAttachment", json!({"id": id, "index": 0})).unwrap()["window"].as_u64().unwrap();
+    app.run("mail.openAttachment", json!({"id": id, "index": 0, "inner": 0})).unwrap();
+    app.run("ui.openWindowAttachment", json!({"window": window, "index": 0})).unwrap();
+    assert_eq!(shown(&app), ["Fw: Отчет", "Drawings", "Drawings"]);
+    assert!(opened.lock().unwrap().is_empty());
+    assert_eq!(app.execute("mail.saveAttachment", json!({"id": id, "index": 0})).unwrap()["name"], "Отчет - Проект.eml");
+    assert_eq!(app.run("ui.saveWindowAttachment", json!({"window": window, "index": 0})).unwrap()["name"], "Проект.eml");
+}
+
+/// CodeRabbit on #3115: the Save dialog for a message inside an attached message suggests the name
+/// it is saved under, short enough for a folder.
+#[test]
+fn the_save_dialog_suggests_a_name_a_folder_takes_for_a_message_inside() {
+    let long = forwarded(&"\u{1f4d0}".repeat(80), &[]);
+    let inner = String::from_utf8(long).unwrap();
+    let (mut app, id, _) = app(Attachment::new("Fw.eml", "message/rfc822", forwarded("Fw", &[("", "message/global", &inner)])));
+    let asked: Arc<Mutex<Vec<String>>> = Default::default();
+    let names = asked.clone();
+    app.services.file_dialog = Some(Box::new(move |request| {
+        if let crate::FileDialogRequest::Save { name } = request {
+            names.lock().unwrap().push(name);
+        }
+        std::sync::mpsc::channel().1
+    }));
+    app.run("mail.saveAttachment", json!({"id": id, "index": 0, "inner": 0})).unwrap();
+    assert_eq!(*asked.lock().unwrap(), [format!("{}.eml", "\u{1f4d0}".repeat(50))]);
 }

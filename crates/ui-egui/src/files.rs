@@ -112,7 +112,7 @@ fn export_name(app: &MailApp, id: &str, params: &Value) -> Option<String> {
             // Only the file's own name, cleaned: a message can name its attachment anything. A
             // file inside an attached message (#3026) is saved under its own.
             match mailcraft_engine::cmd::mail::attached::inner_param(params).ok()? {
-                Some(inner) => mailcraft_engine::opening::save_name(&s.attached_file(id, index, inner).ok()?.0),
+                Some(inner) => s.attached_file_to_save(id, index, inner).ok()?.0,
                 None => s.attachment_save_name(id, index, s.mailbox.message(id)?.attachments.get(index)?),
             }
         }
@@ -183,7 +183,9 @@ pub(crate) fn intercept(app: &mut MailApp, id: &str, params: &Value) -> Option<R
             return Some(download_all(app, id, params.clone()));
         }
         app.services.file_dialog.as_ref()?;
-        return Some(ask(app, FileDialogRequest::Folder, AfterPick::Export { command: id.to_string(), params: params.clone() }));
+        // (Of the window it was asked for, whatever becomes of that one meanwhile.)
+        let params = crate::windows::bind_file(app, params);
+        return Some(ask(app, FileDialogRequest::Folder, AfterPick::Export { command: id.to_string(), params }));
     }
     if params.get("path").is_some() || !app.enabled(id) {
         return None;
@@ -195,8 +197,13 @@ pub(crate) fn intercept(app: &mut MailApp, id: &str, params: &Value) -> Option<R
     // No way to ask: let the command answer with its bytes (scripts, tests).
     app.services.file_dialog.as_ref()?;
     // An attachment, or a file inside an attached message: the one chosen, whatever happens to the
-    // message while where to save it is asked (#3026).
-    let params = if id == "mail.saveAttachment" { crate::attachment_open::bind(app, params) } else { params.clone() };
+    // message while where to save it is asked (#3026); and one of a message-file window, that
+    // window's (#3112).
+    let params = match id {
+        "mail.saveAttachment" => crate::attachment_open::bind(app, params),
+        "ui.saveWindowAttachment" => crate::windows::bind_file(app, params),
+        _ => params.clone(),
+    };
     Some(ask(app, FileDialogRequest::Save { name }, AfterPick::Export { command: id.to_string(), params }))
 }
 

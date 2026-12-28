@@ -46,8 +46,10 @@ pub(crate) type Read = (u64, Id, usize, Bytes);
 pub(crate) type Listing = Option<(Read, u64, Result<AttachedFiles, CmdError>)>;
 
 /// What attached messages that came with no name of their own before #3112 (`message.eml`) are
-/// shown as, read once for their bytes: their subject, or `None` when it couldn't be read.
-pub(crate) type Names = std::collections::HashMap<Read, Option<String>>;
+/// shown as, read once for their bytes: their subject, or `None` when they have none. `Err` when
+/// they couldn't be read, with the mailbox version that was at: they are read again once the
+/// mailbox changes, as [`Listing`] is (their bytes may have come since).
+pub(crate) type Names = std::collections::HashMap<Read, Result<Option<String>, u64>>;
 
 /// The names the attached messages among `files` of `m` are shown by, by their index: each as it
 /// is saved, and two that read alike numbered beside the message's other files, as they are saved
@@ -78,15 +80,18 @@ pub(crate) fn shown_name(app: &mut MailApp, id: Id, index: usize, a: &mailcraft_
         return a.name.clone();
     }
     let Some(key) = read_from(app, id, index) else { return a.name.clone() };
-    if let Some(known) = app.attached_names.get(&key) {
-        return known.clone().unwrap_or_else(|| a.name.clone());
+    let rev = app.session.rev();
+    match app.attached_names.get(&key) {
+        Some(Ok(known)) => return known.clone().unwrap_or_else(|| a.name.clone()),
+        Some(Err(at)) if *at == rev => return a.name.clone(),
+        _ => {}
     }
     if app.attached_names.len() >= MAX_NAMES {
         app.attached_names.retain(|(_, message, _, _), _| *message == id);
     }
-    let read = app.session.attached_message_name(id, index);
+    let read = app.session.attached_message_name(id, index).map_err(|_| rev);
     app.attached_names.insert(key, read.clone());
-    read.unwrap_or_else(|| a.name.clone())
+    read.ok().flatten().unwrap_or_else(|| a.name.clone())
 }
 
 /// Whether attachment `index` of message `id` is an attached message.
@@ -125,7 +130,7 @@ pub(crate) fn listing(app: &mut MailApp, id: Id, index: usize) -> Result<Attache
 /// The name a file inside is shown by: the one it is saved under, cut short in the middle so
 /// that its kind still shows.
 pub(crate) fn shown(f: &AttachedFile) -> String {
-    let name = mailcraft_engine::opening::save_name(&f.name);
+    let name = f.saved.clone();
     if name.chars().count() <= MAX_SHOWN {
         return name;
     }
@@ -162,7 +167,7 @@ pub(crate) fn menu(ui: &mut Ui, app: &mut MailApp, id: Id, index: usize) {
                         entry.response.scroll_to_me(None);
                     }
                     // The whole name it is saved under.
-                    entry.response.on_hover_text(mailcraft_engine::opening::save_name(&f.name));
+                    entry.response.on_hover_text(f.saved.as_str());
                 }
             });
             // Files past what the reader takes of a message aren't in the list (#3139).

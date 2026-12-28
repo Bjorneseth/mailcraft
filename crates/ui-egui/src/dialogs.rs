@@ -682,10 +682,11 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
         // A file of a message-file window's message (#3112): asked about as the mailbox's are. An
         // attached message opens in MailCraft's own window and asks nothing.
         "ui.openWindowAttachment" => {
-            let (_, message, index) = crate::windows::file_attachment(app, params).ok()?;
+            let (window, message, index) = crate::windows::file_attachment(app, params).ok()?;
             let a = message.attachments.get(index).filter(|a| !mailcraft_engine::cmd::mail::attached::is_attached_message(a))?;
             let (title, text, action) = crate::attachment_open::warning(&a.name)?;
-            question(&title, text, &action)
+            // (The yes is for that window's file, whichever is in front when it is given.)
+            Some(Question::new(&title, text, &action, json!({"confirmed": true, "window": window})))
         }
         "mail.delete" | "mail.deletePermanently" => {
             // What the selection stands for: a conversation's row, every message of it the list
