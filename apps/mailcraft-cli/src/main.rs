@@ -588,6 +588,17 @@ fn left_out(r: &Value) -> Option<String> {
     }
 }
 
+/// The same for `file.importFolderTree` (#3368): a tree that was not all taken in (a file over a
+/// cap, a cap on the messages, a file that couldn't be read) says `stopped`; a look (`dryRun`)
+/// changes nothing and is no failure.
+fn tree_left_out(r: &Value) -> Option<String> {
+    if r.get("dryRun").and_then(Value::as_bool) == Some(true) || r.get("stopped").and_then(Value::as_bool) != Some(true) {
+        return None;
+    }
+    let notes: Vec<&str> = r.get("notes").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
+    Some(format!("not all of the folder was imported: {}", notes.join("; ")))
+}
+
 fn run(args: &[String]) -> Result<(), Failure> {
     let cmd = args.first().map(String::as_str).unwrap_or("");
     let rest: Vec<String> = args.iter().skip(1).cloned().collect();
@@ -770,7 +781,12 @@ fn run(args: &[String]) -> Result<(), Failure> {
             let mut left = Vec::new();
             for (id, params) in cmds {
                 let r = s.run(&id, &params).map_err(|e| format!("{id}: {e}"))?;
-                left.extend(left_out(&r).filter(|_| id == "file.import").map(|why| format!("{id}: {why}")));
+                let why = match id.as_str() {
+                    "file.import" => left_out(&r),
+                    "file.importFolderTree" => tree_left_out(&r),
+                    _ => None,
+                };
+                left.extend(why.map(|why| format!("{id}: {why}")));
                 if print {
                     print_json(&json!({"command": id, "result": r}))?;
                 }

@@ -27,6 +27,7 @@ use serde_json::Value;
 use crate::cmd::fail;
 use crate::cmd::imported_dupes::Twins;
 use crate::io::{Format, MAX_FILE, MAX_IMPORT_MESSAGES};
+use crate::spill::{Batch, Spill, Watched};
 use crate::{CmdError, Session};
 
 /// How far the reading of a file has come, and whether its owner has had enough: shared between
@@ -136,23 +137,6 @@ pub fn job(s: &Session, path: &str, name: &str, folder: Option<Id>) -> Result<Jo
     })
 }
 
-/// The file, counted in the progress and stopping when that is cancelled.
-struct Counted<'a, R> {
-    inner: R,
-    progress: &'a Progress,
-}
-
-impl<R: std::io::Read> std::io::Read for Counted<'_, R> {
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        if self.progress.is_cancelled() {
-            return Err(std::io::Error::other("cancelled"));
-        }
-        let n = self.inner.read(buf)?;
-        self.progress.read.fetch_add(n as u64, Ordering::Relaxed);
-        Ok(n)
-    }
-}
-
 /// Read the file of `job`. The heavy part: no `Session`, so that a host runs it on a thread.
 pub fn read(job: Job, progress: &Progress) -> Result<Read, CmdError> {
     let show = job.path.display().to_string();
@@ -161,8 +145,15 @@ pub fn read(job: Job, progress: &Progress) -> Result<Read, CmdError> {
     let before = stamp(&file)?;
     progress.total.store(before.0, Ordering::Relaxed);
     // (Never past the end it had: a file that keeps growing ends too.)
-    let input = BufReader::with_capacity(1 << 20, Counted { inner: (&file).take(before.0), progress });
+    let stop = || progress.is_cancelled();
+    let count = |n: u64| {
+        progress.read.fetch_add(n, Ordering::Relaxed);
+    };
+    let input = BufReader::with_capacity(1 << 20, Watched { inner: (&file).take(before.0), stop: &stop, count: &count });
     let read = read_from(input, job, progress)?;
+    if progress.is_cancelled() {
+        return Err(fail("cancelled"));
+    }
     if stamp(&file)? != before || progress.counts().0 != before.0 {
         return Err(failed!(
             "{path} changed while it was read, so nothing was imported: import it again once no other program writes to it",
@@ -175,13 +166,13 @@ pub fn read(job: Job, progress: &Progress) -> Result<Read, CmdError> {
 /// [`read`], from any reader.
 pub(crate) fn read_from(input: impl BufRead, job: Job, progress: &Progress) -> Result<Read, CmdError> {
     let Job { path, name, folder, keep_at, mut have, keep_header, caps } = job;
+    let mut spill = Spill::new(keep_at.clone(), caps.held, caps.headers);
     let mut out = Read { name, folder, keep_at, messages: Vec::new(), already: 0, too_large: 0, not_read: 0 };
-    // The messages from `whole` on are held whole; the file had `held` bytes of them.
-    let (mut whole, mut held, mut headers, mut full) = (0usize, 0u64, 0u64, false);
+    let (mut batch, mut full) = (Batch::default(), false);
     let mut mbox = MboxReader::new(input, caps.message);
     while let Some(item) = mbox.next() {
         let item = item.map_err(|e| if progress.is_cancelled() { fail("cancelled") } else { fail(format!("{}: {e}", path.display())) })?;
-        if full {
+        if full || spill.full {
             out.not_read += 1;
             continue;
         }
@@ -210,45 +201,17 @@ pub(crate) fn read_from(input: impl BufRead, job: Job, progress: &Progress) -> R
         }
         have.add(&m);
         out.messages.push(Arc::new(m));
-        held = held.saturating_add(bytes.len() as u64);
+        spill.added(&mut out.messages, &mut batch, bytes.len() as u64)?;
         drop(bytes);
-        if held >= caps.held
-            && let Some(at) = &out.keep_at
-        {
-            let batch = out.messages.get_mut(whole..).unwrap_or_default();
-            crate::store::stash_messages(at, batch).map_err(fail)?;
-            headers = batch.iter().map(|m| json_len(m)).fold(headers, u64::saturating_add);
-            (whole, held) = (out.messages.len(), 0);
-            if headers > caps.headers {
-                full = true;
-                mbox.only_count();
-            }
+        if spill.full {
+            mbox.only_count();
         }
     }
     // (A file that never held that much goes to disk with the next save, as any import does.)
-    if whole > 0
-        && let Some(at) = &out.keep_at
-    {
-        crate::store::stash_messages(at, out.messages.get_mut(whole..).unwrap_or_default()).map_err(fail)?;
+    if batch.spilled() {
+        spill.flush(&mut out.messages, &mut batch)?;
     }
     Ok(out)
-}
-
-/// How long `m` is as JSON: near what it takes in memory, whatever its headers hold.
-fn json_len(m: &Message) -> u64 {
-    struct Count(u64);
-    impl std::io::Write for Count {
-        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-            self.0 = self.0.saturating_add(buf.len() as u64);
-            Ok(buf.len())
-        }
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
-    }
-    let mut n = Count(0);
-    let _ = serde_json::to_writer(&mut n, m);
-    n.0
 }
 
 /// `file.import` of an mbox file by its path: read here and put in, in one go.

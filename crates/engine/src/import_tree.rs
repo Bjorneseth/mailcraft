@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 
 use crate::cmd::imported_dupes::Twins;
 use crate::cmd::{base64_decode, fail};
+use crate::spill::{Batch, Spill};
 use crate::{CmdError, Session, p};
 
 /// Deepest a tree is walked (directories below the chosen one).
@@ -29,8 +30,15 @@ pub const MAX_TREE_FOLDERS: usize = 5_000;
 pub const MAX_FILE_MESSAGES: usize = crate::io::MAX_IMPORT_MESSAGES;
 /// Most messages taken in all.
 pub const MAX_TREE_MESSAGES: usize = 500_000;
-/// Most bytes of mbox files read in all (4 GB).
+/// Most bytes of mbox files taken in all when they are handed over as `entries` (already in
+/// memory, as the browser does) (4 GB). Files read from a folder have no such cap when the mailbox
+/// is kept in a file: only a message is held at a time and the content goes to disk beside it.
 pub const MAX_TREE_BYTES: u64 = 4 << 30;
+/// Most bytes of mbox files read from a folder in all while the mailbox is not kept in a file yet:
+/// then every message stays whole in memory (1 GB; save the mailbox first, then there is none).
+pub const MAX_UNSAVED_TREE_BYTES: u64 = if cfg!(test) { 200_000 } else { 1 << 30 };
+/// Bytes of messages held whole before their content goes to disk.
+const HELD: u64 = if cfg!(test) { 10_000 } else { 64 << 20 };
 /// Most skipped files listed by name in the answer (the rest are counted).
 const MAX_LISTED: usize = 50;
 /// Longest a folder's name is kept, in characters.
@@ -77,8 +85,40 @@ pub struct ParsedFile {
     /// What makes every message the same mail as another, in order (`None` when it has no
     /// Message-ID or no date: never taken for another; [`crate::cmd::imported_dupes::identity`]).
     ids: Vec<Option<crate::cmd::imported_dupes::Key>>,
-    /// The messages themselves; empty when only counting (a preview).
-    messages: Vec<Message>,
+    /// The messages themselves; empty when only counting (a preview). Past [`HELD`] bytes of them
+    /// their content is on disk, and these hold their headers.
+    messages: Vec<std::sync::Arc<Message>>,
+}
+
+/// What the mailbox allows a tree import: where content may go, and how many messages may come in.
+#[derive(Clone, Debug)]
+pub struct Room {
+    /// The mailbox file, when there is one: content goes beside it, and nothing but headers stays
+    /// in memory.
+    pub keep_at: Option<std::path::PathBuf>,
+    /// Messages that may come in: the fixed most, and what the mailbox can still be opened with.
+    pub messages: usize,
+}
+
+impl Room {
+    /// Whatever the mailbox of `s` allows.
+    pub fn of(s: &Session) -> Result<Room, CmdError> {
+        let mb = &s.mailbox;
+        let items =
+            [mb.messages.len(), mb.contacts.len(), mb.events.len(), mb.tasks.len(), mb.folders.len()].into_iter().fold(0, usize::saturating_add);
+        #[cfg(not(target_arch = "wasm32"))]
+        let messages = MAX_TREE_MESSAGES.min(crate::store::max_json_items().saturating_sub(items));
+        #[cfg(target_arch = "wasm32")]
+        let messages = MAX_TREE_MESSAGES.saturating_sub(items);
+        if messages == 0 {
+            return Err(fail("this mailbox holds as many messages as it can: nothing was imported"));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        let keep_at = s.path.clone();
+        #[cfg(target_arch = "wasm32")]
+        let keep_at = None;
+        Ok(Room { keep_at, messages })
+    }
 }
 
 /// A whole tree read and parsed: what [`load_path`] and [`load_entries`] hand to the window, and
@@ -90,6 +130,8 @@ pub struct Parsed {
     notes: Vec<String>,
     stopped: bool,
     count_only: bool,
+    /// The mailbox file the messages' content was written beside, if it was.
+    keep_at: Option<std::path::PathBuf>,
 }
 
 /// Where a file's bytes are.
@@ -106,12 +148,36 @@ struct Found {
     source: Source,
 }
 
-#[derive(Default)]
 struct Walk {
     found: Vec<Found>,
     skipped: Vec<(String, &'static str)>,
     notes: Vec<String>,
     bytes: u64,
+    /// The most bytes of one file, and of all of them, that are taken.
+    max_file: u64,
+    max_bytes: u64,
+    /// The looking stopped at a cap.
+    cut: bool,
+}
+
+impl Default for Walk {
+    fn default() -> Walk {
+        Walk {
+            found: Vec::new(),
+            skipped: Vec::new(),
+            notes: Vec::new(),
+            bytes: 0,
+            max_file: crate::io::MAX_FILE,
+            max_bytes: MAX_TREE_BYTES,
+            cut: false,
+        }
+    }
+}
+
+/// Why a file or folder is left out, when that is no fault of what it holds but a cap or a
+/// failure: the import is then not whole, and says so.
+fn is_left_out(why: &str) -> bool {
+    !matches!(why, "not a mailbox file" | "a link, not followed" | "not a file" | "has no name" | "has no content")
 }
 
 impl Walk {
@@ -268,6 +334,7 @@ fn walk_dir(root: &std::path::Path, w: &mut Walk, progress: &Progress) -> Result
             progress.check()?;
             if seen > MAX_TREE_ENTRIES {
                 w.notes.push(format!("stopped looking after {MAX_TREE_ENTRIES} files and folders"));
+                w.cut = true;
                 return Ok(());
             }
             let name = os.to_string_lossy().to_string();
@@ -289,8 +356,8 @@ fn walk_dir(root: &std::path::Path, w: &mut Walk, progress: &Progress) -> Result
                     subdirs.push((path, below, depth + 1));
                 }
             } else if kind.is_file() {
-                if meta.len() > crate::io::MAX_FILE {
-                    w.skip(shown, "too large");
+                if meta.len() > w.max_file {
+                    w.skip(shown, "too large to hold in memory: save the mailbox to a file first");
                     continue;
                 }
                 let mut head = Vec::new();
@@ -299,8 +366,8 @@ fn walk_dir(root: &std::path::Path, w: &mut Walk, progress: &Progress) -> Result
                     w.skip(shown, "can't be read");
                 } else if !looks_like_mbox(&head) {
                     w.skip(shown, "not a mailbox file");
-                } else if w.bytes.saturating_add(meta.len()) > MAX_TREE_BYTES {
-                    w.skip(shown, "over the size one import takes");
+                } else if w.bytes.saturating_add(meta.len()) > w.max_bytes {
+                    w.skip(shown, "over the size one import takes: save the mailbox to a file first");
                 } else {
                     w.bytes += meta.len();
                     progress.files.fetch_add(1, Ordering::Relaxed);
@@ -321,6 +388,7 @@ fn from_entries(list: &[Value], w: &mut Walk, progress: &Progress) -> Result<(),
         progress.check()?;
         if i >= MAX_TREE_ENTRIES {
             w.notes.push(format!("stopped looking after {MAX_TREE_ENTRIES} files"));
+            w.cut = true;
             break;
         }
         let raw = p::str(e, "path").unwrap_or("");
@@ -353,19 +421,6 @@ fn from_entries(list: &[Value], w: &mut Walk, progress: &Progress) -> Result<(),
         }
     }
     Ok(())
-}
-
-fn read(source: &Source) -> Option<Vec<u8>> {
-    match source {
-        Source::Bytes(b) => Some(b.clone()),
-        #[cfg(not(target_arch = "wasm32"))]
-        Source::File(path) => {
-            use std::io::Read;
-            let mut out = Vec::new();
-            std::fs::File::open(path).ok()?.take(crate::io::MAX_FILE + 1).read_to_end(&mut out).ok()?;
-            (out.len() as u64 <= crate::io::MAX_FILE).then_some(out)
-        }
-    }
 }
 
 /// The folder under `parent` called `name` (any case), made when `create` and it isn't there.
@@ -411,81 +466,166 @@ fn child(mb: &mut Mailbox, account: Id, parent: Option<Id>, name: &str, create: 
     child_within(mb, account, parent, name, create, made, MAX_TREE_FOLDERS)
 }
 
+/// What one file gave.
+#[derive(Default)]
+struct FileRead {
+    ids: Vec<Option<crate::cmd::imported_dupes::Key>>,
+    messages: Vec<std::sync::Arc<Message>>,
+    /// More messages than `limit` (or than the headers may hold): the rest were not read.
+    more: bool,
+    /// Messages over what one may be, left out.
+    too_large: usize,
+    /// The file couldn't be read to its end: what was taken of it is not used.
+    broken: bool,
+}
+
+/// The messages of `input`, one at a time, up to `limit`: parsed, and, with `spill`, their content
+/// put on disk as they come, so that what is held is a message and the headers of the rest.
+fn stream(input: impl std::io::BufRead, limit: usize, count_only: bool, spill: &mut Spill, progress: &Progress) -> Result<FileRead, CmdError> {
+    use mailcraft_mime_model::{MboxItem, MboxReader};
+    let mut out = FileRead::default();
+    let mut batch = Batch::default();
+    let cap = usize::try_from(crate::io::MAX_FILE).unwrap_or(usize::MAX);
+    for item in MboxReader::new(input, cap) {
+        progress.check()?;
+        // (An error of the file ends it; one of the disk it is put on ends the import.)
+        let Ok(item) = item else {
+            out.broken = true;
+            break;
+        };
+        let bytes = match item {
+            MboxItem::Message(bytes) => bytes,
+            MboxItem::TooLarge(_) => {
+                out.too_large += 1;
+                continue;
+            }
+        };
+        if out.ids.len() >= limit || spill.full {
+            out.more = true;
+            break;
+        }
+        progress.messages.fetch_add(1, Ordering::Relaxed);
+        let mut m = mailcraft_mime_model::parse_fetched(&bytes);
+        // No server of the owner's read it: its hops may all be the file's giver's (#2059).
+        m.hops_kept = false;
+        m.results_ends_kept = false;
+        m.results_asides_kept = false;
+        out.ids.push(crate::cmd::imported_dupes::identity(&m));
+        if !count_only {
+            out.messages.push(std::sync::Arc::new(m));
+            spill.added(&mut out.messages, &mut batch, bytes.len() as u64)?;
+        }
+    }
+    // (Every file's content goes to disk before the next is read: the held bytes are of all.)
+    spill.flush(&mut out.messages, &mut batch)?;
+    Ok(out)
+}
+
 /// Read and parse what the walk found. This is the heavy part (every file is read and every
-/// message parsed), which is why it takes no `Session`: a host runs it on a thread.
-fn parse_found(mut w: Walk, top: String, count_only: bool, progress: &Progress) -> Result<Parsed, CmdError> {
+/// message parsed), which is why it takes no `Session`: a host runs it on a thread. A file is read
+/// as a stream, never whole: past [`HELD`] bytes of messages their content goes to disk beside the
+/// mailbox file, so that the size of a file, and of the tree, is bounded by the disk alone.
+fn parse_found(mut w: Walk, top: String, count_only: bool, room: &Room, progress: &Progress) -> Result<Parsed, CmdError> {
     w.found.sort_by_cached_key(order_key);
     let mut names = Names::default();
     let found = std::mem::take(&mut w.found);
     let mut files = Vec::new();
     let mut messages_total = 0usize;
-    let mut stopped = false;
+    let mut stopped = w.cut;
+    let keep_at = room.keep_at.clone().filter(|_| !count_only);
+    #[cfg(not(target_arch = "wasm32"))]
+    let headers = crate::store::headers_cap();
+    #[cfg(target_arch = "wasm32")]
+    let headers = u64::MAX;
+    let mut spill = Spill::new(keep_at.clone(), HELD, headers);
     for f in found {
         progress.check()?;
         let shown = f.dirs.iter().map(|d| dir_name(d)).chain(std::iter::once(file_name(&f.name))).collect::<Vec<_>>().join("/");
-        if messages_total >= MAX_TREE_MESSAGES {
+        if messages_total >= room.messages || spill.full {
             stopped = true;
-            w.skip(shown, "over the number of messages one import takes");
+            w.skip(shown, if spill.full { "over what one import holds in memory" } else { "over the number of messages one import takes" });
             continue;
         }
-        let Some(bytes) = read(&f.source) else {
-            w.skip(shown, "can't be read");
-            continue;
+        let limit = MAX_FILE_MESSAGES.min(room.messages - messages_total);
+        let (got, whole) = match &f.source {
+            Source::Bytes(bytes) => (stream(bytes.as_slice(), limit, count_only, &mut spill, progress), true),
+            #[cfg(not(target_arch = "wasm32"))]
+            Source::File(path) => {
+                let Ok(file) = crate::io::regular_file(path) else {
+                    w.skip(shown, "can't be read");
+                    continue;
+                };
+                // (Never past the end it had: a file that keeps growing ends too.)
+                let len = file.metadata().map_or(0, |m| m.len());
+                let seen = std::cell::Cell::new(0u64);
+                let stop = || progress.is_cancelled();
+                let count = |n: u64| seen.set(seen.get().saturating_add(n));
+                let input = std::io::BufReader::with_capacity(
+                    1 << 20,
+                    crate::spill::Watched { inner: std::io::Read::take(&file, len), stop: &stop, count: &count },
+                );
+                let got = stream(input, limit, count_only, &mut spill, progress);
+                // A file cut short while it was read has fewer messages than it had.
+                let whole = seen.get() == len || got_more(&got);
+                (got, whole)
+            }
         };
-        if !looks_like_mbox(bytes.get(..2048).unwrap_or(&bytes)) {
-            w.skip(shown, "not a mailbox file");
-            continue;
-        }
-        let limit = MAX_FILE_MESSAGES.min(MAX_TREE_MESSAGES - messages_total);
-        let mut ids = Vec::new();
-        let mut messages = Vec::new();
-        let mut more = false;
-        for mut m in mailcraft_mime_model::mbox_messages(&bytes) {
-            if ids.len() >= limit {
-                more = true;
-                break;
+        progress.check()?;
+        let got = match got? {
+            got if whole && !got.broken => got,
+            _ => {
+                w.skip(shown, "can't be read, or changed while it was read");
+                continue;
             }
-            progress.check()?;
-            progress.messages.fetch_add(1, Ordering::Relaxed);
-            ids.push(crate::cmd::imported_dupes::identity(&m));
-            // No server of the owner's read it: its hops may all be the file's giver's (#2059).
-            m.hops_kept = false;
-            m.results_ends_kept = false;
-            m.results_asides_kept = false;
-            if !count_only {
-                messages.push(m);
-            }
-        }
+        };
         let (dirs, name) = names.of(&f.dirs, &f.name);
-        if more {
+        let shown = dirs.iter().chain(std::iter::once(&name)).map(String::as_str).collect::<Vec<_>>().join("/");
+        if got.more {
             stopped = true;
-            let shown = dirs.iter().chain(std::iter::once(&name)).map(String::as_str).collect::<Vec<_>>().join("/");
-            w.notes.push(format!("{shown}: stopped after {limit} messages"));
+            w.notes.push(format!("{shown}: stopped after {} messages", got.ids.len()));
         }
-        messages_total += ids.len();
-        files.push(ParsedFile { dirs, name, ids, messages });
+        if got.too_large > 0 {
+            stopped = true;
+            w.notes.push(format!("{shown}: {} message(s) over {} MB left out", got.too_large, crate::io::MAX_FILE >> 20));
+        }
+        messages_total += got.ids.len();
+        files.push(ParsedFile { dirs, name, ids: got.ids, messages: got.messages });
     }
-    Ok(Parsed { top, files, skipped: w.skipped, notes: w.notes, stopped, count_only })
+    Ok(Parsed { top, files, skipped: w.skipped, notes: w.notes, stopped, count_only, keep_at })
+}
+
+/// Whether a read stopped early on purpose (the file was not read to its end, so its length
+/// proves nothing).
+fn got_more(got: &Result<FileRead, CmdError>) -> bool {
+    got.as_ref().is_ok_and(|g| g.more)
 }
 
 /// Walk the folder at `path`, read every mbox file in it and parse the messages: no `Session`, so
-/// a host can do it on a thread. `count_only` keeps only the Message-IDs (for a preview).
+/// a host can do it on a thread. `count_only` keeps only the Message-IDs (for a preview). `room`
+/// is what the mailbox allows ([`Room::of`]).
 #[cfg(not(target_arch = "wasm32"))]
-pub fn load_path(path: &str, name: Option<&str>, count_only: bool, progress: &Progress) -> Result<Parsed, CmdError> {
+pub fn load_path(path: &str, name: Option<&str>, count_only: bool, room: &Room, progress: &Progress) -> Result<Parsed, CmdError> {
     let root = std::path::Path::new(path);
     let mut w = Walk::default();
+    if room.keep_at.is_none() {
+        // Nowhere to put content: it all stays in memory.
+        (w.max_file, w.max_bytes) = (crate::io::MAX_FILE.min(MAX_UNSAVED_TREE_BYTES), MAX_UNSAVED_TREE_BYTES);
+    } else {
+        (w.max_file, w.max_bytes) = (u64::MAX, u64::MAX);
+    }
     walk_dir(root, &mut w, progress)?;
     let top =
         name.map(tidy_name).or_else(|| root.file_name().map(|n| tidy_name(&n.to_string_lossy()))).unwrap_or_else(|| "Imported mail".to_string());
-    parse_found(w, top, count_only, progress)
+    parse_found(w, top, count_only, room, progress)
 }
 
-/// The same for files handed over as `entries`.
+/// The same for files handed over as `entries`: they are in memory already, and stay so.
 pub fn load_entries(list: &[Value], name: Option<&str>, count_only: bool, progress: &Progress) -> Result<Parsed, CmdError> {
     let mut w = Walk::default();
     from_entries(list, &mut w, progress)?;
     let top = name.map(tidy_name).unwrap_or_else(|| "Imported mail".to_string());
-    parse_found(w, top, count_only, progress)
+    let room = Room { keep_at: None, messages: MAX_TREE_MESSAGES };
+    parse_found(w, top, count_only, &room, progress)
 }
 
 #[derive(Default)]
@@ -510,7 +650,7 @@ pub fn run(s: &mut Session, v: &Value) -> Result<Value, CmdError> {
     } else if let Some(path) = p::str(v, "path") {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            load_path(path, name, dry, &progress)?
+            load_path(path, name, dry, &Room::of(s)?, &progress)?
         }
         #[cfg(target_arch = "wasm32")]
         {
@@ -529,8 +669,21 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
     if !dry && parsed.count_only {
         return Err(fail("that was only looked at, not read in full"));
     }
-    let Parsed { top, files, skipped, notes, stopped, .. } = parsed;
+    let Parsed { top, files, skipped, notes, mut stopped, keep_at, .. } = parsed;
+    // Content written beside a mailbox file is for that file.
+    #[cfg(not(target_arch = "wasm32"))]
+    if keep_at.is_some() && keep_at != s.path {
+        return Err(fail("the mailbox was moved to another file while the folder was read, so nothing was imported: import it again"));
+    }
+    #[cfg(target_arch = "wasm32")]
+    let _ = &keep_at;
     let mut w = Walk { skipped, notes, ..Walk::default() };
+    // What a cap or a failure left out, said as a whole.
+    let left: usize = w.skipped.iter().filter(|(_, why)| is_left_out(why)).count();
+    if left > 0 {
+        stopped = true;
+        w.notes.push(format!("not everything came in: {left} file(s) or folder(s) left out, listed in `skipped` with the reason"));
+    }
     // Mail brought in from files lands in the local account, in folders of its own: never an
     // Outbox, never a folder a server keeps. A dry run only looks.
     let local = if dry { s.mailbox.accounts.iter().find(|a| a.kind == AccountKind::Local).map(|a| a.id) } else { Some(s.mailbox.local_account()) };
@@ -611,7 +764,13 @@ pub fn finish(s: &mut Session, parsed: Parsed, dry: bool) -> Result<Value, CmdEr
                 (None, None) => {}
             }
             added += 1;
-            if let (false, Some(folder), Some(mut m)) = (dry, at, m) {
+            if let (false, Some(folder), Some(m)) = (dry, at, m) {
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Some(path) = &keep_at {
+                    // (Asked for again as they come in, so that a save taken before doesn't end their protection.)
+                    crate::store::protect_kept(path, &m);
+                }
+                let mut m = std::sync::Arc::unwrap_or_clone(m);
                 m.id = 0;
                 m.uid = 0;
                 m.folder = folder;

@@ -277,3 +277,17 @@ fn an_mbox_without_its_extension_is_told_by_its_bytes_and_a_message_file_is_not_
     std::fs::write(&empty, "\n\n").unwrap();
     assert!(s.run("file.import", &json!({"path": empty})).unwrap_err().to_string().contains("has no messages"));
 }
+
+#[test]
+fn a_disk_that_cannot_take_the_content_fails_the_import_and_changes_nothing() {
+    let dir = Temp::new("mbox-nodisk");
+    let path = write(&dir, &mbox(0..40));
+    let mut s = kept(&dir);
+    // (Where the content goes there is a file, so that nothing can be written there.)
+    let blobs = store::blob_dir(&dir.mailbox());
+    let _ = std::fs::remove_dir_all(&blobs);
+    std::fs::write(&blobs, b"in the way").unwrap();
+    let job = job(&s, &path, &path, None).unwrap().with_caps(small);
+    assert!(staged(&mut s, job).is_err());
+    assert!(s.mailbox.messages.is_empty());
+}

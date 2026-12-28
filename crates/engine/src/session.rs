@@ -1812,6 +1812,10 @@ pub struct Session {
     /// The window's reading of an mbox file, for as long as it goes on ([`Session::importing`]).
     #[cfg(not(target_arch = "wasm32"))]
     pub mbox_reading: std::sync::Weak<crate::import_mbox::Progress>,
+    /// The window's reading of a folder of mbox files, for as long as it goes on
+    /// ([`Session::importing`]).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub tree_reading: std::sync::Weak<crate::import_tree::Progress>,
     /// What the host has read of a .pst file off the window's thread, waiting for
     /// `file.importPst` with `staged` to put it in, a batch at a time, and then the report (#815).
     /// Never saved.
@@ -2236,6 +2240,8 @@ impl Session {
             staged_mbox: None,
             #[cfg(not(target_arch = "wasm32"))]
             mbox_reading: std::sync::Weak::new(),
+            #[cfg(not(target_arch = "wasm32"))]
+            tree_reading: std::sync::Weak::new(),
             staged_pst: None,
             pst_running: None,
             pst_tops: HashMap::new(),
@@ -5460,7 +5466,7 @@ impl Session {
     /// stays where and as it is meanwhile.
     pub fn importing(&self) -> bool {
         #[cfg(not(target_arch = "wasm32"))]
-        if self.mbox_reading.strong_count() > 0 {
+        if self.mbox_reading.strong_count() > 0 || self.tree_reading.strong_count() > 0 {
             return true;
         }
         self.importing_pst()

@@ -26,6 +26,8 @@ const LISTED: usize = 200;
 pub struct TreeJob {
     pub path: String,
     pub count_only: bool,
+    /// What the mailbox allows: where content goes, and how many messages may come in.
+    pub room: mailcraft_engine::import_tree::Room,
     pub progress: Arc<Progress>,
 }
 
@@ -77,13 +79,24 @@ impl ImportTree {
     /// Start the work off the window's thread, or, where there is no host for it, do it now.
     fn start(&mut self, app: &mut MailApp, count_only: bool) {
         self.progress = Arc::default();
+        let room = match mailcraft_engine::import_tree::Room::of(&app.session) {
+            Ok(room) => room,
+            Err(e) => {
+                self.phase = Phase::Preview(Err(e.in_lang(crate::i18n::current())));
+                return;
+            }
+        };
+        if !count_only {
+            // The mailbox file stays where it is while the content is written beside it.
+            app.session.tree_reading = Arc::downgrade(&self.progress);
+        }
         if let Some(spawn) = &app.services.import_tree {
-            let rx = spawn(TreeJob { path: self.path.clone(), count_only, progress: self.progress.clone() });
+            let rx = spawn(TreeJob { path: self.path.clone(), count_only, room, progress: self.progress.clone() });
             self.phase = if count_only { Phase::Scanning(rx) } else { Phase::Importing(rx) };
             return;
         }
         #[cfg(not(target_arch = "wasm32"))]
-        let done = mailcraft_engine::import_tree::load_path(&self.path, None, count_only, &self.progress).map_err(|e| e.to_string());
+        let done = mailcraft_engine::import_tree::load_path(&self.path, None, count_only, &room, &self.progress).map_err(|e| e.to_string());
         #[cfg(target_arch = "wasm32")]
         let done: Result<Parsed, String> = Err(tl!("the browser can't read folders by path").to_string());
         self.arrived(app, count_only, done);
@@ -94,6 +107,10 @@ impl ImportTree {
         if self.progress.is_cancelled() {
             self.dropped = true;
             return;
+        }
+        if !count_only {
+            // (The reading is over, whatever is still shown: the mailbox file may be moved again.)
+            self.progress = Arc::default();
         }
         match done {
             Err(why) => self.phase = Phase::Preview(Err(why)),

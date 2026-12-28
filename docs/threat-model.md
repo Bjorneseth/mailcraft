@@ -692,6 +692,10 @@ An `.eml`, `.mbox`, `.ics`, `.vcf` or `.mailcraft` file from somewhere else.
   one read by its path (`crates/engine/src/import_mbox.rs`) holds one message at a time, of at most
   512 MB, and 64 MB of the file besides, its content going to disk beyond that, and stops where the
   headers would take more than their share of memory.
+  A folder of mbox files (`file.importFolderTree`, `crates/engine/src/import_tree.rs`) reads each
+  file the same way, with the headers' share counted over all of them: no cap on bytes where the
+  mailbox has a file, 1 GB where it has none, 500,000 messages in all, and what is left out is
+  said (`stopped`) and fails a script (#3368).
   A `.mailcraft` file is counted while it is read (`crates/model/src/load_limit.rs`): one that holds
   more items (messages, contacts, events, tasks, accounts, folders, categories) than four times the
   body budget allows at a kilobyte each is refused before it uses the memory. Loading keeps at most

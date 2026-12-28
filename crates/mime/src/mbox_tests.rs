@@ -119,3 +119,35 @@ fn an_error_of_the_file_is_said_once_and_ends_it() {
     assert!(matches!(it.next(), Some(Err(_))), "the message the error cut is not taken for a whole one");
     assert!(it.next().is_none());
 }
+
+/// A file of one byte repeated, as long as asked: never held in one piece.
+struct Endless(u64, u8);
+
+impl Read for Endless {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let n = buf.len().min(usize::try_from(self.0).unwrap_or(usize::MAX));
+        buf.iter_mut().take(n).for_each(|b| *b = self.1);
+        self.0 -= n as u64;
+        Ok(n)
+    }
+}
+
+#[test]
+fn a_file_with_no_newline_at_all_is_one_message_passed_over_whatever_its_length() {
+    // 48 MB without a line end: no line is ever held whole, and nothing of it past the cap.
+    let mut it = MboxReader::new(BufReader::new(Endless(48 << 20, b'x')), 1 << 20);
+    assert_eq!(it.next().unwrap().unwrap(), MboxItem::TooLarge(48 << 20));
+    assert!(it.next().is_none());
+    // Of nothing but white space it is no message at all.
+    let mut it = MboxReader::new(BufReader::new(Endless(48 << 20, b' ')), 1 << 20);
+    assert!(it.next().is_none());
+}
+
+#[test]
+fn a_great_many_empty_messages_are_never_held() {
+    let mbox = b"From a@example.org Mon Oct 12 10:00:00 2026\n\n".repeat(300_000);
+    let mut it = MboxReader::new(&mbox[..], 1 << 20);
+    assert!(it.next().is_none(), "separators with nothing between them are no messages");
+    let mbox = [SEPARATOR, b"x\n\n"].concat().repeat(100_000);
+    assert_eq!(MboxReader::new(&mbox[..], 1 << 20).filter(|i| matches!(i, Ok(MboxItem::Message(_)))).count(), 100_000);
+}

@@ -95,6 +95,7 @@ mod signed_by_gnupg_tests;
 #[cfg(test)]
 mod signed_whole_tests;
 pub mod spelling;
+pub(crate) mod spill;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod store;
 #[cfg(not(target_arch = "wasm32"))]
@@ -509,6 +510,8 @@ mod import_pst_review_tests;
 mod import_pst_tests;
 #[cfg(test)]
 mod import_tests;
+#[cfg(test)]
+mod import_tree_large_tests;
 #[cfg(test)]
 mod import_tree_progress_tests;
 #[cfg(test)]
