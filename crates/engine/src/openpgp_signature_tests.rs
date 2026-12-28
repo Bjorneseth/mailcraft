@@ -274,6 +274,26 @@ fn a_revocation_reaches_the_same_key_kept_for_another_address() {
     assert_eq!(s.mailbox.public_keys.of("alice@other.example")[0].data, here);
 }
 
+/// #3328: a copy without the revocation, found and not kept yet when a check away from the
+/// window's thread brings the revocation, doesn't take it back.
+#[test]
+fn a_revocation_from_a_check_of_its_own_thread_outlasts_an_older_copy_found_meanwhile() {
+    let (mut s, ids) = session_with(&[WITH_REVOKED, WITH_KEY]);
+    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    s.set_key_verified(ALICE, ALICE_FPR, true).unwrap();
+    s.signature_at_once = 0;
+    let job = s.begin_signature_check(ids[0]).unwrap();
+    let token = job.token;
+    assert_eq!(said(&mut s, ids[1]).0, Verdict::Verified);
+    s.finish_signature_check(ids[0], token, Some(job.check()));
+    let is_revoked = |s: &Session| mailcraft_openpgp::PublicKey::parse(&s.mailbox.public_keys.of(ALICE)[0].data).unwrap()[0].revoked();
+    assert!(is_revoked(&s));
+    settle(&mut s);
+    assert!(is_revoked(&s));
+    assert!(s.mailbox.public_keys.of(ALICE)[0].verified);
+    assert_eq!(said(&mut s, ids[1]), (Verdict::Unchecked, Some(Why::KeyRevoked)));
+}
+
 /// #2222 (CodeRabbit on #1116): two copies of one key whose merge is too large to keep never lose
 /// the revocation the earlier one carries.
 #[test]

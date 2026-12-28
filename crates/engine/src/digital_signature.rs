@@ -1042,7 +1042,7 @@ impl Session {
             return;
         }
         let mut changed = false;
-        for (address, key) in std::mem::take(&mut self.signatures.to_keep) {
+        for (address, mut key) in std::mem::take(&mut self.signatures.to_keep) {
             // (For one of the owner's own addresses, only a copy of a key kept for it already.)
             if self.mailbox.is_own_address(&address) && !self.mailbox.public_keys.of(&address).iter().any(|k| k.fingerprint == key.fingerprint) {
                 continue;
@@ -1066,6 +1066,16 @@ impl Session {
                     let merged = merged_kept(&other, &key);
                     if merged.fingerprint == other.fingerprint {
                         changed |= self.mailbox.public_keys.add(&at, PublicKey { seen: other.seen, ..merged });
+                    }
+                }
+                // And the one kept for this address, which may have changed since this copy was
+                // found: a check away from the window's thread kept a revocation (#3328).
+                if let Some(kept) = self.mailbox.public_keys.of(&address).iter().find(|k| k.format == key.format && k.fingerprint == key.fingerprint)
+                    && kept.data != key.data
+                {
+                    let merged = merged_kept(kept, &key);
+                    if merged.fingerprint == key.fingerprint {
+                        key = PublicKey { seen: key.seen, ..merged };
                     }
                 }
             }
