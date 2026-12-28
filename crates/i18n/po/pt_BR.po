@@ -52,6 +52,12 @@ msgstr "\"{field}\" não é o nome de um campo de cabeçalho"
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "\"{flag}\" não pode ser usado como sinalizador"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "\"{folder}\" e os e-mails nela permanecem."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy

@@ -268,6 +268,9 @@ pub struct Question {
     /// Whether the action gets the keyboard when it is first drawn. Kept with the question, so
     /// later frames don't take the keyboard back after the owner moves on.
     pub(crate) focus_action: bool,
+    /// Going ahead deletes for good: the button that does is red (#3342). Set where the question
+    /// is made, never read from its text.
+    pub(crate) permanent: bool,
     /// A batch of calendar items, or the one event a legacy Move, Edit or Delete names: what the
     /// question showed, kept with the question itself and never in its parameters, so that the
     /// owner's yes reaches exactly that set or event ([`crate::dialogs::bind_calendar`], U-2). A
@@ -307,6 +310,7 @@ impl Question {
             cancel: None,
             tick: None,
             focus_action: false,
+            permanent: false,
             calendar: None,
             cut: None,
             listing: None,
@@ -316,6 +320,12 @@ impl Question {
     /// The action gets the keyboard when it is first drawn.
     fn focus_action(mut self) -> Question {
         self.focus_action = true;
+        self
+    }
+
+    /// Going ahead deletes for good: its button is red.
+    pub(crate) fn permanent(mut self) -> Question {
+        self.permanent = true;
         self
     }
 
@@ -726,7 +736,7 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
             };
             // It goes ahead with what it counted, not with what the selection stands for when the
             // owner says yes: a message that came into the conversation meanwhile wasn't counted (#503).
-            Some(Question::new(tl!("Delete Permanently"), text, tl!("Delete"), pinned(mb, &ids, "confirmed")).focus_action())
+            Some(Question::new(tl!("Delete Permanently"), text, tl!("Delete"), pinned(mb, &ids, "confirmed")).permanent().focus_action())
         }
         // A contact has no Deleted Items to go to: deleting one is for good (#186). One the
         // account may only read can't be deleted here, and the command says so without asking.
@@ -742,7 +752,7 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
             } else {
                 crate::i18n::fmt(tl!("\"{name}\" will be permanently deleted."), &[("name", &name)])
             };
-            question(tl!("Delete Contact"), format!("{what} {}", tl!("Contacts don't go to Deleted Items.")), tl!("Delete"))
+            question(tl!("Delete Contact"), format!("{what} {}", tl!("Contacts don't go to Deleted Items.")), tl!("Delete")).map(Question::permanent)
         }
         "folder.empty" => {
             let f = folder("id")?;
@@ -770,8 +780,13 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
             // (An IMAP server isn't told of a folder that goes, nor of the mail in it: #2664. Of a
             // JMAP account only folders its server doesn't have can go, and its mail goes there.)
             let told = folders == 0 || mb.queues_deletions(f.account);
-            let text = format!("{everything}{}", server_too(on_server(f.account) && told && (!jmap || theirs())));
-            question(tl!("Empty Folder"), text, tl!("Empty")).map(|ask| held_to_shown(app, id, f.id, ask))
+            let mut text = format!("{everything}{}", server_too(on_server(f.account) && told && (!jmap || theirs())));
+            // What stays: a standard folder its server keeps in Deleted Items, with mail in it.
+            for kept in mailcraft_engine::cmd::folder::kept_with_mail(&app.session, f.id).into_iter().filter_map(|k| mb.folder(k)) {
+                text.push(' ');
+                text.push_str(&crate::i18n::fmt(tl!("\"{folder}\" and the mail in it stay."), &[("folder", crate::nav::folder_name(kept))]));
+            }
+            question(tl!("Empty Folder"), text, tl!("Empty")).map(|ask| held_to_shown(app, id, f.id, ask.permanent()))
         }
         // Copies only this computer has of mail its server has (#1401): what goes is counted first.
         // None found: the command runs and says so.
@@ -817,7 +832,10 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
                     &[("folder", name), ("what", &messages_and_folders(messages, folders))],
                 )
             };
-            question(tl!("Delete Folder"), text, tl!("Delete")).map(|ask| held_to_shown(app, id, f.id, ask))
+            let ask = question(tl!("Delete Folder"), text, tl!("Delete"))?;
+            // (Red only when it goes for good: not to Deleted Items.)
+            let ask = if mb.folder_delete_destination(f.id).is_none() { ask.permanent() } else { ask };
+            Some(held_to_shown(app, id, f.id, ask))
         }
         // (The placeholder of an empty mailbox isn't removed, and the command says so.)
         "account.remove" => {
@@ -3279,7 +3297,12 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
                     // behind — the smallest window's mixed Delete did.)
                     let answers = std::iter::once((&ask.action, &ask.with)).chain(ask.more.iter().map(|(label, with)| (label, with)));
                     for (i, (label, with)) in answers.enumerate() {
-                        let answer = ui.add(egui::Button::new(label.as_str()).min_size(vec2(ui.available_width(), 28.0)));
+                        let size = vec2(ui.available_width(), 28.0);
+                        let answer = if i == 0 && ask.permanent {
+                            crate::widgets::danger_button(ui, label.as_str(), size)
+                        } else {
+                            ui.add(egui::Button::new(label.as_str()).min_size(size))
+                        };
                         if i == 0 {
                             app.hit.add("questionAction", 0, answer.rect);
                             if std::mem::take(&mut ask.focus_action) {
@@ -3313,7 +3336,11 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
                                 picked = Some(with.clone());
                             }
                         }
-                        let action = ui.add(egui::Button::new(ask.action.as_str()).min_size(vec2(72.0, 26.0)));
+                        let action = if ask.permanent {
+                            crate::widgets::danger_button(ui, ask.action.as_str(), vec2(72.0, 26.0))
+                        } else {
+                            ui.add(egui::Button::new(ask.action.as_str()).min_size(vec2(72.0, 26.0)))
+                        };
                         app.hit.add("questionAction", 0, action.rect);
                         if std::mem::take(&mut ask.focus_action) {
                             action.request_focus();

@@ -181,6 +181,11 @@ pub struct Tokens {
     pub accent_text: Color32,
     /// Text/icon colour drawn on top of `accent`.
     pub on_accent: Color32,
+    /// The button that goes ahead with what can't be undone (a deletion for good): its red, under
+    /// the pointer, and the label on it (4.5:1 on both, 7:1 in High Contrast).
+    pub danger: Color32,
+    pub danger_hover: Color32,
+    pub on_danger: Color32,
     pub input: Color32,
     pub input_border: Color32,
     pub group_label: Color32,
@@ -337,6 +342,9 @@ impl Tokens {
             accent,
             accent_text: c(0x06, 0x34, 0xC4),
             on_accent,
+            danger: c(0xB4, 0x23, 0x18),
+            danger_hover: c(0x8E, 0x1B, 0x12),
+            on_danger: Color32::WHITE,
             input: Color32::WHITE,
             input_border,
             group_label: c(0x5A, 0x62, 0x73),
@@ -444,6 +452,9 @@ impl Tokens {
             accent,
             accent_text: c(0x8F, 0xBF, 0xFF),
             on_accent,
+            danger: c(0xB4, 0x23, 0x18),
+            danger_hover: c(0x8E, 0x1B, 0x12),
+            on_danger: Color32::WHITE,
             input: surface,
             input_border,
             group_label: dim,

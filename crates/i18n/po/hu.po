@@ -55,6 +55,12 @@ msgstr "A \"{field}\" nem egy fejléc neve."
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "\"{flag}\" nem használható zászlóként"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "A(z) „{folder}” és a benne lévő levelek megmaradnak."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy

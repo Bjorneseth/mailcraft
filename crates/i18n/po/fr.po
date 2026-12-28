@@ -50,6 +50,12 @@ msgstr "\"{field}\" n'est pas le nom d'un champ d'en-tête"
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "\"{flag}\" ne peut pas être utilisé comme indicateur"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "« {folder} » et le courrier qu'elle contient sont conservés."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 msgid "\"{line}\" is not an IMAP response"

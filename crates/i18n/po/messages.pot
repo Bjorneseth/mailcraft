@@ -43,6 +43,11 @@ msgstr ""
 msgid "\"{flag}\" can't be used as a flag"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+msgid "\"{folder}\" and the mail in it stay."
+msgstr ""
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 msgid "\"{line}\" is not an IMAP response"

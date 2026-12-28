@@ -52,6 +52,12 @@ msgstr "„{field}“ ni ime polja glave"
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "„{flag}“ ni mogoče uporabiti kot zastavico"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "„{folder}“ in pošta v njej ostaneta."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy

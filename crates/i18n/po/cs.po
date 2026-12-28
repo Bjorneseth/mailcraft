@@ -52,6 +52,12 @@ msgstr "„{field}“ není název pole záhlaví"
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "„{flag}“ nelze použít jako příznak"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "„{folder}“ a pošta v ní zůstávají."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy

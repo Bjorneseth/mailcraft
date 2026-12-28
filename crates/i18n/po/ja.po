@@ -54,6 +54,12 @@ msgstr "「{field}」はヘッダー フィールドの名前ではありませ�
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "「{flag}」はフラグとして使用できません"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "「{folder}」とその中のメールはそのまま残ります。"
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy

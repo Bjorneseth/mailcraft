@@ -109,6 +109,8 @@ pub mod folder;
 #[cfg(test)]
 mod folder_empty_tests;
 #[cfg(test)]
+mod folder_kept_tests;
+#[cfg(test)]
 mod folder_kind_tests;
 #[cfg(test)]
 mod folder_new_tests;

@@ -51,6 +51,12 @@ msgstr "„{field}“ ist nicht der Name eines Kopfzeilenfelds"
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "„{flag}“ kann nicht als Kennzeichen verwendet werden"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "„{folder}“ und die Nachrichten darin bleiben erhalten."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy

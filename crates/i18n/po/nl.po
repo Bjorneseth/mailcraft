@@ -52,6 +52,12 @@ msgstr "\"{field}\" is niet de naam van een kopregelveld"
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "\"{flag}\" kan niet als vlag worden gebruikt"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "„{folder}” en de e-mail daarin blijven bewaard."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy

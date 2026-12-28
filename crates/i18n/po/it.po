@@ -52,6 +52,12 @@ msgstr "«{field}» non è il nome di un campo di intestazione"
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "«{flag}» non può essere usato come flag"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "«{folder}» e la posta al suo interno rimangono."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy

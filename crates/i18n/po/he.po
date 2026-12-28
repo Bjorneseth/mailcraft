@@ -51,6 +51,12 @@ msgstr "\"{field}\" אינו שם של שדה כותרת"
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "לא ניתן להשתמש ב-\"{flag}\" כדגל"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "התיקייה \"{folder}\" והדואר שבה יישארו."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy

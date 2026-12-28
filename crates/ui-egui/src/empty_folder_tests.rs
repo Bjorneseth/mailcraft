@@ -98,7 +98,7 @@ fn a_standard_folder_a_jmap_server_has_in_deleted_items_does_not_stop_the_rest()
     assert!(app.enabled("folder.empty"));
     assert!(!app.session.mailbox.emptying_stays_on_server(bin), "nor in the folder's own menu");
     let text = asked(app, "folder.empty", bin).unwrap();
-    assert!(text.ends_with("will be permanently deleted: 1 message, 1 folder."), "{text}");
+    assert!(text.ends_with("will be permanently deleted: 1 message, 1 folder. \"Archive\" and the mail in it stay."), "{text}");
     ask(&mut w, "folder.empty", bin);
     say_yes(&mut w);
     let mb = &mut w.state_mut().session.mailbox;

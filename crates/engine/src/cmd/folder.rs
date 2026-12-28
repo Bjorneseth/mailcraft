@@ -610,6 +610,25 @@ pub fn emptied_with(s: &Session, id: Id) -> Vec<Id> {
     emptied_folders(s, id).into_iter().flat_map(|c| s.mailbox.subtree(c)).collect()
 }
 
+/// The folders that stay when `folder.empty` of `id` empties Deleted Items, with mail in them (or
+/// in a folder under them): a standard folder its server keeps there, Archive say, or one of the
+/// server's own ([`emptied_folders`] leaves them). Not of any other folder, and not those with no
+/// mail: nothing of theirs is lost to be told of. (`folder.delete` takes a folder's whole subtree,
+/// so nothing stays there.)
+pub fn kept_with_mail(s: &Session, id: Id) -> Vec<Id> {
+    if s.mailbox.folder(id).map(|f| f.kind) != Some(FolderKind::Deleted) {
+        return Vec::new();
+    }
+    let going = emptied_folders(s, id);
+    s.mailbox
+        .folders
+        .iter()
+        .filter(|f| f.parent == Some(id) && !going.contains(&f.id))
+        .filter(|f| s.mailbox.subtree(f.id).iter().any(|g| s.mailbox.messages_in(*g).next().is_some()))
+        .map(|f| f.id)
+        .collect()
+}
+
 /// Whether `folder.empty` of `id` is for good, rather than a move to Deleted Items (#3363).
 pub fn empties_for_good(s: &Session, id: Id) -> bool {
     s.mailbox.folder(id).is_some_and(|f| f.kind == FolderKind::Junk) || s.mailbox.folder_delete_destination(id).is_none()

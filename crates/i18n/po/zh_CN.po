@@ -52,6 +52,12 @@ msgstr "“{field}”不是邮件头字段的名称"
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "“{flag}”不能用作标志"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "“{folder}”及其中的邮件将保留。"
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy

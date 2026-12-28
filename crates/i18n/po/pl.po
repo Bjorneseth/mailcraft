@@ -52,6 +52,12 @@ msgstr "„{field}” nie jest nazwą pola nagłówka"
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "„{flag}” nie może być użyte jako flaga"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "„{folder}” i znajdująca się w nim poczta pozostają."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy

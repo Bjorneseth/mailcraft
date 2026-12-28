@@ -55,6 +55,12 @@ msgstr "\"{field}\" bir üstbilgi alanı adı değil"
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "\"{flag}\" bayrak olarak kullanılamıyor"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "\"{folder}\" ve içindeki postalar kalır."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy

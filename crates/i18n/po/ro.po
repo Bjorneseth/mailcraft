@@ -52,6 +52,12 @@ msgstr "„{field}” nu este numele unui câmp de antet"
 msgid "\"{flag}\" can't be used as a flag"
 msgstr "„{flag}” nu poate fi folosit ca marcaj"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "\"{folder}\" and the mail in it stay."
+msgstr "„{folder}” și mesajele din ea rămân."
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
 #, fuzzy
