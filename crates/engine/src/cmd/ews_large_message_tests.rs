@@ -457,3 +457,39 @@ fn a_message_that_comes_for_a_save_after_it_was_marked_is_taken() {
     s.fetch_now_answered(&[big], opening, came);
     assert!(!here(&s, "big").partly_here());
 }
+
+/// The draft asked for in version K1, sent from elsewhere meanwhile: listed so without a change key.
+fn draft_sent_meanwhile() -> (Session, Id) {
+    let (mut s, account) = session();
+    let mut sent = small_draft("");
+    sent[0].draft = Some(false);
+    page(&mut s, account, "F2", "D1", "D2", sent);
+    assert!(!here(&s, "draft").draft && here(&s, "draft").unfetched);
+    (s, account)
+}
+
+fn old_draft(account: Id) -> GraphFetchResult {
+    let mime = b"Subject: About draft\r\n\r\nThe old text.\r\n".to_vec();
+    GraphFetchResult { fetched: vec![GraphFetched { id: "draft".into(), mime }], ..too_large(account, &[]) }
+}
+
+/// What comes of a draft says nothing of the message it was sent as.
+#[test]
+fn an_answer_to_a_draft_sent_meanwhile_counts_for_nothing() {
+    let (mut s, account) = draft_sent_meanwhile();
+    apply_ews_fetch(&mut s, old_draft(account)).unwrap();
+    assert!(here(&s, "draft").unfetched, "the draft's text isn't the message's");
+    apply_ews_fetch(&mut s, too_large(account, &["draft"])).unwrap();
+    assert_eq!(here(&s, "draft").not_downloaded, 0);
+    assert!(queue(&s, account).contains(&"draft".to_owned()));
+}
+
+/// Nor is it what a save writes: the save is told that the message didn't come.
+#[test]
+fn a_save_does_not_write_a_version_the_mailbox_drops() {
+    let (mut s, account) = draft_sent_meanwhile();
+    let (id, opening) = (here(&s, "draft").id, s.openings());
+    s.ask_for_save(id);
+    s.fetch_now_answered(&[id], opening, old_draft(account));
+    assert!(s.take_for_save(id) == Some(crate::sync_driver::as_received::ServerCopy::NotSent));
+}

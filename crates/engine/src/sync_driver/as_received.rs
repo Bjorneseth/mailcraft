@@ -136,14 +136,18 @@ impl Session {
     /// in: what came for the message the save waits for, taken out of the answer when nothing else
     /// takes it in (it is whole here already), else copied. `None` when the answer isn't to a fetch
     /// of it; an answer that is and doesn't bring it says it didn't come, so that the save goes on
-    /// rather than asking again.
-    pub(crate) fn copy_for_save(&self, messages: &[Id], result: &mut GraphFetchResult) -> Option<ServerCopy> {
+    /// rather than asking again, and so does one that brings a version the mailbox won't take in
+    /// ([`graph_down::outdated`]).
+    pub(crate) fn copy_for_save(&mut self, messages: &[Id], result: &mut GraphFetchResult) -> Option<ServerCopy> {
         let message = self.driver.fetch.for_save.as_ref().filter(|f| f.copy == ServerCopy::Asked && f.opening == self.openings())?.message;
         if !messages.contains(&message) {
             return None;
         }
         let Some(m) = self.mailbox.message(message).filter(|m| m.account == result.account) else { return Some(ServerCopy::NotSent) };
         let Some(on_server) = m.server.as_ref().map(|s| s.id.as_str()) else { return Some(ServerCopy::NotSent) };
+        if graph_down::outdated(&self.mailbox, &mut self.graph_index, result.account, &result.versions).contains(on_server) {
+            return Some(ServerCopy::NotSent);
+        }
         let Some(at) = result.fetched.iter().position(|f| f.id == on_server) else { return Some(ServerCopy::NotSent) };
         let taken_in = graph_down::may_take(&self.mailbox, m) || graph_down::wants_from_source(m);
         let bytes = if taken_in { result.fetched.get(at).map(|f| f.mime.clone()).unwrap_or_default() } else { result.fetched.remove(at).mime };

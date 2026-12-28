@@ -961,12 +961,15 @@ pub fn take_fetched_as(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, i
 }
 
 /// The ids among `versions` (each draft's change key when it was asked for, by its id) of the drafts
-/// `account` has in another version by now (#3129): what a fetch says of them is of the older one.
+/// `account` has in another version by now, or as a message that was sent (#3129): what a fetch says
+/// of them is of the older one.
 pub(crate) fn outdated(mb: &Mailbox, index: &mut ServerIndex, account: Id, versions: &BTreeMap<String, String>) -> HashSet<String> {
-    let mut here =
-        |id: &str| index.find(mb, account, id).and_then(|id| mb.message(id)).and_then(|m| m.server.as_ref()).map(|s| s.change_key.as_str());
-    let other = |now: &str, asked: &str| !now.is_empty() && !asked.is_empty() && now != asked;
-    versions.iter().filter(|(id, asked)| here(id).is_some_and(|now| other(now, asked))).map(|(id, _)| id.clone()).collect()
+    let mut old = |id: &str, asked: &str| {
+        let Some(m) = index.find(mb, account, id).and_then(|id| mb.message(id)) else { return false };
+        let now = m.server.as_ref().map_or("", |s| s.change_key.as_str());
+        !m.draft || (!now.is_empty() && !asked.is_empty() && now != asked)
+    };
+    versions.iter().filter(|(id, asked)| old(id, asked)).map(|(id, _)| id.clone()).collect()
 }
 
 /// Marks the message `id` of `account`, found to be larger than the `most` that is taken (#3129,
