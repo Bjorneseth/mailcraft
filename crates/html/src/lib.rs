@@ -282,6 +282,10 @@ pub struct Span {
     /// browser; `underline` is a line the message asks for whether or not it is a link.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub bare: bool,
+    /// The text is a superscript's or a subscript's (`<sup>`, `<sub>`): it stands off the line, so
+    /// it is no part of an address on it ([`link_addresses`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub raised: bool,
     /// The link is MailCraft's own, made of an address that stands in the message as ordinary text
     /// ([`link_addresses`]): it leads where its text says, and the sender made no link there.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

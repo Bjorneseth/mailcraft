@@ -96,6 +96,24 @@ fn an_address_in_several_spans_is_one_link() {
     assert_eq!(links(&blocks), [(address.clone(), ADA.to_string(), true), (address, ADA.to_string(), true)]);
 }
 
+/// A footnote's number stands against the address before or after it, off the line: it is no part
+/// of the address. Smaller text on the line still is, and so is bold text.
+#[test]
+fn a_superscript_or_a_subscript_is_no_part_of_an_address() {
+    let page = pair("https://example.org/page", "https://example.org/page");
+    for note in ["<sup>1</sup>", "<sub>1</sub>", "<sup><b>1</b></sup>", "<b><sup>1</sup></b>"] {
+        assert_eq!(found(&format!("<p>See https://example.org/page{note} for more.</p>")), std::slice::from_ref(&page), "{note}");
+        assert_eq!(found(&format!("<p>See https://example.org/<b>page</b>{note}</p>")), std::slice::from_ref(&page), "{note}");
+        assert_eq!(found(&format!("<p>{note}https://example.org/page</p>")), std::slice::from_ref(&page), "{note}");
+        assert_eq!(found(&format!("<p>{note}ada.lovelace@example.org</p>")), [pair("ada.lovelace@example.org", ADA)], "{note}");
+    }
+    let whole = [pair("https://example.org/page1", "https://example.org/page1")];
+    assert_eq!(found("<p>See https://example.org/<b>page</b>1</p>"), whole);
+    assert_eq!(found("<p>See https://example.org/page<small>1</small></p>"), whole);
+    // An address in a superscript is one.
+    assert_eq!(found("<p>Ada<sup>https://example.org/<b>page</b></sup></p>"), [page]);
+}
+
 #[test]
 fn a_link_across_styles_leaves_each_its_own() {
     let html = "<p>to <b>ada.love</b><i>lace@exam</i><span style=\"color:#c00000;background-color:#ffff00\">ple.org</span><s>, now</s></p>";

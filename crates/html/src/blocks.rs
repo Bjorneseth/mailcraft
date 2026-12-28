@@ -399,7 +399,7 @@ fn key_colour(key: &mut Vec<u8>, colour: Option<Rgb>) {
 
 /// `span`'s format into a key: all that shows of it but its text and link.
 fn key_span(key: &mut Vec<u8>, span: &Span) {
-    let flags = [span.bold, span.italic, span.underline, span.strike, span.code, span.bare];
+    let flags = [span.bold, span.italic, span.underline, span.strike, span.code, span.bare, span.raised];
     key.push(flags.iter().enumerate().fold(0u8, |out, (n, on)| out | (u8::from(*on) << n)));
     key.extend(span.weight.map_or([0, 0, 0], |w| {
         let [a, b] = w.to_le_bytes();
@@ -708,6 +708,8 @@ struct Style {
     link: Option<Arc<str>>,
     /// The link in force is drawn without its line ([`Span::bare`]).
     bare: bool,
+    /// The text is a superscript's or a subscript's ([`Span::raised`]).
+    raised: bool,
     /// The font size in force is too small to be meant to be read (2 pixels or less): text
     /// written at it is not shown. It lasts until an element inside names a size that can be
     /// read, or carries a class or an id ([`Delta::hooked`]), and it hides nothing but text:
@@ -734,6 +736,7 @@ impl Style {
             code: self.code,
             link: self.link.clone(),
             bare: self.bare && self.link.is_some(),
+            raised: self.raised,
             found: false,
             cut: false,
             color: self.color,
@@ -756,6 +759,7 @@ impl Style {
             && self.font.as_deref() == span.font.as_deref()
             && self.link.as_deref() == span.link.as_deref()
             && (self.bare && self.link.is_some()) == span.bare
+            && self.raised == span.raised
     }
 
     /// What a span in this style repeats of the link and font it names ([`COPY_ALLOWANCE`]).
@@ -805,6 +809,8 @@ struct Delta {
     link: Option<Option<Arc<str>>>,
     /// Set with `link`: whether the link is drawn without its line.
     bare: bool,
+    /// A superscript or a subscript.
+    raised: bool,
     /// A table cell: formatting elements and highlights from outside stop here (an unclosed `<b>`
     /// above a table does not make the table bold). Colour, size and alignment are inherited, as
     /// in a browser, and a link around a table still leads somewhere.
@@ -870,6 +876,7 @@ impl Delta {
             style.underline = false;
             style.strike = false;
             style.code = false;
+            style.raised = false;
             style.background = None;
         }
         if let Some(weight) = self.weight {
@@ -916,6 +923,7 @@ impl Delta {
             style.link = link.clone();
             style.bare = self.bare;
         }
+        style.raised |= self.raised;
         if let Some(size) = self.size {
             // A share of a size that is nothing is nothing still.
             let resolved = if parent.tiny && matches!(size, Size::Scale(_)) { None } else { size.resolve(parent.size, max_font_px) };
@@ -3812,7 +3820,7 @@ impl Builder {
             "code" => self.open_inline("code", true, tag, Delta { code: on, ..Delta::default() }),
             "small" => self.open_inline("small", true, tag, Delta { size: Some(Size::Scale(0.85)), ..Delta::default() }),
             "big" => self.open_inline("big", true, tag, Delta { size: Some(Size::Scale(1.2)), ..Delta::default() }),
-            "sub" => self.open_inline("sub", true, tag, Delta { size: Some(Size::Scale(0.8)), ..Delta::default() }),
+            "sub" => self.open_inline("sub", true, tag, Delta { size: Some(Size::Scale(0.8)), raised: true, ..Delta::default() }),
             "mark" => self.open_inline("mark", true, tag, Delta { background: Some(Rgb(0xff, 0xff, 0x00)), ..Delta::default() }),
             "font" => {
                 let delta = Delta {

@@ -34,6 +34,8 @@ const COPY_FLOOR: usize = 16 * 1024;
 /// - what the sender linked already, nor an address that runs into a link of the sender's: what
 ///   is read there as one address would lead to two places;
 /// - an address across a line break, a picture, a paragraph or a table cell;
+/// - a superscript or a subscript ([`Span::raised`]) as a part of an address on the line: a
+///   footnote's number against an address is none of it, and the address ends there;
 /// - an address with an invisible character in it, or with one between it and more of what looks
 ///   like the same address: what is shown would not be where it goes;
 /// - anything after a character that changes the direction of the text in its paragraph (an
@@ -91,9 +93,11 @@ impl Finder {
     /// The addresses in the text of `spans` that are to be links, in order.
     fn find(&mut self, spans: &[Span]) -> Vec<Found> {
         self.text.clear();
-        // Where each span ends in the text, and where the sender's links are.
+        // Where each span ends in the text, where the sender's links are, and the runs of text that
+        // stand on the line or off it.
         let mut ends = Vec::with_capacity(spans.len());
         let mut senders: Vec<Range<usize>> = Vec::new();
+        let mut runs: Vec<(bool, Range<usize>)> = Vec::new();
         for span in spans {
             let start = self.text.len();
             self.text.push_str(&span.text);
@@ -101,13 +105,21 @@ impl Finder {
             if span.link.is_some() && !span.text.is_empty() {
                 senders.push(start..self.text.len());
             }
+            match runs.last_mut() {
+                Some((raised, run)) if *raised == span.raised || span.text.is_empty() => run.end = self.text.len(),
+                _ => runs.push((span.raised, start..self.text.len())),
+            }
         }
         let text = self.text.as_str();
         self.copies = self.copies.saturating_add(text.len().saturating_mul(COPY_ALLOWANCE));
         let straight = text.find(turns).unwrap_or(text.len());
         let mut senders = senders.iter().peekable();
         let mut found = Vec::new();
-        for (at, url) in addresses(text) {
+        let written = runs.iter().flat_map(|(_, run)| {
+            let placed = |at: usize| at.saturating_add(run.start);
+            addresses(text.get(run.clone()).unwrap_or("")).map(move |(at, url)| (placed(at.start)..placed(at.end), url))
+        });
+        for (at, url) in written {
             if self.links == 0 || at.end > straight {
                 break;
             }
