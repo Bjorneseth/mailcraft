@@ -1604,6 +1604,10 @@ pub struct GraphMailRequest {
     pub shared: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub changes: Vec<FolderChange>,
+    /// With a folder to make in `changes`: the server ids of the folders the account has here and of
+    /// those it waits to delete. None of them is the new folder, whatever its name (#3382).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub folders: Vec<String>,
     /// Nobody is waiting for this run: it gets the share of requests background work has.
     #[serde(skip_serializing_if = "is_false")]
     pub background: bool,

@@ -388,12 +388,11 @@ fn folders_in(
     let (drafts, sends) = (&request.drafts[..], &request.sends[..]);
     // What was changed here goes up first: the listing then shows the server after it.
     let mut made: HashMap<u64, String> = HashMap::new();
-    // The server's folders these changes are about: MailCraft knows them, so none is ever the one it
-    // asks to be made, whatever its name (#3382).
+    // The server's folders these changes are about, whose names may be free once they are made (#3382).
     let named: HashSet<&str> = request.changes.iter().filter_map(FolderChange::server_id).collect();
     let mut left: Vec<&FolderChange> = request.changes.iter().take(MAX_FOLDER_CHANGES).collect();
-    // Twice at most: a folder whose name another one there still had is made once the rest is done.
-    'changes: for _ in 0..2 {
+    // Twice at most: what found another folder of its name there is asked again once the rest is done.
+    'changes: for last in [false, true] {
         for change in std::mem::take(&mut left) {
             // One of the server's own folders (#756) is never renamed, moved or deleted: the server
             // would refuse it, and a shared mailbox's 403 would stop the run before the listing that
@@ -406,7 +405,7 @@ fn folders_in(
                 out.changes.push(FolderChangeDone { change: change.clone(), outcome: ChangeOutcome::Refused { why } });
                 continue;
             }
-            match make_change(graph, &known, &made, &named, change) {
+            match make_change(graph, &known, &made, &named, &request.folders, last, change) {
                 Ok(Some(outcome)) => {
                     if let (FolderChange::Create { folder, .. }, ChangeOutcome::Done { folder: there }) = (change, &outcome) {
                         made.insert(*folder, there.id.clone());
@@ -968,14 +967,18 @@ fn children_of(graph: &Graph<'_>, parents: &[String], query: &str, most: usize) 
         .collect())
 }
 
-/// Make one change on the server. `None` when it can't be made yet (the folder it goes in isn't
-/// on the server, or a folder in `named`, those the run's changes are about, still has its name).
-/// An error is what stops the run's changes (busy, no answer, no sign-in).
+/// Make one change on the server. `None` when it can't be made yet: the folder it goes in isn't
+/// on the server, or another folder there has its name, which one of the run's changes may still
+/// free (unless this is the `last` time it is asked; `named` are the folders they are about).
+/// `ours` are the server's folders this mailbox has already. An error is what stops the run's
+/// changes (busy, no answer, no sign-in).
 fn make_change(
     graph: &Graph<'_>,
     known: &Known,
     made: &HashMap<u64, String>,
     named: &HashSet<&str>,
+    ours: &[String],
+    last: bool,
     change: &FolderChange,
 ) -> Result<Option<ChangeOutcome>, NetError> {
     // The server's id of a folder it is asked about: one it wrote, and nothing else.
@@ -1000,12 +1003,13 @@ fn make_change(
                 200 | 201 => Ok(Some(done(known, &reply, &parent)?)),
                 // There is one of that name there: an earlier try whose answer was lost, or one
                 // made elsewhere. It is that one.
-                // (Never one that is being renamed, moved or deleted: that is another folder, and
-                // the new one would go where it goes, #3382.)
+                // (Never one this mailbox has or is deleting: that is another folder, and the mail
+                // of the new one would go into it, #3382.)
                 409 => match child_named(graph, known, &parent, &name)? {
                     Some(there) if named.contains(there.id.as_str()) => Ok(None),
+                    Some(there) if ours.contains(&there.id) => Ok(Some(refused(NAME_TAKEN))),
                     Some(there) => Ok(Some(ChangeOutcome::Done { folder: there })),
-                    None => Ok(Some(refused("the server has a folder of that name there"))),
+                    None => Ok(Some(refused(NAME_TAKEN))),
                 },
                 404 => Ok(Some(ChangeOutcome::Gone)),
                 _ => outcome_of(graph, &reply, &body),
@@ -1020,7 +1024,8 @@ fn make_change(
             refusing(graph, &reply)?;
             match reply.status {
                 200 | 201 => Ok(Some(done_in_place(known, &reply)?)),
-                409 => Ok(Some(refused("the server has a folder of that name there"))),
+                409 if !last => Ok(None),
+                409 => Ok(Some(refused(NAME_TAKEN))),
                 404 | 410 => Ok(Some(ChangeOutcome::Gone)),
                 _ => outcome_of(graph, &reply, &body),
             }
@@ -1034,7 +1039,8 @@ fn make_change(
             refusing(graph, &reply)?;
             match reply.status {
                 200 | 201 => Ok(Some(done(known, &reply, &to)?)),
-                409 => Ok(Some(refused("the server has a folder of that name there"))),
+                409 if !last => Ok(None),
+                409 => Ok(Some(refused(NAME_TAKEN))),
                 404 | 410 => Ok(Some(ChangeOutcome::Gone)),
                 _ => outcome_of(graph, &reply, &body),
             }
@@ -1076,6 +1082,9 @@ fn refusing(graph: &Graph<'_>, reply: &Reply) -> Result<(), NetError> {
 
 /// Why a folder wasn't deleted when what the server holds in it couldn't be read first (AU3-H7).
 const CHECK_FAILED: &str = "what the server holds in it couldn't be checked first, so nothing was deleted";
+
+/// Why a folder wasn't made, renamed or moved: another has its name there.
+const NAME_TAKEN: &str = "the server has a folder of that name there";
 
 fn refused(why: &str) -> ChangeOutcome {
     ChangeOutcome::Refused { why: why.to_string() }

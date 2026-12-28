@@ -72,11 +72,14 @@ pub fn graph_mail_request(s: &Session, account: Id) -> Result<GraphMailRequest, 
     // with its own ids (#70: the host asks `/users/{address}/…`, never `/me`): its drafts in its
     // own Drafts, what is sent from it through its own address, the copy in its Sent Items.
     let (drafts, sends) = (super::graph_drafts::draft_changes(s, account, MAX_DRAFTS).0, super::graph_send::sends(s, account));
+    let changes = folder_changes(&s.mailbox, account, MAX_FOLDER_CHANGES).0;
+    let makes = changes.iter().any(|c| matches!(c, FolderChange::Create { .. }));
     Ok(GraphMailRequest {
         account,
         email: a.email.clone(),
         shared,
-        changes: folder_changes(&s.mailbox, account, MAX_FOLDER_CHANGES).0,
+        changes,
+        folders: if makes { known_there(&s.mailbox, account) } else { Vec::new() },
         links: links(&s.mailbox, account),
         background: false,
         messages: graph_up::message_changes(s, account, MAX_MESSAGE_CHANGES).0,
@@ -213,6 +216,12 @@ fn links(mb: &Mailbox, account: Id) -> Vec<GraphLink> {
             }
         })
         .collect()
+}
+
+/// The server ids of `account`'s folders here, and of those whose deletion waits.
+fn known_there(mb: &Mailbox, account: Id) -> Vec<String> {
+    let here = mb.folders.iter().filter(|f| f.account == account).filter_map(|f| f.server.as_ref()).map(|s| s.id.clone());
+    here.chain(Going::of(mb, account).ids).collect()
 }
 
 /// How many changes made in `account` its server hasn't heard of yet ([`super::account::unpushed`]
