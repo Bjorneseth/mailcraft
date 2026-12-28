@@ -288,7 +288,7 @@ impl Flow {
                 _ => {}
             }
             // More is needed: no longer than a line that has begun may still take.
-            let room = begun.map_or(within, |at| within.min(self.line_patience.saturating_sub(at.elapsed())));
+            let room = begun.map_or(within, |at| within.min(self.line_patience.saturating_sub(started.saturating_duration_since(at))));
             if !self.fill(started, room, stop)? {
                 return match self.framing {
                     // A body that runs to the end of the connection has ended.

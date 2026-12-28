@@ -238,29 +238,32 @@ fn only_a_get_without_a_body_and_plain_http_only_to_this_computer() {
     assert!(matches!(error, crate::NetError::Config(_)));
 }
 
-/// A TCP server that takes one connection, reads what comes and says nothing: its port, and the
-/// thread, which ends with what it read once the connection is closed (an error if it isn't, in time).
-fn mute() -> (u16, std::thread::JoinHandle<Vec<u8>>) {
+/// A TCP server that takes one connection, reads what comes and says nothing: its port, word of the
+/// connection once it is taken, and the thread, which ends with what it read once the connection is closed (an error if it isn't, in time).
+fn mute() -> (u16, std::sync::mpsc::Receiver<()>, std::thread::JoinHandle<Vec<u8>>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
+    let (tx, taken) = std::sync::mpsc::channel();
     let thread = std::thread::spawn(move || {
         let (mut stream, _) = listener.accept().unwrap();
+        let _ = tx.send(());
         stream.set_read_timeout(Some(Duration::from_secs(20))).unwrap();
         let mut read = Vec::new();
         stream.read_to_end(&mut read).unwrap();
         read
     });
-    (port, thread)
+    (port, taken, thread)
 }
 
 #[test]
 fn a_stop_during_the_tls_handshake_is_heard_before_the_handshake_gives_up() {
-    let (port, server) = mute();
+    let (port, taken, server) = mute();
     let url = format!("https://127.0.0.1:{port}/events");
     let flag = Arc::new(AtomicBool::new(false));
     let setter = flag.clone();
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(300));
+        // (Not before the server has the connection, or it would wait for one for ever.)
+        taken.recv_timeout(Duration::from_secs(15)).unwrap();
         setter.store(true, Ordering::Relaxed);
     });
     let began = Instant::now();
@@ -274,7 +277,7 @@ fn a_stop_during_the_tls_handshake_is_heard_before_the_handshake_gives_up() {
 
 #[test]
 fn connecting_and_the_handshake_are_within_the_one_time_the_call_has() {
-    let (port, server) = mute();
+    let (port, _taken, server) = mute();
     let url = format!("https://127.0.0.1:{port}/events");
     let began = Instant::now();
     let error = https::listen(&get(&url, &[]), Duration::from_secs(1), &|| false).unwrap_err();
@@ -285,7 +288,7 @@ fn connecting_and_the_handshake_are_within_the_one_time_the_call_has() {
 
 #[test]
 fn a_connection_that_comes_after_the_time_is_over_is_sent_nothing() {
-    let (port, server) = mute();
+    let (port, _taken, server) = mute();
     let url = Url::parse(&format!("http://127.0.0.1:{port}/events")).unwrap();
     let within = Duration::from_secs(5);
     let stream = connect(&url, None, Instant::now() + within, &|| false).unwrap();
