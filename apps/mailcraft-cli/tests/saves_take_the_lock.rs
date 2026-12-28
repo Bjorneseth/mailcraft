@@ -34,7 +34,16 @@ fn commands_that_save_over_a_held_mailbox_are_refused() {
     let open = format!("file.open={{\"path\":{named}}}");
     let dotted = dir.join("sub/../m.mailcraft");
     std::fs::create_dir_all(dir.join("sub")).unwrap();
+    // (An import of an mbox file or a folder of them writes content beside the open mailbox.)
+    let mail = dir.join("Mail");
+    std::fs::create_dir_all(&mail).unwrap();
+    std::fs::write(mail.join("Inbox"), "From a@example.org Mon Oct 12 10:00:00 2026\nSubject: Hello\n\nBody\n").unwrap();
+    let import = format!("file.import={{\"path\":{}}}", serde_json::to_string(&mail.join("Inbox")).unwrap());
+    let tree = format!("file.importFolderTree={{\"path\":{}}}", serde_json::to_string(&mail).unwrap());
+    let look = tree.replace('}', ",\"dryRun\":true}");
     let refused: Vec<Vec<&str>> = vec![
+        vec!["run", "--file", f, "--cmd", &import],
+        vec!["run", "--file", f, "--cmd", &tree, "--save", o],
         vec!["sync", f],
         vec!["import", f, "one.eml"],
         vec!["import-pst", f, "old.pst"],
@@ -56,6 +65,8 @@ fn commands_that_save_over_a_held_mailbox_are_refused() {
     // only counting it, the import fails for that alone.)
     for args in [
         vec!["run", "--file", f, "--cmd", "file.info"],
+        vec!["run", "--file", f, "--cmd", &look],
+        vec!["run", "--sample", "--cmd", &import],
         vec!["run", "--file", f, "--save", o],
         vec!["run", "--file", f, "--cmd", "file.saveAs={\"path\":\"elsewhere.mailcraft\"}"],
         vec!["import-pst", "--dry-run", f, "old.pst"],

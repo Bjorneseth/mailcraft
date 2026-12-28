@@ -203,7 +203,8 @@ impl Held {
 /// The mailbox files `run`'s commands write, in turn, `opened` the file it opened (#2432):
 /// `file.save` and `file.saveAs` write the file they name, and `file.save` without one the file the
 /// mailbox is open from at that point, which `file.open`, `file.new` and saving to a named file
-/// change (as `cmd::file` changes `Session::path`).
+/// change (as `cmd::file` changes `Session::path`). An import of an mbox file, or of a folder of
+/// them, writes their content beside that file too, before any save (#3366).
 fn written_by(opened: Option<&str>, cmds: &[(String, Value)]) -> Vec<String> {
     let mut at = opened.map(str::to_string);
     let mut written = Vec::new();
@@ -224,6 +225,10 @@ fn written_by(opened: Option<&str>, cmds: &[(String, Value)]) -> Vec<String> {
                     at.get_or_insert(path);
                 }
             }
+            "file.import" if named.as_deref().is_some_and(|f| mailcraft_engine::import_mbox::is_mbox(std::path::Path::new(f), f)) => {
+                written.extend(at.clone())
+            }
+            "file.importFolderTree" if named.is_some() && params.get("dryRun").and_then(Value::as_bool) != Some(true) => written.extend(at.clone()),
             _ => {}
         }
     }
@@ -582,7 +587,7 @@ fn left_out(r: &Value) -> Option<String> {
         (0, 0) => None,
         (0, large) => Some(format!("not all of it was imported: {large} message(s) over {} MB left out", mailcraft_engine::io::MAX_FILE >> 20)),
         (rest, large) => Some(format!(
-            "not all of it was imported: {rest} more message(s) than one import takes (import the file again for them), {large} over {} MB left out",
+            "not all of it was imported: {rest} more message(s) than one import takes (importing the file again may bring in more; mail with no Message-ID or date comes in twice), {large} over {} MB left out",
             mailcraft_engine::io::MAX_FILE >> 20
         )),
     }
@@ -658,7 +663,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
             go_to_folder(&mut s, &rest)?;
             // (A large mbox writes content beside the mailbox before the save: into a mailbox file
             // that isn't there yet and doesn't come to be, it leaves nothing behind.)
-            let new_file = !std::path::Path::new(mailbox).exists();
+            let new_file = mailcraft_engine::store::nothing_at(std::path::Path::new(mailbox));
             let mut import = || -> Result<Vec<String>, String> {
                 let mut left = Vec::new();
                 for file in pos.iter().skip(1) {
@@ -693,9 +698,9 @@ fn run(args: &[String]) -> Result<(), Failure> {
             let password = std::env::var("MAILCRAFT_PST_PASSWORD").ok();
             // A batch at a time, as the window does (#815): attachments go to the mailbox's
             // content folder as they are read, so a large file doesn't fill the memory.
-            // An import into a mailbox file that isn't there yet, and doesn't end in a saved one,
+            // An import into a mailbox that isn't there yet, and doesn't end in a saved one,
             // leaves no content folder behind.
-            let new_file = !std::path::Path::new(mailbox).exists();
+            let new_file = mailcraft_engine::store::nothing_at(std::path::Path::new(mailbox));
             let undo = |e: String| {
                 if new_file {
                     mailcraft_engine::store::remove_unwritten(std::path::Path::new(mailbox));
