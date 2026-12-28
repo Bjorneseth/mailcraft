@@ -928,6 +928,9 @@ fn a_message_too_large_to_download_is_not_asked_for_again() {
     let (mut s, account) = session();
     first_read(&mut s, account);
     let hello = s.mailbox.messages.values().find(|m| m.subject == "Hello").map(|m| m.id).unwrap();
+    // (New enough to be kept offline.)
+    let now = s.now();
+    s.mailbox.message_mut(hello).unwrap().received = now;
     let asks = |s: &mut Session| {
         let asked = s.run("sync.zimbraFetchRequest", &json!({"account": account})).unwrap();
         asked["ids"].as_array().is_some_and(|ids| ids.contains(&json!("257")))
