@@ -73,7 +73,7 @@ class NoticeStoreTest {
         // Another start before it was given back: both come back, and the core merges them.
         val next = store().load().map { it.state }.sorted()
         assertEquals(listOf("5.1.1,6.1.1,", "9.1.1,"), next)
-        s.restored(kept[0])
+        s.discard(kept[0])
         assertEquals(listOf("9.1.1,"), store().load().map { it.state })
     }
 
@@ -138,8 +138,8 @@ class NoticeStoreTest {
         )
         assertEquals(listOf(3uL to "5.1.1,", 3uL to "5.1.1,", 3uL to "5.1.1,"), tried)
         assertEquals(2, waits.size)
-        // Both were given back or let go: nothing is left to give back.
-        assertTrue(store().load().isEmpty())
+        // The one nobody shows is gone; the one given back stays until a newer state of it is kept.
+        assertEquals(listOf(3uL), store().load().map { it.account })
     }
 
     @Test
@@ -212,5 +212,66 @@ class NoticeStoreTest {
         s.sweep(3uL, 5uL)
         tellSweeps(s, dismiss = { _, _ -> throw CoreException.Failed("closing") }, forget = { _, _ -> })
         assertEquals(1, store().pending().size)
+    }
+
+    @Test
+    fun aGroupThatCannotBeMovedAsideIsLeftWhereItIsAndOnlyAStrangeFileGoes() {
+        File(folder.root, "notices").mkdirs()
+        File(folder.root, "notices/kept").writeText("in the way")
+        File(folder.root, "notices/groups").mkdirs()
+        File(folder.root, "notices/groups/3").writeText("5.1.1,")
+        File(folder.root, "notices/groups/x").writeText("5.1.1,")
+        assertTrue(store().load().isEmpty())
+        assertEquals("5.1.1,", store().current(3uL))
+        assertFalse(File(folder.root, "notices/groups/x").exists())
+    }
+
+    @Test
+    fun aGroupGivenBackIsKeptUntilANewerStateIsWrittenOrItIsGone() = runBlocking {
+        val kept = File(folder.root, "notices/kept")
+        store().save(3uL, "5.1.1,")
+        store().save(4uL, "6.1.1,")
+        val s = store()
+        restoreNoticeGroups(s, { true }, { _, _ -> }, {})
+        // Given back, not yet replaced: a process that ends now still finds both at the next start.
+        assertEquals(2, kept.listFiles().orEmpty().size)
+        assertFalse(s.hasKept(3uL))
+        s.save(3uL, "5.1.1,7.1.1,")
+        assertEquals(1, kept.listFiles().orEmpty().size)
+        s.remove(4uL)
+        assertEquals(0, kept.listFiles().orEmpty().size)
+    }
+
+    @Test
+    fun aSavedStateIsNotWrittenOverAGroupNotYetGivenBack() = runBlocking {
+        val kept = File(folder.root, "notices/kept")
+        store().save(3uL, "5.1.1,")
+        val s = store()
+        restoreNoticeGroups(s, { true }, { _, _ -> throw CoreException.Failed("closing") }, {})
+        s.save(3uL, "9.1.1,")
+        s.remove(3uL)
+        assertEquals(1, kept.listFiles().orEmpty().size)
+        assertTrue(s.hasKept(3uL))
+    }
+
+    @Test
+    fun aFailedWriteOfTheStateBeforeCostsNothingWhileTheProcessLives() {
+        File(folder.root, "notices").mkdirs()
+        File(folder.root, "notices/before").writeText("in the way")
+        val s = store()
+        s.save(3uL, "5.1.1,")
+        s.save(3uL, "5.1.1,6.1.1,")
+        assertEquals(Sweep(3uL, null, "5.1.1,"), s.sweep(3uL, null, stateMark("5.1.1,")))
+        assertEquals("5.1.1,6.1.1,", s.current(3uL))
+    }
+
+    @Test
+    fun aFailedWriteOfTheStateStillLetsItsSummaryBeSwiped() {
+        File(folder.root, "notices").mkdirs()
+        File(folder.root, "notices/groups").writeText("in the way")
+        val s = store()
+        assertFalse(s.save(3uL, "5.1.1,"))
+        assertEquals(Sweep(3uL, null, "5.1.1,"), s.sweep(3uL, null, stateMark("5.1.1,")))
+        assertNull(s.sweep(3uL, null, stateMark("5.1.1,")))
     }
 }

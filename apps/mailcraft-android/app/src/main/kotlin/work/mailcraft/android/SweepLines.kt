@@ -34,3 +34,7 @@ internal fun fitSweeps(lines: List<String>): String {
     while (newest.size > 1 && size > MAX_SWEEPS_FILE) size -= newest.removeFirst().length + 1L
     return newest.joinToString("") { it + "\n" }
 }
+
+/** Whether [state] is what a summary with this [stood] mark showed. */
+internal fun stoodFor(state: String, stood: Int): Boolean =
+    state.isNotEmpty() && plain(state) && stateMark(state) == stood
