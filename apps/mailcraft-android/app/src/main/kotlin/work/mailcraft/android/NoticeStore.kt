@@ -61,10 +61,13 @@ internal class NoticeStore(private val dir: File) {
         }
     }
 
-    /** [group] was given back to the core: its file stays until a newer state of its account is kept. */
+    /**
+     * [group] was given back to the core: its file stays until a newer state of its account is kept,
+     * and goes at once when one was kept meanwhile (else the next start would bring both back).
+     */
     @Synchronized
     fun restored(group: Kept) {
-        given += group.file
+        if (current(group.account) != null) group.file.delete() else given += group.file
     }
 
     /** [group] is let go of: nobody shows it. */
@@ -73,9 +76,9 @@ internal class NoticeStore(private val dir: File) {
         group.file.delete()
     }
 
-    /** Whether a group of [account] from an earlier run is not yet given back. */
+    /** Whether a group of [account] from an earlier run would come back at the next start (given back or not). */
     @Synchronized
-    fun hasKept(account: ULong): Boolean = keptOf(account).any { it !in given }
+    fun hasKept(account: ULong): Boolean = keptOf(account).isNotEmpty()
 
     private fun dropGiven(account: ULong) {
         keptOf(account).filter { it in given }.forEach {
@@ -233,7 +236,7 @@ internal suspend fun tellSweep(
 ) {
     try {
         if (sweep.message == null) forget(sweep.account, sweep.state) else dismiss(sweep.account, sweep.message)
-        // (Told of a group that is not given back yet, it stays: the dismissal is made once it is.)
+        // (It stays while an older state could still come back at the next start: it is told again then.)
         if (!store.hasKept(sweep.account)) store.done(sweep)
     } catch (_: CoreException) {
         // Kept: it is told again at the next start.

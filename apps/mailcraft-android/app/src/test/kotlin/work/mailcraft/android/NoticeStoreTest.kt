@@ -163,6 +163,10 @@ class NoticeStoreTest {
         restoreNoticeGroups(again, { true }, { a, st -> told += "resume $a $st" }, {})
         tellSweeps(again, dismiss = { a, m -> told += "dismiss $a $m" }, forget = { a, st -> told += "forget $a $st" })
         assertEquals(listOf("resume 3 5.1.1,6.1.1,", "dismiss 3 6", "forget 4 7.1.1,"), told)
+        // Until a newer state of its group is written, the next start would bring message 6 back: it is told again.
+        assertEquals(listOf(Sweep(3uL, 6uL, "")), store().pending())
+        again.save(3uL, "5.1.1,")
+        tellSweeps(again, dismiss = { _, _ -> }, forget = { _, _ -> })
         assertTrue(store().pending().isEmpty())
     }
 
@@ -175,9 +179,9 @@ class NoticeStoreTest {
         restoreNoticeGroups(again, { true }, { _, _ -> throw CoreException.Failed("closing") }, {})
         tellSweeps(again, dismiss = { _, _ -> }, forget = { _, _ -> })
         assertEquals(1, store().pending().size)
-        // Given back at the next start, it is told and done.
+        // Given back at the next start, and its newer state written, it is told and done.
         val next = store()
-        restoreNoticeGroups(next, { true }, { _, _ -> }, {})
+        restoreNoticeGroups(next, { true }, { a, _ -> next.save(a, "5.1.1,") }, {})
         tellSweeps(next, dismiss = { _, _ -> }, forget = { _, _ -> })
         assertTrue(store().pending().isEmpty())
     }
@@ -235,11 +239,21 @@ class NoticeStoreTest {
         restoreNoticeGroups(s, { true }, { _, _ -> }, {})
         // Given back, not yet replaced: a process that ends now still finds both at the next start.
         assertEquals(2, kept.listFiles().orEmpty().size)
-        assertFalse(s.hasKept(3uL))
+        assertTrue(s.hasKept(3uL))
         s.save(3uL, "5.1.1,7.1.1,")
+        assertFalse(s.hasKept(3uL))
         assertEquals(1, kept.listFiles().orEmpty().size)
         s.remove(4uL)
         assertEquals(0, kept.listFiles().orEmpty().size)
+    }
+
+    @Test
+    fun aNewerStateWrittenWhileItsGroupIsGivenBackIsTheOnlyOneLeft() = runBlocking {
+        store().save(3uL, "5.1.1,6.1.1,")
+        val s = store()
+        // (The core's new state arrives before the call that gave the group back returns.)
+        restoreNoticeGroups(s, { true }, { a, _ -> s.save(a, "5.1.1,") }, {})
+        assertEquals(listOf("5.1.1,"), store().load().map { it.state })
     }
 
     @Test
