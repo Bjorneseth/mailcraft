@@ -198,10 +198,13 @@ fn the_reminder_of_an_event_moved_since_is_left_alone() {
     let sent = push_events_at(&server.url(), TOKEN, &both, &EventOptions::default());
     assert_eq!(results(&sent.reminders), [EventResult::Done, EventResult::Done], "{:?}", sent.reminders);
     assert_eq!(std::mem::take(&mut server.state().reminders).len(), 2);
-    server.state().events.iter_mut().find(|e| e.id == budget).unwrap().start += 3_600;
-    let sent = push_events_at(&server.url(), TOKEN, &both, &EventOptions::default());
-    assert_eq!(results(&sent.reminders), [EventResult::Gone, EventResult::Gone], "nothing left to tell: {:?}", sent.reminders);
-    assert!(server.state().reminders.is_empty() && !sent.paused);
+    // A minute is a move too.
+    for by in [3_600, 60, -60] {
+        server.state().events.iter_mut().find(|e| e.id == budget).unwrap().start = NOW + by;
+        let sent = push_events_at(&server.url(), TOKEN, &both, &EventOptions::default());
+        assert_eq!(results(&sent.reminders), [EventResult::Gone, EventResult::Gone], "nothing left to tell, moved by {by}: {:?}", sent.reminders);
+        assert!(server.state().reminders.is_empty() && !sent.paused);
+    }
 
     let (server, tomorrow) = standup();
     let tomorrow = ReminderAction { start: tomorrow.occurrence, ..tomorrow };

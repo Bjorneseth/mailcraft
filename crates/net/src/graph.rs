@@ -1937,10 +1937,11 @@ impl Found {
         Found { id, start: if all_day { start.and_then(midnight) } else { start }, all_day }
     }
 
-    /// Whether it is at another time than `was` (0: not said, and nothing is known to have moved).
+    /// Whether it is at another time than `was` (0: not said, and nothing is known to have moved),
+    /// to the minute, as calendars keep time: one moved by a minute has moved.
     fn moved(&self, was: Timestamp) -> bool {
-        let near = if self.all_day { 0 } else { NEAR };
-        was != 0 && self.start.is_some_and(|start| start.saturating_sub(was).saturating_abs() > near)
+        let minute = |at: Timestamp| at.div_euclid(60);
+        was != 0 && self.start.is_some_and(|start| minute(start) != minute(was))
     }
 }
 
