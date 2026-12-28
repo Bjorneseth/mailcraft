@@ -7472,13 +7472,14 @@ impl MailApp {
         if self.session.signature_edit.is_none() {
             self.signature_focus_wanted = false;
         }
-        // Kanji in their Japanese shapes when the interface is in Japanese (#1870), from the first
-        // frame and whenever the language changes to or from it.
-        let japanese = self.language() == i18n::Lang::Japanese;
+        // Han characters in the shapes of the interface's language (#1870, #3358: Japanese,
+        // Chinese, Korean; else the system's locale), from the first frame and whenever the
+        // language changes.
+        let region = theme::Cjk::wanted(self.language(), self.services.system_locale.as_deref());
         if self.styled {
-            theme::set_japanese_preferred(ctx, japanese);
+            theme::set_cjk_preferred(ctx, region);
         } else {
-            theme::install_fonts_preferring(ctx, japanese);
+            theme::install_fonts_preferring(ctx, region);
             // Mod with -, = and 0 would also scale the whole window; interface size is in Options.
             ctx.options_mut(|o| o.zoom_with_keyboard = false);
             // On macOS Command+Q goes through the native Quit menu item. On other desktop
