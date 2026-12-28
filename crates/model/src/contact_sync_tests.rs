@@ -570,7 +570,7 @@ fn ews_places_fill_the_servers_fixed_keys() {
         ],
         ..ada()
     };
-    keep_ews_overflow(&mut fresh, &old);
+    keep_ews_overflow(&mut fresh, &old, true);
     assert_eq!(fresh.phones.len(), 10, "what the server can't hold stays on this computer");
     assert_eq!((fresh.phones[8].value.as_str(), fresh.phones[9].value.as_str()), ("4", "8"));
     // Entries that still have no place there must not read as a change, or every download would
@@ -694,7 +694,7 @@ fn a_second_mobile_stays_here_with_its_label() {
     assert_eq!(local_only(&mb, &old), LocalOnly { phones: vec![1], ..Default::default() }, "the second mobile is kept here only");
     // What the server holds after the write, read back: the first mobile alone.
     let mut fresh = Contact { phones: vec![Labeled::new("mobile", "+1 555 0101")], ..old.clone() };
-    keep_ews_overflow(&mut fresh, &old);
+    keep_ews_overflow(&mut fresh, &old, true);
     assert_eq!(fresh.phones, old.phones, "the second mobile is still here, still a mobile");
     assert!(fresh.waiting.is_empty(), "it has no place there, so nothing is to be sent");
 }
@@ -711,7 +711,7 @@ fn a_number_a_server_written_before_2302_never_had_stays_here() {
     let old =
         Contact { phones: vec![Labeled::new("mobile", a), Labeled::new("mobile", b), Labeled::new("work", c), Labeled::new("work", d)], ..ada() };
     let mut fresh = Contact { phones: vec![Labeled::new("mobile", a), Labeled::new("business", b), Labeled::new("business", c)], ..ada() };
-    keep_ews_overflow(&mut fresh, &old);
+    keep_ews_overflow(&mut fresh, &old, true);
     assert_eq!(fresh.phones.last(), Some(&Labeled::new("work", d)), "D is still here: {:?}", fresh.phones);
     assert!(fresh.waiting.is_empty(), "it has no place there still, so nothing is to be sent");
     // Read back as #2302 writes it (A, C and D there, B kept here), a number the server lets go
@@ -721,7 +721,7 @@ fn a_number_a_server_written_before_2302_never_had_stays_here() {
         ..ada()
     };
     let mut fresh = Contact { phones: vec![Labeled::new("mobile", a), Labeled::new("business", c)], ..ada() };
-    keep_ews_overflow(&mut fresh, &old);
+    keep_ews_overflow(&mut fresh, &old, true);
     assert_eq!(fresh.phones, [Labeled::new("mobile", a), Labeled::new("business", c), Labeled::new("mobile", b)], "D goes, B stays");
     assert!(fresh.waiting.is_empty());
 }

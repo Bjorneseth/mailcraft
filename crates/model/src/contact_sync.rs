@@ -1080,8 +1080,8 @@ impl EachList for Keep<'_> {
         }
         let fits = (self.of)(self.fresh);
         let list = (of.list)(self.fresh);
-        let waiting = list.iter().enumerate().skip(came).filter(|(at, _)| (of.places)(&fits).contains(at)).map(|(_, e)| e.clone()).collect();
-        *(of.waiting)(&mut self.fresh.waiting) = waiting;
+        let waiting: Vec<T> = list.iter().enumerate().skip(came).filter(|(at, _)| (of.places)(&fits).contains(at)).map(|(_, e)| e.clone()).collect();
+        (of.waiting)(&mut self.fresh.waiting).extend(waiting);
     }
 }
 
@@ -1101,21 +1101,35 @@ fn keep_overflow(fresh: &mut Contact, was: &Contact, held: Places, of: fn(&Conta
     }
 }
 
+/// A server refused a change that carried `sent`: what of that it had no place for was never asked
+/// of it, and is kept beside its copy, `base` (#3113). Whether there was any that `base` lacked.
+pub fn keep_unsent(mailbox: &crate::Mailbox, base: &mut Contact, sent: &Contact) -> bool {
+    let Some(of) = places_of(mailbox, base) else { return false };
+    let count = |c: &Contact| c.emails.len() + c.phones.len() + c.addresses.len() + c.websites.len();
+    let had = count(base);
+    Keep { fresh: base, was: &mut sent.clone(), held: of(sent), of }.each();
+    count(base) > had
+}
+
 /// Graph's [`keep_overflow`].
 pub fn keep_graph_overflow(fresh: &mut Contact, was: &Contact) {
     keep_overflow(fresh, was, graph_of(was), graph_of);
 }
 
-/// An Exchange server's [`keep_overflow`]. A number of `was` has a place only when MailCraft gave
-/// it one before #2302 as well: a server written then may hold a second mobile under a business
-/// key, and not the work number after it that takes that key now. Sent, answered and not read back
-/// (the read failed), nothing waits to go up, so that number is kept, not taken for one the server
-/// let go. The numbers a read brings come before those kept here and have their places either way,
-/// so one the server lets go goes here too.
-pub fn keep_ews_overflow(fresh: &mut Contact, was: &Contact) {
+/// An Exchange server's [`keep_overflow`]. When no whole read of the folder was taken in since
+/// #2302 (`unread`), a number of `was` has a place only when MailCraft gave it one before that as
+/// well: a server written then may hold a second mobile under a business key, and not the work
+/// number after it that takes that key now. Sent, answered and not read back (the read failed),
+/// nothing waits to go up, so that number is kept, not taken for one the server let go. The numbers
+/// a read brings come before those kept here and have their places either way, so one the server
+/// lets go goes here too. After a whole read, what has a place is there: kept as well, a number the
+/// server let go would go back up (#3113).
+pub fn keep_ews_overflow(fresh: &mut Contact, was: &Contact, unread: bool) {
     let mut held = ews_of(was);
-    let before = ews_places_as(&[], &was.phones, &[], &[], true);
-    held.phones.retain(|at| before.has_phone(*at));
+    if unread {
+        let before = ews_places_as(&[], &was.phones, &[], &[], true);
+        held.phones.retain(|at| before.has_phone(*at));
+    }
     keep_overflow(fresh, was, held, ews_of);
 }
 
@@ -1157,9 +1171,10 @@ impl EachList for Record<'_> {
     fn list<T: Clone>(&mut self, of: &ListOf<T>) {
         let waited = (of.waiting)(&mut self.server.waiting).clone();
         let known = (of.list)(self.server);
+        // (Kept twice, once with a place and once without one: the server has it.)
         let here_only = |entry: &T| {
-            known.iter().position(|have| (of.same)(have, entry)).is_some_and(|at| !(of.places)(&self.held).contains(&at))
-                || waited.iter().any(|w| (of.same)(w, entry))
+            let mut at = known.iter().enumerate().filter(|(_, have)| (of.same)(have, entry)).map(|(at, _)| at).peekable();
+            (at.peek().is_some() && at.all(|at| !(of.places)(&self.held).contains(&at))) || waited.iter().any(|w| (of.same)(w, entry))
         };
         let here = (of.list)(self.here).iter().enumerate();
         let waiting = here.filter(|(at, e)| (of.places)(&self.fits).contains(at) && (of.filled)(e) && here_only(e)).map(|(_, e)| e.clone()).collect();

@@ -41,7 +41,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use mailcraft_model::contact_sync::{
     ContactChange, ContactChangeKind, ContactField, ContactFolder, ContactOp, ContactResult, ContactsUpload, ContactsUploaded, EWS_CONTACT_READER,
-    LONGEST_WAIT, MAX_CONTACT_CHANGES, MAX_CONTACT_OPS, RemoteContactFolder, delta, wait_after, waiting_of, with_addresses_that_came,
+    LONGEST_WAIT, MAX_CONTACT_CHANGES, MAX_CONTACT_OPS, RemoteContactFolder, delta, keep_unsent, wait_after, waiting_of, with_addresses_that_came,
 };
 use mailcraft_model::remote::{ContactsDownload, MAX_CONTACTS, RemoteContact, clean_key};
 use mailcraft_model::sync::JmapContactPlace;
@@ -525,7 +525,7 @@ pub(super) fn kept_from(mailbox: &mut Mailbox, id: Id) -> Vec<String> {
 fn keep_unlisted(mailbox: &mut Mailbox, id: Id, folder: &str) -> Option<String> {
     let name = called(mailbox.contact(id));
     let c = mailbox.contact_mut(id).ok()?;
-    (c.folder, c.origin, c.moved_from, c.unlisted) = (0, Origin::default(), 0, 0);
+    (c.folder, c.origin, c.moved_from, c.unlisted, c.waiting) = (0, Origin::default(), 0, 0, Default::default());
     Some(said!("The server said it added {name} to {folder}, but doesn't have it: it is kept on this computer.", name, folder).to_string())
 }
 
@@ -567,6 +567,8 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
         .filter(|c| c.folder == folder && c.kind == ContactChangeKind::Delete)
         .map(|c| (c.remote.clone(), c.base.as_deref().map(|base| base.origin.change_key.clone()).unwrap_or_default()))
         .collect();
+    // (An Exchange server's folder not read whole since what read it is kept, after #2302.)
+    let unread = mailbox.contact_folder(folder).is_none_or(|f| f.read_as == 0);
     let mut newer_passed_over = false;
     let mut seen: HashSet<String> = HashSet::new();
     for remote in download.contacts.iter().take(MAX_CONTACTS) {
@@ -619,7 +621,7 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
                 if graph {
                     mailcraft_model::contact_sync::keep_graph_overflow(&mut fresh, base.unwrap_or(&old));
                 } else if ews {
-                    mailcraft_model::contact_sync::keep_ews_overflow(&mut fresh, base.unwrap_or(&old));
+                    mailcraft_model::contact_sync::keep_ews_overflow(&mut fresh, base.unwrap_or(&old), unread);
                 }
                 let new = match &mine {
                     Some(fields) => {
@@ -696,7 +698,7 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
                 Some(twin) => {
                     match mailbox.contact(twin).cloned() {
                         Some(here) if graph => mailcraft_model::contact_sync::keep_graph_overflow(&mut fresh, &here),
-                        Some(here) if ews => mailcraft_model::contact_sync::keep_ews_overflow(&mut fresh, &here),
+                        Some(here) if ews => mailcraft_model::contact_sync::keep_ews_overflow(&mut fresh, &here, unread),
                         Some(here) if owner_in_dav => {
                             keep_local(&mut fresh, &here, false);
                             take_made(mailbox, &here, &fresh);
@@ -884,6 +886,10 @@ pub fn retry_contact_changes(s: &mut Session, account: Id) {
     let refused: Vec<Id> = s.mailbox.contacts.values().filter(|c| c.origin.account == account && !c.waiting.is_empty()).map(|c| c.id).collect();
     for id in refused {
         any |= s.mailbox.contact_mut(id).is_ok_and(|c| c.waiting.allow());
+    }
+    // (And in the copy another change of the contact started from: it is worked out again from that.)
+    for base in s.mailbox.contact_changes.iter_mut().filter(|c| c.account == account).filter_map(|c| c.base.as_deref_mut()) {
+        any |= base.waiting.allow();
     }
     if any {
         note_waiting(&mut s.mailbox);
@@ -1164,15 +1170,16 @@ pub(super) fn give_up(
         ContactChangeKind::Change => {
             let Some(mut base) = change.base else { return };
             let name = called(mailbox.contact(change.contact));
-            // An entry kept here that was to take a place there stays here, and waits (#3113). It is
-            // tried again by itself only when the server's copy isn't the one the change was made to.
-            let kept = outcome.op.fields.iter().any(|field| base.waiting.has(*field));
+            // An entry kept here that was to take a place there stays here, and waits (#3113), and so
+            // does one the change had no place for. It is tried again by itself only when the server's
+            // copy isn't the one the change was made to.
+            let sent = contact_from_remote(&outcome.op.values);
+            let kept = keep_unsent(mailbox, &mut base, &sent) || outcome.op.fields.iter().any(|field| base.waiting.has(*field));
             if base.origin.change_key == outcome.op.values.change_key {
                 outcome.op.fields.iter().for_each(|field| base.waiting.refuse(*field));
             }
             // Only what was sent and refused goes back, and only where the owner hasn't changed
             // it again since; anything else changed here still waits to go up.
-            let sent = contact_from_remote(&outcome.op.values);
             if let Some(now) = mailbox.contact(change.contact).cloned()
                 && let Ok(c) = mailbox.contact_mut(change.contact)
             {
@@ -1183,7 +1190,11 @@ pub(super) fn give_up(
                     }
                 }
                 *c = back;
-                // (The refused note is gone: there is room for this one.)
+                // (The refused note makes room for this one. What the owner changed since waits on in
+                // a folder that may only be read by now, as any change that had a note does.)
+                let (account, contact, folder, remote) = (change.account, change.contact, change.folder, change.remote);
+                let kind = ContactChangeKind::Change;
+                mailbox.contact_changes.push(ContactChange { account, kind, contact, folder, remote, ..Default::default() });
                 let _ = note_contact(mailbox, change.contact, Some(*base));
             }
             applied.say(match kept {
