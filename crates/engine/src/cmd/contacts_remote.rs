@@ -280,7 +280,7 @@ pub(crate) fn after_undo(mailbox: &mut Mailbox, now: &Mailbox, touched: &crate::
             // [`super::contacts_move`]). Any other stays where it is now, also when a refusal or
             // a move back put it elsewhere since, outside any step.
             if !touched.moved_contact(*id) {
-                (c.origin, c.folder, c.moved_from) = (cur.origin.clone(), cur.folder, cur.moved_from);
+                (c.origin, c.folder, c.moved_from, c.unlisted) = (cur.origin.clone(), cur.folder, cur.moved_from, cur.unlisted);
             }
         }
         // In a folder that may only be read now, with nothing waiting for it (which would be

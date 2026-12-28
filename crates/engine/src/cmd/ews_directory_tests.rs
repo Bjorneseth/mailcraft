@@ -727,6 +727,29 @@ fn a_contact_the_server_listed_once_goes_when_it_is_deleted_there() {
     assert!(s.mailbox.contact(id).is_none());
 }
 
+/// Undoing a step from before a list had the contact doesn't make it one no list has had: deleted
+/// on the server after that, it goes from here.
+#[test]
+fn an_undo_leaves_a_contact_the_server_has_listed_since_listed() {
+    let (mut s, account, id, sent) = made_there(json!({"first": "Grace", "last": "Hopper"}), "c-1");
+    s.run("people.favorite", &json!({"id": id})).unwrap();
+    let theirs = RemoteContact { id: "c-1".into(), change_key: "k-1".into(), ..sent };
+    listed(&mut s, account, NOW + 60, vec![theirs]);
+    s.run("edit.undo", &json!({})).unwrap();
+    assert_eq!(s.mailbox.contact(id).map(|c| (c.favorite, c.unlisted)), Some((false, 0)));
+    assert_eq!(listed(&mut s, account, NOW + 120, Vec::new()), Vec::<Value>::new());
+    assert!(s.mailbox.contact(id).is_none());
+}
+
+/// A contact moved on before a list had it is another folder's to list.
+#[test]
+fn a_contact_moved_before_it_was_listed_is_not_waited_for_where_it_went() {
+    let (mut s, _, id, _) = made_there(json!({"first": "Grace", "last": "Hopper"}), "c-1");
+    assert_ne!(s.mailbox.contact(id).unwrap().unlisted, 0);
+    s.run("people.moveToFolder", &json!({"ids": [id], "folder": 0})).unwrap();
+    assert!(s.mailbox.contacts.values().all(|c| c.unlisted == 0) && s.mailbox.contacts.len() == 1);
+}
+
 /// The server's folder with a contact it only just said it made is gone: the contact stays.
 #[test]
 fn a_contact_made_in_a_folder_that_goes_before_it_was_listed_is_kept_here() {
