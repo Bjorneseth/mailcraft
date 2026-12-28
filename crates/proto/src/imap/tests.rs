@@ -101,6 +101,10 @@ fn a_wrong_password_is_an_auth_error_that_never_shows_it() {
     let mut imap = Imap::resume(&mut s);
     assert_eq!(imap.login("ada", "hunter2"), Err(ProtoError::NotSignedIn(Text::verbatim_answer("what", "BAD", Some("LOGIN")))));
     assert!(imap.password_was_sent() && !imap.password_was_refused());
+    // One with no words to it says how it answered too.
+    let mut s = Script::new("A0001 NO\r\n");
+    let refused = said!("the command was refused").answered("NO", Some("LOGIN"));
+    assert_eq!(Imap::resume(&mut s).login("ada", "hunter2"), Err(ProtoError::NotSignedIn(refused)));
 
     // Refused before the literal went out: the password is never sent.
     let mut s = Script::new("A0001 NO no literals here\r\n");

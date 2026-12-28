@@ -80,19 +80,23 @@ impl Text {
         Text { template: VERBATIM, args: vec![("text", Arg::Plain(text.into()))] }
     }
 
-    /// A server's words with how it said them: its status word (`NO`, `BAD`, `BYE`) and the command
-    /// it answered. Both are static strings of ours, so nothing a server wrote can be in them; the
-    /// text says the same as [`Text::verbatim`] and the log reads them ([`Text::server_answer`]).
+    /// [`Text::verbatim`] of a server's words, with how it said them ([`Text::answered`]).
     pub fn verbatim_answer(text: impl Into<String>, status: &'static str, command: Option<&'static str>) -> Text {
-        let mut said = Text::verbatim(text);
-        said.args.push(("status", Arg::Words(status)));
-        if let Some(command) = command {
-            said.args.push(("command", Arg::Words(command)));
-        }
-        said
+        Text::verbatim(text).answered(status, command)
     }
 
-    /// The status word and command of a [`Text::verbatim_answer`].
+    /// This text of what a server answered, with how: its status word (`NO`, `BAD`, `BYE`) and the
+    /// command it answered. Both are static strings of ours, so nothing a server wrote can be in
+    /// them; the text says the same, and the log reads them ([`Text::server_answer`]).
+    pub fn answered(mut self, status: &'static str, command: Option<&'static str>) -> Text {
+        self.args.push(("status", Arg::Words(status)));
+        if let Some(command) = command {
+            self.args.push(("command", Arg::Words(command)));
+        }
+        self
+    }
+
+    /// The status word and command of a text that was [`Text::answered`].
     pub fn server_answer(&self) -> Option<(&'static str, Option<&'static str>)> {
         let word = |name: &str| self.args.iter().find_map(|(k, a)| if let (true, Arg::Words(w)) = (*k == name, a) { Some(*w) } else { None });
         Some((word("status")?, word("command")))

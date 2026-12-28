@@ -163,6 +163,9 @@ fn a_sign_in_refusal_logs_the_status_and_command_but_not_the_words() {
     };
     assert_eq!(masked(&said("authentication failed".into())), "sign-in failed: NO to AUTHENTICATE: …");
     assert_eq!(masked(&said("[AUTHENTICATIONFAILED] authentication failed".into())), "sign-in failed: NO to AUTHENTICATE: [AUTHENTICATIONFAILED]…");
+    // One that said nothing more.
+    let silent = Text { template: "the command was refused", args: vec![] }.answered("NO", Some("LOGIN"));
+    assert_eq!(masked(&silent), "NO to LOGIN: the command was refused");
     let bye = Text::verbatim_answer("closing for ada@example.org", "BYE", None);
     assert_eq!(masked(&bye), "BYE: …");
     // Hostile words: a password, an address, 10,000 characters, control characters.
