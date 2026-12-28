@@ -1821,7 +1821,7 @@ impl<S: Read + Write> Imap<S> {
     fn refusal(&self, line: &StatusLine) -> Text {
         // Hidden before it is shortened: a secret cut in half would no longer be recognised.
         let text = tidy(&self.secrets.hide(&line.text));
-        if text.is_empty() { said!("the command was refused") } else { Text::verbatim(text) }
+        if text.is_empty() { said!("the command was refused") } else { Text::verbatim_answer(text, line.status.word(), self.verb) }
     }
 }
 
