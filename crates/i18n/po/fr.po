@@ -1570,6 +1570,13 @@ msgid "After you accept, tentatively accept or decline a meeting request in the 
 msgstr "Lorsque vous acceptez, acceptez provisoirement ou refusez une demande de réunion dans le courrier, ou retirez une réunion annulée de votre calendrier, le message va dans Éléments supprimés. Si cette option est désactivée, il reste où il est et indique votre réponse."
 
 #. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "After {n} minute"
+msgid_plural "After {n} minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "After {n} second"
@@ -4401,6 +4408,28 @@ msgstr "Page fermée ? Cela rouvre la page de connexion du fournisseur."
 msgid "Closes this window. Nothing is kept."
 msgstr "Ferme cette fenêtre. Rien n'est conservé."
 
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+msgid ""
+"Collapse\n"
+"Accounts"
+msgstr ""
+
+#. interface, ribbon
+#: crates/ui-egui/src/nav_folding.rs crates/ui-egui/src/ribbon.rs
+msgid "Collapse Accounts"
+msgstr ""
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+msgid "Collapse Accounts I'm Not Using"
+msgstr ""
+
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/nav_folding.rs
+msgid "Collapse All Accounts"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -4418,6 +4447,11 @@ msgstr "Réduire la conversation"
 #, fuzzy
 msgid "Collapse This Group"
 msgstr "Réduire ce groupe"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Collapse accounts I'm not using"
+msgstr ""
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -5895,6 +5929,16 @@ msgstr "Domaine, par exemple example.org"
 msgid "Don't Allow"
 msgstr "Ne pas autoriser"
 
+#. command label
+#: crates/ui-egui/src/lib.rs
+msgid "Don't Collapse Account Automatically"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Don't Collapse This Account Automatically"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/agent_gate.rs
 #, fuzzy
@@ -5936,6 +5980,11 @@ msgstr "Ne plus demander pour ces comptes"
 #, fuzzy
 msgid "Don't ask again for this account"
 msgstr "Ne plus demander pour ce compte"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Don't collapse these accounts automatically"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs
@@ -6944,6 +6993,11 @@ msgid "Exit"
 msgstr "Quitter"
 
 #. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/nav_folding.rs
+msgid "Expand Accounts That Get New Mail"
+msgstr ""
+
+#. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Expand All Groups"
@@ -7556,6 +7610,11 @@ msgstr "Pour un relais qui accepte le courrier sans mot de passe : le vôtre ne 
 #, fuzzy
 msgid "For a server that wants a user name and password of its own, such as another provider's relay."
 msgstr "Pour un serveur qui demande son propre nom d'utilisateur et son propre mot de passe, comme le relais d'un autre fournisseur."
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "For all accounts"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/favorites_sync.rs
@@ -11270,7 +11329,7 @@ msgid "MailCraft's search for your keys stopped without an answer. Try again."
 msgstr "La recherche de vos clés par MailCraft s'est arrêtée sans réponse. Réessayez."
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/nav_folding.rs
 #, fuzzy
 msgid "Mailbox"
 msgstr "Boîte aux lettres"
@@ -12551,6 +12610,11 @@ msgstr "Connexion Google requise"
 #, fuzzy
 msgid "Neutral grey"
 msgstr "Gris neutre"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Never"
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingPrefs.kt
@@ -14353,6 +14417,11 @@ msgstr "Archive en ligne – {address}"
 msgid "Online meeting"
 msgstr "Réunion en ligne"
 
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/nav_folding.rs
+msgid "Only One Account Open at a Time"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/windows.rs
 #, fuzzy
@@ -14388,6 +14457,11 @@ msgstr "Seulement pour les lignes à l'écran. Avec l'économiseur de données a
 #, fuzzy
 msgid "Only for this time, and send it"
 msgstr "Pour cette fois seulement, et l'envoyer"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Only for {account}"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/reminder_dialog.rs

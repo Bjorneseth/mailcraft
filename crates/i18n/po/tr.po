@@ -1786,6 +1786,13 @@ msgid "After you accept, tentatively accept or decline a meeting request in the 
 msgstr "Postadaki bir toplantı isteğini kabul ettikten, geçici olarak kabul ettikten veya reddettikten ya da iptal edilen bir toplantıyı takviminizden kaldırdıktan sonra ileti Silinen Öğeler klasörüne gider. Kapalı bırakılırsa olduğu yerde kalır ve yanıtınızı gösterir."
 
 #. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "After {n} minute"
+msgid_plural "After {n} minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "After {n} second"
@@ -4745,6 +4752,28 @@ msgstr "Sayfayı kapattınız mı? Bu, sağlayıcının oturum açma sayfasını
 msgid "Closes this window. Nothing is kept."
 msgstr "Bu pencereyi kapatır. Hiçbir şey saklanmaz."
 
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+msgid ""
+"Collapse\n"
+"Accounts"
+msgstr ""
+
+#. interface, ribbon
+#: crates/ui-egui/src/nav_folding.rs crates/ui-egui/src/ribbon.rs
+msgid "Collapse Accounts"
+msgstr ""
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+msgid "Collapse Accounts I'm Not Using"
+msgstr ""
+
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/nav_folding.rs
+msgid "Collapse All Accounts"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -4762,6 +4791,11 @@ msgstr "Konuşmayı Daralt"
 #, fuzzy
 msgid "Collapse This Group"
 msgstr "Bu Grubu Daralt"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Collapse accounts I'm not using"
+msgstr ""
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -6267,6 +6301,16 @@ msgstr "Etki alanı, örneğin example.org"
 msgid "Don't Allow"
 msgstr "İzin Verme"
 
+#. command label
+#: crates/ui-egui/src/lib.rs
+msgid "Don't Collapse Account Automatically"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Don't Collapse This Account Automatically"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/agent_gate.rs
 #, fuzzy
@@ -6308,6 +6352,11 @@ msgstr "Bu hesaplar için bir daha sorma"
 #, fuzzy
 msgid "Don't ask again for this account"
 msgstr "Bu hesap için bir daha sorma"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Don't collapse these accounts automatically"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs
@@ -7334,6 +7383,11 @@ msgid "Exit"
 msgstr "Çık"
 
 #. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/nav_folding.rs
+msgid "Expand Accounts That Get New Mail"
+msgstr ""
+
+#. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Expand All Groups"
@@ -7968,6 +8022,11 @@ msgstr "Parola olmadan posta kabul eden bir aktarım sunucusu içindir: parolan�
 #, fuzzy
 msgid "For a server that wants a user name and password of its own, such as another provider's relay."
 msgstr "Başka bir sağlayıcının aktarıcısı gibi kendi kullanıcı adını ve parolasını isteyen bir sunucu için."
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "For all accounts"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/favorites_sync.rs
@@ -11731,7 +11790,7 @@ msgid "MailCraft's search for your keys stopped without an answer. Try again."
 msgstr "MailCraft'ın anahtarlarınız için yaptığı arama yanıt alınmadan durdu. Tekrar deneyin."
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/nav_folding.rs
 #, fuzzy
 msgid "Mailbox"
 msgstr "Posta Kutusu"
@@ -13035,6 +13094,11 @@ msgstr "Google oturumu açma gerektirir"
 #, fuzzy
 msgid "Neutral grey"
 msgstr "Nötr gri"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Never"
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingPrefs.kt
@@ -14860,6 +14924,11 @@ msgstr "Çevrimiçi Arşiv – {address}"
 msgid "Online meeting"
 msgstr "Çevrimiçi toplantı"
 
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/nav_folding.rs
+msgid "Only One Account Open at a Time"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/windows.rs
 #, fuzzy
@@ -14895,6 +14964,11 @@ msgstr "Yalnızca ekrandaki satırlar için. Veri Tasarrufu açıkken yalnızca 
 #, fuzzy
 msgid "Only for this time, and send it"
 msgstr "Yalnızca bu seferlik ve gönder"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Only for {account}"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/reminder_dialog.rs

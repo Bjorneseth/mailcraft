@@ -174,6 +174,7 @@ pub(crate) enum Menu {
     ReadingPane,
     GmailCategories,
     NavigationBar,
+    CollapseAccounts,
     Preview,
     ArrangeBy,
     Theme,
@@ -271,6 +272,7 @@ pub(crate) fn holds_a_field(menu: Menu) -> bool {
         | Menu::ReadingPane
         | Menu::GmailCategories
         | Menu::NavigationBar
+        | Menu::CollapseAccounts
         | Menu::Preview
         | Menu::ArrangeBy
         | Menu::Theme
@@ -1420,6 +1422,8 @@ fn view_of_any(app: &MailApp) -> Tab {
     // All Accounts (#625) at the top of the folder pane, with two mailboxes at least.
     if mailcraft_engine::unified::offered(&app.session.mailbox) {
         layout.push(Item::big("inbox", "All\nAccounts", "ui.showAllAccounts", no()).checked(app.ui.show_all_accounts).at(0, 3));
+        layout
+            .push(Item::big_menu("collapseAccounts", "collapseAccounts", "Collapse\nAccounts", "Collapse Accounts", Menu::CollapseAccounts).at(0, 4));
     }
     layout.push(Item::big_menu("ribbonLayout", "ribbon", "Ribbon\nLayout", "Ribbon Layout", Menu::RibbonLayout).at(3, 4));
     Tab::of(vec![
@@ -2177,6 +2181,7 @@ pub(crate) fn menu_contents(ui: &mut Ui, app: &mut MailApp, menu: Menu) {
             mi_check(ui, app, "Bar on the Left", !foot, "view.navigationBar", json!({"value": "bar"}));
             mi_check(ui, app, "At the Foot of the Pane", foot, "view.navigationBar", json!({"value": "foot"}));
         }
+        Menu::CollapseAccounts => crate::nav_folding::menu(ui, app, None),
         Menu::GmailCategories => {
             let tabs = app.session.view.gmail_tabs;
             mi_check(ui, app, "As Folders", !tabs, "view.gmailCategories", json!({"value": "folders"}));

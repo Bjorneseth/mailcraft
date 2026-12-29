@@ -1782,6 +1782,13 @@ msgid "After you accept, tentatively accept or decline a meeting request in the 
 msgstr "לאחר אישור, אישור בסימן שאלה או דחייה של בקשה לפגישה בדואר, או הסרה של פגישה מבוטלת מלוח השנה, ההודעה עוברת אל 'פריטים שנמחקו'. כשהאפשרות כבויה, היא נשארת במקומה ומציגה את התשובה שנמסרה."
 
 #. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "After {n} minute"
+msgid_plural "After {n} minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "After {n} second"
@@ -4741,6 +4748,28 @@ msgstr "הדף נסגר? פעולה זו תפתח מחדש את דף הכניס�
 msgid "Closes this window. Nothing is kept."
 msgstr "סגירת חלון זה. דבר לא יישמר."
 
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+msgid ""
+"Collapse\n"
+"Accounts"
+msgstr ""
+
+#. interface, ribbon
+#: crates/ui-egui/src/nav_folding.rs crates/ui-egui/src/ribbon.rs
+msgid "Collapse Accounts"
+msgstr ""
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+msgid "Collapse Accounts I'm Not Using"
+msgstr ""
+
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/nav_folding.rs
+msgid "Collapse All Accounts"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -4758,6 +4787,11 @@ msgstr "כיווץ שיחה"
 #, fuzzy
 msgid "Collapse This Group"
 msgstr "כיווץ קבוצה זו"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Collapse accounts I'm not using"
+msgstr ""
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -6263,6 +6297,16 @@ msgstr "שם תחום, למשל example.org"
 msgid "Don't Allow"
 msgstr "לא לאפשר"
 
+#. command label
+#: crates/ui-egui/src/lib.rs
+msgid "Don't Collapse Account Automatically"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Don't Collapse This Account Automatically"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/agent_gate.rs
 #, fuzzy
@@ -6304,6 +6348,11 @@ msgstr "לא לשאול שוב לגבי חשבונות אלה"
 #, fuzzy
 msgid "Don't ask again for this account"
 msgstr "לא לשאול שוב לגבי חשבון זה"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Don't collapse these accounts automatically"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs
@@ -7330,6 +7379,11 @@ msgid "Exit"
 msgstr "יציאה"
 
 #. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/nav_folding.rs
+msgid "Expand Accounts That Get New Mail"
+msgstr ""
+
+#. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Expand All Groups"
@@ -7964,6 +8018,11 @@ msgstr "עבור שרת ממסר (relay) שמקבל דואר ללא סיסמה: 
 #, fuzzy
 msgid "For a server that wants a user name and password of its own, such as another provider's relay."
 msgstr "לשרת שדורש שם משתמש וסיסמה משלו, כמו ממסר של ספק אחר."
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "For all accounts"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/favorites_sync.rs
@@ -11727,7 +11786,7 @@ msgid "MailCraft's search for your keys stopped without an answer. Try again."
 msgstr "החיפוש של MailCraft אחר המפתחות נעצר ללא תשובה. יש לנסות שוב."
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/nav_folding.rs
 #, fuzzy
 msgid "Mailbox"
 msgstr "תיבת דואר"
@@ -13031,6 +13090,11 @@ msgstr "נדרשת כניסה באמצעות Google"
 #, fuzzy
 msgid "Neutral grey"
 msgstr "אפור ניטרלי"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Never"
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingPrefs.kt
@@ -14856,6 +14920,11 @@ msgstr "ארכיון מקוון – {address}"
 msgid "Online meeting"
 msgstr "פגישה מקוונת"
 
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/nav_folding.rs
+msgid "Only One Account Open at a Time"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/windows.rs
 #, fuzzy
@@ -14891,6 +14960,11 @@ msgstr "עבור השורות שעל המסך בלבד. כשחיסכון בנת�
 #, fuzzy
 msgid "Only for this time, and send it"
 msgstr "לפעם זו בלבד, ושליחה"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Only for {account}"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/reminder_dialog.rs

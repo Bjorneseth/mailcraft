@@ -1060,3 +1060,26 @@ fn a_hold_beyond_those_looked_after_waits_for_room_and_none_is_told_twice() {
     assert_eq!(shown.len(), 3);
     assert!(matches!(shown[2].opens, Opens::Message { message, .. } if message == ids[2]), "{:?}", shown[2]);
 }
+
+/// A Send/Receive that brings new mail expands the account in the folder pane, when the owner wants
+/// that: with the window in front, and for an account whose alerts are muted, too.
+#[test]
+fn new_mail_expands_its_account_in_the_folder_pane() {
+    let (mut app, recorder, account, inbox) = window();
+    let ctx = egui::Context::default();
+    app.execute("ui.collapseAccounts", json!({})).unwrap();
+    let folded = |app: &MailApp| app.ui.collapsed_folders.contains(&account);
+    let settle = |app: &mut MailApp| pass(&ctx, egui::RawInput::default(), |ctx| app.folding_tick(ctx));
+    run(&mut app, &ctx, true, account, inbox, &[(2, "Rowan Pike", "Lunch?")]);
+    settle(&mut app);
+    assert!(folded(&app), "off unless turned on");
+    app.execute("ui.expandAccountsWithNewMail", json!({"value": true})).unwrap();
+    run(&mut app, &ctx, true, account, inbox, &[]);
+    settle(&mut app);
+    assert!(folded(&app), "nothing new");
+    app.execute("account.edit", json!({"id": account, "desktopMailAlerts": false})).unwrap();
+    run(&mut app, &ctx, true, account, inbox, &[(3, "Rowan Pike", "Dinner?")]);
+    settle(&mut app);
+    assert!(!folded(&app));
+    assert!(recorder.shown.lock().unwrap().is_empty());
+}

@@ -1780,6 +1780,12 @@ msgid "After you accept, tentatively accept or decline a meeting request in the 
 msgstr "メール内の会議出席依頼を承諾、仮承諾、辞退したとき、またはキャンセルされた会議を予定表から削除したときに、そのメッセージを削除済みアイテムに移動します。オフにすると、メッセージはそのまま残り、返答した内容が表示されます。"
 
 #. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "After {n} minute"
+msgid_plural "After {n} minutes"
+msgstr[0] ""
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "After {n} second"
@@ -4735,6 +4741,28 @@ msgstr "ページを閉じましたか? プロバイダーのサインイン ペ
 msgid "Closes this window. Nothing is kept."
 msgstr "このウィンドウを閉じます。何も保存されません。"
 
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+msgid ""
+"Collapse\n"
+"Accounts"
+msgstr ""
+
+#. interface, ribbon
+#: crates/ui-egui/src/nav_folding.rs crates/ui-egui/src/ribbon.rs
+msgid "Collapse Accounts"
+msgstr ""
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+msgid "Collapse Accounts I'm Not Using"
+msgstr ""
+
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/nav_folding.rs
+msgid "Collapse All Accounts"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -4752,6 +4780,11 @@ msgstr "スレッドを折りたたむ"
 #, fuzzy
 msgid "Collapse This Group"
 msgstr "このグループを折りたたむ"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Collapse accounts I'm not using"
+msgstr ""
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -6256,6 +6289,16 @@ msgstr "ドメイン (例: example.org)"
 msgid "Don't Allow"
 msgstr "許可しない"
 
+#. command label
+#: crates/ui-egui/src/lib.rs
+msgid "Don't Collapse Account Automatically"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Don't Collapse This Account Automatically"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/agent_gate.rs
 #, fuzzy
@@ -6297,6 +6340,11 @@ msgstr "これらのアカウントでは今後確認しない"
 #, fuzzy
 msgid "Don't ask again for this account"
 msgstr "このアカウントでは今後確認しない"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Don't collapse these accounts automatically"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs
@@ -7314,6 +7362,11 @@ msgid "Exit"
 msgstr "終了"
 
 #. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/nav_folding.rs
+msgid "Expand Accounts That Get New Mail"
+msgstr ""
+
+#. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Expand All Groups"
@@ -7948,6 +8001,11 @@ msgstr "パスワードなしでメールを受け付けるリレー用です。
 #, fuzzy
 msgid "For a server that wants a user name and password of its own, such as another provider's relay."
 msgstr "別のプロバイダーのリレーなど、独自のユーザー名とパスワードを求めるサーバー向けです。"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "For all accounts"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/favorites_sync.rs
@@ -11704,7 +11762,7 @@ msgid "MailCraft's search for your keys stopped without an answer. Try again."
 msgstr "MailCraft による鍵の検索が、応答のないまま停止しました。もう一度お試しください。"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/nav_folding.rs
 #, fuzzy
 msgid "Mailbox"
 msgstr "メールボックス"
@@ -13006,6 +13064,11 @@ msgstr "Google へのサインインが必要です"
 #, fuzzy
 msgid "Neutral grey"
 msgstr "ニュートラル グレー"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Never"
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingPrefs.kt
@@ -14831,6 +14894,11 @@ msgstr "オンライン アーカイブ – {address}"
 msgid "Online meeting"
 msgstr "オンライン会議"
 
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/nav_folding.rs
+msgid "Only One Account Open at a Time"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/windows.rs
 #, fuzzy
@@ -14866,6 +14934,11 @@ msgstr "画面に表示されている行のみ。データセーバーがオン
 #, fuzzy
 msgid "Only for this time, and send it"
 msgstr "今回のみ送信する"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Only for {account}"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/reminder_dialog.rs

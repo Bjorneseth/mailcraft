@@ -1784,6 +1784,14 @@ msgid "After you accept, tentatively accept or decline a meeting request in the 
 msgstr "Když v poště přijmete, předběžně přijmete nebo odmítnete žádost o schůzku nebo odeberete zrušenou schůzku z kalendáře, zpráva se přesune do Odstraněné pošty. Pokud je volba vypnutá, zůstane, kde je, a uvádí, jak jste odpověděli."
 
 #. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "After {n} minute"
+msgid_plural "After {n} minutes"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "After {n} second"
@@ -4747,6 +4755,28 @@ msgstr "Zavřeli jste stránku? Tímto se znovu otevře přihlašovací stránka
 msgid "Closes this window. Nothing is kept."
 msgstr "Zavře toto okno. Nic se neuchová."
 
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+msgid ""
+"Collapse\n"
+"Accounts"
+msgstr ""
+
+#. interface, ribbon
+#: crates/ui-egui/src/nav_folding.rs crates/ui-egui/src/ribbon.rs
+msgid "Collapse Accounts"
+msgstr ""
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+msgid "Collapse Accounts I'm Not Using"
+msgstr ""
+
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/nav_folding.rs
+msgid "Collapse All Accounts"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -4764,6 +4794,11 @@ msgstr "Sbalit konverzaci"
 #, fuzzy
 msgid "Collapse This Group"
 msgstr "Sbalit tuto skupinu"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Collapse accounts I'm not using"
+msgstr ""
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -6270,6 +6305,16 @@ msgstr "Doména, například example.org"
 msgid "Don't Allow"
 msgstr "Nepovolit"
 
+#. command label
+#: crates/ui-egui/src/lib.rs
+msgid "Don't Collapse Account Automatically"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Don't Collapse This Account Automatically"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/agent_gate.rs
 #, fuzzy
@@ -6311,6 +6356,11 @@ msgstr "U těchto účtů se už neptat"
 #, fuzzy
 msgid "Don't ask again for this account"
 msgstr "U tohoto účtu se už neptat"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Don't collapse these accounts automatically"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs
@@ -7346,6 +7396,11 @@ msgid "Exit"
 msgstr "Ukončit"
 
 #. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/nav_folding.rs
+msgid "Expand Accounts That Get New Mail"
+msgstr ""
+
+#. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Expand All Groups"
@@ -7980,6 +8035,11 @@ msgstr "Pro relay, který přijímá poštu bez hesla: vaše heslo se mu nikdy n
 #, fuzzy
 msgid "For a server that wants a user name and password of its own, such as another provider's relay."
 msgstr "Pro server, který vyžaduje vlastní uživatelské jméno a heslo, například relay jiného poskytovatele."
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "For all accounts"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/favorites_sync.rs
@@ -11750,7 +11810,7 @@ msgid "MailCraft's search for your keys stopped without an answer. Try again."
 msgstr "Hledání vašich klíčů v MailCraftu skončilo bez odpovědi. Zkuste to znovu."
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/nav_folding.rs
 #, fuzzy
 msgid "Mailbox"
 msgstr "Poštovní schránka"
@@ -13056,6 +13116,11 @@ msgstr "Vyžaduje přihlášení přes Google"
 #, fuzzy
 msgid "Neutral grey"
 msgstr "Neutrální šedá"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Never"
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingPrefs.kt
@@ -14881,6 +14946,11 @@ msgstr "Online archiv – {address}"
 msgid "Online meeting"
 msgstr "Online schůzka"
 
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/nav_folding.rs
+msgid "Only One Account Open at a Time"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/windows.rs
 #, fuzzy
@@ -14916,6 +14986,11 @@ msgstr "Jen pro řádky na obrazovce. Se zapnutým Spořičem dat se zobrazují 
 #, fuzzy
 msgid "Only for this time, and send it"
 msgstr "Jen tentokrát, a odeslat"
+
+#. interface
+#: crates/ui-egui/src/nav_folding.rs
+msgid "Only for {account}"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/reminder_dialog.rs

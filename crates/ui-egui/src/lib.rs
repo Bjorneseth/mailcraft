@@ -308,6 +308,9 @@ mod move_items;
 #[cfg(test)]
 mod move_items_tests;
 pub mod nav;
+mod nav_folding;
+#[cfg(test)]
+mod nav_folding_tests;
 #[cfg(test)]
 mod on_top_tests;
 mod open_shared;
@@ -1499,6 +1502,17 @@ pub struct UiState {
     /// The folder pane lists All Accounts (#625) at its top, with two mailboxes at least. On unless
     /// the owner turns it off in View › Layout; kept as `showAllAccounts`.
     pub show_all_accounts: bool,
+    /// Only one account is open in the folder pane at a time: opening one collapses the others. Off
+    /// unless the owner turns it on; kept as `oneAccountOpen`.
+    pub one_account_open: bool,
+    /// After how many minutes without use an account collapses in the folder pane (0: never, unless
+    /// the owner chooses a time); kept as `collapseAccountsAfter`.
+    pub collapse_accounts_after: u32,
+    /// An account that gets new mail expands in the folder pane. Off unless the owner turns it on;
+    /// kept as `expandAccountsWithNewMail`.
+    pub expand_accounts_with_new_mail: bool,
+    /// The accounts neither of the first two collapses; kept as `accountsKeptOpen`.
+    pub accounts_kept_open: Vec<Id>,
     /// Mailbox files opened lately, most recent first.
     pub recent: Vec<String>,
     /// The application (client) id Microsoft knows this installation by, for accounts that sign
@@ -1664,6 +1678,10 @@ impl Default for UiState {
             collapsed_folders: Vec::new(),
             pin_favorites: false,
             show_all_accounts: true,
+            one_account_open: false,
+            collapse_accounts_after: 0,
+            expand_accounts_with_new_mail: false,
+            accounts_kept_open: Vec::new(),
             recent: Vec::new(),
             microsoft_client_id: String::new(),
             google_client_id: String::new(),
@@ -1741,6 +1759,18 @@ const PIN_FAVORITES_PARAMS: &str = r#"{"value"?: bool (default: toggle)} — whe
 
 /// What `ui.showAllAccounts` takes and answers.
 const SHOW_ALL_ACCOUNTS_PARAMS: &str = r#"{"value"?: bool (default: toggle)} — whether the folder pane lists All Accounts (every account's Inbox, Drafts… in one list) at its top, with two mailboxes at least; on unless turned off. A row of it put among the Favorites stays there and opens. Turned off while a list of All Accounts that is no favourite is in view, the list goes back to that folder of the default account"#;
+
+/// What `ui.oneAccountOpen` takes and answers.
+const ONE_ACCOUNT_OPEN_PARAMS: &str = r#"{"value"?: bool (default: toggle)} — whether only one account is open in the folder pane at a time: opening one collapses the others, but for those of `ui.keepAccountOpen` (off unless turned on). Answers the switch"#;
+
+/// What `ui.collapseAccountsAfter` takes and answers.
+const COLLAPSE_ACCOUNTS_AFTER_PARAMS: &str = r#"{"minutes": 0-1440} — after how many minutes an account that isn't used collapses in the folder pane (0, unless changed: never). The account whose folder is in view is in use, and those of `ui.keepAccountOpen` stay open"#;
+
+/// What `ui.expandAccountsWithNewMail` takes and answers.
+const EXPAND_WITH_MAIL_PARAMS: &str = r#"{"value"?: bool (default: toggle)} — whether an account expands in the folder pane when new mail arrives in its Inbox (off unless turned on; what counts as new mail is what a desktop alert would tell of). With `ui.oneAccountOpen` on, it is open beside the owner's own choice until another is opened. Answers the switch"#;
+
+/// What `ui.keepAccountOpen` takes and answers.
+const KEEP_ACCOUNT_OPEN_PARAMS: &str = r#"{"id": number (an account), "value"?: bool (default: toggle)} — whether the account stays open in the folder pane whatever `ui.oneAccountOpen`, `ui.collapseAccountsAfter` and `ui.collapseAccounts` collapse; turned on, it is expanded. A click on its heading still collapses it. Answers {"id", "value"}"#;
 
 /// UI-level commands (`ui.*`): id, label, location, params. They change the window, not the
 /// mailbox, and are listed with the engine's commands in command search and `engine.commands`.
@@ -1846,6 +1876,16 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
     ),
     ("ui.pinFavorites", "Pin All Accounts and Favorites to the Top", "Folder Pane", PIN_FAVORITES_PARAMS),
     ("ui.showAllAccounts", "All Accounts in the Folder Pane", "View › Layout", SHOW_ALL_ACCOUNTS_PARAMS),
+    ("ui.oneAccountOpen", "Only One Account Open at a Time", "View › Layout", ONE_ACCOUNT_OPEN_PARAMS),
+    ("ui.collapseAccountsAfter", "Collapse Accounts I'm Not Using", "View › Layout", COLLAPSE_ACCOUNTS_AFTER_PARAMS),
+    ("ui.expandAccountsWithNewMail", "Expand Accounts That Get New Mail", "View › Layout", EXPAND_WITH_MAIL_PARAMS),
+    ("ui.keepAccountOpen", "Don't Collapse Account Automatically", "Folder Pane", KEEP_ACCOUNT_OPEN_PARAMS),
+    (
+        "ui.collapseAccounts",
+        "Collapse All Accounts",
+        "View › Layout",
+        r#"{} — collapses every account in the folder pane but those of `ui.keepAccountOpen`. Answers {"collapsed": the ones it collapsed}"#,
+    ),
     (
         "ui.repliesInWindow",
         "Open Replies and Forwards in a New Window",
@@ -2687,6 +2727,8 @@ pub struct MailApp {
     /// the last read (0: none): an archive is read when it is first opened, and again each time
     /// one of its folders comes on screen (#1818).
     archive_reads: std::collections::HashMap<Id, Id>,
+    /// The accounts that collapse by themselves in the folder pane ([`nav_folding`]).
+    folding: nav_folding::Folding,
     /// The online archives whose last read failed: not read again by themselves (no read at every
     /// frame) until the owner asks (Refresh, Send/Receive), and the folder pane says so (#1818).
     archive_failed: std::collections::HashSet<Id>,
@@ -3182,6 +3224,7 @@ impl MailApp {
             shared_calendar_tokens: Default::default(),
             shared_refused: Default::default(),
             archive_reads: Default::default(),
+            folding: Default::default(),
             archive_failed: Default::default(),
             shared_checking: Default::default(),
             shared_check_next: None,
@@ -3395,6 +3438,8 @@ impl MailApp {
         spelling::sanitize_saved(&mut self.ui);
         spelling::bump(self);
         self.ui.collapsed_folders.truncate(10_000);
+        self.ui.accounts_kept_open.truncate(10_000);
+        self.ui.collapse_accounts_after = self.ui.collapse_accounts_after.min(nav_folding::MOST_MINUTES);
         self.bound_kept_lists();
         updates::sanitize(&mut self.ui);
         self.ui.options.columns.sanitize();
@@ -4441,6 +4486,23 @@ impl MailApp {
                 }
                 Ok(json!({"value": value}))
             }
+            "ui.oneAccountOpen" => match flip(&mut self.ui.one_account_open, p) {
+                Ok(value) => Ok(value),
+                Err(e) => return Some(Err(e)),
+            },
+            "ui.collapseAccountsAfter" => match self.collapse_accounts_after(p) {
+                Ok(value) => Ok(value),
+                Err(e) => return Some(Err(e)),
+            },
+            "ui.expandAccountsWithNewMail" => match flip(&mut self.ui.expand_accounts_with_new_mail, p) {
+                Ok(value) => Ok(value),
+                Err(e) => return Some(Err(e)),
+            },
+            "ui.keepAccountOpen" => match self.keep_account_open(p) {
+                Ok(value) => Ok(value),
+                Err(e) => return Some(Err(e)),
+            },
+            "ui.collapseAccounts" => Ok(self.collapse_accounts()),
             "ui.lightCompose" => match flip(&mut self.ui.light_compose, p) {
                 Ok(value) => Ok(value),
                 Err(e) => return Some(Err(e)),
@@ -4864,13 +4926,7 @@ impl MailApp {
             }
             "ui.toggleFolder" => {
                 let Some(id) = p.get("id").and_then(Value::as_u64) else { return Some(Err("missing `id`".into())) };
-                match self.ui.collapsed_folders.iter().position(|x| *x == id) {
-                    Some(i) => {
-                        self.ui.collapsed_folders.remove(i);
-                    }
-                    None => self.ui.collapsed_folders.push(id),
-                }
-                Ok(json!({"collapsed": self.ui.collapsed_folders.contains(&id)}))
+                Ok(self.toggle_folder(id))
             }
             _ => {
                 return windows::ui_command(self, id, p)
@@ -7969,6 +8025,7 @@ impl MailApp {
         if !self.data_removed {
             self.shared_check_tick();
         }
+        self.folding_tick(ctx);
         self.check_secret_store();
         // The host's threads' calls on the window (the desktop's platform).
         if self.services.serve_platform() {

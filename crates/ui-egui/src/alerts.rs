@@ -600,6 +600,8 @@ fn release_held(app: &mut MailApp, ctx: &egui::Context, opening: u64) -> Vec<Arr
 /// Show the alerts for `found`: not for an account that mutes them; mail whose rules still wait
 /// is remembered, so that a rule's alert for it later isn't a second one.
 fn tell(app: &mut MailApp, ctx: &egui::Context, mut found: Vec<Arrival>, opening: u64) {
+    // (An account whose alerts are muted has new mail all the same.)
+    app.new_mail_in(found.iter().map(|arrival| arrival.account));
     found.retain(|arrival| app.session.mailbox.account(arrival.account).is_some_and(|a| !a.mute_desktop_mail));
     if found.is_empty() {
         return;

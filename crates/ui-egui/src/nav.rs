@@ -59,7 +59,7 @@ const STRIP_W: f32 = 30.0;
 /// The id the Favorites heading is folded under in `UiState::collapsed_folders`, beside the
 /// folders' ids and the accounts' (an account's heading folds under the account's own id).
 /// Accounts and folders are numbered from 1 in one sequence, so none of the three collide.
-const FAVORITES: Id = 0;
+pub(crate) const FAVORITES: Id = 0;
 /// The id the All Accounts heading (#625) is folded under, past any account's or folder's.
 pub(crate) const ALL_ACCOUNTS: Id = Id::MAX;
 /// The id the Folders view's heading of what is kept on this computer (#2727) is folded under,
@@ -500,6 +500,11 @@ fn heading(app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, height: f32, text
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
     let resp = ui.interact(r, ui.scope_id().with(("heading", id)), if movable { Sense::click_and_drag() } else { Sense::click() });
     app.hit.add("folderHeading", id, r);
+    // Opened while others folded away above it: it stays in sight.
+    if app.folding.reveal == Some(id) {
+        app.folding.reveal = None;
+        ui.scroll_to_rect_animation(r, None, egui::style::ScrollAnimation::none());
+    }
     if movable {
         resp.dnd_set_drag_payload(AccountDrag(id));
     }
@@ -591,6 +596,7 @@ fn heading(app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, height: f32, text
                 }
                 ui.separator();
             }
+            crate::nav_folding::heading_menu(ui, app, id);
             // An online archive (#1818): read again from its server, or hidden.
             if app.session.mailbox.account(id).is_some_and(mailcraft_model::Account::is_archive) {
                 if ui.add(egui::Button::new(tl!("Refresh")).min_size(vec2(180.0, 0.0))).clicked() {
@@ -1906,6 +1912,7 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
         });
         drag_ghost(app, ui);
     });
+    app.folding.pane = Some(shown.response.rect);
     keep_side_width(app, ui, shown.response.rect);
 }
 
