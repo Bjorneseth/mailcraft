@@ -180,8 +180,10 @@ fn left_alone(link: &WebLink, path: &str, query: &str, fragment: &str) -> bool {
         return true;
     }
     // (A program's own route after `#` signs in as a path does.)
-    let route = readable(fragment.split('?').next().unwrap_or(""));
-    if path.split('/').chain(route.split(['/', '!', '&'])).any(|segment| SIGN_IN.contains(&segment)) {
+    // (A code's value there is no part of the route.)
+    let route = fragment.split('?').next().unwrap_or("").split('&').filter(|pair| !taken(pair, true)).map(readable);
+    let signs_in = |part: &str| part.split(['/', '!']).any(|segment| SIGN_IN.contains(&segment));
+    if signs_in(&path) || route.into_iter().any(|part| signs_in(&part)) {
         return true;
     }
     // (A route after `#` has a `?` of its own.)

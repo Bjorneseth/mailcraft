@@ -87,6 +87,10 @@ fn only_what_was_taken_off_goes() {
         ("https://a.example/#utm_id=1&q=2?gclid=1", "https://a.example/#q=2"),
         ("https://a.example/#tab=1&utm_id=2?x=1&gclid=3", "https://a.example/#tab=1?x=1"),
         ("https://a.example/#utm_id=1?x=2", "https://a.example/#?x=2"),
+        // A code's own value is no route that signs in.
+        ("https://a.example/?mc_eid=7#utm_source=sale/login", "https://a.example/"),
+        ("https://a.example/#utm_source=sale/login&tab=2", "https://a.example/#tab=2"),
+        ("https://a.example/#utm_source=a!oauth", "https://a.example/"),
     ] {
         assert_eq!(cleaned(from).as_deref(), Some(to), "{from}");
         assert_eq!(cleaned(to), None, "{from}");
@@ -167,6 +171,7 @@ fn links_that_are_left_alone() {
         "https://app.example/#!/oauth2/authorize?utm_source=1",
         "https://app.example/?utm_source=1#/signin",
         "https://app.example/#/sign%2Din?utm_source=1",
+        "https://app.example/#/login&utm_source=1",
         "https://shop.example/a?client_id=1&redirect_uri=x&utm_source=1",
         "https://mailcraft.work/?utm_source=1",
         "https://github.com/UCSLabs/mailcraft/releases?utm_source=1",

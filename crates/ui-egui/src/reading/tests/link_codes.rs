@@ -421,3 +421,61 @@ fn the_text_menu_of_an_edited_original_opens_and_copies_the_link_as_written() {
         assert_eq!(choose(&mut harness, item), (opened, copied.map(str::to_string)), "{item}");
     }
 }
+
+/// The name of the file under `dir` that holds `bytes`.
+fn blob_named(dir: &std::path::Path, bytes: &[u8]) -> Option<String> {
+    std::fs::read_dir(dir).ok()?.flatten().find_map(|entry| {
+        let path = entry.path();
+        if path.is_dir() {
+            return blob_named(&path, bytes);
+        }
+        (std::fs::read(&path).ok()? == bytes).then(|| entry.file_name().to_string_lossy().into_owned())
+    })
+}
+
+/// The original's links are its own also when its text was never shown, or was let go of from
+/// memory: they are read where the quote reads them.
+#[test]
+fn a_link_of_an_original_whose_text_is_on_disk_is_still_the_originals() {
+    let (mut app, id) = app();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("kept.mailcraft");
+    // Long enough to be kept beside the mailbox file, where saving writes it under its hash.
+    let html = format!("<p><a href=\"{}\">offer</a></p><p>{}</p>", WRITTEN.replace('&', "&amp;"), "words ".repeat(400));
+    let body = &mut app.session.mailbox.message_mut(id).unwrap().body;
+    body.html = Some(html.clone());
+    body.text = "offer".into();
+    app.execute("file.save", json!({"path": path})).unwrap();
+    // Then let go of, as a message never shown is.
+    let name = blob_named(dir.path(), html.as_bytes()).expect("the HTML beside the file");
+    let mut sha256 = [0; 32];
+    for (byte, at) in sha256.iter_mut().zip((0..64).step_by(2)) {
+        *byte = u8::from_str_radix(&name[at..at + 2], 16).unwrap();
+    }
+    let message = app.session.mailbox.message_mut(id).unwrap();
+    message.body.html = None;
+    message.kept = Some(Box::new(mailcraft_model::KeptBody {
+        html: Some(mailcraft_model::ContentRef { sha256, len: html.len() as u64 }),
+        text_hash: mailcraft_model::text_hash(&message.body.text),
+        ..Default::default()
+    }));
+    app.execute("mail.reply", json!({"id": id})).unwrap();
+    app.execute("compose.editQuote", json!({})).unwrap();
+    assert!(app.session.mailbox.message(id).unwrap().body_is_kept());
+    assert_eq!(crate::links::from_original(&app, WRITTEN).as_deref(), Some(CLEAN));
+}
+
+/// However many links the original has, and on a picture too.
+#[test]
+fn every_link_of_a_long_original_and_a_pictures_link_are_the_originals() {
+    let (mut app, id) = app();
+    let many: String = (0..1_200).map(|n| format!("<p><a href=\"https://shop.example/{n}?utm_source=mail\">{n}</a></p>")).collect();
+    let body = &mut app.session.mailbox.message_mut(id).unwrap().body;
+    body.html = Some(format!("{many}<a href=\"https://shop.example/picture?utm_source=mail\"><img src=\"cid:p\" alt=\"shop\"></a>"));
+    body.text = String::new();
+    app.execute("mail.reply", json!({"id": id})).unwrap();
+    for name in ["0", "1199", "picture"] {
+        let link = format!("https://shop.example/{name}?utm_source=mail");
+        assert_eq!(crate::links::from_original(&app, &link), Some(format!("https://shop.example/{name}")), "{name}");
+    }
+}

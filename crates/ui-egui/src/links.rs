@@ -6,12 +6,13 @@
 //! joining a meeting, unsubscribing, updates and MailCraft's own links don't, and [`Rules`] says
 //! which links of a text that is shown are never touched: the owner's own and an invitation's.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use egui::{Key, Modifiers, OpenUrl, Popup, Response};
+use mailcraft_html::{Block, BlockKind};
 use mailcraft_link::{WebLink, without_tracking_codes};
-use mailcraft_model::Message;
+use mailcraft_model::{Body, Message};
 
 use crate::MailApp;
 use crate::reading::Place;
@@ -94,30 +95,61 @@ pub(crate) fn from_original(app: &MailApp, url: &str) -> Option<String> {
     targets(app, original).contains(link.as_str()).then_some(clean)
 }
 
-/// Where the links of `message` lead, each whole and as it is read, not as its HTML spells it:
-/// those the HTML makes, in every look, and the addresses that stand in it or in the plain text.
-/// Kept for the message last asked about, since a pointer on a link asks in every frame.
+/// Where the links of `message` lead ([`link_targets`]). Its body is read as the quote reads it,
+/// from disk when it was never shown or was let go of from memory. Kept for the message last asked
+/// about, since a pointer on a link asks in every frame: read again only when the message or its
+/// body changes. A body that can't be read has no links, and its links open as written.
 fn targets(app: &MailApp, message: &Message) -> Arc<HashSet<String>> {
-    let (html, text) = (message.body.html.as_deref().unwrap_or(""), message.body.text.as_str());
-    let of = egui::Id::unique((message.id, html, text));
+    let on_disk = message.kept.as_deref().map(|k| (k.text, k.html));
+    let of = egui::Id::unique((message.id, message.body.html.as_deref(), message.body.text.as_str(), on_disk));
     let key = egui::Id::unique("mailcraft-original-links");
     if let Some((was, targets)) = app.ctx.as_ref().and_then(|ctx| ctx.data(|d| d.get_temp::<(egui::Id, Arc<HashSet<String>>)>(key)))
         && was == of
     {
         return targets;
     }
-    let mut links = mailcraft_engine::sender_warnings::links_in_every_look(html).0;
-    let plain = text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
-    for source in [html.to_string(), format!("<pre>{plain}</pre>")] {
-        let mut blocks = mailcraft_html::parse(&source);
-        mailcraft_html::link_addresses(&mut blocks);
-        links.extend(mailcraft_engine::sender_warnings::links(&blocks));
-    }
-    let targets: Arc<HashSet<String>> = Arc::new(links.iter().filter_map(|(_, to)| WebLink::parse(to)).map(WebLink::into_string).collect());
+    let targets = Arc::new(app.session.loaded_message_where(message.id, |_| false).map(|whole| link_targets(&whole.body)).unwrap_or_default());
     if let Some(ctx) = &app.ctx {
         ctx.data_mut(|d| d.insert_temp(key, (of, Arc::clone(&targets))));
     }
     targets
+}
+
+/// Where the links of `body` lead, each whole and as it is read, not as its HTML spells it: those
+/// the HTML makes, in every look, on text and on pictures, and the addresses that stand in it or in
+/// the plain text. All of them: the HTML reader's limits are the only ones.
+fn link_targets(body: &Body) -> HashSet<String> {
+    let html = body.html.as_deref().unwrap_or("");
+    let plain = body.text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let plain = mailcraft_html::parse(&format!("<pre>{plain}</pre>"));
+    let looks = mailcraft_html::media_envs(&mailcraft_html::media_lists(html)).0;
+    // A link cut into many spans is one string, shared: taken once, however long it is.
+    let mut found: HashMap<*const u8, Arc<str>> = HashMap::new();
+    for mut blocks in looks.iter().map(|env| mailcraft_html::parse_in(html, env).blocks).chain([plain]) {
+        mailcraft_html::link_addresses(&mut blocks);
+        gather(&blocks, &mut found);
+    }
+    found.values().filter_map(|to| WebLink::parse(to)).map(WebLink::into_string).collect()
+}
+
+/// The links of `blocks`, inside tables too (which the reader nests only so deep).
+fn gather(blocks: &[Block], found: &mut HashMap<*const u8, Arc<str>>) {
+    let mut add = |to: &Arc<str>| {
+        found.entry(to.as_ptr()).or_insert_with(|| Arc::clone(to));
+    };
+    for block in blocks {
+        block.spans.iter().filter_map(|span| span.link.as_ref()).for_each(&mut add);
+        if let BlockKind::Image { link: Some(to), .. } = &block.kind {
+            add(to);
+        }
+    }
+    for block in blocks {
+        if let BlockKind::Table(table) = &block.kind {
+            for cell in table.rows.iter().flat_map(|row| &row.cells) {
+                gather(&cell.blocks, found);
+            }
+        }
+    }
 }
 
 /// Open Original Link and Copy Original Link in the menu of a text that is being written, for a
