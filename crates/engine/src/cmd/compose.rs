@@ -1497,12 +1497,12 @@ fn signature_box(html: &str) -> Option<SignatureBox<'_>> {
 }
 
 /// What tells whether anybody wrote in a signature since: its words, white space aside, and how
-/// many pictures it has, as a short digest.
+/// many pictures it has, as a short digest (the same in every build: it is written in the draft).
 pub(super) fn signature_mark(html: &str) -> String {
     let (html, _) = mailcraft_mime_model::rich::html_signature_parts(html, &|n| format!("sig-{n}"));
     let words: String = super::signature::html_stand_in(&html).text().split_whitespace().collect();
     let pictures = html.matches("<img ").count();
-    crate::words::sha256(format!("{pictures} {words}").as_bytes()).iter().take(8).map(|b| format!("{b:02x}")).collect()
+    <sha2::Sha256 as sha2::Digest>::digest(format!("{pictures} {words}").as_bytes()).iter().take(8).map(|b| format!("{b:02x}")).collect()
 }
 
 /// The place `at` in `text`, counted in bytes without the CRs a server may take out.
