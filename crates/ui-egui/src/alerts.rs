@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Desktop Alerts (R7.1): a notification MailCraft asks the operating system to show while it
-//! runs, for a reminder falling due and for new mail in an Inbox of the owner's own accounts.
+//! runs, for a reminder falling due, for new mail in an Inbox of the owner's own accounts, and
+//! for a message held in an Outbox.
 //!
 //! - A reminder's alert comes as it falls due, whether the window is in front or not, beside the
 //!   reminders window ([`crate::reminders`]); a reminder put off comes again when it is due again.
@@ -15,6 +16,12 @@
 //!   and for mail it could tell of only once it was fetched whole, once that download is over
 //!   (the next frame with no Send/Receive under way), unless the run that brought it told of it
 //!   already (since the window opened: what was told isn't kept).
+//! - A message newly held in an Outbox (#3140: MailCraft can't tell whether it went, or it was
+//!   refused, and it waits for the owner) is told of while the window is not in front, once, also
+//!   across restarts ([`crate::UiState::held_told`]); one seen held with the window in front, or
+//!   with the alerts off, isn't told of later. It goes with the switch for new mail and the
+//!   account's own, and says how many, nothing of the message. Not one that was only moved into
+//!   the Outbox.
 //! - Up to [`AT_ONCE`] at a time get an alert each; more get one that counts them.
 //! - What an alert says is the message's own text, and so hostile: the sender's name and the
 //!   subject only (never the body), as plain text, as a name is shown (#454): without control
@@ -54,12 +61,17 @@ const KEPT: usize = 200;
 /// without (#2144).
 const HELD_FOR: std::time::Duration = std::time::Duration::from_secs(120);
 
+/// How many held messages are looked after at most, the newest.
+const HELD_KEPT: usize = 1000;
+
 /// What an alert is about.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AlertKind {
     Mail,
     Reminder,
+    /// A message held in an Outbox.
+    Outbox,
 }
 
 /// What a click on an alert opens.
@@ -204,6 +216,8 @@ pub struct State {
     /// How long mail is held instead of [`HELD_FOR`].
     #[cfg(test)]
     held_for: Option<std::time::Duration>,
+    /// The mailbox opening and revision whose Outboxes were last looked at for held messages.
+    outbox_seen: Option<(u64, u64)>,
     /// The system was asked for leave ([`AlertHost::ask`]) in this run.
     asked: bool,
 }
@@ -317,6 +331,8 @@ pub fn without_names(planned: Planned) -> Planned {
     let (title, body) = match planned.kind {
         AlertKind::Mail => (tl!("New mail"), tln!(1u64, "{n} new message", "{n} new messages")),
         AlertKind::Reminder => (tl!("Reminders"), tln!(1u64, "{n} reminder is due", "{n} reminders are due")),
+        // (Says nothing of a message as it is.)
+        AlertKind::Outbox => return planned,
     };
     // (One that counts several says nothing else as it is.)
     let counts = match planned.opens {
@@ -325,6 +341,39 @@ pub fn without_names(planned: Planned) -> Planned {
         Opens::Reminders => planned.title == title,
     };
     if counts { planned } else { Planned { title: title.to_string(), body, ..planned } }
+}
+
+/// Once the mailbox has changed: tell of the messages held in an Outbox that weren't before.
+fn held(app: &mut MailApp, ctx: &egui::Context) {
+    let now = (app.session.openings(), app.session.rev());
+    if app.alerts.outbox_seen.replace(now) == Some(now) {
+        return;
+    }
+    let ids = app.session.held_in_outbox();
+    let mb = &app.session.mailbox;
+    let mut kept = Vec::new();
+    let mut fresh = Vec::new();
+    // lean: the newest HELD_KEPT; an older one that is held anew beyond them goes untold.
+    let waiting = ids.iter().rev().filter_map(|&id| mb.message(id)).filter(|m| !mailcraft_model::held_for_moving_in(&m.held));
+    for m in waiting.take(HELD_KEPT) {
+        // (With its date: another mailbox's message of the same number is another message.)
+        let one = (m.id, m.date);
+        if !app.ui.held_told.contains(&one) && mb.account(m.account).is_some_and(|a| !a.mute_desktop_mail) {
+            fresh.push((m.id, m.folder));
+        }
+        kept.push(one);
+    }
+    app.ui.held_told = kept;
+    // One alert for what was found now, the oldest first. Nothing of a message is in it (DASA
+    // 1.10.2): how many, and what a click opens.
+    if app.ui.alert_new_mail
+        && !ctx.input(|i| i.focused)
+        && let Some(&(message, folder)) = fresh.last()
+    {
+        let opens = if fresh.len() == 1 { Opens::Message { message, folder } } else { Opens::Folder { folder } };
+        let title = crate::chrome::held_outbox_label(u64::try_from(fresh.len()).unwrap_or(u64::MAX));
+        show(app, vec![Planned { kind: AlertKind::Outbox, title, body: tl!("Outbox").to_string(), opens }]);
+    }
 }
 
 /// Show what was planned, through the host when there is one; what was shown is remembered.
@@ -391,6 +440,7 @@ pub fn tick(app: &mut MailApp, ctx: &egui::Context) {
         host.ask();
         app.alerts.asked = true;
     }
+    held(app, ctx);
     let path = app.session.path.clone();
     let opening = app.session.openings();
     if busy(app) {

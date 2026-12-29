@@ -886,3 +886,112 @@ fn names_and_subjects_can_be_left_out_of_alerts_and_titles() {
     assert_eq!(app.execute("ui.privateTitles", json!({"value": false})).unwrap(), json!({"value": false}));
     assert_eq!(app.title_stem(), title);
 }
+
+// ---- a message held in the Outbox (#3140) ----
+
+/// A message of `subject` queued in `account`'s Outbox, as Send leaves it.
+fn queue(app: &mut MailApp, subject: &str) -> Id {
+    app.session.run("mail.new", &json!({"to": "rowan@sender.example", "subject": subject})).unwrap();
+    app.session.run("compose.set", &json!({"body": "Secret words"})).unwrap();
+    app.session.run("compose.send", &json!({})).unwrap();
+    app.session.mailbox.messages.values().find(|m| m.subject == subject).unwrap().id
+}
+
+/// The next run finds `id` handed over with no answer, and holds it.
+fn hold_it(app: &mut MailApp, account: Id, id: Id) {
+    app.session.mailbox.message_mut(id).unwrap().sending = true;
+    app.session.send_hold_unanswered(account).unwrap();
+}
+
+#[test]
+fn a_held_message_is_told_of_once_not_again_after_a_restart_and_a_click_opens_it() {
+    let (mut app, recorder, account, _) = window();
+    let ctx = egui::Context::default();
+    let id = queue(&mut app, "Re: plans");
+    frame(&mut app, &ctx, false);
+    assert!(recorder.shown.lock().unwrap().is_empty(), "waiting to go isn't held");
+    hold_it(&mut app, account, id);
+    frame(&mut app, &ctx, false);
+    frame(&mut app, &ctx, false);
+    let shown = recorder.shown.lock().unwrap().clone();
+    assert_eq!(told(&recorder), [("1 Outbox message needs attention".to_string(), "Outbox".to_string())]);
+    let outbox = app.session.mailbox.folder_of_kind(account, FolderKind::Outbox).unwrap();
+    assert_eq!(shown[0].opens, Opens::Message { message: id, folder: outbox });
+
+    // Another run, and then a restart over the same mailbox and the same settings.
+    app.session.send_hold_unanswered(account);
+    frame(&mut app, &ctx, false);
+    let kept: crate::UiState = serde_json::from_value(serde_json::to_value(app.prefs()).unwrap()).unwrap();
+    let session = std::mem::replace(&mut app.session, Session::empty());
+    let again = Recorder::default();
+    let services = Services { alert: Some(Box::new(again.clone())), ..Default::default() };
+    let mut restarted = MailApp::new(session, services);
+    restarted.autosave = false;
+    restarted.ui = kept;
+    frame(&mut restarted, &ctx, false);
+    assert_eq!((recorder.shown.lock().unwrap().len(), again.shown.lock().unwrap().len()), (1, 0));
+
+    // A click shows the Outbox with the message selected.
+    let mut app = restarted;
+    let opens = shown[0].opens;
+    open(&mut app, &ctx, opens);
+    assert_eq!(app.session.view.folder, outbox);
+    assert_eq!(app.session.sel.focus(), Some(id));
+
+    // Sent again and lost again: a new hold.
+    app.session.run("mail.sendAgain", &json!({"id": id})).unwrap();
+    frame(&mut app, &ctx, false);
+    hold_it(&mut app, account, id);
+    frame(&mut app, &ctx, false);
+    assert_eq!(again.shown.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn a_hold_follows_the_window_and_the_notification_settings() {
+    let (mut app, recorder, account, _) = window();
+    let ctx = egui::Context::default();
+    // Seen in front: the status bar says it, and no alert follows later.
+    let first = queue(&mut app, "In front");
+    hold_it(&mut app, account, first);
+    frame(&mut app, &ctx, true);
+    frame(&mut app, &ctx, false);
+    // New mail alerts off, or muted for the account.
+    app.execute("ui.desktopAlerts", json!({"newMail": false})).unwrap();
+    let second = queue(&mut app, "Switched off");
+    hold_it(&mut app, account, second);
+    frame(&mut app, &ctx, false);
+    app.execute("ui.desktopAlerts", json!({"newMail": true})).unwrap();
+    app.execute("account.edit", json!({"id": account, "desktopMailAlerts": false})).unwrap();
+    let third = queue(&mut app, "Muted");
+    hold_it(&mut app, account, third);
+    frame(&mut app, &ctx, false);
+    app.execute("account.edit", json!({"id": account, "desktopMailAlerts": true})).unwrap();
+    frame(&mut app, &ctx, false);
+    assert!(recorder.shown.lock().unwrap().is_empty(), "{:?}", told(&recorder));
+    // The same with names and subjects left out: it has none.
+    app.execute("ui.privateTitles", json!({"value": true})).unwrap();
+    let fourth = queue(&mut app, "Private");
+    hold_it(&mut app, account, fourth);
+    frame(&mut app, &ctx, false);
+    assert_eq!(told(&recorder), [("1 Outbox message needs attention".to_string(), "Outbox".to_string())]);
+}
+
+#[test]
+fn many_holds_at_once_are_counted_in_one_and_a_message_only_moved_there_is_not_told() {
+    let (mut app, recorder, account, inbox) = window();
+    let ctx = egui::Context::default();
+    let outbox = app.session.mailbox.folder_of_kind(account, FolderKind::Outbox).unwrap();
+    let old = app.session.mailbox.messages_in(inbox).next().unwrap().id;
+    app.session.run("mail.move", &json!({"ids": [old], "folder": outbox})).unwrap();
+    assert!(!app.session.mailbox.message(old).unwrap().held.is_empty());
+    frame(&mut app, &ctx, false);
+    assert!(recorder.shown.lock().unwrap().is_empty());
+    let ids: Vec<Id> = (0..4).map(|n| queue(&mut app, &format!("Number {n}"))).collect();
+    for id in ids {
+        app.session.mailbox.message_mut(id).unwrap().sending = true;
+    }
+    app.session.send_hold_unanswered(account).unwrap();
+    frame(&mut app, &ctx, false);
+    assert_eq!(told(&recorder), [("4 Outbox messages need attention".to_string(), "Outbox".to_string())]);
+    assert_eq!(recorder.shown.lock().unwrap()[0].opens, Opens::Folder { folder: outbox });
+}
