@@ -1627,12 +1627,17 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
             if held {
                 ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
             }
+            // A link of the original opens without its tracking codes; the owner's as written.
+            let clean = (which == Which::Message).then(|| crate::links::from_original(app, &url)).flatten();
             if held && !shift && resp.clicked() {
-                ctx.open_url(egui::OpenUrl::new_tab(url.clone()));
+                ctx.open_url(egui::OpenUrl::new_tab(clean.clone().unwrap_or_else(|| url.clone())));
             }
             let key = if ctx.os() == egui::os::OperatingSystem::Mac { "\u{2318}" } else { "Ctrl" };
             let how = crate::i18n::fmt(tl!("{key}+click to open the link"), &[("key", key)]);
-            resp.clone().on_hover_text(format!("{url}\n{how}"));
+            resp.clone().on_hover_text(match clean {
+                Some(clean) => format!("{clean}\n{}\n{how}", crate::links::removed()),
+                None => format!("{url}\n{how}"),
+            });
         }
     }
     // A right click: the caret goes where it is, unless that is on the selection; then the text's
