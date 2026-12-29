@@ -21215,8 +21215,8 @@ msgstr "Kulcs eltávolítása a névjegykártyáról"
 #. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
-msgid "Takes the known codes, such as utm_source, fbclid and gclid, off a link. A tracking link that goes through the sender's own server, or a security service's, is left as it is and still tells them of the click."
-msgstr "Eltávolítja a hivatkozásból az ismert kódokat, például az utm_source, fbclid és gclid kódot. A feladó vagy egy biztonsági szolgáltatás kiszolgálóján átmenő nyomkövető hivatkozás változatlan marad, és továbbra is jelzi nekik a kattintást."
+msgid "Takes the known codes, such as utm_source, fbclid and gclid, off a link. A tracking link that goes through the sender's own server, or a security service's, still tells them of your click."
+msgstr "Eltávolítja a hivatkozásból az ismert kódokat, például az utm_source, fbclid és gclid kódot. A feladó vagy egy biztonsági szolgáltatás kiszolgálóján átmenő nyomkövető hivatkozás továbbra is jelzi nekik a kattintását."
 
 #. android, interface, ribbon location
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs

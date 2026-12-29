@@ -1542,9 +1542,10 @@ fn copy_link(app: &mut MailApp, p: &Value) -> Result<Value, String> {
     } else {
         place_of(app, p)?
     };
-    // The rules of the body shown there (its sender's unsubscribe addresses); the setting as it
-    // is now, also with no body on screen.
-    let mut rules = app.text_selection.state(place).map(|state| state.link_rules.clone()).unwrap_or_default();
+    // The rules of the body shown there (its sender's unsubscribe addresses, whether it is the
+    // owner's own); the setting as it is now, also with no body on screen.
+    let unshown = || crate::links::Rules { untouched: place == Place::Preview, ..Default::default() };
+    let mut rules = app.text_selection.state(place).map_or_else(unshown, |state| state.link_rules.clone());
     rules.on = app.ui.remove_tracking_codes;
     let original = p.get("original").and_then(Value::as_bool) == Some(true);
     let copied = if original { None } else { rules.clean(url) }.unwrap_or_else(|| url.to_string());

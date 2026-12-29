@@ -21248,8 +21248,8 @@ msgstr "ამ გასაღების ამოღება ბარათ
 #. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
-msgid "Takes the known codes, such as utm_source, fbclid and gclid, off a link. A tracking link that goes through the sender's own server, or a security service's, is left as it is and still tells them of the click."
-msgstr "ბმულს აცილებს ცნობილ კოდებს, როგორებიცაა utm_source, fbclid და gclid. სათვალთვალო ბმული, რომელიც გამგზავნის ან უსაფრთხოების სერვისის სერვერზე გადის, უცვლელი რჩება და დაწკაპუნების შესახებ მათ მაინც ატყობინებს."
+msgid "Takes the known codes, such as utm_source, fbclid and gclid, off a link. A tracking link that goes through the sender's own server, or a security service's, still tells them of your click."
+msgstr "ბმულს აცილებს ცნობილ კოდებს, როგორებიცაა utm_source, fbclid და gclid. სათვალთვალო ბმული, რომელიც გამგზავნის ან უსაფრთხოების სერვისის სერვერზე გადის, თქვენი დაწკაპუნების შესახებ მათ მაინც ატყობინებს."
 
 #. android, interface, ribbon location
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs

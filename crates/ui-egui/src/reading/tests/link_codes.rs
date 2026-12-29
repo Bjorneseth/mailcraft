@@ -296,6 +296,12 @@ fn an_appointments_and_a_contacts_link_give_their_menu_to_the_keyboard() {
         // Its first item has the keyboard, so that Enter alone chooses it.
         assert_eq!(key(&mut harness, egui::Key::Enter, egui::Modifiers::NONE).as_deref(), Some(CLEAN), "{link}");
         assert!(harness.query_by_label("Open Original Link").is_none());
+        // And the link has the keyboard again, after a choice as after Escape.
+        assert!(harness.get_by_label(link).is_focused(), "{link}: after a choice");
+        key(&mut harness, pressed, modifiers);
+        key(&mut harness, egui::Key::Escape, egui::Modifiers::NONE);
+        assert!(harness.query_by_label("Open Original Link").is_none());
+        assert!(harness.get_by_label(link).is_focused(), "{link}: after Escape");
     }
 }
 
@@ -318,4 +324,100 @@ fn a_reply_a_forward_and_an_export_keep_the_link_to_the_byte() {
     other.execute("file.import", json!({"name": "inbox.mbox", "data": data})).unwrap();
     let mailbox = &other.session.mailbox;
     assert!(mailbox.folders.iter().any(|folder| mailbox.messages_in(folder.id).any(|m| m.body.html == before)), "{before:?}");
+}
+
+/// The preview of a signature is the owner's own text: it opens and copies
+/// as written.
+#[test]
+fn the_owners_signature_preview_is_left_alone() {
+    let (mut app, _) = app();
+    let html = format!("<p><a href=\"{}\">My shop</a></p>", WRITTEN.replace('&', "&amp;"));
+    app.execute("signature.set", json!({"name": "Standard", "html": html})).unwrap();
+    app.execute("signature.open", json!({"name": "Standard"})).unwrap();
+    app.execute("ui.backstage", json!({"value": true, "page": "signatures"})).unwrap();
+    let mut harness = window(app, (1280.0, 1100.0));
+    harness.run_steps(6);
+    assert!(super::super::view::kept_at(&harness.ctx, Place::Preview, 0, |_, _| ()).is_some(), "no preview drawn");
+    assert_eq!(copy_address(&mut harness, json!({"url": WRITTEN, "preview": true})), WRITTEN);
+}
+
+/// The original under a reply to an invitation is still an invitation's, though the reply does not
+/// carry its calendar.
+#[test]
+fn the_quote_of_an_invitation_is_left_alone() {
+    let (mut app, id) = app();
+    app.session.mailbox.message_mut(id).unwrap().attachments.push(mailcraft_model::Attachment {
+        name: "invite.ics".into(),
+        mime: "text/calendar".into(),
+        ..Default::default()
+    });
+    app.execute("mail.reply", json!({"id": id})).unwrap();
+    let mut harness = window(app, (1280.0, 900.0));
+    harness.run_steps(6);
+    assert!(super::super::view::kept_at(&harness.ctx, Place::Quote, id, |_, _| ()).is_some());
+    assert_eq!(copy_address(&mut harness, json!({"url": WRITTEN, "quote": true})), WRITTEN);
+}
+
+/// Only a link the original holds whole counts as the original's, however its HTML spells it.
+#[test]
+fn a_link_of_the_original_is_matched_whole_and_decoded() {
+    let (mut app, id) = app();
+    for spelled in ["&#38;", "&#x26;", "&amp;"] {
+        let body = &mut app.session.mailbox.message_mut(id).unwrap().body;
+        body.html = Some(format!("<p><a href=\"https://shop.example/?id=7{spelled}utm_source=mail\">offer</a></p>"));
+        body.text = "offer".into();
+        app.execute("mail.reply", json!({"id": id})).unwrap();
+        let link = "https://shop.example/?id=7&utm_source=mail";
+        assert_eq!(crate::links::from_original(&app, link).as_deref(), Some("https://shop.example/?id=7"), "{spelled}");
+        // The owner's own, which begins as the original's does.
+        assert_eq!(crate::links::from_original(&app, "https://shop.example/?id=7&utm_source=ma"), None, "{spelled}");
+        app.execute("compose.close", json!({"discard": true})).unwrap();
+    }
+    // An address that stands in the plain text, in brackets and before a full stop.
+    let body = &mut app.session.mailbox.message_mut(id).unwrap().body;
+    body.html = None;
+    body.text = "See <https://shop.example/a?utm_source=mail> and https://shop.example/b?utm_source=mail.".into();
+    app.execute("mail.reply", json!({"id": id})).unwrap();
+    for (link, clean) in [
+        ("https://shop.example/a?utm_source=mail", Some("https://shop.example/a")),
+        ("https://shop.example/b?utm_source=mail", Some("https://shop.example/b")),
+        ("https://shop.example/b?utm_source=m", None),
+    ] {
+        assert_eq!(crate::links::from_original(&app, link).as_deref(), clean, "{link}");
+    }
+}
+
+/// Right clicks down the message's text until a link's two items are offered.
+fn right_click_a_link(harness: &mut Window) {
+    let body = harness.state().hit.rect("composeBody", 0).expect("the text");
+    let mut y = body.min.y + 4.0;
+    while y < body.max.y.min(body.min.y + 400.0) {
+        right_click(harness, egui::pos2(body.min.x + 14.0, y));
+        if harness.query_by_label("Open Original Link").is_some() {
+            return;
+        }
+        harness.event(egui::Event::Key {
+            key: egui::Key::Escape,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        });
+        harness.run_steps(2);
+        y += 6.0;
+    }
+    panic!("no link's menu in the text");
+}
+
+#[test]
+fn the_text_menu_of_an_edited_original_opens_and_copies_the_link_as_written() {
+    let (mut app, id) = app();
+    app.execute("mail.reply", json!({"id": id})).unwrap();
+    app.execute("compose.editQuote", json!({})).unwrap();
+    let mut harness = window(app, (1280.0, 900.0));
+    harness.run_steps(6);
+    for (item, opened, copied) in [("Open Original Link", vec![WRITTEN.to_string()], None), ("Copy Original Link", vec![], Some(WRITTEN))] {
+        right_click_a_link(&mut harness);
+        assert_eq!(choose(&mut harness, item), (opened, copied.map(str::to_string)), "{item}");
+    }
 }

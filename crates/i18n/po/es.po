@@ -21222,8 +21222,8 @@ msgstr "Quitar esta clave de la tarjeta"
 #. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
-msgid "Takes the known codes, such as utm_source, fbclid and gclid, off a link. A tracking link that goes through the sender's own server, or a security service's, is left as it is and still tells them of the click."
-msgstr "Quita de un enlace los códigos conocidos, como utm_source, fbclid y gclid. Un enlace de seguimiento que pasa por el servidor del remitente o de un servicio de seguridad se deja como está y sigue informándoles del clic."
+msgid "Takes the known codes, such as utm_source, fbclid and gclid, off a link. A tracking link that goes through the sender's own server, or a security service's, still tells them of your click."
+msgstr "Quita de un enlace los códigos conocidos, como utm_source, fbclid y gclid. Un enlace de seguimiento que pasa por el servidor del remitente o de un servicio de seguridad sigue informándoles del clic."
 
 #. android, interface, ribbon location
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs

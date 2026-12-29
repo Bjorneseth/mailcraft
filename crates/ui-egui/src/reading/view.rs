@@ -642,8 +642,8 @@ pub fn show(app: &mut MailApp, ui: &mut Ui, message: &Arc<Message>, place: Place
     let can_open_with = app.services.open_file_with.is_some();
     // The words of the search in view, tinted in the message being read from its list (#2086).
     let found = (place == Place::Pane).then(|| crate::search_marks::Found::in_view(app, &ctx, mailcraft_model::words::BODY)).flatten();
+    let rules = crate::links::Rules::shown(app, place, &entry.message);
     let mut state = app.text_selection.state(place);
-    let rules = crate::links::Rules::of(app.ui.remove_tracking_codes, &entry.message);
     if let Some(state) = state.as_deref_mut() {
         state.set_can_open_with(can_open_with);
         state.set_link_rules(rules.clone());

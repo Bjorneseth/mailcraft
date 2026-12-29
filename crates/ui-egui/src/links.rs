@@ -3,13 +3,18 @@
 //! A link from somebody else, as it is opened and as its address is copied: without its tracking
 //! codes ([`mailcraft_link::without_tracking_codes`]) while the owner has that on. What is read,
 //! quoted, sent and saved keeps the link as it was written. Every such place comes through here;
-//! joining a meeting, unsubscribing, updates and MailCraft's own links don't.
+//! joining a meeting, unsubscribing, updates and MailCraft's own links don't, and [`Rules`] says
+//! which links of a text that is shown are never touched: the owner's own and an invitation's.
+
+use std::collections::HashSet;
+use std::sync::Arc;
 
 use egui::{Key, Modifiers, OpenUrl, Popup, Response};
 use mailcraft_link::{WebLink, without_tracking_codes};
 use mailcraft_model::Message;
 
 use crate::MailApp;
+use crate::reading::Place;
 
 /// The most of a message's `List-Unsubscribe` lines that are looked at.
 const MAX_HEADERS: usize = 8;
@@ -21,9 +26,9 @@ pub(crate) struct Rules {
     pub on: bool,
     /// Addresses never touched: the sender's unsubscribe addresses, a meeting's link to join by.
     pub keep: Vec<String>,
-    /// They are an invitation's: none is touched, its way into the meeting may be at a service
-    /// the list doesn't know.
-    pub invitation: bool,
+    /// None of them is touched: they are the owner's own text, or an invitation's, whose way into
+    /// the meeting may be at a service the list doesn't know.
+    pub untouched: bool,
 }
 
 impl Rules {
@@ -33,14 +38,28 @@ impl Rules {
 
     /// The rules for the links of `message`.
     pub fn of(on: bool, message: &Message) -> Rules {
-        let invitation = message.attachments.iter().any(|a| a.is_calendar() || a.kept_meeting.is_some());
+        let untouched = message.attachments.iter().any(|a| a.is_calendar() || a.kept_meeting.is_some());
         let keep = message.header_values("List-Unsubscribe").take(MAX_HEADERS).flat_map(mailcraft_model::unsubscribe::addresses).collect();
-        Rules { on, keep, invitation }
+        Rules { on, keep, untouched }
+    }
+
+    /// The rules for the links of `message` as it is shown at `place`.
+    pub fn shown(app: &MailApp, place: Place, message: &Message) -> Rules {
+        let on = app.ui.remove_tracking_codes;
+        let own = Rules { on, untouched: true, ..Rules::default() };
+        match place {
+            // A signature of the owner's.
+            Place::Preview => own,
+            // The original under a reply is a copy without its calendar: what holds is what holds
+            // for the original itself, and with the original gone there is no telling.
+            Place::Quote => app.session.mailbox.message(message.id).map_or(own, |original| Rules::of(on, original)),
+            Place::Pane | Place::Window(_) => Rules::of(on, message),
+        }
     }
 
     /// The address `url` opens and copies as, when that isn't `url` itself.
     pub fn clean(&self, url: &str) -> Option<String> {
-        if !self.on || self.invitation {
+        if !self.on || self.untouched {
             return None;
         }
         let link = WebLink::parse(url.trim())?;
@@ -69,23 +88,69 @@ pub(crate) fn removed() -> &'static str {
 // lean: an address of the owner's that the original also holds counts as the original's.
 pub(crate) fn from_original(app: &MailApp, url: &str) -> Option<String> {
     let original = app.session.mailbox.message(app.session.compose.as_ref()?.source?)?;
-    let holds = |text: &str| text.contains(url) || (url.contains('&') && text.contains(&url.replace('&', "&amp;")));
-    if !(original.body.html.as_deref().is_some_and(holds) || holds(&original.body.text)) {
-        return None;
+    // The cheap question first: most links have no codes to take off.
+    let clean = Rules::of(app.ui.remove_tracking_codes, original).clean(url)?;
+    let link = WebLink::parse(url.trim())?;
+    targets(app, original).contains(link.as_str()).then_some(clean)
+}
+
+/// Where the links of `message` lead, each whole and as it is read, not as its HTML spells it:
+/// those the HTML makes, in every look, and the addresses that stand in it or in the plain text.
+/// Kept for the message last asked about, since a pointer on a link asks in every frame.
+fn targets(app: &MailApp, message: &Message) -> Arc<HashSet<String>> {
+    let (html, text) = (message.body.html.as_deref().unwrap_or(""), message.body.text.as_str());
+    let of = egui::Id::unique((message.id, html, text));
+    let key = egui::Id::unique("mailcraft-original-links");
+    if let Some((was, targets)) = app.ctx.as_ref().and_then(|ctx| ctx.data(|d| d.get_temp::<(egui::Id, Arc<HashSet<String>>)>(key)))
+        && was == of
+    {
+        return targets;
     }
-    Rules::of(app.ui.remove_tracking_codes, original).clean(url)
+    let mut links = mailcraft_engine::sender_warnings::links_in_every_look(html).0;
+    let plain = text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    for source in [html.to_string(), format!("<pre>{plain}</pre>")] {
+        let mut blocks = mailcraft_html::parse(&source);
+        mailcraft_html::link_addresses(&mut blocks);
+        links.extend(mailcraft_engine::sender_warnings::links(&blocks));
+    }
+    let targets: Arc<HashSet<String>> = Arc::new(links.iter().filter_map(|(_, to)| WebLink::parse(to)).map(WebLink::into_string).collect());
+    if let Some(ctx) = &app.ctx {
+        ctx.data_mut(|d| d.insert_temp(key, (of, Arc::clone(&targets))));
+    }
+    targets
+}
+
+/// Open Original Link and Copy Original Link in the menu of a text that is being written, for a
+/// link of it that opens without its codes. Whether one of them has the keyboard.
+pub(crate) fn original_items(ui: &mut egui::Ui, url: &str) -> bool {
+    let mut keyboard = false;
+    for (label, opens) in [(tl_later!("Open Original Link"), true), (tl_later!("Copy Original Link"), false)] {
+        let item = crate::text_menu::menu_item(ui, true, label, "");
+        keyboard |= item.has_focus();
+        if item.clicked() {
+            if opens {
+                ui.ctx().open_url(OpenUrl::new_tab(url.to_string()));
+            } else {
+                ui.ctx().copy_text(url.to_string());
+            }
+            ui.close();
+        }
+    }
+    keyboard
 }
 
 /// The menu of a link drawn as a widget (an appointment's, a contact's), which there is only when
 /// codes came off: the address that opens, and the original to open or copy. A right click opens
-/// it, and so do Shift+F10 and the Menu key while the link has the keyboard.
+/// it, and so do Shift+F10 and the Menu key while the link has the keyboard; opened so, the link
+/// has the keyboard again when it shuts.
 pub(crate) fn menu(response: &Response, url: &str, rules: &Rules) {
     let Some(clean) = rules.clean(url) else { return };
     let ctx = &response.ctx;
     let by_key = response.has_focus() && ctx.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::F10) || i.consume_key(Modifiers::NONE, Key::Menu));
     let at_link = response.id.with("menu-by-key");
+    let id = Popup::default_response_id(response);
     if by_key {
-        Popup::open_id(ctx, Popup::default_response_id(response));
+        Popup::open_id(ctx, id);
         ctx.data_mut(|d| d.insert_temp(at_link, true));
     } else if response.secondary_clicked() {
         ctx.data_mut(|d| d.remove_temp::<bool>(at_link));
@@ -117,4 +182,11 @@ pub(crate) fn menu(response: &Response, url: &str, rules: &Rules) {
             ui.close();
         }
     });
+    // Shut by Escape or a choice; a click elsewhere takes the keyboard where it lands.
+    if ctx.data(|d| d.get_temp::<bool>(at_link)).is_some() && !Popup::is_id_open(ctx, id) {
+        ctx.data_mut(|d| d.remove_temp::<bool>(at_link));
+        if !ctx.input(|i| i.pointer.any_click()) {
+            response.request_focus();
+        }
+    }
 }
