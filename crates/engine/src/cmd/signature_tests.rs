@@ -134,9 +134,12 @@ fn draft_signature_markers_cannot_expose_hidden_content() {
         run(&mut s, "compose.saveDraft", json!({}));
         let id = s.compose.as_ref().unwrap().draft.unwrap();
         run(&mut s, "compose.close", json!({}));
-        s.mailbox.message_mut(id).unwrap().body.html = Some(format!(
+        let m = s.mailbox.message_mut(id).unwrap();
+        m.body.html = Some(format!(
             "<html><body><p>Visible message</p>{open}<!--mailcraft-signature--><p>Hidden signature</p><!--/mailcraft-signature-->{close}</body></html>"
         ));
+        // Known as the signature, so that only its being hidden speaks against it.
+        m.signature = Some(Box::new(mailcraft_model::KeptSignature { html: "<p>Hidden signature</p>".into(), at: 0 }));
         run(&mut s, "mail.editDraft", json!({"id": id}));
         assert!(s.compose.as_ref().unwrap().body.plain().contains("Visible message"));
         assert!(!s.compose.as_ref().unwrap().body.plain().contains("Hidden signature"));

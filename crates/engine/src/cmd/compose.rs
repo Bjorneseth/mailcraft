@@ -1654,16 +1654,16 @@ fn plain_signature(s: &Session, m: &Message, text: &str) -> Option<(RichText, In
     let words = signature.to_plain();
     let (before, rest) = text.split_at_checked(without_cr(text, kept.at)?)?;
     let after = rest.strip_prefix(words.as_str())?;
-    let whole_lines = (before.is_empty() || before.ends_with('\n')) && (after.is_empty() || after.starts_with(['\r', '\n']));
+    // (A line ends as the text's lines do: at a CR alone it is no whole line, and nothing is left out.)
+    let below = after.strip_prefix("\r\n").or_else(|| after.strip_prefix('\n'));
+    let whole_lines = (before.is_empty() || before.ends_with('\n')) && (after.is_empty() || below.is_some());
     if words.trim().is_empty() || !whole_lines {
         return None;
     }
     let lines = |text: &str| RichText::from_plain(text).paragraphs().to_vec();
     let mut paragraphs = before.strip_suffix('\n').map(|b| lines(b.strip_suffix('\r').unwrap_or(b))).unwrap_or_default();
     paragraphs.extend(signature.paragraphs().iter().map(|p| mailcraft_model::rich::Paragraph { signature: true, ..p.clone() }));
-    if let Some(after) = after.strip_prefix('\r').unwrap_or(after).strip_prefix('\n') {
-        paragraphs.extend(lines(after));
-    }
+    paragraphs.extend(below.map(lines).unwrap_or_default());
     let body = RichText::from_paragraphs(paragraphs);
     let text = body.signature()?;
     let name = s.mailbox.account(m.account).map(|a| a.signature.clone()).unwrap_or_default();

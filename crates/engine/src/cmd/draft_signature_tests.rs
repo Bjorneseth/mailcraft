@@ -362,6 +362,36 @@ fn a_message_that_has_gone_keeps_no_copy_of_its_signature() {
     // Sent again, it is found by the signature that is kept.
     run(&mut s, "mail.resend", json!({"id": id}));
     has_the_table(s.compose.as_ref().unwrap());
+    run(&mut s, "compose.close", json!({"discard": true}));
+    // Changed since, it is text.
+    run(&mut s, "signature.html", json!({"name": "Card", "html": OTHER}));
+    run(&mut s, "mail.resend", json!({"id": id}));
+    let c = s.compose.as_ref().unwrap();
+    assert!(c.signature.is_none());
+    assert!(c.body.plain().contains("Priya Raman") && c.body.plain().contains("Northwind Studio"));
+}
+
+/// A signature from a linked file is known by the draft's own boundaries: opening a draft reads
+/// no file.
+#[test]
+fn a_draft_with_a_signature_from_a_file_has_it_without_reading_the_file() {
+    for format in ["compose.formatHtml", "compose.formatPlain"] {
+        let (mut s, a) = session();
+        run(&mut s, "signature.html", json!({"name": "Card", "html": OTHER}));
+        let reads = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = reads.clone();
+        s.signature_file = Some(Box::new(move |_| {
+            count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let mut signature = mailcraft_model::Signature::plain_text("Card", WORDS);
+            signature.set_html(Some(TABLE.into())).map_err(|e| e.to_string())?;
+            Ok(Some(signature))
+        }));
+        let id = draft_of(&mut s, a, format);
+        let written = reads.load(std::sync::atomic::Ordering::Relaxed);
+        assert!(written > 0);
+        has_the_table(open(&mut s, id));
+        assert_eq!(reads.load(std::sync::atomic::Ordering::Relaxed), written, "{format}");
+    }
 }
 
 #[test]
@@ -395,6 +425,17 @@ fn a_plain_text_draft_has_its_signature_and_stays_plain_text() {
     let c = open(&mut s, id);
     assert!(c.signature.is_none());
     assert_eq!(c.body.plain(), "Hello Maya\n\nPriya Raman\nSomewhere else");
+    run(&mut s, "compose.close", json!({"discard": true}));
+
+    // What stands below it is never left out, whatever ends the signature's last line.
+    for end in ["\r", "\r\r\n", "\r\n", "\n"] {
+        let id = draft_of(&mut s, a, "compose.formatPlain");
+        s.mailbox.message_mut(id).unwrap().body.text += &format!("{end}PS: Friday");
+        let c = open(&mut s, id);
+        assert!(c.body.plain().contains("PS: Friday"), "{end:?}: {}", c.body.plain());
+        assert_eq!(c.signature.is_some(), !end.starts_with("\r") || end == "\r\n", "{end:?}");
+        run(&mut s, "compose.close", json!({"discard": true}));
+    }
 }
 
 #[test]
