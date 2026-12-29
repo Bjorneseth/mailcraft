@@ -21,7 +21,8 @@
 //!   across restarts ([`crate::UiState::held_told`]); one seen held with the window in front, or
 //!   with the alerts off, isn't told of later. It goes with the switch for new mail and the
 //!   account's own, and says how many, nothing of the message. Not one that was only moved into
-//!   the Outbox.
+//!   the Outbox. One whose alert the host refused isn't counted as told: it is tried again
+//!   [`HELD_RETRY`] later.
 //! - Up to [`AT_ONCE`] at a time get an alert each; more get one that counts them.
 //! - What an alert says is the message's own text, and so hostile: the sender's name and the
 //!   subject only (never the body), as plain text, as a name is shown (#454): without control
@@ -61,8 +62,11 @@ const KEPT: usize = 200;
 /// without (#2144).
 const HELD_FOR: std::time::Duration = std::time::Duration::from_secs(120);
 
-/// How many held messages are looked after at most, the newest.
+/// How many held messages are remembered as told of, at most; one more is told of once there is
+/// room.
 const HELD_KEPT: usize = 1000;
+/// How long after the host refused the alert for a held message it is asked again.
+const HELD_RETRY: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// What an alert is about.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -218,6 +222,14 @@ pub struct State {
     held_for: Option<std::time::Duration>,
     /// The mailbox opening and revision whose Outboxes were last looked at for held messages.
     outbox_seen: Option<(u64, u64)>,
+    /// When the host last refused the alert for a held message: tried again [`HELD_RETRY`] on.
+    outbox_refused: Option<mailcraft_time::Stopwatch>,
+    /// How many held messages are looked after instead of [`HELD_KEPT`], and how long a refused
+    /// alert waits instead of [`HELD_RETRY`].
+    #[cfg(test)]
+    held_kept: Option<usize>,
+    #[cfg(test)]
+    retry_after: Option<std::time::Duration>,
     /// The system was asked for leave ([`AlertHost::ask`]) in this run.
     asked: bool,
 }
@@ -343,44 +355,68 @@ pub fn without_names(planned: Planned) -> Planned {
     if counts { planned } else { Planned { title: title.to_string(), body, ..planned } }
 }
 
-/// Once the mailbox has changed: tell of the messages held in an Outbox that weren't before.
+/// Once the mailbox has changed, or a refused alert is due again: tell of the messages held in an
+/// Outbox that weren't told of.
 fn held(app: &mut MailApp, ctx: &egui::Context) {
     let now = (app.session.openings(), app.session.rev());
-    if app.alerts.outbox_seen.replace(now) == Some(now) {
+    let changed = app.alerts.outbox_seen.replace(now) != Some(now);
+    let focused = ctx.input(|i| i.focused);
+    let retry = app.alerts.retry_after();
+    let left = app.alerts.outbox_refused.map(|at| retry.saturating_sub(at.so_far()));
+    // (In front, nothing is asked of the host: what is held now is seen at once.)
+    let wait = left.filter(|left| !focused && !left.is_zero());
+    if let Some(wait) = wait {
+        ctx.request_repaint_after(wait);
+    }
+    if !changed && (left.is_none() || wait.is_some()) {
         return;
     }
     let ids = app.session.held_in_outbox();
     let mb = &app.session.mailbox;
-    let mut kept = Vec::new();
+    // (With its date: another mailbox's message of the same number is another message.)
+    let waiting: Vec<_> = ids.iter().rev().filter_map(|&id| mb.message(id)).filter(|m| !mailcraft_model::held_for_moving_in(&m.held)).collect();
+    let still: HashSet<(Id, i64)> = waiting.iter().map(|m| (m.id, m.date)).collect();
+    app.ui.held_told.retain(|one| still.contains(one));
+    let told: HashSet<(Id, i64)> = app.ui.held_told.iter().copied().collect();
+    let room = app.alerts.held_kept().saturating_sub(told.len());
+    let quiet = focused || !app.ui.alert_new_mail;
     let mut fresh = Vec::new();
-    // lean: the newest HELD_KEPT; an older one that is held anew beyond them goes untold.
-    let waiting = ids.iter().rev().filter_map(|&id| mb.message(id)).filter(|m| !mailcraft_model::held_for_moving_in(&m.held));
-    for m in waiting.take(HELD_KEPT) {
-        // (With its date: another mailbox's message of the same number is another message.)
-        let one = (m.id, m.date);
-        if !app.ui.held_told.contains(&one) && mb.account(m.account).is_some_and(|a| !a.mute_desktop_mail) {
-            fresh.push((m.id, m.folder));
+    for m in waiting.into_iter().filter(|m| !told.contains(&(m.id, m.date))).take(room) {
+        if quiet || mb.account(m.account).is_none_or(|a| a.mute_desktop_mail) {
+            app.ui.held_told.push((m.id, m.date));
+        } else {
+            fresh.push((m.id, m.folder, m.date));
         }
-        kept.push(one);
     }
-    app.ui.held_told = kept;
+    if wait.is_some() {
+        return;
+    }
     // One alert for what was found now, the oldest first. Nothing of a message is in it (DASA
     // 1.10.2): how many, and what a click opens.
-    if app.ui.alert_new_mail
-        && !ctx.input(|i| i.focused)
-        && let Some(&(message, folder)) = fresh.last()
-    {
-        let opens = if fresh.len() == 1 { Opens::Message { message, folder } } else { Opens::Folder { folder } };
-        let title = crate::chrome::held_outbox_label(u64::try_from(fresh.len()).unwrap_or(u64::MAX));
-        show(app, vec![Planned { kind: AlertKind::Outbox, title, body: tl!("Outbox").to_string(), opens }]);
+    let shown = match fresh.last() {
+        Some(&(message, folder, _)) => {
+            let opens = if fresh.len() == 1 { Opens::Message { message, folder } } else { Opens::Folder { folder } };
+            let title = crate::chrome::held_outbox_label(u64::try_from(fresh.len()).unwrap_or(u64::MAX));
+            show(app, vec![Planned { kind: AlertKind::Outbox, title, body: tl!("Outbox").to_string(), opens }])
+        }
+        None => true,
+    };
+    if shown {
+        app.alerts.outbox_refused = None;
+        app.ui.held_told.extend(fresh.into_iter().map(|(id, _, date)| (id, date)));
+    } else {
+        app.alerts.outbox_refused = Some(mailcraft_time::Stopwatch::start());
+        ctx.request_repaint_after(retry);
     }
 }
 
 /// Show what was planned, through the host when there is one; what was shown is remembered.
-fn show(app: &mut MailApp, planned: Vec<Planned>) {
+/// Whether none was refused.
+fn show(app: &mut MailApp, planned: Vec<Planned>) -> bool {
     let private = app.ui.private_titles;
     let planned: Vec<Planned> = planned.into_iter().map(|p| if private { without_names(p) } else { p }).collect();
-    let Some(host) = &app.services.alert else { return };
+    let Some(host) = &app.services.alert else { return true };
+    let mut all = true;
     for p in planned {
         app.alerts.next_key = app.alerts.next_key.wrapping_add(1);
         let alert = DesktopAlert { key: app.alerts.next_key, kind: p.kind, title: p.title, body: p.body, opens: p.opens };
@@ -392,9 +428,13 @@ fn show(app: &mut MailApp, planned: Vec<Planned>) {
                 app.alerts.shown.push_back(alert);
             }
             // (Nothing of the message in the log: only that it failed, and why.)
-            Err(e) => log::debug!("a desktop alert wasn't shown: {e}"),
+            Err(e) => {
+                log::debug!("a desktop alert wasn't shown: {e}");
+                all = false;
+            }
         }
     }
+    all
 }
 
 /// Messages fetched whole ([`crate::graph_fetch`]): those the engine's answer names, which a rule
@@ -495,6 +535,22 @@ impl State {
             return limit;
         }
         HELD_FOR
+    }
+
+    fn held_kept(&self) -> usize {
+        #[cfg(test)]
+        if let Some(most) = self.held_kept {
+            return most;
+        }
+        HELD_KEPT
+    }
+
+    fn retry_after(&self) -> std::time::Duration {
+        #[cfg(test)]
+        if let Some(wait) = self.retry_after {
+            return wait;
+        }
+        HELD_RETRY
     }
 }
 

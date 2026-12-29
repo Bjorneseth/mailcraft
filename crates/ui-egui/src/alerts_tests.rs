@@ -995,3 +995,68 @@ fn many_holds_at_once_are_counted_in_one_and_a_message_only_moved_there_is_not_t
     assert_eq!(told(&recorder), [("4 Outbox messages need attention".to_string(), "Outbox".to_string())]);
     assert_eq!(recorder.shown.lock().unwrap()[0].opens, Opens::Folder { folder: outbox });
 }
+
+/// A host with a full queue: it refuses as many alerts as `refuse` says, then accepts.
+struct Busy {
+    refuse: Arc<Mutex<usize>>,
+    calls: Arc<Mutex<usize>>,
+    host: Recorder,
+}
+
+impl AlertHost for Busy {
+    fn show(&self, alert: &DesktopAlert) -> Result<(), String> {
+        *self.calls.lock().unwrap() += 1;
+        let mut refuse = self.refuse.lock().unwrap();
+        if *refuse > 0 {
+            *refuse -= 1;
+            return Err("too many alerts waiting".into());
+        }
+        self.host.show(alert)
+    }
+}
+
+#[test]
+fn a_held_alert_the_host_refused_is_tried_again_later_and_shown_once() {
+    let (mut app, recorder, account, _) = window();
+    let calls = Arc::new(Mutex::new(0));
+    app.services.alert = Some(Box::new(Busy { refuse: Arc::new(Mutex::new(1)), calls: calls.clone(), host: recorder.clone() }));
+    let ctx = egui::Context::default();
+    let id = queue(&mut app, "Lost");
+    hold_it(&mut app, account, id);
+    frame(&mut app, &ctx, false);
+    // Not at every frame, nor at every change of the mailbox.
+    frame(&mut app, &ctx, false);
+    queue(&mut app, "Another change");
+    frame(&mut app, &ctx, false);
+    assert_eq!((*calls.lock().unwrap(), recorder.shown.lock().unwrap().len()), (1, 0));
+    app.alerts.retry_after = Some(std::time::Duration::ZERO);
+    for _ in 0..3 {
+        frame(&mut app, &ctx, false);
+    }
+    assert_eq!((*calls.lock().unwrap(), recorder.shown.lock().unwrap().len()), (2, 1));
+}
+
+#[test]
+fn a_hold_beyond_those_looked_after_waits_for_room_and_none_is_told_twice() {
+    let (mut app, recorder, account, _) = window();
+    app.alerts.held_kept = Some(2);
+    let ctx = egui::Context::default();
+    let ids: Vec<Id> = ["First", "Second", "Third"].into_iter().map(|subject| queue(&mut app, subject)).collect();
+    for &id in &ids {
+        hold_it(&mut app, account, id);
+        frame(&mut app, &ctx, false);
+    }
+    // Changes that leave all three held: nothing again, and nothing for the third yet.
+    for n in 0..3 {
+        queue(&mut app, &format!("Change {n}"));
+        frame(&mut app, &ctx, false);
+    }
+    assert_eq!(recorder.shown.lock().unwrap().len(), 2);
+    // Room: the third is told of.
+    app.session.run("mail.sendAgain", &json!({"id": ids[0]})).unwrap();
+    frame(&mut app, &ctx, false);
+    frame(&mut app, &ctx, false);
+    let shown = recorder.shown.lock().unwrap().clone();
+    assert_eq!(shown.len(), 3);
+    assert!(matches!(shown[2].opens, Opens::Message { message, .. } if message == ids[2]), "{:?}", shown[2]);
+}
