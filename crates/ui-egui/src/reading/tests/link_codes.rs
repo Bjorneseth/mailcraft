@@ -239,3 +239,83 @@ fn an_agent_changes_the_setting_only_with_the_owners_yes() {
     let verdict = mailcraft_engine::agent::check(&app.session, "ui.removeTrackingCodes", &json!({"value": false}), &[]);
     assert!(matches!(verdict, Verdict::Ask(Class::Settings, _)));
 }
+
+/// A link in a message that is an invitation may be the way into the meeting, at a service the
+/// list doesn't know: every one of them stays.
+#[test]
+fn every_link_of_an_invitation_is_left_alone() {
+    let (mut app, id) = app();
+    app.session.mailbox.message_mut(id).unwrap().attachments.push(mailcraft_model::Attachment {
+        name: "invite.ics".into(),
+        mime: "text/calendar".into(),
+        data: std::sync::Arc::new(b"BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nEND:VCALENDAR\r\n".to_vec()),
+        ..Default::default()
+    });
+    let mut harness = window(app, (1280.0, 900.0));
+    select(&mut harness, id);
+    let at = on(&harness, id, "See the offer");
+    assert_eq!(click(&mut harness, at), [WRITTEN]);
+    assert_eq!(copy_address(&mut harness, json!({"url": WRITTEN})), WRITTEN);
+    right_click(&mut harness, at);
+    assert!(harness.query_by_label("Open Original Link").is_none());
+}
+
+fn key(harness: &mut Window, key: egui::Key, modifiers: egui::Modifiers) -> Option<String> {
+    let mut copied = None;
+    for pressed in [true, false] {
+        harness.event(egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers });
+        harness.step();
+        copied = copied.or_else(|| clipboard(harness));
+    }
+    for _ in 0..3 {
+        harness.step();
+        copied = copied.or_else(|| clipboard(harness));
+    }
+    copied
+}
+
+/// Shift+F10 and the Menu key open the menu of a link that has the keyboard.
+#[test]
+fn an_appointments_and_a_contacts_link_give_their_menu_to_the_keyboard() {
+    let (mut first, _) = app();
+    let event = first.execute("calendar.new", json!({"title": "Visit", "start": "2026-10-14T09:00", "description": WRITTEN})).unwrap()["id"]
+        .as_u64()
+        .unwrap();
+    first.execute("ui.dialog", json!({"name": "editEvent", "id": event})).unwrap();
+    let (mut second, _) = app();
+    second.execute("people.new", json!({"first": "Sam", "website": WRITTEN})).unwrap();
+    second.execute("view.people", json!({})).unwrap();
+    for (app, link, pressed, modifiers) in
+        [(first, "shop.example/offer?id=7", egui::Key::F10, egui::Modifiers::SHIFT), (second, WRITTEN, egui::Key::Menu, egui::Modifiers::NONE)]
+    {
+        let mut harness = window(app, (1280.0, 1100.0));
+        harness.get_by_label(link).focus();
+        harness.run_steps(3);
+        key(&mut harness, pressed, modifiers);
+        assert!(harness.query_by_label("Open Original Link").is_some(), "the menu opens for {link}");
+        // Its first item has the keyboard, so that Enter alone chooses it.
+        assert_eq!(key(&mut harness, egui::Key::Enter, egui::Modifiers::NONE).as_deref(), Some(CLEAN), "{link}");
+        assert!(harness.query_by_label("Open Original Link").is_none());
+    }
+}
+
+/// What a reply, a forward and an exported file carry is the link as it was written.
+#[test]
+fn a_reply_a_forward_and_an_export_keep_the_link_to_the_byte() {
+    let written = format!("href=\"{}\"", WRITTEN.replace('&', "&amp;"));
+    let (mut app, id) = app();
+    for command in ["mail.reply", "mail.forward"] {
+        app.execute(command, json!({"id": id})).unwrap();
+        app.execute("compose.set", json!({"to": "sam@lumen-works.example"})).unwrap();
+        let sent = app.execute("compose.send", json!({})).unwrap()["id"].as_u64().unwrap();
+        let html = app.session.mailbox.message(sent).unwrap().body.html.clone().unwrap();
+        assert!(html.contains(&written), "{command}: {html}");
+    }
+    let before = app.session.mailbox.message(id).unwrap().body.html.clone();
+    let inbox = app.session.mailbox.inbox().unwrap();
+    let data = app.execute("file.exportFolder", json!({"id": inbox})).unwrap()["data"].as_str().unwrap().to_string();
+    let mut other = MailApp::new(Session::at(Mailbox::with_local_account("Sam", "sam@lumen-works.example"), NOW, 0), Services::default());
+    other.execute("file.import", json!({"name": "inbox.mbox", "data": data})).unwrap();
+    let mailbox = &other.session.mailbox;
+    assert!(mailbox.folders.iter().any(|folder| mailbox.messages_in(folder.id).any(|m| m.body.html == before)), "{before:?}");
+}

@@ -3274,7 +3274,7 @@ mod event {
                 row(ui, tl!("Links"), |ui| {
                     ui.vertical(|ui| {
                         // The meeting's own link to join by is opened as its server gave it.
-                        let rules = crate::links::Rules { on: tidy, keep: vec![self.join_url.clone()] };
+                        let rules = crate::links::Rules { keep: vec![self.join_url.clone()], ..crate::links::Rules::new(tidy) };
                         for link in links.iter() {
                             let target = rules.clean(link).unwrap_or_else(|| link.clone());
                             let shown = target.strip_prefix("https://").or_else(|| target.strip_prefix("http://")).unwrap_or(&target);
