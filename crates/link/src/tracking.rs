@@ -4,17 +4,26 @@
 //! each entry checked against its company's public documentation, and the links left alone.
 //! Built in, never downloaded, and not taken from any other program's list.
 //!
-//! Not on the list: Instagram's `igshid` (nothing published about it) and Marketo's `mkt_tok`
-//! (its pages need it: forms are filled in and unsubscribing works by it,
-//! <https://experienceleague.adobe.com/en/docs/experience-cloud-kcs/kbarticles/ka-28213>).
+//! Not on the list: Instagram's `igshid` (nothing published about it); Marketo's `mkt_tok` (its
+//! forms are filled in by it,
+//! <https://experienceleague.adobe.com/en/docs/experience-cloud-kcs/kbarticles/ka-28213>); and
+//! Omeda's `oly_enc_id` and `oly_anon_id` (some sign-ins may depend on them, and Omeda's
+//! redirected conversions fail without them, <https://www.omeda.com/ios-17-updates-omeda-impact>).
 
 use crate::WebLink;
 
-/// Every name beginning so is Google Analytics' campaign tagging:
-/// <https://support.google.com/analytics/answer/10917952>
-const PREFIX: &str = "utm_";
-
-const CODES: [&str; 17] = [
+const CODES: [&str; 24] = [
+    // Google Analytics' campaign tagging, these nine and no other `utm_` name (`utm_zone` is a
+    // place on a map): <https://support.google.com/analytics/answer/10917952>
+    "utm_id",
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_source_platform",
+    "utm_term",
+    "utm_content",
+    "utm_creative_format",
+    "utm_marketing_tactic",
     // Google Ads: <https://support.google.com/google-ads/answer/9744275>
     "gclid",
     // Google Ads on iOS: <https://support.google.com/google-ads/answer/10417364>
@@ -42,13 +51,10 @@ const CODES: [&str; 17] = [
     "_hsmi",
     // Vero: <https://help.getvero.com/vero-1/customers/what-is-vero_id>
     "vero_id",
-    // Omeda: <https://knowledgebase.omeda.com/omedaclientkb/cdp-olytics-overview>
-    "oly_enc_id",
-    "oly_anon_id",
 ];
 
 /// Hosts (and those under them) whose links are never touched.
-const LEFT_ALONE: [&str; 33] = [
+const LEFT_ALONE: [&str; 42] = [
     // Security services that rewrite links: what they check or sign is the whole address.
     "safelinks.protection.outlook.com",
     "safelinks.protection.office365.us",
@@ -59,6 +65,23 @@ const LEFT_ALONE: [&str; 33] = [
     "mimecastprotect.com",
     "linkprotect.cudasvc.com",
     "secure-web.cisco.com",
+    // Check Point and Avanan:
+    // <https://sc1.checkpoint.com/documents/Harmony_Email_and_Collaboration/Email_Security/Admin_Guide/Topics/click-time-protection/rewritten-avanan-url.html>
+    // <https://sc1.checkpoint.com/documents/Avanan_Admin_Guide/Email_Security/Admin_Guide/Topics/click-time-protection/rewritten-avanan-url.html>
+    // <https://blog.checkpoint.com/product-updates/click-time-protection-replaced-url-domain-change/>
+    "checkpoint.com",
+    "checkpoint.click",
+    "avanan.click",
+    "url-protection.com",
+    // Trellix: <https://docs.trellix.com/data-and-email/docs/enabling-or-disabling-rewriting-urls>
+    "fireeye.com",
+    // Symantec: <https://support.symantec.com/en_US/article.TECH236164.html>
+    "clicktime.symantec.com",
+    // Trustwave: <https://support.levelblue.com/software/MailMarshal_SMTP/LevelBlue_MailMarshal_BTM_FAQ.pdf>
+    "scanmail.trustwave.com",
+    "mailmarshal.cloud",
+    // Trend Micro: <https://success.trendmicro.com/en-US/solution/KA-0001374>
+    "trendmicro.com",
     // Meetings.
     "teams.microsoft.com",
     "teams.microsoft.us",
@@ -94,18 +117,26 @@ const SIGN_IN: [&str; 9] = ["login", "signin", "sign-in", "sign_in", "oauth", "o
 /// Words that say a link takes the owner off a list or to their choices.
 const UNSUBSCRIBE: [&str; 6] = ["unsub", "optout", "opt-out", "opt_out", "opt out", "preference"];
 
+/// Names of what signs an address; so is any name holding `signature` or `hmac`.
+const SIGNED: [&str; 9] = ["sig", "_sig", "sign", "hash", "_hash", "mac", "digest", "checksum", "redirect_uri"];
+
 fn is_code(name: &str) -> bool {
-    name.get(..PREFIX.len()).is_some_and(|start| start.eq_ignore_ascii_case(PREFIX)) || CODES.iter().any(|c| name.eq_ignore_ascii_case(c))
+    CODES.iter().any(|c| name.eq_ignore_ascii_case(c))
 }
 
 fn name_of(pair: &str) -> &str {
     pair.split_once('=').map_or(pair, |(name, _)| name)
 }
 
-/// `params` (between `&`) without the codes: `None` when it holds none. A fragment's has to have
-/// a `=`, or a heading such as `#utm_guide` would go.
+/// Whether `pair` is a code. A fragment's has to have a `=`, or a heading such as `#gclid` would
+/// go.
+fn taken(pair: &str, fragment: bool) -> bool {
+    (!fragment || pair.contains('=')) && is_code(name_of(pair))
+}
+
+/// `params` (between `&`) without the codes: `None` when it holds none.
 fn strip(params: &str, fragment: bool) -> Option<String> {
-    let code = |pair: &str| (!fragment || pair.contains('=')) && is_code(name_of(pair));
+    let code = |pair: &str| taken(pair, fragment);
     if !params.split('&').any(code) {
         return None;
     }
@@ -141,6 +172,10 @@ fn left_alone(link: &WebLink, path: &str, query: &str, fragment: &str) -> bool {
         return true;
     }
     let path = readable(path);
+    // An address inside the path: what wraps it may read all that follows as that address's.
+    if path.contains("://") {
+        return true;
+    }
     if host.strip_prefix("www.").unwrap_or(host) == "github.com" && (path == "/ucslabs/mailcraft" || path.starts_with("/ucslabs/mailcraft/")) {
         return true;
     }
@@ -151,7 +186,8 @@ fn left_alone(link: &WebLink, path: &str, query: &str, fragment: &str) -> bool {
     let pairs = || query.split('&').chain(fragment.split(['&', '?']));
     let names: Vec<String> = pairs().map(|pair| readable(name_of(pair))).collect();
     let named = |list: &[&str]| names.iter().any(|n| list.contains(&n.as_str()));
-    if named(&["sig", "signature", "sign", "hmac", "x-amz-signature", "x-goog-signature", "redirect_uri"])
+    if names.iter().any(|n| n.contains("signature") || n.contains("hmac"))
+        || named(&SIGNED)
         || (named(&["expires"]) && named(&["key", "keyid", "key-pair-id", "awsaccesskeyid", "googleaccessid", "accesskeyid", "token"]))
     {
         return true;
@@ -172,10 +208,31 @@ pub fn without_tracking_codes(link: &WebLink) -> Option<WebLink> {
     let (base, query) = before.split_once('?').map_or((before, None), |(b, q)| (b, Some(q)));
     // The path: after `scheme://authority`.
     let path = base.split_once("://").and_then(|(_, rest)| rest.find('/').and_then(|at| rest.get(at..))).unwrap_or("");
+    // A fragment may be a route with parameters of its own after a `?`: both halves are read.
+    let halves = fragment.map(|f| f.split_once('?').map_or((f, None), |(route, params)| (route, Some(params))));
+    // A code's pair that holds `;` or a second `?` may be more than one parameter to the server:
+    // nothing of such a link is taken off.
+    let doubtful = |params: &str, fragment: bool| params.split('&').any(|pair| taken(pair, fragment) && pair.contains([';', '?']));
+    if query.is_some_and(|q| doubtful(q, false))
+        || halves.is_some_and(|(route, params)| doubtful(route, true) || params.is_some_and(|p| doubtful(p, true)))
+    {
+        return None;
+    }
     let new_query = query.and_then(|q| strip(q, false));
-    let new_fragment = fragment.and_then(|f| match f.split_once('?') {
-        Some((route, params)) => strip(params, true).map(|p| if p.is_empty() { route.to_string() } else { format!("{route}?{p}") }),
-        None => strip(f, true),
+    let new_fragment = halves.and_then(|(route, params)| {
+        let new_route = strip(route, true);
+        let new_params = params.and_then(|p| strip(p, true));
+        if new_route.is_none() && new_params.is_none() {
+            return None;
+        }
+        let mut out = new_route.unwrap_or_else(|| route.to_string());
+        if let Some(p) = new_params.as_deref().or(params)
+            && !p.is_empty()
+        {
+            out.push('?');
+            out.push_str(p);
+        }
+        Some(out)
     });
     if (new_query.is_none() && new_fragment.is_none()) || left_alone(link, path, query.unwrap_or(""), fragment.unwrap_or("")) {
         return None;
