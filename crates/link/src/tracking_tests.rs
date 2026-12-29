@@ -162,6 +162,11 @@ fn links_that_are_left_alone() {
         "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?utm_source=1",
         "https://accounts.google.com/o/oauth2/auth?utm_source=1",
         "https://shop.example/login?utm_source=1",
+        // A route after `#` that signs in.
+        "https://app.example/#/login?utm_source=1",
+        "https://app.example/#!/oauth2/authorize?utm_source=1",
+        "https://app.example/?utm_source=1#/signin",
+        "https://app.example/#/sign%2Din?utm_source=1",
         "https://shop.example/a?client_id=1&redirect_uri=x&utm_source=1",
         "https://mailcraft.work/?utm_source=1",
         "https://github.com/UCSLabs/mailcraft/releases?utm_source=1",

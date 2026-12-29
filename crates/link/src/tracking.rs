@@ -179,7 +179,9 @@ fn left_alone(link: &WebLink, path: &str, query: &str, fragment: &str) -> bool {
     if host.strip_prefix("www.").unwrap_or(host) == "github.com" && (path == "/ucslabs/mailcraft" || path.starts_with("/ucslabs/mailcraft/")) {
         return true;
     }
-    if path.split('/').any(|segment| SIGN_IN.contains(&segment)) {
+    // (A program's own route after `#` signs in as a path does.)
+    let route = readable(fragment.split('?').next().unwrap_or(""));
+    if path.split('/').chain(route.split(['/', '!', '&'])).any(|segment| SIGN_IN.contains(&segment)) {
         return true;
     }
     // (A route after `#` has a `?` of its own.)
