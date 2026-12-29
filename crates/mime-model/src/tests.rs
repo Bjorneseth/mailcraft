@@ -273,6 +273,7 @@ fn message() -> impl Strategy<Value = Message> {
             sign: None,
             sign_with: None,
             unsigned_at_send: false,
+            signature_html: Some("<p>not carried</p>".into()),
             encrypt: None,
             encrypt_with: None,
             blind_copies: Vec::new(),

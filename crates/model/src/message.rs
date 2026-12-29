@@ -694,6 +694,12 @@ pub struct Message {
     /// False for mail Send didn't queue.
     #[serde(skip_serializing_if = "is_false", deserialize_with = "crate::sync::lenient_or_default")]
     pub unsigned_at_send: bool,
+    /// The HTML signature it was written with, as its owner wrote it, for a draft in plain text and
+    /// a message waiting to be sent, whose bodies don't say it (#1652): opened to be written again,
+    /// it has its signature. Never sent, nor given to a server. Dropped when a message that isn't a
+    /// draft is moved or copied, so once it is filed as sent.
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
+    pub signature_html: Option<String>,
     /// Encrypt (#30 R16a), as the owner set it for this message: `None` while they haven't, and
     /// the account's Encrypt when every recipient has a key holds. A reply to an Encrypted message
     /// is begun with it on. Kept with a draft.
