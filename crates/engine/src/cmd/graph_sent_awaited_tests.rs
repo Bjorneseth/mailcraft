@@ -423,3 +423,25 @@ fn a_record_that_is_none_is_let_go_of() {
         assert!(m.id == "AAkD1" && m.filing.is_none_or(|f| f.left.is_none()));
     }
 }
+
+/// #1652: what is kept to write it again with goes once it is filed as sent, sent as the server's
+/// draft here.
+#[test]
+fn a_draft_sent_keeps_no_copy_of_its_signature() {
+    let (mut s, account) = start();
+    let outbox = s.mailbox.folder_of_kind(account, FolderKind::Outbox).unwrap();
+    let id = s
+        .mailbox
+        .add_message(Message {
+            folder: outbox,
+            server: Some(ServerMessage { id: "AAkD1".into(), folder: "FD".into(), ..Default::default() }),
+            server_draft: Some(ServerDraft { marker: "mc-1".into(), ..Default::default() }),
+            signature: Some(Box::new(mailcraft_model::KeptSignature { html: "<p>Avery</p>".into(), at: 0 })),
+            ..Default::default()
+        })
+        .unwrap();
+    super::super::graph_send::send_done(&mut s.mailbox, account, &answer(id, "AAkD1", Way::Now), mailcraft_i18n::Lang::English, &mut Vec::new());
+    let m = s.mailbox.message(id).unwrap();
+    assert_eq!(Some(m.folder), s.mailbox.folder_of_kind(account, FolderKind::Sent));
+    assert_eq!(m.signature, None);
+}

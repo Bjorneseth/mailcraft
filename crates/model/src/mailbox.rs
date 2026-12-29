@@ -2193,7 +2193,7 @@ fn hold_if_put_in_outbox(m: &mut Message, into_outbox: bool) {
     m.sent_here = false;
     m.unsigned_at_send = false;
     if !m.draft {
-        m.signature_html = None;
+        m.signature = None;
     }
     if into_outbox {
         if m.held.is_empty() {
@@ -7292,7 +7292,7 @@ impl Mailbox {
         for id in sent_copies {
             if let Some(m) = self.messages.get_mut(&id) {
                 let m = Arc::make_mut(m);
-                (m.draft, m.server_draft) = (false, None);
+                m.no_longer_draft();
             }
         }
         // What is kept about the server's copies must hang together: a UID names one message of

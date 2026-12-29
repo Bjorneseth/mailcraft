@@ -276,6 +276,8 @@ fn marked_signature_draft(before: &str, signature: &str, parts: Vec<mailcraft_mo
     let m = s.mailbox.message_mut(draft).unwrap();
     m.body.html = Some(format!("<html><body>{before}<!--mailcraft-signature-->{signature}<!--/mailcraft-signature--></body></html>"));
     m.attachments = parts;
+    // The signature it was written with, so that what stands there is known for it.
+    m.signature = Some(Box::new(mailcraft_model::KeptSignature { html: signature.into(), at: 0 }));
     (s, draft)
 }
 
@@ -308,6 +310,7 @@ fn reopened_draft_signature_parts_over_the_caps_fall_back_without_a_big_part() {
         m.body.html = Some(format!(
             "<html><body><p>Visible message</p><!--mailcraft-signature--><p>Avery Quinn</p>{imgs}<!--/mailcraft-signature--></body></html>"
         ));
+        m.signature = Some(Box::new(mailcraft_model::KeptSignature { html: format!("<p>Avery Quinn</p>{imgs}"), at: 0 }));
         run(&mut s, "mail.editDraft", json!({"id": id}));
         let c = s.compose.as_ref().unwrap();
         let kept = c.signature.as_ref().map_or(0, |sig| sig.parts.len());

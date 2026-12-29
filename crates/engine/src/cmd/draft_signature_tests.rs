@@ -66,10 +66,27 @@ fn change(s: &mut Session, id: Id, f: impl Fn(String) -> String) {
     m.body.html = m.body.html.take().map(f);
 }
 
-/// Without the boundaries, as a version before there were any wrote it.
+/// Without the element round the signature, as 0.19 wrote a draft.
+fn unboxed(html: String) -> String {
+    let Some((before, rest)) = html.split_once("<div id=\"mailcraft-signature") else { return html };
+    let (inner, after) = rest.split_once('>').unwrap().1.split_once("</div><!--/mailcraft-signature-->").unwrap();
+    format!("{before}{inner}<!--/mailcraft-signature-->{after}")
+}
+
+/// Without the comments, as a server may keep it.
+fn uncommented(html: String) -> String {
+    html.replace("<!--mailcraft-signature-->", "").replace("<!--/mailcraft-signature-->", "")
+}
+
+/// Without any boundary, as a version before there were any wrote it.
 fn unmarked(html: String) -> String {
-    let html = html.replace("<!--mailcraft-signature-->", "").replace("<!--/mailcraft-signature-->", "");
-    html.replace(&format!("<div id=\"mailcraft-signature\">{TABLE}</div>"), TABLE)
+    uncommented(unboxed(html))
+}
+
+/// Whether the mailbox keeps a copy of the signature beside the message.
+fn keeps_a_copy(s: &Session, id: Id) -> bool {
+    let m = serde_json::to_value(s.mailbox.message(id).unwrap()).unwrap();
+    m.get("signature").or(m.get("signatureHtml")).is_some()
 }
 
 fn has_the_table(c: &Compose) {
@@ -104,7 +121,6 @@ fn a_draft_opened_again_and_again_is_the_same_draft() {
 
 #[test]
 fn a_draft_whose_html_a_server_changed_has_its_signature() {
-    let no_comments = |h: String| h.replace("<!--mailcraft-signature-->", "").replace("<!--/mailcraft-signature-->", "");
     let changes: [(&str, fn(String) -> String); 4] = [
         ("nothing more", |h| h),
         ("a table body", |h| h.replace("<table>", "<table><tbody>").replace("</table>", "</tbody></table>")),
@@ -114,7 +130,7 @@ fn a_draft_whose_html_a_server_changed_has_its_signature() {
     for (what, changed) in changes {
         let (mut s, a) = session();
         let id = draft_of(&mut s, a, "compose.formatHtml");
-        change(&mut s, id, |h| changed(no_comments(h)));
+        change(&mut s, id, |h| changed(uncommented(h)));
         // Deleted since: what is in the draft counts.
         run(&mut s, "signature.remove", json!({"name": "Card"}));
         let c = open(&mut s, id);
@@ -154,12 +170,152 @@ fn text_round_the_signature_is_kept() {
     let c = open(&mut s, id);
     assert_eq!(c.body.plain(), format!("Hello Maya\n\n{WORDS}\nPS: Friday"));
     assert_eq!(c.signature_html(), Some(TABLE));
-    // Typed into it by another program: what was typed is there, in the signature.
-    run(&mut s, "compose.close", json!({"discard": true}));
+}
+
+/// Words another program put inside the boundaries are the owner's: they are text, and stay when the
+/// signature is changed.
+#[test]
+fn words_typed_into_the_signature_elsewhere_are_never_taken_for_it() {
+    let boundaries: [fn(String) -> String; 3] = [|h| h, uncommented, unboxed];
+    for boundary in boundaries {
+        let (mut s, a) = session();
+        let b = account(&mut s, "Desk", OTHER);
+        let id = draft_of(&mut s, a, "compose.formatHtml");
+        change(&mut s, id, |h| boundary(h).replace("Northwind Studio", "Northwind Studio, back on Monday"));
+        let c = open(&mut s, id);
+        assert!(c.signature.is_none(), "it opens as text");
+        run(&mut s, "compose.set", json!({"account": b}));
+        run(&mut s, "compose.signature", json!({"name": "Desk"}));
+        assert!(s.compose.as_ref().unwrap().body.plain().contains("back on Monday"));
+        run(&mut s, "compose.saveDraft", json!({}));
+        assert!(html(&s, id).contains("back on Monday"));
+    }
+    // Nobody wrote in it: a draft of 0.19 has its signature.
+    let (mut s, a) = session();
     let id = draft_of(&mut s, a, "compose.formatHtml");
-    change(&mut s, id, |h| h.replace("Northwind Studio", "Northwind Studio, back on Monday"));
+    change(&mut s, id, unboxed);
+    has_the_table(open(&mut s, id));
+}
+
+/// A line the owner typed can read just as a signature does.
+#[test]
+fn a_typed_line_like_a_signature_is_never_taken_for_it() {
+    for format in ["compose.formatHtml", "compose.formatPlain"] {
+        let mut s = Session::at(Mailbox::with_local_account("", ""), T0, 0);
+        let a = account(&mut s, "Kit", "<div>Kit</div>");
+        let b = account(&mut s, "Desk", OTHER);
+        // With no signature in the message, in a list and at its end.
+        for body in ["Coming:\nKit\nMaya", "Coming:\nMaya\nKit"] {
+            run(&mut s, "signature.defaults", json!({"account": a, "new": ""}));
+            run(&mut s, "mail.new", json!({"to": "maya@lumen.example", "subject": "Plan", "body": body, "account": a}));
+            run(&mut s, format, json!({}));
+            let id = run(&mut s, "compose.saveDraft", json!({}))["draft"].as_u64().unwrap();
+            run(&mut s, "compose.close", json!({}));
+            assert!(open(&mut s, id).signature.is_none());
+            run(&mut s, "compose.set", json!({"account": b}));
+            assert!(s.compose.as_ref().unwrap().body.plain().starts_with(body));
+            run(&mut s, "compose.close", json!({"discard": true}));
+        }
+        // With one below: that one is it.
+        run(&mut s, "signature.defaults", json!({"account": a, "new": "Kit"}));
+        for sent in [true, false] {
+            run(&mut s, "mail.new", json!({"to": "maya@lumen.example", "subject": "Plan", "body": "Coming:\nKit\nMaya", "account": a}));
+            run(&mut s, format, json!({}));
+            if sent {
+                run(&mut s, "sync.waitBeforeSending", json!({"seconds": 10}));
+                run(&mut s, "compose.send", json!({}));
+                run(&mut s, "compose.undoSend", json!({}));
+            } else {
+                let id = run(&mut s, "compose.saveDraft", json!({}))["draft"].as_u64().unwrap();
+                run(&mut s, "compose.close", json!({}));
+                open(&mut s, id);
+            }
+            run(&mut s, "compose.set", json!({"account": b}));
+            assert_eq!(s.compose.as_ref().unwrap().body.plain(), "Coming:\nKit\nMaya\n\nPriya, Harbour Desk", "{format}, sent: {sent}");
+            run(&mut s, "compose.close", json!({"discard": true}));
+        }
+    }
+}
+
+/// A plain-text original is quoted in the text itself, and may end as the signature does.
+#[test]
+fn the_same_words_in_a_plain_text_original_are_left_alone() {
+    for format in ["compose.formatHtml", "compose.formatPlain"] {
+        let mut s = Session::at(Mailbox::with_local_account("", ""), T0, 0);
+        let a = account(&mut s, "Kit", "<div>Kit</div>");
+        let b = account(&mut s, "Desk", OTHER);
+        run(&mut s, "sync.waitBeforeSending", json!({"seconds": 10}));
+        let original = Message {
+            account: a,
+            folder: s.mailbox.folder_of_kind(a, FolderKind::Inbox).unwrap(),
+            from: mailcraft_model::Address::new("Maya", "maya@lumen.example"),
+            subject: "Friday".into(),
+            body: mailcraft_model::Body { text: "You wrote:\nSee you there\nKit".into(), html: None },
+            ..Default::default()
+        };
+        let original = s.mailbox.add_message(original).unwrap();
+        run(&mut s, "mail.reply", json!({"id": original}));
+        run(&mut s, format, json!({}));
+        run(&mut s, "compose.type", json!({"text": "Yes"}));
+        run(&mut s, "compose.send", json!({}));
+        run(&mut s, "compose.undoSend", json!({}));
+        run(&mut s, "compose.set", json!({"account": b}));
+        let text = s.compose.as_ref().unwrap().body.plain();
+        let (mine, quoted) = text.split_once("-----Original Message-----").unwrap();
+        assert!(mine.contains("Priya, Harbour Desk") && !mine.contains("Kit"), "{format}: {text}");
+        assert!(quoted.trim_end().ends_with("See you there\nKit"), "{format}: {text}");
+    }
+}
+
+/// Of a draft from before there were boundaries, the whole signature is found, not one it starts as.
+#[test]
+fn a_signature_that_starts_as_another_is_found_whole() {
+    let mut s = Session::at(Mailbox::with_local_account("", ""), T0, 0);
+    account(&mut s, "Short", "<p>Priya</p>");
+    let whole = format!("<p>Priya</p>{TABLE}");
+    let b = account(&mut s, "Whole", &whole);
+    let id = draft_of(&mut s, b, "compose.formatHtml");
+    change(&mut s, id, unmarked);
+    assert_eq!(open(&mut s, id).signature_html(), Some(whole.as_str()));
+    // With text below it, nobody can tell: it is text.
+    run(&mut s, "compose.close", json!({"discard": true}));
+    let id = draft_of(&mut s, b, "compose.formatHtml");
+    change(&mut s, id, |h| unmarked(h).replace("</body>", "<p>PS: Friday</p></body>"));
     let c = open(&mut s, id);
-    assert!(c.body.plain().contains("back on Monday") && c.signature_html().unwrap().contains("back on Monday"));
+    assert!(c.signature.is_none() && c.body.plain().ends_with("PS: Friday"));
+}
+
+/// Undone on an account whose server keeps drafts, a save gives back the draft it was with its
+/// signature.
+#[test]
+fn undoing_a_save_puts_the_signature_back() {
+    let (mut s, a) = session();
+    s.mailbox.accounts.iter_mut().find(|x| x.id == a).unwrap().kind = mailcraft_model::AccountKind::Microsoft;
+    let id = draft_of(&mut s, a, "compose.formatPlain");
+    open(&mut s, id);
+    can_be_changed(&mut s);
+    run(&mut s, "compose.saveDraft", json!({}));
+    run(&mut s, "compose.close", json!({}));
+    run(&mut s, "edit.undo", json!({}));
+    assert!(s.mailbox.message(id).unwrap().body.text.ends_with(WORDS), "the save is undone");
+    has_the_table(open(&mut s, id));
+}
+
+/// A draft let go from the Outbox (before #1747) goes without what says where its signature stands.
+#[test]
+fn a_draft_sent_from_the_outbox_goes_without_the_marks() {
+    for format in ["compose.formatHtml", "compose.formatPlain"] {
+        let (mut s, a) = session();
+        let id = draft_of(&mut s, a, format);
+        s.mailbox.message_mut(id).unwrap().folder = s.mailbox.folder_of_kind(a, FolderKind::Outbox).unwrap();
+        let request = sync_request(&s, a).unwrap();
+        assert_eq!(request.outbox.len(), 1);
+        let goes = &request.outbox[0].body;
+        assert!(!goes.html.as_ref().is_some_and(|h| h.contains("mailcraft-signature") || !h.contains(TABLE)), "{goes:?}");
+        let result = mailcraft_model::sync::SyncResult { account: a, sent: vec![id], ..Default::default() };
+        apply_sync(&mut s, result).unwrap();
+        assert!(!s.mailbox.message(id).unwrap().draft && !keeps_a_copy(&s, id), "{format}");
+    }
 }
 
 #[test]
@@ -196,13 +352,13 @@ fn a_message_that_has_gone_keeps_no_copy_of_its_signature() {
     let (mut s, a) = session();
     write(&mut s, a, "compose.formatHtml");
     let id = run(&mut s, "compose.send", json!({}))["id"].as_u64().unwrap();
-    assert_eq!(s.mailbox.message(id).unwrap().signature_html.as_deref(), Some(TABLE));
+    assert!(keeps_a_copy(&s, id));
     let request = sync_request(&s, a).unwrap();
     let result = mailcraft_model::sync::SyncResult { account: a, sent: request.outbox.iter().map(|m| m.id).collect(), ..Default::default() };
     apply_sync(&mut s, result).unwrap();
     let m = s.mailbox.message(id).unwrap();
     assert_eq!(Some(m.folder), s.mailbox.folder_of_kind(a, FolderKind::Sent));
-    assert_eq!(m.signature_html, None);
+    assert!(!keeps_a_copy(&s, id));
     // Sent again, it is found by the signature that is kept.
     run(&mut s, "mail.resend", json!({"id": id}));
     has_the_table(s.compose.as_ref().unwrap());
@@ -217,7 +373,8 @@ fn a_plain_text_draft_has_its_signature_and_stays_plain_text() {
     assert_eq!(m.body.text, format!("Hello Maya\n\n{WORDS}"));
     // Kept in the mailbox file.
     let kept: Message = serde_json::from_value(serde_json::to_value(m).unwrap()).unwrap();
-    assert_eq!(kept.signature_html.as_deref(), Some(TABLE));
+    assert_eq!(&kept, m);
+    assert!(keeps_a_copy(&s, id));
     for _ in 0..2 {
         let c = open(&mut s, id);
         assert_eq!(c.format, BodyFormat::Plain);
@@ -310,16 +467,16 @@ fn a_reply_and_a_forward_keep_the_signature_above_the_original() {
 /// A box that is only made to look like the draft's signature brings nothing hidden to light.
 #[test]
 fn a_box_that_hides_its_words_is_no_signature() {
-    let boxed = |inner: &str| format!("<div id=\"mailcraft-signature\">{inner}</div>");
+    let boxed = |inner: &str| format!("<div id=\"mailcraft-signature-{}\">{inner}</div>", super::compose::signature_mark(inner));
     let cases = [
         format!("<div hidden>{}</div>", boxed("<p>Not shown</p>")),
         format!("<template>{}</template>", boxed("<p>Not shown</p>")),
         format!("<!--{}-->", boxed("<p>Not shown</p>")),
-        format!("<style>#mailcraft-signature{{display:none}}</style>{}", boxed("<p>Not shown</p>")),
-        format!("<style>#mailcraft-signature b{{display:none}}</style>{}", boxed("<p>Seen <b>Not shown</b></p>")),
+        format!("<style>div{{display:none}}</style>{}", boxed("<p>Not shown</p>")),
+        format!("<style>div b{{display:none}}</style>{}", boxed("<p>Seen <b>Not shown</b></p>")),
         format!("<style>.x b{{display:none}}</style><div class=x>{}<b>Not shown</b></div>", boxed("<p>Seen</p>")),
         format!("<div title=\"{}\">Seen</div>", boxed("Not shown").replace('"', "&quot;")),
-        "<div id=\"mailcraft-signature\"><p>Seen".to_string(),
+        "<div id=\"mailcraft-signature-0123456789abcdef\"><p>Seen".to_string(),
     ];
     for case in cases {
         let (mut s, a) = session();
@@ -332,5 +489,24 @@ fn a_box_that_hides_its_words_is_no_signature() {
         assert!(!c.signature_html().unwrap_or_default().contains("Not shown"), "{case}");
         run(&mut s, "compose.saveDraft", json!({}));
         assert!(!html(&s, id).contains("Not shown"), "{case}");
+    }
+}
+
+/// The same signature twice, one of them pasted: which is the signature nobody can tell.
+#[test]
+fn a_draft_with_the_signature_twice_opens_as_text() {
+    let shapes: [fn(String) -> String; 2] = [|h| h, unmarked];
+    for shape in shapes {
+        let (mut s, a) = session();
+        let id = draft_of(&mut s, a, "compose.formatHtml");
+        change(&mut s, id, |h| {
+            let h = shape(h);
+            let from = h.find("<div id=\"mailcraft-signature").or(h.find(TABLE)).unwrap();
+            let copy = h[from..].split("</body>").next().unwrap().replace("<!--/mailcraft-signature-->", "");
+            h.replace("</body>", &format!("{copy}</body>"))
+        });
+        let c = open(&mut s, id);
+        assert!(c.signature.is_none());
+        assert_eq!(c.body.plain().matches("Northwind Studio").count(), 2);
     }
 }
