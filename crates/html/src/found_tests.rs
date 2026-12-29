@@ -405,8 +405,12 @@ proptest::proptest! {
             // each says the address, with its `https://` or without.)
             let says = url.strip_prefix("mailto:").unwrap_or(&url);
             let bare = says.strip_prefix("https://").unwrap_or(says);
-            let rest = text.replace(says, "").replace(bare, "");
-            proptest::prop_assert!(!bare.is_empty() && rest.is_empty(), "{text:?} goes to {url:?}");
+            proptest::prop_assert!(!bare.is_empty(), "{text:?} goes to {url:?}");
+            let mut rest = text.as_str();
+            while let Some(next) = rest.strip_prefix(says).or_else(|| rest.strip_prefix(bare)) {
+                rest = next;
+            }
+            proptest::prop_assert!(rest.is_empty(), "{text:?} goes to {url:?}");
         }
         // Done again, nothing more is found.
         let once = after.clone();
